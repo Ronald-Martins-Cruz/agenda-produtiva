@@ -1,7 +1,12 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
+import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import { type Tarefa } from "./Tarefa.js";
 
-/** Representacao HTTP da tarefa: sem `usuarioId`, com `concluida` derivada. */
+/**
+ * Representacao HTTP da tarefa: sem `usuarioId`, com `concluida` derivada.
+ * Numa serie, `data` e a primeira ocorrencia e `concluida` e sempre falsa (a
+ * conclusao e de cada ocorrencia, em `GET /ocorrencias`).
+ */
 export class TarefaDto {
   readonly id: number;
   readonly titulo: string;
@@ -11,8 +16,8 @@ export class TarefaDto {
   readonly peso: number;
   readonly concluida: boolean;
   readonly concluidaEm: string | null;
-  /** Estruturada na fase 04; nula numa avulsa. */
-  readonly repeticao: null;
+  /** Estruturada (design 8.3); nula numa avulsa. */
+  readonly repeticao: Repeticao | null;
 
   constructor(tarefa: Tarefa) {
     this.id = tarefa.id;
@@ -23,7 +28,7 @@ export class TarefaDto {
     this.peso = tarefa.peso;
     this.concluida = tarefa.concluidaEm !== null;
     this.concluidaEm = tarefa.concluidaEm?.toISOString() ?? null;
-    this.repeticao = null;
+    this.repeticao = tarefa.repeticao;
   }
 }
 

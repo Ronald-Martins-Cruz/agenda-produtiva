@@ -45,6 +45,12 @@ exemplos, a fase tem testes de **invariantes** sobre operações aleatórias.
      mesmo deslocamento, se a data correspondente existir na série nova. As
      edições individuais são descartadas. Na primeira ocorrência, equivale a
      "todas".
+     *(Emenda depois da fase 04.)* Vale o design §3.1: uma série sem
+     nenhuma ocorrência visível é apagada. Se todas as ocorrências da série
+     original antes da data estão excluídas, o `truncarAntes` a deixa só
+     com excluídas, e ela é apagada na mesma transação (a série nova nasce
+     normalmente). A fase 04 já aplica a regra no `DELETE` ("esta" e
+     "seguintes"); reuse a mesma verificação (handoff 04).
    - **todas:** atualiza a série. Se o início andou *d* dias, a regra passa
      por `deslocar`. As edições individuais são descartadas. As conclusões e
      exclusões andam *d* e ficam só onde a data continua existindo na regra.
@@ -84,7 +90,9 @@ exemplos, a fase tem testes de **invariantes** sobre operações aleatórias.
    - nenhuma data original aparece duas vezes na mesma série;
    - o total de conclusões de antes da data nunca cai em "seguintes";
    - nenhuma linha de `ocorrencia` aponta para uma data que não existe na
-     regra da sua série.
+     regra da sua série;
+   - *(Emenda depois da fase 04.)* nenhuma série fica sem ocorrência
+     visível (não excluída).
 
    Na falha, imprima a semente e a sequência.
 

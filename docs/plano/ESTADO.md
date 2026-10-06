@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `04` (vaga 1), `08` (vaga 3) · **Vagas:** 2 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `906af6c` (fase 03)
+**Em andamento:** `04` (vaga 1) · **Vagas:** 1 de 3 ocupada
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `9cdfe1a` (fase 08)
 
 ---
 
@@ -53,7 +53,7 @@ abre as vagas.
 | 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ⬜ a fazer | — | — | — |
 | 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | ⬜ a fazer | — | — | — |
 | 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | ⬜ a fazer | — | — | — |
-| 08 | [Login e casca](fases/08-login-casca.md) | 01 | 🔄 em andamento | 3 | — | — |
+| 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ⬜ a fazer | — | — | — |
 | 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ⬜ a fazer | — | — | — |
 | 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ⬜ a fazer | — | — | — |
@@ -85,7 +85,7 @@ vaga.
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `04` · `fase/04-repetidas-basico` |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `08` · `fase/08-login-casca` |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
 ---
 
@@ -119,13 +119,11 @@ foi resolvido, a partir do relatório do subcoordenador)*
   não têm teste; array de duas dimensões ou com limites (`'[0:1]={…}'`)
   volta lixo sem erro. Se uma fase usar `date[]` além de `array_agg` simples,
   troque pelo `arrayParser` do `pg-types` e cubra os ramos.
-- **Tema ainda não provado** (fase 00): a página do template não tem tema,
-  então nada prova ainda que o `colorScheme` chega à página. A fase 08 prova
-  por E2E (tarefa 8 do contrato): a cor computada do fundo da casca é a do
-  token de cada tema.
-- **Animação CSS com o relógio pausado nunca foi verificada** (fase 01). Se um
-  popover ou diálogo com animação travar num spec, comece a suspeita por aí.
 - **Semgrep com erro intermitente** (fase 03): uma rodada do `check:static`
   imprimiu "config files produced errors" (traceback de `io.open`), mas saiu
   com código 0. Não se repetiu; talvez duas vagas rodando o Semgrep ao mesmo
-  tempo. Se voltar com código ≠ 0, comece por aí.
+  tempo. Se voltar com código ≠ 0, comece por aí. *(Repetiu na integração
+  da 08, com a vaga 1 rodando a 04 ao mesmo tempo: código 0, 0 findings.)*
+- **"Sair" com a rede fora** (fase 08, revisor): o `sair()` relança o erro e
+  vira promessa rejeitada sem tratamento no menu, e o cookie fica: a tela
+  mostra o login, mas um reload devolve a sessão.

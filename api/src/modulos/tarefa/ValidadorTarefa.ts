@@ -14,13 +14,15 @@ import {
   ehDataCivil,
   ehHoraValida,
 } from "../data-civil/DataCivil.js";
+import { esquemaRepeticao } from "../repeticao/ValidadorRepeticao.js";
 
 // Toda falha de validacao de tarefa responde 422 (a validacao de usuario e
-// autenticacao, de outras fases, continua em 400).
-const STATUS_ENTRADA_INVALIDA = 422;
+// autenticacao, de outras fases, continua em 400). O gestor usa o mesmo nas
+// regras que dependem da tarefa (escopo e dataOriginal).
+export const STATUS_ENTRADA_INVALIDA = 422;
 
-// Campos compartilhados por criar e editar. A fase 04 troca `repeticao`
-// (hoje recusada) pelo schema estruturado do design 8.3.
+// Campos compartilhados por criar e editar. A repeticao estruturada (design
+// 8.3) entra na criacao; edita-la, com escopo, e da fase 05.
 const titulo = z
   .string({ error: "titulo deve ser um texto" })
   .trim()
@@ -58,6 +60,7 @@ const peso = z
     error: `peso deve ser no maximo ${String(PESO_MAXIMO)}`,
   });
 
+// Editar a repeticao e da fase 05: ate la, o PATCH a recusa.
 const repeticaoNaoSuportada = z
   .never({ error: "repetição ainda não suportada" })
   .optional();
@@ -69,7 +72,7 @@ const criarTarefaSchema = z.object(
     data: dataValida("data"),
     hora: hora.default(null),
     peso: peso.default(PESO_PADRAO),
-    repeticao: repeticaoNaoSuportada,
+    repeticao: esquemaRepeticao.nullable().default(null),
   },
   { error: "Dados da tarefa devem formar um objeto" },
 );
@@ -100,8 +103,25 @@ const parametrosTarefaSchema = z.object(
 const conclusaoSchema = z.object(
   {
     concluida: z.boolean({ error: "concluida deve ser verdadeiro ou falso" }),
+    // Obrigatoria na repetida e proibida na avulsa: quem decide e o gestor,
+    // que conhece a tarefa.
+    dataOriginal: dataValida("dataOriginal").optional(),
   },
   { error: "Dados da conclusao devem formar um objeto" },
+);
+
+// Query string do DELETE. Obrigatorios na repetida e proibidos na avulsa (o
+// gestor decide).
+const exclusaoSchema = z.object(
+  {
+    escopo: z
+      .enum(["esta", "seguintes", "todas"], {
+        error: "escopo deve ser esta, seguintes ou todas",
+      })
+      .optional(),
+    dataOriginal: dataValida("dataOriginal").optional(),
+  },
+  { error: "Parametros da exclusao devem formar um objeto" },
 );
 
 const ocorrenciasSchema = z
@@ -119,16 +139,14 @@ const ocorrenciasSchema = z
     error: `o periodo deve ter no maximo ${String(PERIODO_MAXIMO_DIAS)} dias`,
   });
 
-type DadosCriarTarefa = Omit<
-  z.infer<typeof criarTarefaSchema>,
-  "repeticao"
->;
+type DadosCriarTarefa = z.infer<typeof criarTarefaSchema>;
 type DadosEditarTarefa = Omit<
   z.infer<typeof editarTarefaSchema>,
   "repeticao"
 >;
 type ParametrosTarefa = z.infer<typeof parametrosTarefaSchema>;
 type DadosConclusao = z.infer<typeof conclusaoSchema>;
+type DadosExclusao = z.infer<typeof exclusaoSchema>;
 type FiltroOcorrencias = z.infer<typeof ocorrenciasSchema>;
 
 export class ValidadorTarefa {
@@ -150,6 +168,10 @@ export class ValidadorTarefa {
 
   conclusao(brutos: unknown): DadosConclusao {
     return parsearEntrada(conclusaoSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  exclusao(brutos: unknown): DadosExclusao {
+    return parsearEntrada(exclusaoSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 
   ocorrencias(brutos: unknown): FiltroOcorrencias {

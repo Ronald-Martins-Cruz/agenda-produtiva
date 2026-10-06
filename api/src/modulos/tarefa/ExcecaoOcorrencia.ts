@@ -1,0 +1,39 @@
+import { type DataCivil } from "../data-civil/DataCivil.js";
+
+/** Os campos de uma ocorrencia editada, que valem no lugar dos da serie. */
+type EdicaoOcorrencia = {
+  titulo: string;
+  descricao: string;
+  data: DataCivil;
+  hora: string | null;
+  peso: number;
+};
+
+type DadosExcecaoOcorrencia = {
+  tarefaId: number;
+  dataOriginal: DataCivil;
+  excluida: boolean;
+  concluidaEm: Date | null;
+  edicao: EdicaoOcorrencia | null;
+};
+
+/**
+ * Uma linha da tabela `ocorrencia`: o que difere da serie na ocorrencia da
+ * `dataOriginal`. As outras ocorrencias sao virtuais (design 8.3).
+ */
+export class ExcecaoOcorrencia {
+  readonly tarefaId: number;
+  readonly dataOriginal: DataCivil;
+  readonly excluida: boolean;
+  readonly concluidaEm: Date | null;
+  /** Nula quando a ocorrencia nao foi editada. */
+  readonly edicao: EdicaoOcorrencia | null;
+
+  constructor(dados: DadosExcecaoOcorrencia) {
+    this.tarefaId = dados.tarefaId;
+    this.dataOriginal = dados.dataOriginal;
+    this.excluida = dados.excluida;
+    this.concluidaEm = dados.concluidaEm;
+    this.edicao = dados.edicao;
+  }
+}

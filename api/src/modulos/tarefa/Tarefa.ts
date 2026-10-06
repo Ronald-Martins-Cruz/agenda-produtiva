@@ -1,4 +1,5 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
+import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 
 type DadosTarefa = {
   id: number;
@@ -9,9 +10,14 @@ type DadosTarefa = {
   hora: string | null;
   peso: number;
   concluidaEm: Date | null;
+  repeticao: Repeticao | null;
 };
 
-/** Tarefa avulsa como existe no banco (a fase 04 acrescenta a repeticao). */
+/**
+ * Tarefa como existe no banco: avulsa (`repeticao` nula) ou serie. Na serie,
+ * `data` e a primeira ocorrencia, ja normalizada, e `concluidaEm` fica nula (a
+ * conclusao de cada ocorrencia mora em `ExcecaoOcorrencia`).
+ */
 export class Tarefa {
   readonly id: number;
   readonly usuarioId: number;
@@ -21,6 +27,7 @@ export class Tarefa {
   readonly hora: string | null;
   readonly peso: number;
   readonly concluidaEm: Date | null;
+  readonly repeticao: Repeticao | null;
 
   constructor(dados: DadosTarefa) {
     this.id = dados.id;
@@ -31,5 +38,6 @@ export class Tarefa {
     this.hora = dados.hora;
     this.peso = dados.peso;
     this.concluidaEm = dados.concluidaEm;
+    this.repeticao = dados.repeticao;
   }
 }

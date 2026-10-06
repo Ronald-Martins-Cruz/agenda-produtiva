@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.2.0
+  version: 0.3.0
   description: >
-    Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios e, desde a
-    fase 02, as tarefas avulsas e as ocorrencias. Datas civis viajam como
+    Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
+    (avulsas e repetidas) e as ocorrencias. Datas civis viajam como
     AAAA-MM-DD e horas como HH:mm.
 
 servers:
@@ -20,7 +20,10 @@ tags:
   - name: Usuarios
     description: Cadastro e exclusao de usuarios do sistema.
   - name: Tarefas
-    description: Tarefas avulsas e as ocorrencias de um intervalo.
+    description: >
+      Tarefas avulsas e repetidas (series) e as ocorrencias de um intervalo.
+      Cada ocorrencia de uma serie e identificada pela tarefa mais a sua data
+      original.
 
 paths:
   /login:
@@ -193,12 +196,18 @@ paths:
       tags:
         - Tarefas
       operationId: criarTarefa
-      summary: Cria uma tarefa avulsa
+      summary: Cria uma tarefa avulsa ou repetida
       description: >
         Cria uma tarefa do usuario da sessao. `descricao` assume `""`, `hora`
-        assume `null` (dia inteiro) e `peso` assume 5. O campo `repeticao`
-        ainda nao e suportado: presente, responde 422. `alteracaoId` e sempre
-        `null` por enquanto (o desfazer ainda nao existe).
+        assume `null` (dia inteiro), `peso` assume 5 e `repeticao` assume
+        `null` (avulsa). Com `repeticao`, a tarefa e uma serie e a `data` e a
+        primeira ocorrencia: se a regra nao casa com ela, a serie passa a
+        comecar na primeira data posterior que casa, e a resposta traz essa
+        data. Se o termino deixa a serie sem nenhuma ocorrencia (um termino
+        `em` antes da primeira), responde 422 com
+        `repeticao: a repeticao termina antes da primeira ocorrencia`.
+        `alteracaoId` e sempre `null` por enquanto (o desfazer ainda nao
+        existe).
       security:
         - SessaoCookie: []
       requestBody:
@@ -207,11 +216,27 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/CriarTarefa"
-            example:
-              titulo: Comprar pao
-              data: "2026-10-06"
-              hora: "08:30"
-              peso: 3
+            examples:
+              avulsa:
+                summary: Tarefa avulsa
+                value:
+                  titulo: Comprar pao
+                  data: "2026-10-06"
+                  hora: "08:30"
+                  peso: 3
+              repetida:
+                summary: Segunda e quarta, salva numa terca (comeca em 07/10)
+                value:
+                  titulo: Ingles
+                  data: "2026-10-06"
+                  hora: "19:00"
+                  repeticao:
+                    frequencia: semanal
+                    intervalo: 1
+                    diasSemana: [1, 3]
+                    termino:
+                      tipo: apos
+                      ocorrencias: 10
       responses:
         "201":
           description: Tarefa criada.
@@ -267,7 +292,8 @@ paths:
         Parcial: qualquer subconjunto de `titulo`, `descricao`, `data`, `hora`
         e `peso`. `hora: null` torna a tarefa de dia inteiro. Corpo vazio nao
         altera nada. A conclusao e preservada. `repeticao` presente responde
-        422.
+        422. Editar uma tarefa repetida ainda nao e suportado: responde 422
+        com `edicao de tarefa repetida ainda nao suportada`.
       security:
         - SessaoCookie: []
       parameters:
@@ -300,18 +326,49 @@ paths:
       tags:
         - Tarefas
       operationId: excluirTarefa
-      summary: Exclui uma tarefa
+      summary: Exclui uma tarefa ou ocorrencias de uma serie
+      description: >
+        Numa avulsa, apaga a tarefa; `escopo` e `dataOriginal` sao recusados
+        (422). Numa repetida, os dois sao obrigatorios (422 sem eles), e
+        `dataOriginal` precisa ser uma ocorrencia da serie que nao foi
+        excluida (senao, 404 `Ocorrencia nao encontrada`). `esta` faz so essa
+        ocorrencia sumir; `seguintes` termina a serie na vespera dela,
+        descartando as conclusoes, exclusoes e edicoes dessa data em diante (na
+        primeira ocorrencia, apaga a serie); `todas` apaga a serie. Se, depois
+        de `esta` ou de `seguintes`, a serie fica sem nenhuma ocorrencia
+        visivel (todas as que restam estao excluidas), ela e apagada tambem.
       security:
         - SessaoCookie: []
       parameters:
         - $ref: "#/components/parameters/IdTarefa"
+        - name: escopo
+          in: query
+          required: false
+          description: Obrigatorio numa repetida; recusado numa avulsa.
+          schema:
+            type: string
+            enum:
+              - esta
+              - seguintes
+              - todas
+          example: esta
+        - name: dataOriginal
+          in: query
+          required: false
+          description: >
+            Data original da ocorrencia (`AAAA-MM-DD`). Obrigatoria numa
+            repetida; recusada numa avulsa.
+          schema:
+            type: string
+            format: date
+          example: "2026-10-14"
       responses:
         "204":
-          description: Tarefa excluida (sem corpo).
+          description: Exclusao feita (sem corpo).
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "404":
-          $ref: "#/components/responses/TarefaNaoEncontrada"
+          $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
         "422":
           $ref: "#/components/responses/EntradaInvalidaTarefa"
         "500":
@@ -322,11 +379,16 @@ paths:
       tags:
         - Tarefas
       operationId: definirConclusaoTarefa
-      summary: Conclui ou desmarca uma tarefa
+      summary: Conclui ou desmarca uma tarefa ou uma ocorrencia
       description: >
-        Idempotente. Concluir grava `concluidaEm` com o instante do servidor;
-        concluir de novo uma tarefa ja concluida preserva o instante original.
-        Desmarcar zera `concluidaEm`.
+        Idempotente. Numa avulsa, concluir grava `concluidaEm` com o instante
+        do servidor; concluir de novo preserva o instante original; desmarcar
+        zera `concluidaEm`; `dataOriginal` e recusada (422). Numa repetida,
+        `dataOriginal` e obrigatoria (422 sem ela) e so a ocorrencia dessa data
+        muda (as outras nao); ela precisa ser uma ocorrencia da serie que nao
+        foi excluida (senao, 404 `Ocorrencia nao encontrada`). A resposta traz
+        a serie, cuja `concluida` e sempre falsa: o estado de cada ocorrencia
+        sai em `GET /ocorrencias`.
       security:
         - SessaoCookie: []
       parameters:
@@ -342,8 +404,22 @@ paths:
               properties:
                 concluida:
                   type: boolean
-            example:
-              concluida: true
+                dataOriginal:
+                  type: string
+                  format: date
+                  description: >
+                    Data original da ocorrencia. Obrigatoria numa repetida;
+                    recusada numa avulsa.
+            examples:
+              avulsa:
+                summary: Tarefa avulsa
+                value:
+                  concluida: true
+              ocorrencia:
+                summary: Ocorrencia de uma serie
+                value:
+                  concluida: true
+                  dataOriginal: "2026-10-14"
       responses:
         "200":
           description: Estado de conclusao gravado.
@@ -354,7 +430,7 @@ paths:
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "404":
-          $ref: "#/components/responses/TarefaNaoEncontrada"
+          $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
         "422":
           $ref: "#/components/responses/EntradaInvalidaTarefa"
         "500":
@@ -368,10 +444,15 @@ paths:
       summary: Lista as ocorrencias de um intervalo
       description: >
         Ocorrencias do usuario da sessao com data de `de` a `ate` (os dois
-        inclusos), ordenadas por `data`, `hora` (as sem hora primeiro),
-        `titulo` e `tarefaId`. Por enquanto so ha tarefas avulsas: todas com
-        `dataOriginal` nula e `repetida` falsa. O intervalo tem no maximo 3660
-        dias de distancia entre `de` e `ate`.
+        inclusos): as tarefas avulsas e as ocorrencias de cada serie, ja
+        expandidas. Uma ocorrencia excluida nao aparece; uma concluida vem com
+        `concluida` verdadeira; uma editada vem com os proprios campos,
+        inclusive data e hora, e aparece pela data nova (a movida para dentro
+        do intervalo aparece, mesmo com a serie fora dele; a movida para fora,
+        nao). A ordem e `data`, `hora` (as sem hora primeiro), `titulo` (em
+        ordem alfabetica do portugues, sem distinguir acento na primeira
+        comparacao), `tarefaId` e `dataOriginal` (nula primeiro). O
+        intervalo tem no maximo 3660 dias de distancia entre `de` e `ate`.
       security:
         - SessaoCookie: []
       parameters:
@@ -518,8 +599,11 @@ components:
         Entrada invalida nas rotas de tarefas (corpo, id ou intervalo): titulo
         vazio ou acima de 200 caracteres, descricao acima de 8000, data
         inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso fora
-        de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias ou
-        `repeticao` presente.
+        de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias,
+        `repeticao` invalida (o campo vem no caminho, como
+        `repeticao.intervalo`) ou sem ocorrencia, `repeticao` no PATCH,
+        edicao de tarefa repetida, `escopo` ou `dataOriginal` ausentes numa
+        repetida ou presentes numa avulsa.
       content:
         application/json:
           schema:
@@ -540,6 +624,26 @@ components:
             codigo: NaoEncontradoException
             errors:
               - "Tarefa nao encontrada"
+    TarefaOuOcorrenciaNaoEncontrada:
+      description: >
+        A tarefa nao existe ou pertence a outro usuario (`Tarefa nao
+        encontrada`), ou, numa repetida, a `dataOriginal` nao e uma ocorrencia
+        da serie ou foi excluida (`Ocorrencia nao encontrada`).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            tarefa:
+              value:
+                codigo: NaoEncontradoException
+                errors:
+                  - "Tarefa nao encontrada"
+            ocorrencia:
+              value:
+                codigo: NaoEncontradoException
+                errors:
+                  - "Ocorrencia nao encontrada"
     ErroInterno:
       description: Erro interno.
       content:
@@ -600,8 +704,12 @@ components:
           format: date-time
           example: null
         repeticao:
-          type: "null"
-          description: Sempre nula por enquanto (tarefa avulsa).
+          description: >
+            Nula numa avulsa. Numa repetida, `data` e a primeira ocorrencia e
+            `concluida` e sempre falsa (a conclusao e de cada ocorrencia).
+          oneOf:
+            - $ref: "#/components/schemas/Repeticao"
+            - type: "null"
 
     ResultadoTarefa:
       type: object
@@ -644,6 +752,12 @@ components:
           minimum: 1
           maximum: 10
           default: 5
+        repeticao:
+          description: Nula ou ausente = tarefa avulsa.
+          default: null
+          oneOf:
+            - $ref: "#/components/schemas/Repeticao"
+            - type: "null"
 
     EditarTarefa:
       type: object
@@ -689,7 +803,9 @@ components:
             - string
             - "null"
           format: date
-          description: Nula numa tarefa avulsa.
+          description: >
+            Nula numa tarefa avulsa. Numa ocorrencia de serie, a data que a
+            identifica, mesmo depois de movida (a `data` e onde ela esta).
           example: null
         data:
           type: string
@@ -714,7 +830,170 @@ components:
           example: true
         repetida:
           type: boolean
+          description: Verdadeira numa ocorrencia de serie.
           example: false
+
+    Repeticao:
+      description: >
+        Regra de repeticao, com a semantica do RFC 5545: a semana comeca no
+        domingo, o termino `em` inclui a data, `apos` conta a partir da
+        primeira ocorrencia, a mensal no dia 31 pula os meses sem dia 31 e a
+        anual em 29/02 so cai em ano bissexto. O dia do mes da mensal
+        `diaDoMes`, o dia da semana da mensal `diaDaSemana` e o dia e o mes da
+        anual vem da `data` da tarefa. Campo de outra frequencia e recusado.
+      oneOf:
+        - $ref: "#/components/schemas/RepeticaoDiaria"
+        - $ref: "#/components/schemas/RepeticaoSemanal"
+        - $ref: "#/components/schemas/RepeticaoMensal"
+        - $ref: "#/components/schemas/RepeticaoAnual"
+      discriminator:
+        propertyName: frequencia
+        mapping:
+          diaria: "#/components/schemas/RepeticaoDiaria"
+          semanal: "#/components/schemas/RepeticaoSemanal"
+          mensal: "#/components/schemas/RepeticaoMensal"
+          anual: "#/components/schemas/RepeticaoAnual"
+      example:
+        frequencia: semanal
+        intervalo: 1
+        diasSemana: [1, 3, 5]
+        termino:
+          tipo: em
+          data: "2026-10-30"
+
+    RepeticaoDiaria:
+      type: object
+      additionalProperties: false
+      required:
+        - frequencia
+        - intervalo
+        - termino
+      properties:
+        frequencia:
+          const: diaria
+        intervalo:
+          $ref: "#/components/schemas/IntervaloRepeticao"
+        termino:
+          $ref: "#/components/schemas/TerminoRepeticao"
+
+    RepeticaoSemanal:
+      type: object
+      additionalProperties: false
+      required:
+        - frequencia
+        - intervalo
+        - diasSemana
+        - termino
+      properties:
+        frequencia:
+          const: semanal
+        intervalo:
+          $ref: "#/components/schemas/IntervaloRepeticao"
+        diasSemana:
+          type: array
+          description: 0 = domingo. Volta em ordem crescente.
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+        termino:
+          $ref: "#/components/schemas/TerminoRepeticao"
+
+    RepeticaoMensal:
+      type: object
+      additionalProperties: false
+      required:
+        - frequencia
+        - intervalo
+        - mensal
+        - termino
+      properties:
+        frequencia:
+          const: mensal
+        intervalo:
+          $ref: "#/components/schemas/IntervaloRepeticao"
+        mensal:
+          description: >
+            `diaDoMes`: no dia do mes da `data`. `diaDaSemana`: no dia da
+            semana da `data`, na ocorrencia `ordinal` do mes (-1 = a ultima).
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required:
+                - tipo
+              properties:
+                tipo:
+                  const: diaDoMes
+            - type: object
+              additionalProperties: false
+              required:
+                - tipo
+                - ordinal
+              properties:
+                tipo:
+                  const: diaDaSemana
+                ordinal:
+                  type: integer
+                  enum: [1, 2, 3, 4, -1]
+        termino:
+          $ref: "#/components/schemas/TerminoRepeticao"
+
+    RepeticaoAnual:
+      type: object
+      additionalProperties: false
+      required:
+        - frequencia
+        - intervalo
+        - termino
+      properties:
+        frequencia:
+          const: anual
+        intervalo:
+          $ref: "#/components/schemas/IntervaloRepeticao"
+        termino:
+          $ref: "#/components/schemas/TerminoRepeticao"
+
+    IntervaloRepeticao:
+      type: integer
+      description: A cada N dias, semanas, meses ou anos.
+      minimum: 1
+      maximum: 99
+
+    TerminoRepeticao:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - tipo
+          properties:
+            tipo:
+              const: nunca
+        - type: object
+          additionalProperties: false
+          required:
+            - tipo
+            - data
+          properties:
+            tipo:
+              const: em
+            data:
+              type: string
+              format: date
+              description: Ultimo dia possivel (inclusive).
+        - type: object
+          additionalProperties: false
+          required:
+            - tipo
+            - ocorrencias
+          properties:
+            tipo:
+              const: apos
+            ocorrencias:
+              type: integer
+              minimum: 1
+              maximum: 999
 
     CredenciaisLogin:
       type: object

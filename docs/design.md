@@ -99,6 +99,10 @@ tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
   continua existindo na regra. Se o início andou *d* dias, elas andam *d*.
 - **Excluir:** "Esta" faz a ocorrência sumir; "Esta e as seguintes" termina
   a série na véspera; "Todas" apaga a série.
+- **Série sem ocorrência visível é apagada.** Se uma operação deixa a série
+  sem nenhuma ocorrência que apareça (todas as que sobraram estão excluídas,
+  ou o término cortou todas), a série é apagada, como em "Todas". Uma
+  ocorrência movida ou editada conta como visível.
 - **Mover com "Todas":** a série inteira anda o mesmo número de dias, e os
   dias da semana da regra andam junto. A hora nova vale para todas.
 - **Tirar a repetição** ("Não se repete"): com "Esta e as seguintes", a série

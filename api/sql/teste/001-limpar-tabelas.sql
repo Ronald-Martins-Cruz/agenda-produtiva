@@ -5,5 +5,5 @@
 -- massa estaveis entre execucoes — os specs dependem disso. `cascade` alcanca
 -- as tabelas que referenciam as listadas aqui; conforme o projeto crescer,
 -- acrescente as novas tabelas a este mesmo truncate.
-truncate table tarefa, usuario
+truncate table ocorrencia, tarefa, usuario
 restart identity cascade;

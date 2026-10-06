@@ -1,8 +1,15 @@
-import { type Pool } from "pg";
+import {
+  type Pool,
+  type PoolClient,
+  type QueryResult,
+  type QueryResultRow,
+} from "pg";
 import { RepositorioException } from "../../excecoes/RepositorioException.js";
 import { type DataCivil, dataCivil } from "../data-civil/DataCivil.js";
-import { Ocorrencia } from "./Ocorrencia.js";
+import { deRrule, paraRrule } from "../repeticao/Rrule.js";
+import { ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
 import {
+  type DadosDoPeriodo,
   type DadosTarefa,
   type RepositorioTarefa,
 } from "./RepositorioTarefa.js";
@@ -16,17 +23,21 @@ type LinhaTarefa = {
   data: string;
   hora: string | null;
   peso: number;
+  regra: string | null;
   concluidaEm: Date | null;
 };
 
-type LinhaOcorrencia = {
+type LinhaExcecao = {
   tarefaId: string | number;
-  data: string;
+  dataOriginal: string;
+  excluida: boolean;
+  concluidaEm: Date | null;
+  editada: boolean;
+  titulo: string | null;
+  descricao: string | null;
+  data: string | null;
   hora: string | null;
-  titulo: string;
-  descricao: string;
-  peso: number;
-  concluida: boolean;
+  peso: number | null;
 };
 
 // `hora` volta como HH:mm (o `time` do pg traria HH:mm:ss).
@@ -38,11 +49,66 @@ const COLUNAS_TAREFA = `
   data,
   to_char(hora, 'HH24:MI') as hora,
   peso,
+  regra,
   concluida_em as "concluidaEm"
 `;
 
+const COLUNAS_EXCECAO = `
+  o.tarefa_id as "tarefaId",
+  o.data_original as "dataOriginal",
+  o.excluida,
+  o.concluida_em as "concluidaEm",
+  o.editada,
+  o.titulo,
+  o.descricao,
+  o.data,
+  to_char(o.hora, 'HH24:MI') as hora,
+  o.peso
+`;
+
+// Filtro das linhas de `ocorrencia` de uma serie do usuario: $1 = usuario,
+// $2 = tarefa, $3 = data original.
+const DA_OCORRENCIA_DO_USUARIO = `
+  t.id = o.tarefa_id
+  and t.usuario_id = $1
+  and o.tarefa_id = $2
+  and o.data_original = $3
+`;
+
+/**
+ * Sem `cliente`, cada consulta usa o pool; com ele, todas correm na transacao
+ * aberta por `emTransacao`.
+ */
 export class RepositorioTarefaEmBDR implements RepositorioTarefa {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly cliente?: PoolClient,
+  ) {}
+
+  async emTransacao<T>(
+    operacao: (repositorio: RepositorioTarefa) => Promise<T>,
+  ): Promise<T> {
+    if (this.cliente) {
+      return operacao(this);
+    }
+
+    const cliente = await this.pool.connect().catch((error: unknown) => {
+      throw new RepositorioException("Erro ao abrir a transacao", error);
+    });
+    try {
+      await this.controlarTransacao(cliente, "begin");
+      const resultado = await operacao(
+        new RepositorioTarefaEmBDR(this.pool, cliente),
+      );
+      await this.controlarTransacao(cliente, "commit");
+      return resultado;
+    } catch (error) {
+      await cliente.query("rollback").catch(() => undefined);
+      throw error;
+    } finally {
+      cliente.release();
+    }
+  }
 
   async criar(
     usuarioId: number,
@@ -50,11 +116,11 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     agora: Date,
   ): Promise<Tarefa> {
     try {
-      const { rows } = await this.pool.query<LinhaTarefa>(
+      const { rows } = await this.consultar<LinhaTarefa>(
         `
           insert into tarefa
-            (usuario_id, titulo, descricao, data, hora, peso, criado_em, atualizado_em)
-          values ($1, $2, $3, $4, $5, $6, $7, $7)
+            (usuario_id, titulo, descricao, data, hora, peso, regra, criado_em, atualizado_em)
+          values ($1, $2, $3, $4, $5, $6, $7, $8, $8)
           returning ${COLUNAS_TAREFA}
         `,
         [
@@ -64,6 +130,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.data,
           dados.hora,
           dados.peso,
+          this.regraDe(dados),
           agora,
         ],
       );
@@ -84,20 +151,14 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
   }
 
   async buscarPorId(usuarioId: number, id: number): Promise<Tarefa | null> {
-    try {
-      const { rows } = await this.pool.query<LinhaTarefa>(
-        `
-          select ${COLUNAS_TAREFA}
-          from tarefa
-          where id = $1 and usuario_id = $2
-        `,
-        [id, usuarioId],
-      );
+    return this.buscar(usuarioId, id, "");
+  }
 
-      return this.mapearPrimeiraLinha(rows);
-    } catch (error) {
-      throw new RepositorioException("Erro ao buscar tarefa", error);
-    }
+  async buscarParaAlterar(
+    usuarioId: number,
+    id: number,
+  ): Promise<Tarefa | null> {
+    return this.buscar(usuarioId, id, "for update");
   }
 
   async atualizar(
@@ -107,7 +168,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     agora: Date,
   ): Promise<Tarefa | null> {
     try {
-      const { rows } = await this.pool.query<LinhaTarefa>(
+      const { rows } = await this.consultar<LinhaTarefa>(
         `
           update tarefa
           set titulo = $3,
@@ -115,7 +176,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
               data = $5,
               hora = $6,
               peso = $7,
-              atualizado_em = $8
+              regra = $8,
+              atualizado_em = $9
           where id = $1 and usuario_id = $2
           returning ${COLUNAS_TAREFA}
         `,
@@ -127,6 +189,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.data,
           dados.hora,
           dados.peso,
+          this.regraDe(dados),
           agora,
         ],
       );
@@ -146,7 +209,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     try {
       // Concluir uma tarefa ja concluida preserva o instante original
       // (idempotencia); desmarcar zera.
-      const { rows } = await this.pool.query<LinhaTarefa>(
+      const { rows } = await this.consultar<LinhaTarefa>(
         `
           update tarefa
           set concluida_em = case
@@ -168,7 +231,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
 
   async excluir(usuarioId: number, id: number): Promise<boolean> {
     try {
-      const { rowCount } = await this.pool.query(
+      const { rowCount } = await this.consultar(
         "delete from tarefa where id = $1 and usuario_id = $2",
         [id, usuarioId],
       );
@@ -179,54 +242,252 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     }
   }
 
-  async listarOcorrencias(
+  async buscarExcecao(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+  ): Promise<ExcecaoOcorrencia | null> {
+    try {
+      const { rows } = await this.consultar<LinhaExcecao>(
+        `
+          select ${COLUNAS_EXCECAO}
+          from ocorrencia o
+          join tarefa t on ${DA_OCORRENCIA_DO_USUARIO}
+        `,
+        [usuarioId, tarefaId, dataOriginal],
+      );
+
+      const [linha] = rows;
+      return linha ? this.mapearExcecao(linha) : null;
+    } catch (error) {
+      throw new RepositorioException("Erro ao buscar ocorrencia", error);
+    }
+  }
+
+  async listarExcecoesDaSerie(
+    usuarioId: number,
+    tarefaId: number,
+  ): Promise<ExcecaoOcorrencia[]> {
+    try {
+      const { rows } = await this.consultar<LinhaExcecao>(
+        `
+          select ${COLUNAS_EXCECAO}
+          from ocorrencia o
+          join tarefa t on t.id = o.tarefa_id
+          where t.usuario_id = $1 and o.tarefa_id = $2
+          order by o.data_original
+        `,
+        [usuarioId, tarefaId],
+      );
+
+      return rows.map((linha) => this.mapearExcecao(linha));
+    } catch (error) {
+      throw new RepositorioException("Erro ao listar ocorrencias da serie", error);
+    }
+  }
+
+  async definirConclusaoDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    concluidaEm: Date | null,
+  ): Promise<void> {
+    const valores = [usuarioId, tarefaId, dataOriginal];
+    try {
+      if (concluidaEm) {
+        // Como na avulsa, concluir de novo preserva o instante original.
+        await this.consultar(
+          `
+            insert into ocorrencia (tarefa_id, data_original, concluida_em)
+            select t.id, $3, $4 from tarefa t
+            where t.id = $2 and t.usuario_id = $1
+            on conflict (tarefa_id, data_original) do update
+              set concluida_em = coalesce(ocorrencia.concluida_em, excluded.concluida_em)
+          `,
+          [...valores, concluidaEm],
+        );
+        return;
+      }
+
+      await this.consultar(
+        `
+          update ocorrencia o set concluida_em = null
+          from tarefa t
+          where ${DA_OCORRENCIA_DO_USUARIO}
+        `,
+        valores,
+      );
+      // So vira linha o que difere da serie: a que ficou igual a ela sai.
+      await this.consultar(
+        `
+          delete from ocorrencia o
+          using tarefa t
+          where ${DA_OCORRENCIA_DO_USUARIO}
+            and not o.excluida
+            and not o.editada
+            and o.concluida_em is null
+        `,
+        valores,
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao concluir ocorrencia", error);
+    }
+  }
+
+  async excluirOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+  ): Promise<void> {
+    try {
+      await this.consultar(
+        `
+          insert into ocorrencia (tarefa_id, data_original, excluida)
+          select t.id, $3, true from tarefa t
+          where t.id = $2 and t.usuario_id = $1
+          on conflict (tarefa_id, data_original) do update set excluida = true
+        `,
+        [usuarioId, tarefaId, dataOriginal],
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao excluir ocorrencia", error);
+    }
+  }
+
+  async apagarExcecoesAPartirDe(
+    usuarioId: number,
+    tarefaId: number,
+    data: DataCivil,
+  ): Promise<void> {
+    try {
+      await this.consultar(
+        `
+          delete from ocorrencia o
+          using tarefa t
+          where t.id = o.tarefa_id
+            and t.usuario_id = $1
+            and o.tarefa_id = $2
+            and o.data_original >= $3
+        `,
+        [usuarioId, tarefaId, data],
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao apagar ocorrencias", error);
+    }
+  }
+
+  /**
+   * As avulsas do intervalo; as series que comecam ate `ate` (a expansao
+   * descarta as que ja terminaram) ou que tem uma ocorrencia editada com a
+   * data nova no intervalo, mesmo comecando depois dele; e, dessas series, as
+   * linhas de `ocorrencia` com a data original no intervalo (a excluida, a
+   * concluida, a editada e a movida para fora) ou editadas com a data nova
+   * nele (a movida para dentro).
+   */
+  async listarDoPeriodo(
     usuarioId: number,
     de: DataCivil,
     ate: DataCivil,
-  ): Promise<Ocorrencia[]> {
+  ): Promise<DadosDoPeriodo> {
     try {
-      const { rows } = await this.pool.query<LinhaOcorrencia>(
+      const tarefas = await this.consultar<LinhaTarefa>(
         `
-          select
-            id as "tarefaId",
-            data,
-            to_char(hora, 'HH24:MI') as hora,
-            titulo,
-            descricao,
-            peso,
-            concluida_em is not null as concluida
-          from tarefa
-          where usuario_id = $1 and data between $2 and $3
-          order by data, hora asc nulls first, titulo, id
+          select ${COLUNAS_TAREFA}
+          from tarefa t
+          where t.usuario_id = $1
+            and (
+              (t.regra is null and t.data between $2 and $3)
+              or (t.regra is not null and t.data <= $3)
+              or (
+                t.regra is not null
+                and exists (
+                  select 1 from ocorrencia o
+                  where o.tarefa_id = t.id
+                    and o.editada
+                    and o.data between $2 and $3
+                )
+              )
+            )
+        `,
+        [usuarioId, de, ate],
+      );
+      const excecoes = await this.consultar<LinhaExcecao>(
+        `
+          select ${COLUNAS_EXCECAO}
+          from ocorrencia o
+          join tarefa t on t.id = o.tarefa_id
+          where t.usuario_id = $1
+            and t.regra is not null
+            and (
+              o.data_original between $2 and $3
+              or (o.editada and o.data between $2 and $3)
+            )
         `,
         [usuarioId, de, ate],
       );
 
-      return rows.map(
-        (linha) =>
-          new Ocorrencia({
-            tarefaId: Number(linha.tarefaId),
-            dataOriginal: null,
-            data: dataCivil(linha.data),
-            hora: linha.hora,
-            titulo: linha.titulo,
-            descricao: linha.descricao,
-            peso: linha.peso,
-            concluida: linha.concluida,
-            repetida: false,
-          }),
-      );
+      return {
+        tarefas: tarefas.rows.map((linha) => this.mapearTarefa(linha)),
+        excecoes: excecoes.rows.map((linha) => this.mapearExcecao(linha)),
+      };
     } catch (error) {
       throw new RepositorioException("Erro ao listar ocorrencias", error);
     }
   }
 
-  private mapearPrimeiraLinha(linhas: LinhaTarefa[]): Tarefa | null {
-    const linha = linhas[0];
-    if (!linha) {
-      return null;
-    }
+  private async buscar(
+    usuarioId: number,
+    id: number,
+    trava: "" | "for update",
+  ): Promise<Tarefa | null> {
+    try {
+      const { rows } = await this.consultar<LinhaTarefa>(
+        `
+          select ${COLUNAS_TAREFA}
+          from tarefa
+          where id = $1 and usuario_id = $2
+          ${trava}
+        `,
+        [id, usuarioId],
+      );
 
+      return this.mapearPrimeiraLinha(rows);
+    } catch (error) {
+      throw new RepositorioException("Erro ao buscar tarefa", error);
+    }
+  }
+
+  private consultar<L extends QueryResultRow>(
+    texto: string,
+    valores: unknown[],
+  ): Promise<QueryResult<L>> {
+    return this.cliente
+      ? this.cliente.query<L>(texto, valores)
+      : this.pool.query<L>(texto, valores);
+  }
+
+  private async controlarTransacao(
+    cliente: PoolClient,
+    comando: "begin" | "commit",
+  ): Promise<void> {
+    try {
+      await cliente.query(comando);
+    } catch (error) {
+      throw new RepositorioException("Erro na transacao", error);
+    }
+  }
+
+  /** A RRULE sempre escrita a partir do inicio gravado junto (handoff 03). */
+  private regraDe(dados: DadosTarefa): string | null {
+    return dados.repeticao ? paraRrule(dados.repeticao, dados.data) : null;
+  }
+
+  private mapearPrimeiraLinha(linhas: LinhaTarefa[]): Tarefa | null {
+    const [linha] = linhas;
+    return linha ? this.mapearTarefa(linha) : null;
+  }
+
+  private mapearTarefa(linha: LinhaTarefa): Tarefa {
     return new Tarefa({
       id: Number(linha.id),
       usuarioId: Number(linha.usuarioId),
@@ -236,6 +497,28 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       hora: linha.hora,
       peso: linha.peso,
       concluidaEm: linha.concluidaEm,
+      repeticao: linha.regra === null ? null : deRrule(linha.regra),
+    });
+  }
+
+  private mapearExcecao(linha: LinhaExcecao): ExcecaoOcorrencia {
+    const { titulo, descricao, data, peso } = linha;
+    // O check `ocorrencia_editada_completa` garante os campos da editada.
+    const edicao =
+      linha.editada &&
+      titulo !== null &&
+      descricao !== null &&
+      data !== null &&
+      peso !== null
+        ? { titulo, descricao, data: dataCivil(data), hora: linha.hora, peso }
+        : null;
+
+    return new ExcecaoOcorrencia({
+      tarefaId: Number(linha.tarefaId),
+      dataOriginal: dataCivil(linha.dataOriginal),
+      excluida: linha.excluida,
+      concluidaEm: linha.concluidaEm,
+      edicao,
     });
   }
 }

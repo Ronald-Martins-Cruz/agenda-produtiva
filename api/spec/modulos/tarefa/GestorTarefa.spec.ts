@@ -11,6 +11,7 @@ import { dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
+import { type RepositorioTarefa } from "../../../src/modulos/tarefa/RepositorioTarefa.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
 import {
   ResultadoTarefa,
@@ -34,8 +35,69 @@ const dataDeTeste = "2027-03-15";
 const agoraDoTeste = "2026-10-06T15:00:00.000Z";
 const agoraDepois = "2026-10-07T09:30:00.000Z";
 
-// Ordem esperada de 01 a 31/10 (data, hora com nula primeiro, titulo, id).
-const idsDeOutubroEmOrdem = [7, 8, 1, 2, 3, 4, 5, 6, 9, 11, 10, 12, 13, 14, 15];
+// Series da massa (api/sql/teste/020-series.sql), todas do usuario 1.
+const idCaminhada = 20; // diaria 30/09 a 03/10, 07:00: 30/09 movida p/ 02/10, 01/10 excluida, 02/10 concluida
+const idAgua = 21; // "Água nas plantas", semanal seg/qua/sex de 12/10 ate 30/10, 08:00
+const idFinancas = 22; // mensal na ultima sexta, 2 vezes (30/10 e 27/11)
+// O usuario 3 nao tem tarefa na massa: as series dele podem cair em outubro
+// de 2026 sem mexer nas listagens do usuario 1.
+const usuarioSemTarefas = 3;
+const ocorrenciaNaoEncontrada = "Ocorrencia nao encontrada";
+
+// Ordem esperada de 01 a 31/10 (data, hora com nula primeiro, titulo pelo
+// colador pt-BR, id e data original), avulsas e ocorrencias de serie juntas.
+const idsDeOutubroEmOrdem = [
+  7, // 01/10 (a Caminhada de 01/10 foi excluida)
+  idCaminhada, idCaminhada, 8, // 02/10: as duas Caminhadas das 07:00 (30/09 movida e 02/10), Reuniao 10:00
+  idCaminhada, // 03/10
+  1, 2, 3, 4, 5, 6, // 04 a 08/10: o exemplo do design 4.1, sem serie
+  9, idAgua, 11, 10, 12, 13, // 12/10: Zeta, depois as 08:00 Água, Alfa e Beta, depois Repetido 08:30
+  idAgua, idAgua, idAgua, // 14, 16 e 19/10
+  14, // 20/10
+  idAgua, idAgua, idAgua, idAgua, // 21, 23, 26 e 28/10
+  idFinancas, idAgua, // 30/10: a mensal (dia inteiro) antes da Água das 08:00
+  15, // 31/10
+];
+
+const diariaSemFim = {
+  frequencia: "diaria",
+  intervalo: 1,
+  termino: { tipo: "nunca" },
+};
+
+function diariaVezes(ocorrencias: number): Record<string, unknown> {
+  return {
+    frequencia: "diaria",
+    intervalo: 1,
+    termino: { tipo: "apos", ocorrencias },
+  };
+}
+
+/**
+ * O repositorio real, com `apagarExcecoesAPartirDe` falhando por dentro da
+ * transacao: prova que a operacao inteira volta atras.
+ */
+function comFalhaAoApagarExcecoes(base: RepositorioTarefa): RepositorioTarefa {
+  const envolto = Object.create(base) as RepositorioTarefa;
+  envolto.apagarExcecoesAPartirDe = () =>
+    Promise.reject(new Error("falha plantada"));
+  envolto.emTransacao = <T>(
+    operacao: (repositorio: RepositorioTarefa) => Promise<T>,
+  ): Promise<T> =>
+    base.emTransacao((repositorio) =>
+      operacao(comFalhaAoApagarExcecoes(repositorio)),
+    );
+
+  return envolto;
+}
+
+type CamposEditados = {
+  titulo: string;
+  descricao: string;
+  data: string;
+  hora: string | null;
+  peso: number;
+};
 
 describe("GestorTarefa", () => {
   let pool: Pool | undefined;
@@ -89,6 +151,102 @@ describe("GestorTarefa", () => {
     });
 
     return resultado.tarefa.id;
+  }
+
+  async function criarSerie(
+    repeticao: unknown,
+    data: string,
+    dono = usuario,
+  ): Promise<TarefaDto> {
+    const resultado = await criarGestor().criar(dono, {
+      titulo: "Serie de teste",
+      data,
+      hora: "09:00",
+      peso: 4,
+      repeticao,
+    });
+
+    return resultado.tarefa;
+  }
+
+  // Editar e mover ocorrencia sao da fase 05: aqui a linha editada nasce no
+  // banco, como a massa faz.
+  async function gravarOcorrenciaEditada(
+    tarefaId: number,
+    dataOriginal: string,
+    campos: CamposEditados,
+  ): Promise<void> {
+    await exigirPool().query(
+      `insert into ocorrencia
+         (tarefa_id, data_original, editada, titulo, descricao, data, hora, peso)
+       values ($1, $2, true, $3, $4, $5, $6, $7)`,
+      [
+        tarefaId,
+        dataOriginal,
+        campos.titulo,
+        campos.descricao,
+        campos.data,
+        campos.hora,
+        campos.peso,
+      ],
+    );
+  }
+
+  async function linhasDeOcorrencia(tarefaId: number): Promise<
+    {
+      data_original: string;
+      excluida: boolean;
+      concluida_em: Date | null;
+      editada: boolean;
+    }[]
+  > {
+    const { rows } = await exigirPool().query<{
+      data_original: string;
+      excluida: boolean;
+      concluida_em: Date | null;
+      editada: boolean;
+    }>(
+      `select data_original, excluida, concluida_em, editada
+       from ocorrencia where tarefa_id = $1 order by data_original`,
+      [tarefaId],
+    );
+
+    return rows;
+  }
+
+  async function regraGravada(id: number): Promise<string | null | undefined> {
+    const { rows } = await exigirPool().query<{ regra: string | null }>(
+      "select regra from tarefa where id = $1",
+      [id],
+    );
+
+    return rows[0]?.regra;
+  }
+
+  async function listar(
+    de: string,
+    ate: string,
+    dono = usuario,
+  ): Promise<Ocorrencia[]> {
+    return criarGestor().listarOcorrencias(dono, { de, ate });
+  }
+
+  /** Pares `[tarefaId, dataOriginal]`, na ordem da lista. */
+  function chaves(ocorrencias: Ocorrencia[]): [number, string | null][] {
+    return ocorrencias.map((o) => [o.tarefaId, o.dataOriginal]);
+  }
+
+  async function esperarNaoEncontrada(
+    promessa: Promise<unknown>,
+    mensagem: string,
+  ): Promise<void> {
+    const erro: unknown = await promessa.then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+
+    expect(erro).toBeInstanceOf(NaoEncontradoException);
+    expect((erro as NaoEncontradoException).message).toBe(mensagem);
   }
 
   async function esperarEntradaInvalida(
@@ -214,14 +372,173 @@ describe("GestorTarefa", () => {
       await esperarEntradaInvalida(criarGestor().criar(usuario, "texto"));
     });
 
-    it("responde 422 com a mensagem especifica quando vem repeticao", async () => {
+    // Na fase 02 este caso respondia "repetição ainda não suportada"; a fase 04
+    // passou a aceitar a repeticao, e a incompleta responde pelo campo que falta.
+    it("responde 422 apontando o campo quando a repeticao vem incompleta", async () => {
       await esperarEntradaInvalida(
         criarGestor().criar(usuario, {
           titulo: "Repetida",
           data: dataDeTeste,
           repeticao: { frequencia: "diaria" },
         }),
-        "repetição ainda não suportada",
+        "repeticao.intervalo:",
+      );
+    });
+
+    it("cria uma serie com o inicio normalizado e a regra gravada em RRULE", async () => {
+      // Ter 16/03/2027 com "seg e qua": a primeira ocorrencia e qua 17/03.
+      const resultado = await criarGestor().criar(usuario, {
+        titulo: "Ingles",
+        data: "2027-03-16",
+        hora: "19:00",
+        peso: 6,
+        repeticao: {
+          frequencia: "semanal",
+          intervalo: 1,
+          diasSemana: [3, 1],
+          termino: { tipo: "nunca" },
+        },
+      });
+
+      expect(resultado).toBeInstanceOf(ResultadoTarefa);
+      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({
+          titulo: "Ingles",
+          data: "2027-03-17",
+          hora: "19:00",
+          peso: 6,
+          concluida: false,
+          concluidaEm: null,
+          repeticao: {
+            frequencia: "semanal",
+            intervalo: 1,
+            diasSemana: [1, 3],
+            termino: { tipo: "nunca" },
+          },
+        }),
+      );
+      expect(await regraGravada(resultado.tarefa.id)).toBe(
+        "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE;WKST=SU",
+      );
+    });
+
+    it("escreve a RRULE mensal a partir do inicio normalizado", async () => {
+      // Ultima terca a partir de ter 16/03/2027: 30/03.
+      const ordinal = await criarSerie(
+        {
+          frequencia: "mensal",
+          intervalo: 1,
+          mensal: { tipo: "diaDaSemana", ordinal: -1 },
+          termino: { tipo: "apos", ocorrencias: 3 },
+        },
+        "2027-03-16",
+      );
+      const noDia = await criarSerie(
+        {
+          frequencia: "mensal",
+          intervalo: 2,
+          mensal: { tipo: "diaDoMes" },
+          termino: { tipo: "em", data: "2027-12-31" },
+        },
+        "2027-03-31",
+      );
+
+      expect(ordinal.data).toBe("2027-03-30");
+      expect(await regraGravada(ordinal.id)).toBe(
+        "FREQ=MONTHLY;INTERVAL=1;BYDAY=-1TU;COUNT=3;WKST=SU",
+      );
+      expect(noDia.data).toBe("2027-03-31");
+      expect(await regraGravada(noDia.id)).toBe(
+        "FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=31;UNTIL=20271231;WKST=SU",
+      );
+    });
+
+    it("cria uma avulsa quando a repeticao e nula", async () => {
+      const resultado = await criarGestor().criar(usuario, {
+        titulo: "Sem repeticao",
+        data: dataDeTeste,
+        repeticao: null,
+      });
+
+      expect(resultado.tarefa.repeticao).toBeNull();
+      expect(await regraGravada(resultado.tarefa.id)).toBeNull();
+    });
+
+    it("aceita o termino na propria primeira ocorrencia (uma ocorrencia so)", async () => {
+      const tarefa = await criarSerie(
+        {
+          frequencia: "semanal",
+          intervalo: 1,
+          diasSemana: [1, 3],
+          termino: { tipo: "em", data: "2027-03-17" },
+        },
+        "2027-03-16",
+      );
+
+      expect(tarefa.data).toBe("2027-03-17");
+      expect(await regraGravada(tarefa.id)).toBe(
+        "FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE;UNTIL=20270317;WKST=SU",
+      );
+    });
+
+    it("responde 422 quando a serie fica sem ocorrencia depois de normalizar o inicio", async () => {
+      // Seg e qua ate 06/10, salva na ter 06/10: o inicio vai a 07/10.
+      await esperarEntradaInvalida(
+        criarGestor().criar(usuario, {
+          titulo: "Sem ocorrencia",
+          data: "2026-10-06",
+          repeticao: {
+            frequencia: "semanal",
+            intervalo: 1,
+            diasSemana: [1, 3],
+            termino: { tipo: "em", data: "2026-10-06" },
+          },
+        }),
+        "repeticao: a repeticao termina antes da primeira ocorrencia",
+      );
+
+      const outubro = await listar("2026-10-01", "2026-10-31");
+      expect(outubro.map((o) => o.titulo)).not.toContain("Sem ocorrencia");
+    });
+
+    it("responde 422 quando a primeira ocorrencia passaria de 9999-12-31", async () => {
+      // Sex 31/12/9999 com "toda segunda": a primeira seria em 10000.
+      await esperarEntradaInvalida(
+        criarGestor().criar(usuario, {
+          titulo: "Fim do calendario",
+          data: "9999-12-31",
+          repeticao: {
+            frequencia: "semanal",
+            intervalo: 1,
+            diasSemana: [1],
+            termino: { tipo: "nunca" },
+          },
+        }),
+        "repeticao: a repeticao termina antes da primeira ocorrencia",
+      );
+    });
+
+    it.each([
+      ["frequencia desconhecida", { ...diariaSemFim, frequencia: "horaria" }],
+      ["intervalo 0", { ...diariaSemFim, intervalo: 0 }],
+      ["intervalo 100", { ...diariaSemFim, intervalo: 100 }],
+      ["semanal sem dias", { frequencia: "semanal", intervalo: 1, diasSemana: [], termino: { tipo: "nunca" } }],
+      ["diasSemana numa diaria", { ...diariaSemFim, diasSemana: [1] }],
+      ["mensal sem o tipo", { frequencia: "mensal", intervalo: 1, termino: { tipo: "nunca" } }],
+      ["termino ausente", { frequencia: "diaria", intervalo: 1 }],
+      ["apos 0 ocorrencias", diariaVezes(0)],
+      ["apos 1000 ocorrencias", diariaVezes(1000)],
+      ["termino em data inexistente", { ...diariaSemFim, termino: { tipo: "em", data: "2027-02-30" } }],
+      ["repeticao em texto", "FREQ=DAILY;INTERVAL=1;WKST=SU"],
+    ])("responde 422 para a repeticao com %s", async (_nome, repeticao) => {
+      await esperarEntradaInvalida(
+        criarGestor().criar(usuario, {
+          titulo: "Repeticao invalida",
+          data: dataDeTeste,
+          repeticao,
+        }),
+        "repeticao",
       );
     });
   });
@@ -276,6 +593,60 @@ describe("GestorTarefa", () => {
         await esperarEntradaInvalida(criarGestor().buscarPorId(usuario, { id }));
       },
     );
+
+    it("devolve a serie com a repeticao estruturada", async () => {
+      const tarefa = await criarGestor().buscarPorId(usuario, {
+        id: String(idAgua),
+      });
+
+      expect(tarefa).toBeInstanceOf(TarefaDto);
+      expect(JSON.parse(JSON.stringify(tarefa))).toEqual({
+        id: idAgua,
+        titulo: "Água nas plantas",
+        descricao: "",
+        data: "2026-10-12",
+        hora: "08:00",
+        peso: 2,
+        concluida: false,
+        concluidaEm: null,
+        repeticao: {
+          frequencia: "semanal",
+          intervalo: 1,
+          diasSemana: [1, 3, 5],
+          termino: { tipo: "em", data: "2026-10-30" },
+        },
+      });
+    });
+
+    it("devolve a diaria por contagem e a mensal ordinal da massa", async () => {
+      const caminhada = await criarGestor().buscarPorId(usuario, {
+        id: String(idCaminhada),
+      });
+      const financas = await criarGestor().buscarPorId(usuario, {
+        id: String(idFinancas),
+      });
+
+      expect(caminhada.repeticao).toEqual({
+        frequencia: "diaria",
+        intervalo: 1,
+        termino: { tipo: "apos", ocorrencias: 4 },
+      });
+      expect(financas.repeticao).toEqual({
+        frequencia: "mensal",
+        intervalo: 1,
+        mensal: { tipo: "diaDaSemana", ordinal: -1 },
+        termino: { tipo: "apos", ocorrencias: 2 },
+      });
+    });
+
+    it("responde 404 para a serie de outro usuario", async () => {
+      const serieDoOutro = await criarSerie(diariaSemFim, "2027-04-01", outroUsuario);
+
+      await esperarNaoEncontrada(
+        criarGestor().buscarPorId(usuario, { id: String(serieDoOutro.id) }),
+        "Tarefa nao encontrada",
+      );
+    });
   });
 
   describe("editar", () => {
@@ -428,6 +799,26 @@ describe("GestorTarefa", () => {
         "repetição ainda não suportada",
       );
     });
+
+    it("responde 422 ao editar uma tarefa repetida (editar com escopo e da fase 05), sem alterar", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2027-04-05");
+
+      await esperarEntradaInvalida(
+        criarGestor().editar(
+          usuario,
+          { id: String(serie.id) },
+          { data: "2027-04-20", peso: 9 },
+        ),
+        "edicao de tarefa repetida ainda nao suportada",
+      );
+
+      const lida = await criarGestor().buscarPorId(usuario, {
+        id: String(serie.id),
+      });
+      expect(lida).toEqual(
+        expect.objectContaining({ data: "2027-04-05", peso: 4 }),
+      );
+    });
   });
 
   describe("definirConclusao", () => {
@@ -525,6 +916,184 @@ describe("GestorTarefa", () => {
         ),
       );
     });
+
+    it("conclui so a ocorrencia pedida: a de 06/10 nao conclui a de 07/10", async () => {
+      const serie = await criarSerie(diariaSemFim, "2026-10-06", usuarioSemTarefas);
+
+      const resultado = await criarGestor().definirConclusao(
+        usuarioSemTarefas,
+        { id: String(serie.id) },
+        { concluida: true, dataOriginal: "2026-10-06" },
+      );
+
+      expect(resultado).toBeInstanceOf(ResultadoTarefa);
+      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.tarefa.id).toBe(serie.id);
+      const dias = await listar("2026-10-06", "2026-10-07", usuarioSemTarefas);
+      expect(dias.map((o) => [o.dataOriginal, o.concluida])).toEqual([
+        ["2026-10-06", true],
+        ["2026-10-07", false],
+      ]);
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([
+        {
+          data_original: "2026-10-06",
+          excluida: false,
+          concluida_em: new Date(agoraDoTeste),
+          editada: false,
+        },
+      ]);
+    });
+
+    it("e idempotente na ocorrencia: concluir de novo preserva o instante", async () => {
+      const serie = await criarSerie(diariaSemFim, "2027-04-12");
+      const parametros = { id: String(serie.id) };
+      const corpo = { concluida: true, dataOriginal: "2027-04-13" };
+      await criarGestor().definirConclusao(usuario, parametros, corpo);
+
+      await criarGestor(agoraDepois).definirConclusao(usuario, parametros, corpo);
+
+      const [linha] = await linhasDeOcorrencia(serie.id);
+      expect(linha?.concluida_em?.toISOString()).toBe(agoraDoTeste);
+    });
+
+    it("desmarca a ocorrencia sem deixar linha vazia em ocorrencia", async () => {
+      const serie = await criarSerie(diariaSemFim, "2027-04-19");
+      const parametros = { id: String(serie.id) };
+      await criarGestor().definirConclusao(usuario, parametros, {
+        concluida: true,
+        dataOriginal: "2027-04-20",
+      });
+
+      await criarGestor().definirConclusao(usuario, parametros, {
+        concluida: false,
+        dataOriginal: "2027-04-20",
+      });
+      await criarGestor().definirConclusao(usuario, parametros, {
+        concluida: false,
+        dataOriginal: "2027-04-21",
+      });
+
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([]);
+      const dias = await listar("2027-04-20", "2027-04-20");
+      expect(
+        dias.filter((o) => o.tarefaId === serie.id).map((o) => o.concluida),
+      ).toEqual([false]);
+    });
+
+    it("conclui a ocorrencia movida pela data original, e desmarcar preserva a edicao", async () => {
+      const serie = await criarSerie(diariaSemFim, "2027-04-26");
+      await gravarOcorrenciaEditada(serie.id, "2027-04-27", {
+        titulo: "Movida",
+        descricao: "",
+        data: "2027-04-30",
+        hora: null,
+        peso: 4,
+      });
+      const parametros = { id: String(serie.id) };
+
+      await criarGestor().definirConclusao(usuario, parametros, {
+        concluida: true,
+        dataOriginal: "2027-04-27",
+      });
+      const concluida = await listar("2027-04-30", "2027-04-30");
+      await criarGestor().definirConclusao(usuario, parametros, {
+        concluida: false,
+        dataOriginal: "2027-04-27",
+      });
+
+      expect(
+        concluida
+          .filter((o) => o.tarefaId === serie.id)
+          .map((o) => [o.dataOriginal, o.data, o.concluida]),
+      ).toEqual([
+        ["2027-04-27", "2027-04-30", true], // a movida (dia inteiro) vem antes
+        ["2027-04-30", "2027-04-30", false], // a da propria data, as 09:00
+      ]);
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([
+        expect.objectContaining({
+          data_original: "2027-04-27",
+          concluida_em: null,
+          editada: true,
+        }),
+      ]);
+    });
+
+    it("responde 422 sem dataOriginal numa repetida e com dataOriginal numa avulsa", async () => {
+      await esperarEntradaInvalida(
+        criarGestor().definirConclusao(
+          usuario,
+          { id: String(idAgua) },
+          { concluida: true },
+        ),
+        "dataOriginal: dataOriginal e obrigatoria na tarefa repetida",
+      );
+      await esperarEntradaInvalida(
+        criarGestor().definirConclusao(
+          usuario,
+          { id: String(idTarefaD) },
+          { concluida: true, dataOriginal: "2026-10-06" },
+        ),
+        "dataOriginal: dataOriginal nao se aplica a tarefa avulsa",
+      );
+
+      const d = await criarGestor().buscarPorId(usuario, { id: String(idTarefaD) });
+      expect(d.concluida).toBe(false);
+    });
+
+    it.each([
+      ["fora do formato", "14/10/2026"],
+      ["inexistente", "2026-02-30"],
+      ["numero", 20261014],
+    ])("responde 422 para a dataOriginal %s", async (_nome, dataOriginal) => {
+      await esperarEntradaInvalida(
+        criarGestor().definirConclusao(
+          usuario,
+          { id: String(idAgua) },
+          { concluida: true, dataOriginal },
+        ),
+        "dataOriginal",
+      );
+    });
+
+    it.each([
+      ["que nao casa com a regra (ter 13/10)", "2026-10-13"],
+      ["antes do inicio (sex 09/10)", "2026-10-09"],
+      ["depois do termino (seg 02/11)", "2026-11-02"],
+    ])("responde 404 para a dataOriginal %s", async (_nome, dataOriginal) => {
+      await esperarNaoEncontrada(
+        criarGestor().definirConclusao(
+          usuario,
+          { id: String(idAgua) },
+          { concluida: true, dataOriginal },
+        ),
+        ocorrenciaNaoEncontrada,
+      );
+    });
+
+    it("responde 404 para a ocorrencia excluida", async () => {
+      await esperarNaoEncontrada(
+        criarGestor().definirConclusao(
+          usuario,
+          { id: String(idCaminhada) },
+          { concluida: true, dataOriginal: "2026-10-01" },
+        ),
+        ocorrenciaNaoEncontrada,
+      );
+    });
+
+    it("responde 404 para a ocorrencia da serie de outro usuario, sem concluir", async () => {
+      const serieDoOutro = await criarSerie(diariaSemFim, "2027-05-03", outroUsuario);
+
+      await esperarNaoEncontrada(
+        criarGestor().definirConclusao(
+          usuario,
+          { id: String(serieDoOutro.id) },
+          { concluida: true, dataOriginal: "2027-05-03" },
+        ),
+        "Tarefa nao encontrada",
+      );
+      expect(await linhasDeOcorrencia(serieDoOutro.id)).toEqual([]);
+    });
   });
 
   describe("excluir", () => {
@@ -554,6 +1123,344 @@ describe("GestorTarefa", () => {
       );
       expect(rows[0]?.total).toBe("1");
     });
+
+    it("esta: some so a ocorrencia pedida", async () => {
+      const serie = await criarSerie(diariaVezes(5), "2027-05-10");
+
+      await expect(
+        criarGestor().excluir(
+          usuario,
+          { id: String(serie.id) },
+          { escopo: "esta", dataOriginal: "2027-05-11" },
+        ),
+      ).resolves.toBeUndefined();
+
+      const semana = await listar("2027-05-10", "2027-05-16");
+      expect(
+        semana.filter((o) => o.tarefaId === serie.id).map((o) => o.dataOriginal),
+      ).toEqual(["2027-05-10", "2027-05-12", "2027-05-13", "2027-05-14"]);
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([
+        {
+          data_original: "2027-05-11",
+          excluida: true,
+          concluida_em: null,
+          editada: false,
+        },
+      ]);
+    });
+
+    it("esta: excluir de novo a mesma ocorrencia responde 404", async () => {
+      const serie = await criarSerie(diariaVezes(5), "2027-05-17");
+      const parametros = { id: String(serie.id) };
+      const consulta = { escopo: "esta", dataOriginal: "2027-05-18" };
+      await criarGestor().excluir(usuario, parametros, consulta);
+
+      await esperarNaoEncontrada(
+        criarGestor().excluir(usuario, parametros, consulta),
+        ocorrenciaNaoEncontrada,
+      );
+    });
+
+    it("seguintes numa serie com COUNT=10 a partir da 4a ocorrencia deixa exatamente 3", async () => {
+      const serie = await criarSerie(diariaVezes(10), "2027-06-01");
+      const parametros = { id: String(serie.id) };
+      for (const dataOriginal of ["2027-06-02", "2027-06-05"]) {
+        await criarGestor().definirConclusao(usuario, parametros, {
+          concluida: true,
+          dataOriginal,
+        });
+      }
+
+      await criarGestor(agoraDepois).excluir(usuario, parametros, {
+        escopo: "seguintes",
+        dataOriginal: "2027-06-04",
+      });
+
+      const junho = await listar("2027-06-01", "2027-06-30");
+      expect(
+        junho
+          .filter((o) => o.tarefaId === serie.id)
+          .map((o) => [o.dataOriginal, o.concluida]),
+      ).toEqual([
+        ["2027-06-01", false],
+        ["2027-06-02", true],
+        ["2027-06-03", false],
+      ]);
+      const lida = await criarGestor().buscarPorId(usuario, parametros);
+      expect(lida.repeticao).toEqual({
+        frequencia: "diaria",
+        intervalo: 1,
+        termino: { tipo: "em", data: "2027-06-03" },
+      });
+      expect(await regraGravada(serie.id)).toBe(
+        "FREQ=DAILY;INTERVAL=1;UNTIL=20270603;WKST=SU",
+      );
+      expect((await linhasDeOcorrencia(serie.id)).map((l) => l.data_original)).toEqual([
+        "2027-06-02",
+      ]);
+    });
+
+    it("seguintes apaga a ocorrencia de depois do corte mesmo movida para antes dele", async () => {
+      const serie = await criarSerie(diariaSemFim, "2027-07-05");
+      await gravarOcorrenciaEditada(serie.id, "2027-07-10", {
+        titulo: "Movida para tras",
+        descricao: "",
+        data: "2027-07-06",
+        hora: null,
+        peso: 4,
+      });
+
+      await criarGestor().excluir(
+        usuario,
+        { id: String(serie.id) },
+        { escopo: "seguintes", dataOriginal: "2027-07-08" },
+      );
+
+      const julho = await listar("2027-07-01", "2027-07-31");
+      expect(
+        julho.filter((o) => o.tarefaId === serie.id).map((o) => o.dataOriginal),
+      ).toEqual(["2027-07-05", "2027-07-06", "2027-07-07"]);
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([]);
+    });
+
+    it("seguintes na primeira ocorrencia apaga a serie, como todas", async () => {
+      const serie = await criarSerie(diariaSemFim, "2027-07-12");
+      await criarGestor().definirConclusao(
+        usuario,
+        { id: String(serie.id) },
+        { concluida: true, dataOriginal: "2027-07-12" },
+      );
+
+      await criarGestor().excluir(
+        usuario,
+        { id: String(serie.id) },
+        { escopo: "seguintes", dataOriginal: "2027-07-12" },
+      );
+
+      await esperarNaoEncontrada(
+        criarGestor().buscarPorId(usuario, { id: String(serie.id) }),
+        "Tarefa nao encontrada",
+      );
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([]);
+    });
+
+    it("todas apaga a serie e as linhas de ocorrencia dela", async () => {
+      const serie = await criarSerie(diariaSemFim, "2027-07-19");
+      await criarGestor().definirConclusao(
+        usuario,
+        { id: String(serie.id) },
+        { concluida: true, dataOriginal: "2027-07-20" },
+      );
+
+      await criarGestor().excluir(
+        usuario,
+        { id: String(serie.id) },
+        { escopo: "todas", dataOriginal: "2027-07-21" },
+      );
+
+      await esperarNaoEncontrada(
+        criarGestor().buscarPorId(usuario, { id: String(serie.id) }),
+        "Tarefa nao encontrada",
+      );
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([]);
+    });
+
+    it("seguintes e uma transacao so: se uma escrita falha, a regra nao muda", async () => {
+      const serie = await criarSerie(diariaVezes(10), "2027-08-02");
+      await criarGestor().definirConclusao(
+        usuario,
+        { id: String(serie.id) },
+        { concluida: true, dataOriginal: "2027-08-06" },
+      );
+      const gestor = new GestorTarefa(
+        comFalhaAoApagarExcecoes(new RepositorioTarefaEmBDR(exigirPool())),
+        new ValidadorTarefa(),
+        { agora: () => new Date(agoraDoTeste) },
+      );
+
+      await expect(
+        gestor.excluir(
+          usuario,
+          { id: String(serie.id) },
+          { escopo: "seguintes", dataOriginal: "2027-08-04" },
+        ),
+      ).rejects.toThrow("falha plantada");
+
+      expect(await regraGravada(serie.id)).toBe(
+        "FREQ=DAILY;INTERVAL=1;COUNT=10;WKST=SU",
+      );
+      expect((await linhasDeOcorrencia(serie.id)).map((l) => l.data_original)).toEqual([
+        "2027-08-06",
+      ]);
+    });
+
+    it.each([
+      ["sem escopo", { dataOriginal: "2026-10-14" }, "escopo: escopo e obrigatorio na tarefa repetida"],
+      ["sem dataOriginal", { escopo: "esta" }, "dataOriginal: dataOriginal e obrigatoria na tarefa repetida"],
+      ["com escopo invalido", { escopo: "algumas", dataOriginal: "2026-10-14" }, "escopo"],
+      ["com escopo repetido", { escopo: ["esta", "todas"], dataOriginal: "2026-10-14" }, "escopo"],
+      ["com dataOriginal fora do formato", { escopo: "esta", dataOriginal: "14/10/2026" }, "dataOriginal"],
+    ])("responde 422 na repetida %s, sem excluir", async (_nome, consulta, trecho) => {
+      await esperarEntradaInvalida(
+        criarGestor().excluir(usuario, { id: String(idAgua) }, consulta),
+        trecho,
+      );
+
+      const outubro = await listar("2026-10-14", "2026-10-14");
+      expect(outubro.map((o) => o.tarefaId)).toEqual([idAgua]);
+    });
+
+    it.each([
+      ["com escopo", { escopo: "todas" }, "escopo: escopo nao se aplica a tarefa avulsa"],
+      ["com dataOriginal", { dataOriginal: "2026-10-06" }, "dataOriginal: dataOriginal nao se aplica a tarefa avulsa"],
+    ])("responde 422 na avulsa %s, sem excluir", async (_nome, consulta, trecho) => {
+      await esperarEntradaInvalida(
+        criarGestor().excluir(usuario, { id: String(idTarefaD) }, consulta),
+        trecho,
+      );
+
+      await expect(
+        criarGestor().buscarPorId(usuario, { id: String(idTarefaD) }),
+      ).resolves.toBeInstanceOf(TarefaDto);
+    });
+
+    it.each(["esta", "seguintes", "todas"])(
+      "responde 404 com %s para a dataOriginal que nao e da serie",
+      async (escopo) => {
+        await esperarNaoEncontrada(
+          criarGestor().excluir(
+            usuario,
+            { id: String(idAgua) },
+            { escopo, dataOriginal: "2026-10-13" },
+          ),
+          ocorrenciaNaoEncontrada,
+        );
+      },
+    );
+
+    it("responde 404 para a serie de outro usuario, sem excluir", async () => {
+      const serieDoOutro = await criarSerie(diariaSemFim, "2027-05-24", outroUsuario);
+
+      await esperarNaoEncontrada(
+        criarGestor().excluir(
+          usuario,
+          { id: String(serieDoOutro.id) },
+          { escopo: "todas", dataOriginal: "2027-05-24" },
+        ),
+        "Tarefa nao encontrada",
+      );
+      await expect(
+        criarGestor().buscarPorId(outroUsuario, { id: String(serieDoOutro.id) }),
+      ).resolves.toBeInstanceOf(TarefaDto);
+    });
+
+    // A serie que fica sem nenhuma ocorrencia visivel (nao excluida) e apagada
+    // na mesma operacao: senao a linha ficaria para sempre, sem nada na tela e
+    // sem dataOriginal valida para o "todas".
+    it("seguintes que deixa so ocorrencias excluidas apaga a serie", async () => {
+      const serie = await criarSerie(diariaVezes(5), "2028-02-07");
+      const parametros = { id: String(serie.id) };
+      await criarGestor().excluir(usuario, parametros, {
+        escopo: "esta",
+        dataOriginal: "2028-02-07",
+      });
+
+      await criarGestor().excluir(usuario, parametros, {
+        escopo: "seguintes",
+        dataOriginal: "2028-02-08",
+      });
+
+      await esperarNaoEncontrada(
+        criarGestor().buscarPorId(usuario, parametros),
+        "Tarefa nao encontrada",
+      );
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([]);
+    });
+
+    it("esta na ultima ocorrencia visivel de uma COUNT=3 apaga a serie, e nao antes", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2028-02-14");
+      const parametros = { id: String(serie.id) };
+      for (const dataOriginal of ["2028-02-14", "2028-02-16"]) {
+        await criarGestor().excluir(usuario, parametros, {
+          escopo: "esta",
+          dataOriginal,
+        });
+      }
+      const comUmaVisivel = await criarGestor().buscarPorId(usuario, parametros);
+
+      await criarGestor().excluir(usuario, parametros, {
+        escopo: "esta",
+        dataOriginal: "2028-02-15",
+      });
+
+      expect(comUmaVisivel.id).toBe(serie.id);
+      await esperarNaoEncontrada(
+        criarGestor().buscarPorId(usuario, parametros),
+        "Tarefa nao encontrada",
+      );
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([]);
+    });
+
+    it("a ocorrencia editada conta como visivel: a serie fica", async () => {
+      const serie = await criarSerie(diariaVezes(2), "2028-02-21");
+      await gravarOcorrenciaEditada(serie.id, "2028-02-22", {
+        titulo: "Movida",
+        descricao: "",
+        data: "2028-03-01",
+        hora: null,
+        peso: 4,
+      });
+
+      await criarGestor().excluir(
+        usuario,
+        { id: String(serie.id) },
+        { escopo: "esta", dataOriginal: "2028-02-21" },
+      );
+
+      await expect(
+        criarGestor().buscarPorId(usuario, { id: String(serie.id) }),
+      ).resolves.toBeInstanceOf(TarefaDto);
+    });
+
+    it("esta numa serie sem termino nunca apaga a serie", async () => {
+      const serie = await criarSerie(diariaSemFim, "2028-02-28");
+      const parametros = { id: String(serie.id) };
+
+      for (const dataOriginal of ["2028-02-28", "2028-02-29", "2028-03-01"]) {
+        await criarGestor().excluir(usuario, parametros, {
+          escopo: "esta",
+          dataOriginal,
+        });
+      }
+
+      await expect(
+        criarGestor().buscarPorId(usuario, parametros),
+      ).resolves.toBeInstanceOf(TarefaDto);
+    });
+
+    it("esta numa diaria ate 9999-12-31 com exclusoes responde rapido e nao apaga a serie", async () => {
+      const serie = await criarSerie(
+        { ...diariaSemFim, termino: { tipo: "em", data: "9999-12-31" } },
+        "2028-03-06",
+      );
+      const parametros = { id: String(serie.id) };
+      const tempos: number[] = [];
+
+      for (const dataOriginal of ["2028-03-06", "2028-03-07", "2028-03-08"]) {
+        const inicio = performance.now();
+        await criarGestor().excluir(usuario, parametros, {
+          escopo: "esta",
+          dataOriginal,
+        });
+        tempos.push(performance.now() - inicio);
+      }
+
+      await expect(
+        criarGestor().buscarPorId(usuario, parametros),
+      ).resolves.toBeInstanceOf(TarefaDto);
+      // Expandir ate o termino (~2,9 milhoes de datas) leva segundos.
+      expect(Math.max(...tempos)).toBeLessThan(250);
+    });
   });
 
   describe("listarOcorrencias", () => {
@@ -565,6 +1472,11 @@ describe("GestorTarefa", () => {
 
       expect(ocorrencias.map((o) => o.tarefaId)).toEqual(idsDeOutubroEmOrdem);
       expect(ocorrencias[0]).toBeInstanceOf(Ocorrencia);
+      // Mesma data, hora, titulo e tarefa: desempata a data original.
+      expect(chaves(ocorrencias).slice(1, 3)).toEqual([
+        [idCaminhada, "2026-09-30"],
+        [idCaminhada, "2026-10-02"],
+      ]);
     });
 
     it("devolve a forma definitiva da ocorrencia de uma avulsa", async () => {
@@ -659,6 +1571,213 @@ describe("GestorTarefa", () => {
       await esperarEntradaInvalida(
         criarGestor().listarOcorrencias(usuario, consulta),
       );
+    });
+
+    it("a ocorrencia movida de 30/09 para 02/10 aparece em outubro e nao em setembro", async () => {
+      const outubro = await listar("2026-10-01", "2026-10-31");
+      const setembro = await listar("2026-09-01", "2026-09-30");
+
+      expect(outubro).toContainEqual(
+        expect.objectContaining({
+          tarefaId: idCaminhada,
+          dataOriginal: "2026-09-30",
+          data: "2026-10-02",
+          descricao: "Movida de 30/09",
+          repetida: true,
+        }),
+      );
+      expect(chaves(setembro)).toEqual([[16, null]]);
+    });
+
+    it("aplica as excecoes: a excluida some, a concluida vem concluida e a editada usa os proprios campos", async () => {
+      const ocorrencias = await listar("2026-10-01", "2026-10-03");
+
+      expect(JSON.parse(JSON.stringify(ocorrencias))).toEqual([
+        {
+          tarefaId: 7,
+          dataOriginal: null,
+          data: "2026-10-01",
+          hora: null,
+          titulo: "Pagar a conta de luz",
+          descricao: "",
+          peso: 4,
+          concluida: true,
+          repetida: false,
+        },
+        {
+          tarefaId: idCaminhada,
+          dataOriginal: "2026-09-30",
+          data: "2026-10-02",
+          hora: "07:00",
+          titulo: "Caminhada",
+          descricao: "Movida de 30/09",
+          peso: 3,
+          concluida: false,
+          repetida: true,
+        },
+        {
+          tarefaId: idCaminhada,
+          dataOriginal: "2026-10-02",
+          data: "2026-10-02",
+          hora: "07:00",
+          titulo: "Caminhada",
+          descricao: "Volta no quarteirao",
+          peso: 3,
+          concluida: true,
+          repetida: true,
+        },
+        {
+          tarefaId: 8,
+          dataOriginal: null,
+          data: "2026-10-02",
+          hora: "10:00",
+          titulo: "Reuniao com a equipe",
+          descricao: "Pauta: planejamento do trimestre",
+          peso: 6,
+          concluida: false,
+          repetida: false,
+        },
+        {
+          tarefaId: idCaminhada,
+          dataOriginal: "2026-10-03",
+          data: "2026-10-03",
+          hora: "07:00",
+          titulo: "Caminhada",
+          descricao: "Volta no quarteirao",
+          peso: 3,
+          concluida: false,
+          repetida: true,
+        },
+      ]);
+      expect(ocorrencias[1]).toBeInstanceOf(Ocorrencia);
+    });
+
+    it("ordena o titulo pelo colador pt-BR, sem depender de acento", async () => {
+      const dia12 = await listar("2026-10-12", "2026-10-12");
+
+      expect(dia12.map((o) => o.titulo)).toEqual([
+        "Zeta",
+        "Água nas plantas",
+        "Alfa",
+        "Beta",
+        "Repetido",
+        "Repetido",
+      ]);
+    });
+
+    it("expande a serie que comecou antes do intervalo e para no termino dela", async () => {
+      const ocorrencias = await listar("2026-10-27", "2026-11-30");
+
+      expect(chaves(ocorrencias)).toEqual([
+        [idAgua, "2026-10-28"],
+        [idFinancas, "2026-10-30"],
+        [idAgua, "2026-10-30"],
+        [15, null],
+        [17, null],
+        [idFinancas, "2026-11-27"],
+      ]);
+    });
+
+    it("traz a editada cuja data nova cai no intervalo, mesmo movida para antes do inicio da serie", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2027-09-06");
+      await gravarOcorrenciaEditada(serie.id, "2027-09-07", {
+        titulo: "Adiantada",
+        descricao: "Movida para agosto",
+        data: "2027-08-20",
+        hora: "06:15",
+        peso: 9,
+      });
+
+      const agosto = await listar("2027-08-20", "2027-08-20");
+      const setembro = await listar("2027-09-06", "2027-09-08");
+
+      expect(
+        JSON.parse(JSON.stringify(agosto.filter((o) => o.tarefaId === serie.id))),
+      ).toEqual([
+        {
+          tarefaId: serie.id,
+          dataOriginal: "2027-09-07",
+          data: "2027-08-20",
+          hora: "06:15",
+          titulo: "Adiantada",
+          descricao: "Movida para agosto",
+          peso: 9,
+          concluida: false,
+          repetida: true,
+        },
+      ]);
+      expect(
+        setembro.filter((o) => o.tarefaId === serie.id).map((o) => o.dataOriginal),
+      ).toEqual(["2027-09-06", "2027-09-08"]);
+    });
+
+    it("ignora a editada excluida e a linha cuja data original nao e da serie", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2027-10-04");
+      await gravarOcorrenciaEditada(serie.id, "2027-10-05", {
+        titulo: "Editada e excluida",
+        descricao: "",
+        data: "2027-10-20",
+        hora: null,
+        peso: 4,
+      });
+      await exigirPool().query(
+        "update ocorrencia set excluida = true where tarefa_id = $1",
+        [serie.id],
+      );
+      await gravarOcorrenciaEditada(serie.id, "2027-10-12", {
+        titulo: "Orfa",
+        descricao: "",
+        data: "2027-10-21",
+        hora: null,
+        peso: 4,
+      });
+
+      const outubro = await listar("2027-10-01", "2027-10-31");
+
+      expect(
+        outubro.filter((o) => o.tarefaId === serie.id).map((o) => o.dataOriginal),
+      ).toEqual(["2027-10-04", "2027-10-06"]);
+    });
+
+    it("ignora a linha orfa de data original fora do intervalo e data nova dentro dele", async () => {
+      // 3 vezes, de 25 a 27/10: 20/11 nao e ocorrencia da serie.
+      const serie = await criarSerie(diariaVezes(3), "2027-10-25");
+      await gravarOcorrenciaEditada(serie.id, "2027-11-20", {
+        titulo: "Orfa de fora",
+        descricao: "",
+        data: "2027-10-29",
+        hora: null,
+        peso: 4,
+      });
+
+      const outubro = await listar("2027-10-01", "2027-10-31");
+
+      expect(
+        outubro.filter((o) => o.tarefaId === serie.id).map((o) => o.dataOriginal),
+      ).toEqual(["2027-10-25", "2027-10-26", "2027-10-27"]);
+    });
+
+    it("nao traz as series nem as movidas de outro usuario", async () => {
+      const serieDoOutro = await criarSerie(diariaVezes(2), "2027-11-01", outroUsuario);
+      await gravarOcorrenciaEditada(serieDoOutro.id, "2027-11-02", {
+        titulo: "Movida do outro",
+        descricao: "",
+        data: "2027-12-15",
+        hora: null,
+        peso: 4,
+      });
+
+      const doUsuario = await listar("2027-11-01", "2027-12-31");
+      const doOutro = (
+        await listar("2027-11-01", "2027-12-31", outroUsuario)
+      ).filter((o) => o.tarefaId === serieDoOutro.id);
+
+      expect(doUsuario.map((o) => o.tarefaId)).not.toContain(serieDoOutro.id);
+      expect(chaves(doOutro)).toEqual([
+        [serieDoOutro.id, "2027-11-01"],
+        [serieDoOutro.id, "2027-11-02"],
+      ]);
+      expect(doOutro[1]?.data).toBe("2027-12-15");
     });
   });
 });

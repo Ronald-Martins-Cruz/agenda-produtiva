@@ -343,6 +343,55 @@ O `deRrule` também o usa.
 
 ---
 
+## Fase 04 — Repetidas: criar, listar, concluir, excluir
+
+**Série sem ocorrência visível é apagada.** *(Decidido pelo subcoordenador
+da fase 04, a partir da revisão.)*
+O revisor achou a série "zumbi": diária `COUNT=5`, excluir "esta" na 1ª e
+depois "seguintes" na 2ª deixa a série só com a 1ª, excluída. Ela some da
+tela, mas a linha fica para sempre, e nem "todas" a apaga, porque toda
+exclusão exige uma `dataOriginal` visível (404 senão). O mesmo vale para
+"esta" em todas as ocorrências de uma série finita. Regra: toda operação
+que deixa uma série sem nenhuma ocorrência não excluída a apaga, na mesma
+transação. A movida e a editada contam como visíveis. A série infinita
+nunca fica vazia; na finita, a verificação para na primeira ocorrência não
+excluída, sem expandir até o término. Atualizados: design §3.1 e, por
+emenda, os contratos 05 (a série original truncada pelo "seguintes" e um
+invariante novo) e 07 (desfazer a exclusão que apagou a série).
+
+**`PATCH` numa repetida responde 422 até a fase 05.** *(Construtor da fase
+04, aceito na revisão.)*
+Sem isso, o caminho da avulsa mudaria a `data` da série sem normalizar, sem
+regravar a `regra` e sem mexer nas exceções. A fase 05 troca o 422 pelo
+escopo.
+
+**`dataOriginal` em toda exclusão e conclusão de repetida, inclusive
+"todas".** *(Construtor da fase 04, aceito na revisão.)*
+Como o design §8.4 diz. Ela precisa ser uma ocorrência da série, e não
+excluída, senão 404 `Ocorrencia nao encontrada`. Excluir "esta" de novo, ou
+concluir uma excluída, dá 404.
+
+**A conclusão de uma ocorrência responde com a série.** *(Construtor da fase
+04.)*
+`PUT /tarefas/:id/conclusao` numa repetida devolve `{ tarefa: <a série>,
+alteracaoId }`, com `concluida: false`. O estado da ocorrência só sai em
+`GET /ocorrencias`: o app recarrega depois de concluir, como já faz depois
+de toda alteração (contratos 09 e 12). Desmarcar apaga a linha de
+`ocorrencia` que ficou igual à série.
+
+**A RRULE é escrita pelo repositório.** *(Construtor da fase 04.)*
+`criar` e `atualizar` gravam sempre `regra = paraRrule(repeticao, data)`,
+e o gestor só fala a `Repeticao` estruturada. Assim nenhuma escrita grava a
+`data` de uma série sem regravar a `regra` (emenda da fase 03).
+
+**Defesas na listagem e no início.** *(Construtor da fase 04.)*
+Uma linha de `ocorrencia` órfã (data original que não é da série) é
+ignorada em `GET /ocorrencias`, até a fase 05 garantir a invariante. Um
+início que o `normalizarInicio` levaria além de 9999-12-31 responde 422,
+com a mesma mensagem da série sem ocorrência, em vez de 500.
+
+---
+
 ## Fase 08 — Login e casca
 
 **A rota guardada vai em `?volta=`, e só o 401 de sessão inválida derruba a

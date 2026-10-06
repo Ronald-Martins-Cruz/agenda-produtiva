@@ -231,6 +231,130 @@ describe("TarefaControlador", () => {
       ]);
     });
 
+    it("cria uma serie (201), conclui uma ocorrencia e exclui outra pela query string", async () => {
+      const criada = await chamar("POST", "/tarefas", {
+        titulo: "Serie HTTP",
+        data: "2027-05-11",
+        repeticao: {
+          frequencia: "semanal",
+          intervalo: 1,
+          diasSemana: [5, 3],
+          termino: { tipo: "apos", ocorrencias: 4 },
+        },
+      });
+      expect(criada.status).toBe(201);
+      const { tarefa } = criada.corpo as { tarefa: { id: number } };
+      expect(tarefa).toEqual(
+        expect.objectContaining({
+          data: "2027-05-12",
+          repeticao: {
+            frequencia: "semanal",
+            intervalo: 1,
+            diasSemana: [3, 5],
+            termino: { tipo: "apos", ocorrencias: 4 },
+          },
+        }),
+      );
+      const caminho = `/tarefas/${String(tarefa.id)}`;
+      expect((await chamar("GET", caminho)).corpo).toEqual({ tarefa });
+
+      const concluida = await chamar("PUT", `${caminho}/conclusao`, {
+        concluida: true,
+        dataOriginal: "2027-05-14",
+      });
+      const excluida = await chamar(
+        "DELETE",
+        `${caminho}?escopo=esta&dataOriginal=2027-05-19`,
+      );
+      const lista = await chamar(
+        "GET",
+        "/ocorrencias?de=2027-05-10&ate=2027-05-23",
+      );
+
+      expect(concluida.status).toBe(200);
+      expect(concluida.corpo).toEqual({ tarefa, alteracaoId: null });
+      expect(excluida.status).toBe(204);
+      expect(
+        (lista.corpo as { tarefaId: number; dataOriginal: string; concluida: boolean }[])
+          .filter((o) => o.tarefaId === tarefa.id)
+          .map((o) => [o.dataOriginal, o.concluida]),
+      ).toEqual([
+        ["2027-05-12", false],
+        ["2027-05-14", true],
+        ["2027-05-21", false],
+      ]);
+    });
+
+    it("responde 422 com o envelope de erro sem escopo na serie e com dataOriginal na avulsa", async () => {
+      const semEscopo = await chamar(
+        "DELETE",
+        "/tarefas/21?dataOriginal=2026-10-14",
+      );
+      const naAvulsa = await chamar("PUT", "/tarefas/4/conclusao", {
+        concluida: true,
+        dataOriginal: "2026-10-06",
+      });
+
+      expect(semEscopo.status).toBe(422);
+      expect(semEscopo.corpo).toEqual({
+        codigo: "EntradaInvalidaException",
+        errors: ["escopo: escopo e obrigatorio na tarefa repetida"],
+      });
+      expect(naAvulsa.status).toBe(422);
+      expect(naAvulsa.corpo).toEqual({
+        codigo: "EntradaInvalidaException",
+        errors: ["dataOriginal: dataOriginal nao se aplica a tarefa avulsa"],
+      });
+    });
+
+    it("responde 404 com o envelope de erro para a ocorrencia que nao e da serie", async () => {
+      const { status, corpo } = await chamar("PUT", "/tarefas/21/conclusao", {
+        concluida: true,
+        dataOriginal: "2026-10-13",
+      });
+
+      expect(status).toBe(404);
+      expect(corpo).toEqual({
+        codigo: "NaoEncontradoException",
+        errors: ["Ocorrencia nao encontrada"],
+      });
+    });
+
+    it("mede o custo de GET /ocorrencias com a massa: um mes e 3660 dias", async () => {
+      const medir = async (
+        de: string,
+        ate: string,
+      ): Promise<{ ms: number; total: number }> => {
+        const tempos: number[] = [];
+        let total = 0;
+        // A primeira rodada aquece; vale a melhor das outras tres.
+        for (let rodada = 0; rodada < 4; rodada++) {
+          const inicio = performance.now();
+          const { status, corpo } = await chamar(
+            "GET",
+            `/ocorrencias?de=${de}&ate=${ate}`,
+          );
+          tempos.push(performance.now() - inicio);
+          expect(status).toBe(200);
+          total = (corpo as unknown[]).length;
+        }
+        return { ms: Math.min(...tempos.slice(1)), total };
+      };
+
+      const mes = await medir("2026-10-01", "2026-10-31");
+      const periodoMaximo = await medir("2026-01-01", "2036-01-09");
+      console.log(
+        `custo: mes ${mes.ms.toFixed(1)} ms (${String(mes.total)} ocorrencias); ` +
+          `3660 dias ${periodoMaximo.ms.toFixed(1)} ms (${String(periodoMaximo.total)})`,
+      );
+
+      expect(mes.total).toBe(28);
+      // Folga larga: a guarda e contra um caminho patologico (consulta por
+      // serie, expansao desde muito antes), nao uma meta de desempenho.
+      expect(mes.ms).toBeLessThan(300);
+      expect(periodoMaximo.ms).toBeLessThan(300);
+    });
+
     it("responde 422 para de depois de ate", async () => {
       const { status } = await chamar(
         "GET",

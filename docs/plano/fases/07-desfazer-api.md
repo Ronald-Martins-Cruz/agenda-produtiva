@@ -52,6 +52,10 @@ diário em cada operação), rotas, instanciador, `api/docs/openapi.yaml`
    depois de alterar e desfazer é **igual** ao de antes. Inclua uma
    sequência aleatória com semente fixa: em cada passo, aplicar uma operação
    e desfazê-la devolve o mesmo retrato.
+   *(Emenda depois da fase 04.)* Inclua a exclusão "esta" ou "seguintes"
+   que apaga a série inteira por deixá-la sem ocorrência visível (design
+   §3.1): desfazer devolve a série e todas as linhas de `ocorrencia`, com
+   os mesmos ids.
 6. **OpenAPI.**
 
 ## Critério de aceite

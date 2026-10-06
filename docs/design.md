@@ -1,0 +1,452 @@
+# Agenda — Documento de Design
+
+> Uma agenda pessoal no molde do Google Agenda, só com tarefas, e com um
+> número sempre à vista: a produtividade do período que você está olhando.
+
+Documento gerado a partir da sessão de grill de 06/10/2026. É a fonte da
+verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
+ficam em [plano/decisoes.md](plano/decisoes.md); se uma delas mudar este
+documento de forma permanente, este documento é atualizado junto.
+
+**Stack:** monorepo TypeScript — `api/` (Node + Express + PostgreSQL) e `app/`
+(React + Vite + Tailwind + shadcn) · **Uso:** pessoal, um usuário, nesta
+máquina, por `pnpm dev`
+
+---
+
+## 1. O que este sistema é
+
+Uma cópia do Google Agenda, **bastante fiel** na aparência e no
+comportamento, restrita a **tarefas**. A diferença é uma só: cada tarefa tem um
+**peso**, e a tela mostra a **produtividade** — quanto do peso das tarefas do
+período foi concluído.
+
+Fica de fora, de propósito: vários calendários (a lista "Os meus
+calendários"), eventos, feriados, pesquisa, atalhos de teclado, tela de
+configurações e celular. O que pode voltar um dia está no backlog (§12).
+
+## 2. A tarefa
+
+| Campo | Regra |
+|---|---|
+| título | obrigatório, 1 a 200 caracteres depois de tirar os espaços das pontas |
+| descrição | opcional, até 8000 caracteres |
+| data | obrigatória, data civil (sem fuso) |
+| hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
+| peso | inteiro de **1 a 10**, padrão **5** |
+| repetição | opcional (§3) |
+| concluída | sim ou não; guarda o instante da conclusão |
+
+- **Sem duração.** Na grade de horários, a tarefa com hora aparece como um
+  bloco curto a partir da hora, com a altura fixa que o Google usa (ver
+  prints). A tarefa sem hora fica na faixa "dia inteiro".
+- **Atrasada** (data antes de hoje e não concluída) continua no dia dela.
+  Nunca rola para hoje.
+- **Concluída** continua visível, riscada.
+- **Excluir** apaga, com desfazer (§5.9).
+
+## 3. Repetição
+
+Como no Google. O seletor de repetição oferece atalhos calculados a partir da
+data da tarefa. Para uma terça-feira, 06/10/2026:
+
+- Não se repete
+- Diariamente
+- Semanal: cada terça-feira
+- Mensal na primeira terça-feira (quando a data cai na última semana do mês,
+  aparece também "na última")
+- Anual em 6 de outubro
+- Todos os dias úteis (segunda a sexta-feira)
+- Personalizar…
+
+Os textos exatos seguem os prints de referência.
+
+**Personalizar:** repetir a cada *N* dias, semanas, meses ou anos. Na semana,
+escolhe os dias (D S T Q Q S S). No mês, "no dia 6" ou "na primeira terça"
+(ou "na última"). Termina: nunca, em uma data, ou após *N* ocorrências.
+
+**Semântica** — a do RFC 5545, que é a do Google:
+
+- Mensal no dia 31: os meses sem dia 31 ficam sem ocorrência. Anual em 29/02:
+  só nos anos bissextos.
+- "Termina em" uma data inclui essa data.
+- A semana começa no domingo (`WKST=SU`). Isso define como "a cada 2 semanas"
+  conta as semanas.
+- **A data da tarefa é a primeira ocorrência.** Se a regra não casa com ela
+  (ex.: terça com "semanal às segundas e quartas"), a data passa a ser a
+  primeira data posterior que casa, ao salvar.
+- "Após *N* ocorrências" conta a partir da primeira.
+
+**Cada ocorrência** é identificada pela tarefa mais a sua data original. Ela é
+concluída sozinha, e pode ser editada, movida ou excluída sozinha.
+
+### 3.1 Escopos
+
+Editar, mover ou excluir uma ocorrência pergunta, como no Google: **"Esta
+tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
+
+- **Esta tarefa:** muda só essa ocorrência. Mudar a repetição não oferece
+  este escopo.
+- **Esta e as seguintes:** a série original termina na véspera, e nasce uma
+  série nova a partir dessa ocorrência, com os valores novos. As conclusões e
+  exclusões da série original, dessa data em diante, passam para a série nova
+  sempre que a data correspondente existir nela. Se a data andou *d* dias, a
+  data correspondente também anda *d*. As edições individuais dessas
+  ocorrências são descartadas. Na primeira ocorrência, este escopo é o mesmo
+  que "Todas".
+- **Todas as tarefas:** muda a série. As edições individuais são
+  descartadas. As conclusões e exclusões ficam onde a data correspondente
+  continua existindo na regra. Se o início andou *d* dias, elas andam *d*.
+- **Excluir:** "Esta" faz a ocorrência sumir; "Esta e as seguintes" termina
+  a série na véspera; "Todas" apaga a série.
+- **Mover com "Todas":** a série inteira anda o mesmo número de dias, e os
+  dias da semana da regra andam junto. A hora nova vale para todas.
+- **Tirar a repetição** ("Não se repete"): com "Esta e as seguintes", a série
+  termina na véspera e a ocorrência vira tarefa avulsa. Com "Todas", a série
+  vira uma tarefa avulsa na data de início dela.
+- **Pôr repetição numa avulsa:** ela vira a primeira ocorrência da série.
+  Se estava concluída, a primeira ocorrência nasce concluída.
+
+O motivo de preservar as conclusões em "Esta e as seguintes" é a
+produtividade: editar uma tarefa diária a partir de uma data no passado não
+pode apagar o que já foi feito.
+
+## 4. Produtividade
+
+### 4.1 A regra
+
+Para um período de `de` a `até` (os dois inclusos) e o dia de **hoje** (o do
+navegador):
+
+1. **Ocorrências do período:** as tarefas avulsas e as ocorrências de
+   repetidas, menos as excluídas, cuja data efetiva cai no período. A data
+   efetiva de uma ocorrência movida é a data nova.
+2. **Contam:** as de data até hoje, inclusive, e as futuras **já
+   concluídas**. Pendentes futuras não contam.
+3. **Produtividade** = soma dos pesos das concluídas que contam ÷ soma dos
+   pesos de todas as que contam.
+4. Nenhuma conta → **"—"**.
+5. O percentual é inteiro, **arredondado para baixo**: 100% só quando tudo o
+   que conta está concluído.
+
+Uma tarefa atrasada concluída depois conta normalmente no período dela. A
+produtividade de um período passado pode subir quando você limpa as
+pendências dele.
+
+**Exemplo.** Semana de 04 a 10/10/2026, hoje é terça, 06/10:
+
+| Dia | Tarefa | Peso | Situação | Conta? |
+|---|---|---|---|---|
+| dom 04 | A | 5 | concluída | sim |
+| seg 05 | B | 3 | pendente (atrasada) | sim |
+| ter 06 | C | 8 | concluída | sim |
+| ter 06 | D | 2 | pendente | sim |
+| qua 07 | E | 5 | concluída (adiantada) | sim |
+| qui 08 | F | 10 | pendente | não (futura) |
+
+Concluídas 5 + 8 + 5 = 18; total 5 + 3 + 8 + 2 + 5 = 23; 18 ÷ 23 = 78,26%,
+exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
+
+### 4.2 Os períodos
+
+| Onde | Período |
+|---|---|
+| visão Dia | o dia |
+| visão Semana | de domingo a sábado da semana exibida |
+| visão Mês | do dia 1 ao último dia do mês. Os dias dos meses vizinhos que aparecem na grade **não contam** |
+| período personalizado | `de` e `até` escolhidos no painel; não tem visualização própria |
+
+### 4.3 Onde aparece
+
+- **Cabeçalho:** um "78%" compacto ao lado do título do período, sempre
+  visível, mesmo com a barra lateral recolhida.
+- **Painel "Produtividade"** na barra lateral, no lugar que no Google é de
+  "Os meus calendários". Mostra o percentual, uma barra, "18 de 23 pontos" e a
+  **calculadora de período personalizado** (de / até → resultado, com a mesma
+  regra).
+- **Por dia, nas grades:** um % discreto no cabeçalho de cada coluna (Dia e
+  Semana) e em cada célula (Mês). Só aparece nos dias até hoje que têm alguma
+  tarefa que conta. Dias futuros não mostram.
+
+Tudo atualiza na hora, depois de criar, concluir, editar, mover, excluir e
+desfazer.
+
+## 5. Telas
+
+Desktop apenas (largura mínima de 1280 px). Texto em pt-BR, com acento.
+
+### 5.1 Login
+
+E-mail e senha. Não imita tela do Google. Sem cadastro: o usuário é criado por
+`pnpm usuario:criar`. Se a sessão expira no meio do uso, o app volta ao login
+e, depois de entrar, retorna à tela em que estava.
+
+### 5.2 Casca
+
+- **Cabeçalho:** ≡ (recolhe a barra lateral), ícone e nome "Agenda", "Hoje",
+  ‹ ›, título do período no formato do Google ("outubro de 2026", "set. –
+  out. de 2026", "6 de outubro de 2026"), indicador de produtividade, seletor
+  Dia / Semana / Mês e menu do usuário com "Sair".
+- **Barra lateral:** botão **Criar**, que abre direto a criação de tarefa
+  (sem o menu Evento / Tarefa do Google), minicalendário e o painel
+  Produtividade. O minicalendário navega, destaca hoje e o período exibido.
+- **URL:** reflete visão e data — `/dia/2026/10/6`, `/semana/2026/10/6`,
+  `/mes/2026/10/6`. A raiz `/` abre a semana de hoje. Voltar e avançar do
+  navegador funcionam.
+
+### 5.3 Visões Dia e Semana
+
+Faixa "dia inteiro" no topo, para as tarefas sem hora. Grade de 00 h a 24 h.
+Tarefa com hora num bloco curto. Tarefas no mesmo horário lado a lado. Linha
+vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora atual,
+como no Google. Clicar no número do dia abre a visão Dia.
+
+### 5.4 Visão Mês
+
+Cinco ou seis semanas, com os dias dos meses vizinhos esmaecidos. Em cada dia,
+primeiro as tarefas sem hora, depois por hora. Quando não cabem, "+N mais"
+abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
+
+### 5.5 Criar
+
+Clicar num horário vazio (Dia e Semana), num dia (Mês) ou em **Criar** abre o
+**popover rápido**: título, data, hora ou "dia inteiro", peso (padrão 5),
+descrição, "Mais opções" e "Salvar". "Mais opções" leva à página de edição com
+o que já foi digitado.
+
+### 5.6 Detalhes
+
+Clicar numa tarefa abre o **popover de detalhes**: título, data e hora,
+repetição em texto, peso e descrição. As ações são marcar como concluída (ou
+desmarcar), editar (abre a página) e excluir. Esc fecha.
+
+### 5.7 Página de edição
+
+Todos os campos, inclusive a repetição (atalhos e Personalizar). Salvar numa
+repetida pergunta o escopo (§3.1).
+
+### 5.8 Arrastar e soltar
+
+- **Dia e Semana:** muda dia e hora, em passos de 15 min. Arrastar para a
+  faixa "dia inteiro" tira a hora; da faixa para a grade, põe a hora.
+- **Mês:** muda o dia e mantém a hora.
+- Um clique simples continua abrindo os detalhes.
+- Tarefa repetida: ao soltar, pergunta o escopo. Cancelar devolve a tarefa
+  para onde estava.
+
+### 5.9 Desfazer
+
+Depois de **excluir**, **mover** e **concluir ou desmarcar**, um aviso no
+canto inferior esquerdo ("Tarefa excluída · Desfazer") fica 8 s na tela.
+"Desfazer" volta exatamente ao estado anterior, inclusive nos escopos de
+repetida. Uma ação nova substitui o aviso. Só a última alteração pode ser
+desfeita.
+
+## 6. Visual
+
+- **Fidelidade ao Google** em layout, espaçamentos, cores, tipografia,
+  popovers e estados (hover, foco, seleção). A referência são os prints em
+  [referencias/](referencias/README.md). Para aparência vale o print; para
+  comportamento, este documento.
+- **Sem marca do Google:** nada de logo, de nome "Google" nem da fonte
+  proprietária Google Sans. A fonte é **Roboto** (licença Apache 2.0). No
+  lugar do logo vai um ícone do lucide e o nome "Agenda".
+- **Tema claro e escuro, seguindo o sistema** (`prefers-color-scheme`), com as
+  cores em tokens CSS, no padrão do shadcn.
+- **Conferência:** cada fase de tela gera prints do app pelo Playwright, nos
+  dois temas, e o agente os compara com os de referência. As diferenças
+  aceitas ficam registradas no handoff. Ninguém confere o visual à mão durante
+  a construção.
+
+## 7. Usuário e sessão
+
+- **Um usuário**, com o login que o template já tem (JWT em cookie
+  `httpOnly`).
+- Toda rota de tarefa, produtividade e desfazer exige sessão. Cada tarefa
+  pertence a um usuário. Tarefa de outro usuário responde 404, como se não
+  existisse.
+- **Sessão longa por configuração:** `JWT_EXPIRACAO=30d` no
+  `.env.development`, sem renovação.
+
+## 8. Arquitetura
+
+### 8.1 Onde mora cada regra
+
+- **API:** validação, repetição (expansão e escopos), produtividade e
+  desfazer. É o único lugar com teste de unidade (Vitest), por regra do
+  `CLAUDE.md`, e por isso toda regra com borda difícil mora aqui.
+- **App:** mostra e pede. Não expande repetição, não calcula produtividade e
+  não decide escopo. Faz só cálculo de apresentação: montar a grade de datas,
+  posicionar blocos, formatar textos e listar os atalhos de repetição de uma
+  data.
+- **"Hoje" vem do navegador.** O app manda `hoje` (data civil local) nas
+  consultas de produtividade. A API não lê o relógio para decidir regra. Ela
+  só o lê para carimbar instantes (`concluida_em`, `criado_em`). Nos testes
+  E2E, o Playwright fixa o relógio do navegador.
+
+### 8.2 Datas
+
+- Data civil `AAAA-MM-DD` como **string** em toda a fronteira: JSON, query
+  string e SQL (`date`). Hora `HH:mm` (`time`).
+- Nunca usar `Date` do JS para data civil. `new Date('2026-10-06')` é meia-noite
+  **UTC**, e em São Paulo isso ainda é 05/10. A aritmética de datas fica num
+  módulo `DataCivil` por pacote.
+- Por padrão, o `pg` converte `date` em `Date` local. A conexão registra um
+  parser que devolve a string (OID 1082).
+- Sem fuso no servidor. O fuso do usuário é o do navegador
+  (`America/Sao_Paulo`).
+
+### 8.3 Modelo de dados (rascunho, fechado pelas fases 02, 04 e 07)
+
+```
+tarefa                      uma tarefa avulsa ou uma série
+  id, usuario_id
+  titulo, descricao
+  data            date      avulsa: a data; série: a primeira ocorrência
+  hora            time      nula = dia inteiro
+  peso            smallint  1..10
+  regra           text      RRULE (subconjunto, §3); nula = avulsa
+  concluida_em    timestamptz  só avulsa
+  criado_em, atualizado_em
+
+ocorrencia                  o que difere da série, por ocorrência
+  tarefa_id, data_original  (chave)
+  excluida        boolean
+  concluida_em    timestamptz
+  editada         boolean   true = os campos abaixo valem no lugar da série
+  titulo, descricao, data, hora, peso
+
+alteracao                   diário do desfazer
+  id, usuario_id, criada_em, desfeita_em
+  antes           jsonb     imagem das linhas tocadas e ids criados
+```
+
+A regra é gravada como RRULE (padrão, legível e útil para importar do Google
+um dia). Na fronteira HTTP ela viaja **estruturada**:
+
+```
+repeticao: {
+  frequencia: "diaria" | "semanal" | "mensal" | "anual",
+  intervalo: 1..99,
+  diasSemana?: [0..6],                       // semanal; 0 = domingo
+  mensal?: { tipo: "diaDoMes" }
+         | { tipo: "diaDaSemana", ordinal: 1..4 | -1 },
+  termino: { tipo: "nunca" }
+         | { tipo: "em", data: "AAAA-MM-DD" }
+         | { tipo: "apos", ocorrencias: 1..999 }
+}
+```
+
+### 8.4 API (rascunho; o contrato é o `api/docs/openapi.yaml`)
+
+| Rota | Faz |
+|---|---|
+| `GET /ocorrencias?de&ate` | ocorrências do intervalo, já expandidas e com as exceções aplicadas |
+| `GET /tarefas/:id` | a tarefa, com a repetição estruturada |
+| `POST /tarefas` | cria (avulsa ou repetida) |
+| `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal` |
+| `DELETE /tarefas/:id` | exclui; numa repetida exige `escopo` e `dataOriginal` |
+| `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida) |
+| `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
+| `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
+| `POST /alteracoes/:id/desfazer` | desfaz a última alteração do usuário |
+
+Toda rota que altera responde com o `alteracaoId`.
+
+### 8.5 Bancos e migrações
+
+- **Dois bancos:** o de desenvolvimento, que é o seu de uso real (o
+  `pnpm dev` usa ele), e o de testes (`.env.test`), descartável.
+- O schema vem de **migrações numeradas** em `api/sql/migracoes/NNN-nome.sql`,
+  aplicadas por `pnpm db:migrar`, que registra cada uma numa tabela
+  `migracao`. Uma migração commitada nunca muda. Mudança de schema é migração
+  nova.
+- No banco de desenvolvimento, os agentes só rodam `pnpm db:migrar`. Nunca
+  rodam seed, testes, `truncate`, `drop` ou `delete` ali.
+
+### 8.6 Portas
+
+| Uso | API | App |
+|---|---|---|
+| desenvolvimento (`pnpm dev`) | 4000 | 5173 |
+| testes (Vitest e Playwright) | 4001 | 4173 |
+
+As portas são separadas para que os testes rodem com a sua agenda aberta.
+
+## 9. Constantes
+
+Número de comportamento mora numa constante com nome, não solto na lógica. Na
+API, em `api/src/config/constantes.ts`. No app, em
+`app/src/shared/config/constantes.ts`. Os valores que os dois usam são
+iguais, e a API é a autoridade.
+
+| Nome | Valor | De onde vem |
+|---|---|---|
+| `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
+| `TITULO_MAXIMO` | 200 | §2 |
+| `DESCRICAO_MAXIMA` | 8000 | §2 |
+| `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |
+| `OCORRENCIAS_MAXIMAS` | 999 | §3, "após N" |
+| `PERIODO_MAXIMO_DIAS` | 3660 | consultas e período personalizado (~10 anos); a fase 01 mede o custo |
+| `PRIMEIRO_DIA_SEMANA` | domingo | §4.2 |
+| `PASSO_ARRASTE_MINUTOS` | 15 | §5.8 |
+| `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
+| `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
+| `LARGURA_MINIMA_PX` | 1280 | §5 |
+
+## 10. Testes
+
+- **API:** Vitest. As regras puras (repetição, produtividade, `DataCivil`)
+  têm testes de exemplo e um **teste de referência**: uma implementação
+  ingênua, dia a dia, só nos testes, comparada com a real em dados aleatórios
+  com semente fixa.
+- **App:** Playwright E2E, com relógio fixo (`page.clock`), fuso
+  `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
+  ancorada em outubro de 2026.
+- **Prints:** o projeto Playwright `prints`, fora da suíte padrão, gera PNG das
+  telas nos dois temas em `app/prints/`, que o git ignora.
+
+## 11. Registro de decisões (sessão de grill de 06/10/2026)
+
+| # | Decisão |
+|---|---|
+| 1 | Um usuário, com o login do template. Sem cadastro. |
+| 2 | Tarefa: título, descrição, data, hora opcional, peso e concluída. Sem duração. |
+| 3 | Peso de 1 a 10, padrão 5. |
+| 4 | Repetição completa como no Google: atalhos, Personalizar e os três escopos. |
+| 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. |
+| 6 | Na visão Mês, só os dias do mês contam. |
+| 7 | Contam as tarefas até hoje e as futuras já concluídas. |
+| 8 | Produtividade no cabeçalho e num painel na barra lateral, com a calculadora de período. |
+| 9 | A atrasada fica no dia dela e, concluída depois, conta normalmente. |
+| 10 | Extras: arrastar e soltar e desfazer. Sem atalhos de teclado e sem pesquisa. |
+| 11 | Tema claro e escuro, seguindo o sistema. |
+| 12 | Fidelidade visual por prints de referência, comparados pelo agente. Sem checkpoint humano. |
+| 13 | Sem tela de configurações: valores fixos (domingo, 24 h, pt-BR). |
+| 14 | Uso diário por `pnpm dev`. Sem fase de build de produção nem instalação. |
+| 15 | Os bancos e os `.env` completos são criados pelo usuário antes da fase 00. |
+| 16 | Sessão longa pelo `.env` (30 dias), sem código. |
+| 17 | A produtividade por dia nas grades entra na primeira versão. |
+| 18 | Orquestração do Nudge, com um commit por fase na `main` e push. |
+
+As decisões técnicas da montagem do plano, que não foram perguntadas, estão
+em [plano/decisoes.md](plano/decisoes.md).
+
+## 12. Backlog
+
+Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
+
+- Eventos (com duração, no mesmo calendário).
+- Pesquisa.
+- Atalhos de teclado.
+- Tela de configurações: primeiro dia da semana, ocultar concluídas, tema
+  manual.
+- Celular e layout responsivo.
+- Lembretes e notificações.
+- Histórico da produtividade em gráfico.
+- Importar as tarefas do Google Tasks.
+- Subtarefas.
+- Build de produção e subir sozinha no logon.
+- Visões Ano, Programação e N dias.
+
+Fora de vez: vários calendários e feriados.

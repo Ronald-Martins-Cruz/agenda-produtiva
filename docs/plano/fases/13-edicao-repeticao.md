@@ -1,0 +1,92 @@
+# Fase 13 — Página de edição e repetição 🖼️
+
+- **Depende de:** 05, 12 · **Prints:** `escuro-edicao`,
+  `escuro-repeticao-atalhos`, `escuro-repeticao-personalizar`,
+  `escuro-escopo`
+- **Orçamento:** ~170k · **Modelo:** opus
+- **Entrega:** você cria e edita qualquer tarefa pela página completa,
+  inclusive a repetição com atalhos e Personalizar, e salvar uma repetida
+  pergunta o escopo
+
+## Objetivo
+
+A página "Mais opções" do Google, com o peso, e o mundo da repetição na tela.
+Os atalhos dependem da data (dia da semana, ordinal no mês, se é a última) e
+mudam quando a data muda: isso é apresentação e fica no app. O que a regra
+significa é da API.
+
+## Leia
+
+- `CLAUDE.md`, `app/CLAUDE.md`
+- `app/.agents/skills/fsd/SKILL.md`, `convencoes-implementacao/SKILL.md`,
+  `separacao-dominio-ui/SKILL.md`, `testes-automatizados-frontend/SKILL.md`,
+  `shadcn/SKILL.md` (select, dialog, forms)
+- `docs/plano/handoffs/03-motor-repeticao.md` (formato da repetição) e
+  `05-repetidas-escopos.md` (corpo do `PATCH` em cada caso)
+- `docs/plano/handoffs/12-criar-detalhes.md`
+- `docs/design.md` seções **3** e **5.7**
+- os prints listados no topo
+
+## Você possui
+
+As rotas `/tarefas/nova` e `/tarefas/:id/editar` (com `?data=` para a
+ocorrência), a feature de edição, o seletor de repetição, o diálogo
+Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`,
+`app/spec/prints/**`
+
+## Tarefas
+
+1. **Página de edição,** fiel ao `escuro-edicao`:
+   - título, data, hora ou "dia inteiro", repetição, peso e descrição;
+   - "Salvar" e o "×" de fechar;
+   - sair com mudança não salva pergunta, como o Google.
+2. **Seletor de repetição:** os atalhos do design §3, calculados da data do
+   formulário e refeitos quando ela muda ("na última" só quando cabe). O
+   atalho que corresponde à repetição atual aparece selecionado. Uma
+   repetição que não é atalho aparece como o texto dela.
+3. **Diálogo "Repetição personalizada",** fiel ao
+   `escuro-repeticao-personalizar`:
+   - a cada *N* dias, semanas, meses ou anos;
+   - os dias da semana;
+   - no mês, "no dia 6" ou "na primeira terça" (ou "na última");
+   - termina nunca, em uma data ou após *N* ocorrências;
+   - os limites vêm das constantes.
+4. **Salvar:**
+   - avulsa: direto;
+   - repetida: diálogo de escopo da fase 12, sem "Esta tarefa" quando a
+     repetição ou a data de início mudou;
+   - cancelar o escopo volta ao formulário sem salvar;
+   - depois de salvar, volta à visão de onde veio, na data da tarefa;
+   - recarrega a grade e a produtividade.
+5. **"Mais opções"** no popover rápido leva à página com o que já foi
+   digitado.
+6. **E2E:**
+   - criar uma repetida por cada atalho e conferir as ocorrências nas grades
+     (por exemplo, a mensal "última sexta" em outubro e novembro);
+   - Personalizar "a cada 2 semanas, seg e qua, termina após 5";
+   - editar o título de uma ocorrência com cada escopo;
+   - mudar a repetição só oferece dois escopos;
+   - converter uma avulsa em diária e uma diária em avulsa;
+   - mudar a data troca os textos dos atalhos;
+   - sair sem salvar pergunta.
+7. **Prints** da página, do seletor aberto e do Personalizar, nos dois temas.
+   Compare e corrija.
+
+## Critério de aceite
+
+- Fluxo TDD seguido, com a etapa vermelha registrada.
+- `pnpm -C app typecheck`, `pnpm -C app lint` e `pnpm -C app test:e2e`
+  passam.
+- Nenhuma expansão de repetição no app: as ocorrências dos testes vêm da
+  grade, que vem da API.
+
+## Fora de escopo
+
+O arraste (fase 14) e o aviso de desfazer (fase 15). Editar não mostra
+desfazer (design §5.9).
+
+## Handoff — registre
+
+A função de atalhos (entrada → saída, com os textos), o page object da
+página e do Personalizar, o comportamento de "sair sem salvar" e as
+diferenças aceitas.

@@ -7,7 +7,17 @@ Monorepo em TypeScript com dois pacotes:
 
 # O que é esse projeto
 
-Caso essa seção ainda esteja sem a definição do projeto peça ao usuário para escrevê-la, não escreva você mesmo.
+Agenda pessoal no molde do Google Agenda, bastante fiel na aparencia e no
+comportamento, restrita a **tarefas**. A diferenca e o **calculo de
+produtividade**, sempre exposto na tela. Cada tarefa tem um peso (1 a 10). A
+produtividade de um periodo e uma media ponderada: a soma dos pesos das tarefas
+concluidas dividida pela soma dos pesos de todas as tarefas do periodo. Contam
+as tarefas ate hoje e as futuras ja concluidas. O periodo e o da visao exibida
+(Dia, Semana ou Mes) ou um periodo personalizado escolhido pelo usuario.
+
+Fica fora de escopo: varios calendarios, eventos (talvez no futuro) e
+feriados. Uso pessoal: um usuario, nesta maquina, por `pnpm dev`. O
+comportamento completo esta em [docs/design.md](docs/design.md).
 
 ## Convencoes compartilhadas
 
@@ -42,3 +52,50 @@ dominio/UI (app).
 Cada pacote tem seu proprio `CLAUDE.md` (`api/CLAUDE.md`, `app/CLAUDE.md`) com a
 stack, os comandos e as skills daquele contexto. Os `AGENTS.md` apenas
 redirecionam para o `CLAUDE.md` correspondente.
+
+## Plano de construcao
+
+O design completo esta em [docs/design.md](docs/design.md) e e a fonte da
+verdade sobre o que o sistema faz. A construcao e conduzida por agentes, fase a
+fase: protocolo em [docs/plano/README.md](docs/plano/README.md), estado atual em
+[docs/plano/ESTADO.md](docs/plano/ESTADO.md).
+
+> Se o usuario disser **"continue com o plano"** (ou variacao), siga
+> [.claude/commands/continuar.md](.claude/commands/continuar.md).
+
+## Restricoes duras
+
+1. **O banco de desenvolvimento e o de uso real do usuario.** Nele, so
+   `pnpm db:migrar`. Seed, testes e SQL destrutivo apenas no banco de
+   `api/.env.test`. Nunca exibir o conteudo dos `.env`.
+2. **Regra na API, tela no app.** Expansao de repeticao, escopos,
+   produtividade e desfazer moram na API, testados com Vitest. O app mostra e
+   pede (design §8.1).
+3. **"Hoje" vem do navegador.** Nenhuma regra da API le o relogio: o Semgrep
+   reprova `new Date()` sem argumento e `Date.now()` em `api/src/modulos/**`
+   fora do modulo do relogio.
+4. **Data civil e string `AAAA-MM-DD`** de ponta a ponta. Nunca `Date` do JS
+   para data civil (design §8.2).
+5. **Migracao commitada nao muda.** Mudanca de schema e migracao nova em
+   `api/sql/migracoes/`.
+6. **Numero de comportamento tem casa:** as constantes do design §9.
+7. **Sem marca do Google:** nada de logo, nome ou fonte proprietaria.
+
+## Verificacao
+
+Antes de qualquer commit, sempre, e nunca as duas suites ao mesmo tempo:
+
+```powershell
+pnpm -C api check:static
+pnpm -C api test
+pnpm -C app typecheck
+pnpm -C app lint
+pnpm -C app test:e2e
+```
+
+## Git
+
+- Branch `main`, um commit por fase concluida, mensagem em portugues com
+  prefixo `fase NN:`, e push para `origin` depois de cada commit.
+- Nunca commitar com verificacao falhando, nem `.env`, `node_modules`, `dist`
+  ou `app/prints/`.

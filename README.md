@@ -82,7 +82,9 @@ esteja listada em `ORIGIN` no `.env.development` da API (CORS).
 Os testes da API e os testes E2E usam `api/.env.test` e o mesmo banco exclusivo,
 separado dos bancos de desenvolvimento e produção. O seed limpa e repovoa as
 tabelas desse banco. Por compartilharem a massa, as duas suítes não devem ser
-executadas simultaneamente.
+executadas simultaneamente **na mesma cópia do repositório**. Outra cópia (uma
+worktree do git, com outro banco e outras portas) roda as suas ao mesmo tempo;
+veja "Uma segunda cópia" abaixo.
 
 1. Copie o modelo de testes e preencha as credenciais de um banco
    **exclusivo/descartável** — **nunca** reutilize um banco de desenvolvimento,
@@ -95,8 +97,10 @@ executadas simultaneamente.
    Mantenha `ENVIRONMENT=test`. O comando `pnpm test` seleciona esse arquivo com
    `ENV_FILE=.env.test`, enquanto o script de seed o carrega diretamente.
 
-   Use `PORT=4001` (a API de testes; a de desenvolvimento usa 4000, e o app de testes
-   usa 4173). Assim os testes rodam com a sua agenda aberta.
+   Use `PORT=4001` (a API de testes; a de desenvolvimento usa 4000) e
+   `PORTA_APP_TESTE=4173` (o app de testes, lida pelo Playwright). Assim os testes
+   rodam com a sua agenda aberta. O `ORIGIN` precisa conter a porta do app de
+   teste. Sem `PORTA_APP_TESTE`, vale 4173.
 
 2. Aplique as migrações nesse banco com `pnpm db:migrar:teste` (o `pnpm db:seed` também
    aplica as pendentes antes de popular).
@@ -110,6 +114,26 @@ executadas simultaneamente.
    O seed só roda quando o `.env.test` declara `ENVIRONMENT=test`; ele recusa
    qualquer outro valor como salvaguarda.
 
+Para apagar e criar de novo o banco de testes (vazio; o `db:seed` de cada suíte
+aplica as migrações), use `pnpm db:recriar:teste` em `api/`. Ele recusa
+`ENVIRONMENT` diferente de `test`, um `DB_NAME` igual ao do `.env.development`
+(o local e também o da worktree principal, que existe mesmo quando a cópia não tem
+o seu) e nomes fora de `[a-z0-9_]`. O usuário do `.env.test` precisa poder criar bancos.
+
+### Uma segunda cópia (worktree) em paralelo
+
+Cada cópia do repositório precisa do seu `api/.env.test`, com `DB_NAME`, `PORT`,
+`PORTA_APP_TESTE` e `ORIGIN` próprios (o `ORIGIN` com a porta do app dela). A
+cópia não tem `api/.env.development`: nunca copie esse arquivo para lá. Depois:
+
+```bash
+pnpm install --frozen-lockfile   # em api/ e em app/
+pnpm -C api db:recriar:teste
+```
+
+Dentro de cada cópia vale a regra de não rodar as duas suítes juntas; entre
+cópias, não há conflito.
+
 ## 4. Testes E2E
 
 Os testes E2E ficam em `app/spec/` e usam Playwright. Eles reutilizam o banco e o
@@ -122,8 +146,9 @@ Com `api/.env.test` configurado e o schema aplicado, execute dentro de `app/`:
 pnpm test:e2e
 ```
 
-O Playwright inicia a API de testes (porta 4001, com `.env.test`), inicia o Vite em
-`http://localhost:4173`, executa `api/package.json -> db:seed` como projeto de
+O Playwright lê do `api/.env.test` só as duas portas (`PORT` e `PORTA_APP_TESTE`,
+padrão 4001 e 4173), inicia a API de testes na primeira, inicia o Vite em
+`http://localhost:<PORTA_APP_TESTE>`, executa `api/package.json -> db:seed` como projeto de
 preparação e somente depois libera os specs no Chromium. O projeto Chromium usa
 um único worker porque os testes compartilham a mesma massa.
 
@@ -131,8 +156,9 @@ O `pnpm test:e2e` roda só o projeto `chromium` (fuso `America/Sao_Paulo`, local
 O projeto `prints` fica de fora: `pnpm prints` (em `app/`) gera PNG das telas, nos temas
 escuro e claro, em `app/prints/` (ignorada pelo git).
 
-Não rode `pnpm test` em `api/` e `pnpm test:e2e` em `app/` simultaneamente: ambos
-restauram e alteram o mesmo banco descartável. Para desenvolver os specs com
+Não rode `pnpm test` em `api/` e `pnpm test:e2e` em `app/` simultaneamente **na
+mesma cópia**: ambos restauram e alteram o mesmo banco descartável. Em cópias
+diferentes (outro `DB_NAME` e outras portas) podem rodar juntos. Para desenvolver os specs com
 interface interativa, use `pnpm test:e2e:ui`; esse comando prepara a massa uma
 vez antes de abrir a UI. Reinicie o comando quando precisar restaurá-la.
 

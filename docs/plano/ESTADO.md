@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `01-riscos` (worktree principal) · **Vagas:** abrem depois da fase 01b
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `69274ae` (fase 00)
+**Em andamento:** `01b-vagas` (worktree principal) · **Vagas:** abrem depois da fase 01b
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `9de31e4` (fase 01)
 
 ---
 
@@ -45,8 +45,8 @@ abre as vagas.
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
 | 00 | [Fundação e trilhos de teste](fases/00-fundacao.md) | — | ✅ concluída | — | `69274ae` | [00](handoffs/00-fundacao.md) |
-| 01 | [Riscos técnicos](fases/01-riscos.md) | 00 | 🔄 em andamento | principal | — | — |
-| 01b | [Vagas para fases em paralelo](fases/01b-vagas.md) | 01 | ⬜ a fazer | — | — | — |
+| 01 | [Riscos técnicos](fases/01-riscos.md) | 00 | ✅ concluída | — | `9de31e4` | [01](handoffs/01-riscos.md) |
+| 01b | [Vagas para fases em paralelo](fases/01b-vagas.md) | 01 | 🔄 em andamento | principal | — | — |
 | 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | ⬜ a fazer | — | — | — |
 | 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | ⬜ a fazer | — | — | — |
 | 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ⬜ a fazer | — | — | — |
@@ -82,7 +82,7 @@ vaga.
 
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
-| principal | este repositório | `agenda_teste` | 4001 | 4173 | `01` (só a 01 e a 01b rodam aqui) |
+| principal | este repositório | `agenda_teste` | 4001 | 4173 | `01b` (só a 01 e a 01b rodam aqui) |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (a montar) |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (a montar) |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (a montar) |
@@ -109,12 +109,6 @@ marco "Ver a agenda" pode chegar com a 07 ainda rodando.
 *(o coordenador registra aqui o que uma fase deixou para trás e ainda não
 foi resolvido, a partir do relatório do subcoordenador)*
 
-- **O commit da fase 01 leva as mudanças do plano feitas durante ela**
-  (coordenador, 06/10/2026). A retirada dos prints e as fases em paralelo
-  mexeram em `CLAUDE.md`, `docs/design.md`, `docs/plano/**` e `.claude/**`,
-  e removeram `docs/referencias/README.md`. Não são do construtor: o
-  revisor não as julga como escopo da fase 01, e o subcoordenador as põe no
-  commit dela (menos o `ESTADO.md`, que o coordenador põe).
 - **Spec do migrador com lacunas** (fase 00, revisor): o caso "migração que
   falha não deixa rastro" passaria sem o `begin`/`rollback` (o PostgreSQL já
   embrulha uma consulta de vários comandos numa transação implícita); o caso
@@ -129,3 +123,5 @@ foi resolvido, a partir do relatório do subcoordenador)*
   então nada prova ainda que o `colorScheme` chega à página. A fase 08 prova
   por E2E (tarefa 8 do contrato): a cor computada do fundo da casca é a do
   token de cada tema.
+- **Animação CSS com o relógio pausado nunca foi verificada** (fase 01). Se um
+  popover ou diálogo com animação travar num spec, comece a suspeita por aí.

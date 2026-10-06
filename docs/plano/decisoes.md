@@ -218,3 +218,33 @@ A regra `react-hooks/rules-of-hooks` do lint só reconhece um hook pelo
 prefixo `use`, e `usarContexto` reprovou. Hooks levam `use` e o resto em
 português (`useContextoPonteiro`). É a exceção à regra de identificadores em
 português do `CLAUDE.md`.
+
+---
+
+## Fase 01b — Vagas
+
+**O `db:recriar:teste` compara o `DB_NAME` também com o `.env.development`
+da worktree principal.** *(Decidido pelo subcoordenador, depois da revisão
+da fase 01b.)*
+O contrato só pedia a comparação com o `api/.env.development` da própria
+cópia, que nas vagas não existe. Só que o usuário do `.env.test` é
+superusuário no mesmo servidor do banco de desenvolvimento, e o `drop` usa
+`with (force)`. Um `DB_NAME` errado no `.env.test` de uma vaga apagaria os
+dados reais, justamente onde o script mais roda. O script acha a principal
+por `git rev-parse --git-common-dir` (o pai desse diretório) e compara com o
+`api/.env.development` de lá também. Se o git falhar ou o arquivo não
+existir, essa comparação é pulada.
+
+**"Cita o identificador" quer dizer citar no SQL.** *(Mesma revisão.)*
+O `drop` e o `create` usam `escapeIdentifier`, além da guarda
+`[a-z0-9_]`. Sem isso, um nome válido pela guarda que começa com dígito, ou
+que é palavra reservada, dava erro de sintaxe.
+
+**A prova de duas vagas rodou num caminho curto, não no scratchpad.**
+*(Achado do construtor da fase 01b.)*
+O scratchpad tem uns 190 caracteres de base, e o Windows (sem
+`LongPathsEnabled`) não alcança os módulos mais fundos do `node_modules` ali.
+A prova rodou em `%TEMP%\vp`. A base das vagas reais (`../agenda-vagas/N`,
+uns 79 caracteres) deixa o binário nativo mais fundo em ~226, abaixo de 260,
+então dispensa o `core.longpaths`. Como a receita não rodou no caminho real,
+os cinco comandos rodam na primeira vaga antes de ela receber uma fase.

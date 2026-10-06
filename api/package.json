@@ -8,6 +8,7 @@
     "dev": "cross-env ENV_FILE=.env.development tsx watch src/index.ts",
     "db:migrar": "cross-env ENV_FILE=.env.development node scripts/migrar.cjs",
     "db:migrar:teste": "cross-env ENV_FILE=.env.test node scripts/migrar.cjs",
+    "db:recriar:teste": "node scripts/recriar-banco-teste.cjs",
     "db:seed": "node scripts/popular-dados-teste.cjs",
     "jwt:gerar": "node scripts/gerar-jwt-secret.cjs",
     "senha:gerar": "cross-env ENV_FILE=.env.development node scripts/gerar-senha-hash.cjs",

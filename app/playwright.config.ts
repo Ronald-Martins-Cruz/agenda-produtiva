@@ -1,8 +1,32 @@
 import { defineConfig, devices } from "@playwright/test";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parseEnv } from "node:util";
 
 const diretorioApi = fileURLToPath(new URL("../api/", import.meta.url));
-const urlApp = "http://localhost:4173";
+
+const PORTA_API_PADRAO = 4001;
+const PORTA_APP_PADRAO = 4173;
+
+// Lê só duas chaves do api/.env.test (as portas desta cópia do repositório);
+// nenhum segredo sai do arquivo. Sem arquivo ou sem chave, valem os padrões.
+function lerPortas(): { api: number; app: number } {
+  const arquivo = fileURLToPath(new URL("../api/.env.test", import.meta.url));
+  const variaveis = existsSync(arquivo)
+    ? parseEnv(readFileSync(arquivo, "utf8"))
+    : {};
+  const porta = (valor: string | undefined, padrao: number): number => {
+    const numero = Number(valor);
+    return Number.isInteger(numero) && numero > 0 ? numero : padrao;
+  };
+  return {
+    api: porta(variaveis.PORT, PORTA_API_PADRAO),
+    app: porta(variaveis.PORTA_APP_TESTE, PORTA_APP_PADRAO),
+  };
+}
+
+const portas = lerPortas();
+const urlApp = `http://localhost:${portas.app}`;
 
 export default defineConfig({
   testDir: "./spec",
@@ -52,15 +76,14 @@ export default defineConfig({
       command: "pnpm test:server",
       cwd: diretorioApi,
       name: "API de teste",
-      port: 4001,
+      port: portas.api,
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
-      command:
-        "pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort",
+      command: `pnpm exec vite --host 127.0.0.1 --port ${portas.app} --strictPort`,
       env: {
-        VITE_API_URL: "http://localhost:4001",
+        VITE_API_URL: `http://localhost:${portas.api}`,
       },
       name: "App de teste",
       url: urlApp,

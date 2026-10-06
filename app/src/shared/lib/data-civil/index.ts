@@ -1,0 +1,33 @@
+export {
+  comparar,
+  DATA_MAXIMA,
+  DATA_MINIMA,
+  dataCivil,
+  dePartes,
+  diaDaSemana,
+  diasEntre,
+  ehBissexto,
+  ehDataCivil,
+  gradeDoMes,
+  hoje,
+  inicioDaSemana,
+  mesmoMes,
+  partesDe,
+  primeiroDoMes,
+  semanaDe,
+  somarDias,
+  somarMeses,
+  ultimoDoMes,
+} from "./DataCivil";
+export type { DataCivil, PartesData } from "./DataCivil";
+export {
+  dataPorExtenso,
+  diaDaSemanaAbreviado,
+  diaDaSemanaPorExtenso,
+  diaMesEAno,
+  inicialDoDiaDaSemana,
+  mesAbreviado,
+  mesAbreviadoEAno,
+  mesEAno,
+  numeroDoDia,
+} from "./formatacao";

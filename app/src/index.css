@@ -1,3 +1,147 @@
-/* Nasce sem tema para nao induzir um estilo especifico: defina aqui o tema
-   (@theme) quando o projeto precisar de um. */
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/roboto";
+
+/*
+ * Tokens da Agenda, no padrão do shadcn: as variáveis cruas moram em :root
+ * (tema claro) e no bloco `prefers-color-scheme: dark` (tema escuro), e o
+ * `@theme inline` as expõe ao Tailwind (`bg-superficie`, `text-primary`...).
+ * Cores, raios e alturas lembram o Google Agenda, sem fidelidade de pixel.
+ */
+@theme inline {
+  --font-sans: "Roboto Variable", Roboto, "Segoe UI", Arial, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-superficie: var(--superficie);
+  --color-linha: var(--linha);
+  --color-sobreposicao: var(--sobreposicao);
+  --color-hoje: var(--hoje);
+  --color-hoje-foreground: var(--hoje-foreground);
+  --color-selecao: var(--selecao);
+  --color-selecao-foreground: var(--selecao-foreground);
+  --color-criar: var(--criar);
+  --color-criar-foreground: var(--criar-foreground);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-painel: var(--raio-painel);
+
+  --shadow-criar: var(--sombra-criar);
+  --shadow-popover: var(--sombra-popover);
+
+  --spacing-cabecalho: var(--altura-cabecalho);
+  --spacing-barra: var(--largura-barra);
+  --spacing-calha: var(--largura-calha);
+}
+
+:root {
+  color-scheme: light;
+
+  /* Medidas (valem para os dois temas). */
+  --radius: 0.5rem;
+  --raio-painel: 1rem;
+  --altura-cabecalho: 4rem;
+  --largura-barra: 16rem;
+  --largura-calha: 4.5rem;
+
+  /* Tema claro. */
+  --superficie: #f8fafd;
+  --background: #ffffff;
+  --foreground: #1f1f1f;
+  --card: #ffffff;
+  --card-foreground: #1f1f1f;
+  --popover: #ffffff;
+  --popover-foreground: #1f1f1f;
+  --primary: #0b57d0;
+  --primary-foreground: #ffffff;
+  --secondary: #e9eef6;
+  --secondary-foreground: #1f1f1f;
+  --muted: #f0f4f9;
+  --muted-foreground: #444746;
+  --accent: #e9eef6;
+  --accent-foreground: #1f1f1f;
+  --destructive: #b3261e;
+  --border: #c4c7c5;
+  --input: #747775;
+  --ring: #0b57d0;
+
+  --linha: #dde3ea;
+  --sobreposicao: rgb(68 71 70 / 0.08);
+  --hoje: #0b57d0;
+  --hoje-foreground: #ffffff;
+  --selecao: #c2e7ff;
+  --selecao-foreground: #001d35;
+  --criar: #ffffff;
+  --criar-foreground: #1f1f1f;
+  --sombra-criar: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+  --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+/* Tema escuro: segue o sistema. As medidas não mudam. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --superficie: #1b1b1b;
+    --background: #131314;
+    --foreground: #e3e3e3;
+    --card: #1e1f20;
+    --card-foreground: #e3e3e3;
+    --popover: #282a2c;
+    --popover-foreground: #e3e3e3;
+    --primary: #a8c7fa;
+    --primary-foreground: #062e6f;
+    --secondary: #333537;
+    --secondary-foreground: #e3e3e3;
+    --muted: #282a2c;
+    --muted-foreground: #c4c7c5;
+    --accent: #333537;
+    --accent-foreground: #e3e3e3;
+    --destructive: #f2b8b5;
+    --border: #444746;
+    --input: #8e918f;
+    --ring: #a8c7fa;
+
+    --linha: #3c4043;
+    --sobreposicao: rgb(227 227 227 / 0.08);
+    --hoje: #a8c7fa;
+    --hoje-foreground: #062e6f;
+    --selecao: #004a77;
+    --selecao-foreground: #c2e7ff;
+    --criar: #37393b;
+    --criar-foreground: #e3e3e3;
+    --sombra-criar: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
+    --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.5);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-superficie font-sans text-foreground antialiased;
+  }
+}

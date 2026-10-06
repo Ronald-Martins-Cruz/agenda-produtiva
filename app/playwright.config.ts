@@ -53,6 +53,9 @@ export default defineConfig({
       testMatch: "**/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        // Os specs de arraste e o "+N mais" contam com esta janela; o
+        // Desktop Chrome sozinho dá 1280 × 720.
+        viewport: { width: 1440, height: 900 },
         timezoneId: "America/Sao_Paulo",
         locale: "pt-BR",
       },

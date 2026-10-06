@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `03` (vaga 2), `08` (vaga 3) · **Vagas:** 2 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `f24a76b` (fase 02)
+**Em andamento:** `04` (vaga 1), `08` (vaga 3) · **Vagas:** 2 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `906af6c` (fase 03)
 
 ---
 
@@ -48,8 +48,8 @@ abre as vagas.
 | 01 | [Riscos técnicos](fases/01-riscos.md) | 00 | ✅ concluída | — | `9de31e4` | [01](handoffs/01-riscos.md) |
 | 01b | [Vagas para fases em paralelo](fases/01b-vagas.md) | 01 | ✅ concluída | — | `45adc4f` | [01b](handoffs/01b-vagas.md) |
 | 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | ✅ concluída | — | `f24a76b` | [02](handoffs/02-tarefas-avulsas.md) |
-| 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | 🔄 em andamento | 2 | — | — |
-| 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ⬜ a fazer | — | — | — |
+| 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | ✅ concluída | — | `906af6c` | [03](handoffs/03-motor-repeticao.md) |
+| 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | 🔄 em andamento | 1 | — | — |
 | 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ⬜ a fazer | — | — | — |
 | 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | ⬜ a fazer | — | — | — |
 | 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | ⬜ a fazer | — | — | — |
@@ -83,8 +83,8 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (livre) |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `03` · `fase/03-motor-repeticao` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `04` · `fase/04-repetidas-basico` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `08` · `fase/08-login-casca` |
 
 ---
@@ -125,3 +125,7 @@ foi resolvido, a partir do relatório do subcoordenador)*
   token de cada tema.
 - **Animação CSS com o relógio pausado nunca foi verificada** (fase 01). Se um
   popover ou diálogo com animação travar num spec, comece a suspeita por aí.
+- **Semgrep com erro intermitente** (fase 03): uma rodada do `check:static`
+  imprimiu "config files produced errors" (traceback de `io.open`), mas saiu
+  com código 0. Não se repetiu; talvez duas vagas rodando o Semgrep ao mesmo
+  tempo. Se voltar com código ≠ 0, comece por aí.

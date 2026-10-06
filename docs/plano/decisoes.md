@@ -249,6 +249,8 @@ uns 79 caracteres) deixa o binário nativo mais fundo em ~226, abaixo de 260,
 então dispensa o `core.longpaths`. Como a receita não rodou no caminho real,
 os cinco comandos rodam na primeira vaga antes de ela receber uma fase.
 
+---
+
 ## Fase 02 — Tarefas avulsas na API
 
 **Validação de entrada responde 422 nas rotas da agenda.** *(Construtor da
@@ -338,3 +340,56 @@ A skill de arquitetura da API pede os schemas encapsulados no validador. O
 `esquemaRepeticao` sai exportado para que a fase 04 o componha no schema da
 tarefa (`repeticao: esquemaRepeticao.nullable()`), sem duplicar as regras.
 O `deRrule` também o usa.
+
+---
+
+## Fase 08 — Login e casca
+
+**A rota guardada vai em `?volta=`, e só o 401 de sessão inválida derruba a
+sessão.** *(Decisão do construtor.)*
+O design §5.1 só diz que o app "retorna à tela em que estava". A rota vai na
+query do `/login`, para sobreviver a um reload, e só aceita caminho interno
+(começa com `/`, sem `//`, `\` nem `/login`). O 401 em uso é reconhecido pelo
+`codigo` `SessaoInvalidaException`, num ponto único (`RequisicaoService`),
+porque o login recusado e o `GET /sessao` também respondem 401 e não podem
+derrubar nada. Uma rota protegida nova não precisa fazer nada além de passar
+pelo `requisicaoService`.
+
+**O E2E permanente do 401 em uso fica para a fase 09.** *(Decidido pelo
+subcoordenador, depois da revisão.)*
+Nenhuma tela da 08 chama rota protegida. O caminho foi provado com um spec
+avulso (chamando `POST /usuarios` pelo serviço do app), visto falhar sem o
+aviso e apagado: deixá-lo, importando módulo interno do Vite num spec, seria
+pior. O contrato 09 ganhou o cenário como obrigatório, com a receita do
+handoff 08.
+
+**A data da URL só vale de 0001-02-01 a 9999-11-30.** *(Decidido pelo
+subcoordenador, depois da revisão.)*
+O `DataCivil` vai de 0001 a 9999, mas a tela de uma data também usa o mês
+anterior e o seguinte (a semana que cruza o mês, as seis semanas do
+minicalendário). Com `/dia/1/1/1`, a grade lançava `RangeError` no render e
+aparecia a tela de erro do React Router. O primeiro e o último mês do
+intervalo ficam de fora (`ehDataExibivel`, em `@/entities/visao`): data fora
+da faixa conta como inválida e vai para hoje na mesma visão, e as setas do
+minicalendário param ali. O ‹ › do cabeçalho na ponta leva a hoje, em vez de
+ficar parado; só acontece em datas absurdas, então ficou assim.
+
+**Duas constantes só do app no design §9.** `SEMANAS_MINIMAS_MES = 5` (a
+grade do mês do §5.4) e `SEMANAS_MINICALENDARIO = 6` (o minicalendário tem
+sempre seis linhas, para não mudar de altura, como no Google). Atualizado: design §9.
+
+**Animação CSS com o relógio pausado não trava.** *(Medido pelo
+construtor; fecha a pendência da fase 01.)*
+Os menus do Radix animam (`enter`/`exit`, 0,1 s) e desmontam sozinhos em
+~280 ms reais sem `runFor`: a animação CSS não passa pelo relógio falso. O
+clique fora continua precisando de `page.clock.runFor(1)`; Esc e escolher um
+item fecham sem ele.
+
+**`shadcn add` exige corrigir o import do `cn`.** *(Achado do construtor.)*
+O CLI 4.21 ignora o alias `utils` do `components.json`: instala o pacote npm
+`cn` e importa dele. Depois de cada `shadcn add`, os imports voltam para
+`@/shared/lib/tailwind` e o pacote sai. Os componentes vendorizados podem
+precisar de ajuste para o TS estrito (`exactOptionalPropertyTypes`) e para o
+`eqeqeq`.
+
+**Emendado:** contrato 09 (cenário do 401 em uso).

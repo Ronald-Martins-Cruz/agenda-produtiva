@@ -404,6 +404,8 @@ iguais, e a API é a autoridade.
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
+| `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
+| `SEMANAS_MINICALENDARIO` | 6 | §5.2, o minicalendário tem sempre seis linhas, como no Google (só no app; fase 08) |
 
 ## 10. Testes
 

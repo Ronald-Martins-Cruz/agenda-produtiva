@@ -1,0 +1,49 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export type NomeVisao = "Dia" | "Semana" | "Mês";
+
+/**
+ * O cabeçalho da casca (landmark `banner`). Os botões ‹ › mudam de nome com
+ * a visão ("Semana anterior", "Próximo mês"...); aqui eles são achados por
+ * qualquer um desses nomes.
+ */
+export class Cabecalho {
+  readonly banner: Locator;
+  readonly menuPrincipal: Locator;
+  readonly hoje: Locator;
+  readonly anterior: Locator;
+  readonly proximo: Locator;
+  readonly titulo: Locator;
+  readonly seletorVisao: Locator;
+  readonly avatar: Locator;
+
+  constructor(readonly page: Page) {
+    this.banner = page.getByRole("banner");
+    this.menuPrincipal = this.banner.getByRole("button", {
+      name: "Menu principal",
+    });
+    this.hoje = this.banner.getByRole("button", { name: "Hoje", exact: true });
+    this.anterior = this.banner.getByRole("button", {
+      name: /^(Dia|Semana|Mês) anterior$/,
+    });
+    this.proximo = this.banner.getByRole("button", {
+      name: /^Próxim[oa] (dia|semana|mês)$/,
+    });
+    this.titulo = this.banner.getByRole("heading", { level: 1 });
+    this.seletorVisao = this.banner.getByRole("button", { name: /^Visão:/ });
+    this.avatar = this.banner.getByRole("button", { name: /^Conta:/ });
+  }
+
+  /** Abre o seletor de visão, escolhe e confere que o menu fechou. */
+  async escolherVisao(nome: NomeVisao): Promise<void> {
+    await this.seletorVisao.click();
+    await this.page.getByRole("menuitemradio", { name: nome }).click();
+    await expect(this.page.getByRole("menu")).toHaveCount(0);
+  }
+
+  /** "Sair" no menu do avatar. */
+  async sair(): Promise<void> {
+    await this.avatar.click();
+    await this.page.getByRole("menuitem", { name: "Sair" }).click();
+  }
+}

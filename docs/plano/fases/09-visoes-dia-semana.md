@@ -65,7 +65,14 @@ horários, as rotas Dia e Semana, `app/spec/e2e/**`,
    - duas no mesmo horário ficam lado a lado (posições não se sobrepõem);
    - navegar para a semana seguinte troca as tarefas;
    - a linha da hora atual fica só em hoje e anda com
-     `page.clock.runFor(60_000)`.
+     `page.clock.runFor(60_000)`;
+   - **sessão perdida em uso** *(emenda depois da fase 08)*: entrar em
+     `/semana/2026/10/6`, limpar os cookies e avançar com › → o
+     `GET /ocorrencias` responde 401, o app vai a
+     `/login?volta=/semana/2026/10/13` e, depois de entrar, volta a essa
+     semana. A receita está no handoff 08, seção Pendente. A fase 08 não
+     tinha rota protegida para chamar, então este é o primeiro E2E
+     permanente do 401 em uso (design §5.1).
 
 ## Critério de aceite
 

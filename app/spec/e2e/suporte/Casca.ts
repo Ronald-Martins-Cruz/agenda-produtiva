@@ -1,0 +1,63 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+import { AreaPrincipal } from "./AreaPrincipal";
+import { BarraLateral } from "./BarraLateral";
+import { Cabecalho } from "./Cabecalho";
+
+/**
+ * A casca inteira: cabeçalho, barra lateral e área principal. `raiz` é o
+ * elemento que leva o fundo da casca (o token `--superficie`).
+ */
+export class Casca {
+  readonly raiz: Locator;
+  readonly cabecalho: Cabecalho;
+  readonly barraLateral: BarraLateral;
+  readonly areaPrincipal: AreaPrincipal;
+
+  constructor(readonly page: Page) {
+    this.raiz = page.getByTestId("casca");
+    this.cabecalho = new Cabecalho(page);
+    this.barraLateral = new BarraLateral(page);
+    this.areaPrincipal = new AreaPrincipal(page);
+  }
+
+  /** Navega pela URL (com sessão já aberta) e espera a casca. */
+  async abrir(caminho: string): Promise<void> {
+    await this.page.goto(caminho);
+    await this.esperar();
+  }
+
+  async esperar(): Promise<void> {
+    await expect(this.cabecalho.titulo).toBeVisible();
+  }
+
+  /**
+   * A cor computada do fundo da casca e a do token `--superficie` no tema em
+   * vigor (lida por uma sonda com `background-color: var(--superficie)`
+   * dentro da casca, para as duas saírem no mesmo formato `rgb(...)`), mais
+   * o que o sistema diz do tema.
+   */
+  async lerFundo(): Promise<{
+    fundo: string;
+    token: string;
+    sistemaEscuro: boolean;
+  }> {
+    return this.raiz.evaluate((raiz) => {
+      const sonda = document.createElement("div");
+      sonda.style.backgroundColor = "var(--superficie)";
+      raiz.appendChild(sonda);
+      const token = getComputedStyle(sonda).backgroundColor;
+      sonda.remove();
+      return {
+        fundo: getComputedStyle(raiz).backgroundColor,
+        token,
+        sistemaEscuro: matchMedia("(prefers-color-scheme: dark)").matches,
+      };
+    });
+  }
+
+  /** Confere o caminho da URL (sem origem nem query). */
+  async esperarCaminho(caminho: string): Promise<void> {
+    await expect(this.page).toHaveURL((url) => url.pathname === caminho);
+  }
+}

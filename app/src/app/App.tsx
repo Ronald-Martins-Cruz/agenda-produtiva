@@ -1,7 +1,12 @@
 import { RouterProvider } from "react-router-dom";
 
 import { router } from "@/app/router";
+import { ProvedorSessao } from "@/features/sessao";
 
 export function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <ProvedorSessao>
+      <RouterProvider router={router} />
+    </ProvedorSessao>
+  );
 }

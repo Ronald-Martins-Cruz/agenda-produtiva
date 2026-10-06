@@ -1,0 +1,36 @@
+/**
+ * Constantes de comportamento (design 9). Numero de comportamento mora aqui,
+ * com nome, e nao solto na logica. A API e a autoridade: o app repete os
+ * valores em `app/src/shared/config/constantes.ts`.
+ */
+
+/** Design 2: peso da tarefa vai de 1 a 10. */
+export const PESO_MINIMO = 1;
+export const PESO_MAXIMO = 10;
+/** Design 2: peso inicial de uma tarefa nova. */
+export const PESO_PADRAO = 5;
+
+/** Design 2: tamanho maximo do titulo. */
+export const TITULO_MAXIMO = 200;
+/** Design 2: tamanho maximo da descricao. */
+export const DESCRICAO_MAXIMA = 8000;
+
+/** Design 3, Personalizar: "a cada N" vai de 1 a 99. */
+export const INTERVALO_REPETICAO_MAXIMO = 99;
+/** Design 3, termino "apos N ocorrencias". */
+export const OCORRENCIAS_MAXIMAS = 999;
+
+/** Design 9: ~10 anos; limite de consultas e do periodo personalizado. A fase 01 mede o custo. */
+export const PERIODO_MAXIMO_DIAS = 3660;
+
+/** Design 4.2: a semana comeca no domingo (0 = domingo, como em `diaDaSemana`). */
+export const PRIMEIRO_DIA_SEMANA = 0;
+
+/** Design 5.8: passo do arraste de horario, em minutos. */
+export const PASSO_ARRASTE_MINUTOS = 15;
+/** Design 5.9: quanto tempo o aviso de desfazer fica na tela. */
+export const DURACAO_AVISO_DESFAZER_MS = 8000;
+/** Design 5.9: alteracoes guardadas por usuario no diario (poda). */
+export const ALTERACOES_GUARDADAS = 50;
+/** Design 5: largura minima de tela suportada, em px. */
+export const LARGURA_MINIMA_PX = 1280;

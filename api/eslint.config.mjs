@@ -81,6 +81,8 @@ export default tseslint.config(
             "src/excecoes/NaoEncontradoException.ts",
             "src/excecoes/RegraNegocioException.ts",
             "src/validacao/entrada.ts",
+            // Constantes do design 9: as fases seguintes passam a importa-las.
+            "src/config/constantes.ts",
           ],
         },
       ],

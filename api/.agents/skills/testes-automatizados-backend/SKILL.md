@@ -52,7 +52,7 @@ A massa de teste vive como DML em [api/sql/teste/](../../../sql/teste/). Preferi
 Os testes rodam contra um PostgreSQL real e separado dos demais ambientes, configurado em `.env.test`:
 
 1. Crie `api/.env.test` a partir de `api/.env.test.example`, mantenha `ENVIRONMENT=test` e preencha `DB_NAME`, `DB_HOST`, `DB_PORT`, `DB_USER` e `DB_PASSWORD` com as credenciais de um banco exclusivo de testes. Inclua também os segredos exigidos pelo caminho exercitado. Testes de lógica pura que não chamam `carregarEnv()` não exigem o arquivo completo.
-2. Crie o banco de testes e aplique nele o schema do projeto (`api/sql/criar-tabelas.sql`). Não reutilize os bancos de desenvolvimento ou produção.
+2. Crie o banco de testes e aplique nele as migrações do projeto (`pnpm db:migrar:teste`; o `pnpm db:seed` também aplica as pendentes, a partir de `api/sql/migracoes/`). Não reutilize os bancos de desenvolvimento ou produção.
 3. **Banco de testes descartável e separado.** O comando `pnpm test` seleciona `.env.test` por meio de `ENV_FILE=.env.test`; o script de seed também carrega `.env.test` diretamente. A suíte e o seed compartilham somente esse banco de testes, cujas tabelas são limpas e repovoadas. O seed exige `ENVIRONMENT=test` e recusa os demais ambientes como salvaguarda, mas essa validação não substitui a separação física do banco.
 
 ## Convenções de arquivo

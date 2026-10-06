@@ -14,3 +14,23 @@ rules:
         - "**/src/modulos/**/*EmBDR.ts"
         - "**/semgrep/tests/**/*.ts"
     pattern-regex: '\binterface\s+Linha[A-Za-z0-9_]*\s*\{'
+
+  - id: api.conventions.sem-relogio-em-modulo
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Modulos nao leem o relogio: `new Date()` sem argumento e `Date.now()` sao
+      proibidos em `src/modulos/**`. "Hoje" vem do navegador (design 8.1) e os
+      instantes vem do modulo do relogio (`src/modulos/relogio/**`).
+    metadata:
+      category: correctness
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/modulos/**/*.ts"
+        - "**/semgrep/tests/**/*.ts"
+      exclude:
+        - "**/src/modulos/relogio/**"
+    pattern-either:
+      - pattern: new Date()
+      - pattern: Date.now()

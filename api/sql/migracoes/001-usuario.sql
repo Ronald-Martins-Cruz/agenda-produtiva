@@ -1,15 +1,9 @@
--- Schema (DDL) do projeto.
+-- Migracao 001: usuario.
 --
--- Aplique este arquivo depois de criar o banco, uma vez por ambiente
--- (desenvolvimento, teste e producao usam bancos distintos):
---
---   psql -d <nome_do_banco> -f sql/criar-tabelas.sql
---
--- Tudo roda em uma transacao: ou cria tudo, ou nada. Acrescente aqui as
--- tabelas, tipos e indices dos dominios do projeto. A massa de teste em
--- `sql/teste/` pressupoe que estas tabelas ja existem.
-
-begin;
+-- Aplicada por `pnpm db:migrar` (ou `db:migrar:teste`), que a registra na
+-- tabela `migracao`. Uma migracao commitada nunca muda: mudanca de schema e
+-- migracao nova (`NNN-nome.sql`). O proprio migrador abre a transacao, entao
+-- este arquivo nao tem begin/commit.
 
 -- Tabela nativa da autenticacao. `senha_hash` e anulavel de proposito: um
 -- usuario provisionado por outro meio (importacao, integracao) existe antes de
@@ -33,5 +27,3 @@ create table usuario (
 -- ambiguo.
 create unique index usuario_email_unico
   on usuario (lower(email));
-
-commit;

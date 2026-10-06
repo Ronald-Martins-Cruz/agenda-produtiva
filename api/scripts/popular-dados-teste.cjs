@@ -4,6 +4,7 @@ const path = require("node:path");
 const bcrypt = require("bcryptjs");
 const dotenv = require("dotenv");
 const { Client } = require("pg");
+const { migrar } = require("./migrar.cjs");
 
 const raizApi = path.resolve(__dirname, "..");
 
@@ -115,6 +116,7 @@ async function main() {
   const variaveis = carregarVariaveisAmbiente();
   validarAmbienteSeguro(variaveis);
   const arquivosSql = await carregarArquivosSql();
+  await migrar(".env.test");
   const senhaHashUsuarioTeste = await gerarSenhaHash(
     variaveis,
     "senha-correta",

@@ -27,7 +27,24 @@ export default defineConfig({
       dependencies: ["preparar-banco"],
       testDir: "./spec/e2e",
       testMatch: "**/*.spec.ts",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        timezoneId: "America/Sao_Paulo",
+        locale: "pt-BR",
+      },
+    },
+    {
+      // Fora do `pnpm test:e2e` (que usa --project=chromium): gera PNG das
+      // telas em app/prints/. Rode com `pnpm prints`.
+      name: "prints",
+      dependencies: ["preparar-banco"],
+      testDir: "./spec/prints",
+      testMatch: "**/*.prints.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        timezoneId: "America/Sao_Paulo",
+        locale: "pt-BR",
+      },
     },
   ],
   webServer: [
@@ -35,7 +52,7 @@ export default defineConfig({
       command: "pnpm test:server",
       cwd: diretorioApi,
       name: "API de teste",
-      port: 4000,
+      port: 4001,
       reuseExistingServer: false,
       timeout: 120_000,
     },
@@ -43,7 +60,7 @@ export default defineConfig({
       command:
         "pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort",
       env: {
-        VITE_API_URL: "http://localhost:4000",
+        VITE_API_URL: "http://localhost:4001",
       },
       name: "App de teste",
       url: urlApp,

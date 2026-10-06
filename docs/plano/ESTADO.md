@@ -5,7 +5,7 @@
 > Protocolos em [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Bloco atual:** A ⬜ · **Fase atual:** `00-fundacao` · **Situação:** ⬜ a fazer
+**Bloco atual:** A 🔄 · **Fase atual:** `00-fundacao` · **Situação:** 🔄 em andamento
 **Última atualização:** 06/10/2026 · **Commit da última fase concluída:** —
 
 ---
@@ -16,16 +16,17 @@ O coordenador confere esta lista antes da fase 00 e para se faltar algo.
 
 - [x] **Seção "O que é esse projeto" do `CLAUDE.md`** escrita (a pedido do
   usuário, em 06/10/2026).
-- [ ] **Dois bancos criados** no PostgreSQL 18 local: o de desenvolvimento
+- [x] **Dois bancos criados** no PostgreSQL 18 local: o de desenvolvimento
   (sugestão: `agenda`) e o de testes (sugestão: `agenda_teste`). Basta que
-  existam. O schema é a fase 00 que aplica.
-- [ ] **`api/.env.development` completo**, copiado de
+  existam. O schema é a fase 00 que aplica. *(criados pelo coordenador em
+  06/10/2026: `agenda` e `agenda_teste`, UTF8, usuário `postgres`.)*
+- [x] **`api/.env.development` completo**, copiado de
   `.env.development.example`:
   - `ENVIRONMENT=development` e `DB_NAME` do banco de desenvolvimento;
   - `PORT=4000`;
   - `JWT_EXPIRACAO=30d` e `COOKIE_MAX_AGE_MS=2592000000` (sessão de 30 dias);
   - `JWT_SECRET` (gere com `pnpm jwt:gerar`) e `PEPPER` próprios.
-- [ ] **`api/.env.test` completo**, copiado de `.env.test.example`:
+- [x] **`api/.env.test` completo**, copiado de `.env.test.example`:
   - `ENVIRONMENT=test` e `DB_NAME` do banco de testes, **diferente** do de
     desenvolvimento;
   - **`PORT=4001`**, para os testes não colidirem com o seu `pnpm dev`;
@@ -46,7 +47,7 @@ vez. Os limites caem nos marcos. Esta tabela é do coordenador.
 
 | Bloco | Fases | Entrega | Situação |
 |---|---|---|---|
-| A — Regras na API | 00 a 07 | todas as regras testadas pela API, sem tela (marco 07) | ⬜ a fazer |
+| A — Regras na API | 00 a 07 | todas as regras testadas pela API, sem tela (marco 07) | 🔄 em andamento |
 | B — Ver a agenda 🖼️ | 08 a 11 | login, as três visões e a produtividade na tela (marco 11) | ⬜ a fazer |
 | C — Editar a agenda 🖼️ | 12 a 15 | criar, concluir, editar, repetir, arrastar e desfazer (marco 15) | ⬜ a fazer |
 | D — Entrega 🖼️ | 16 | jornada ponta a ponta, conferência final e README (marco 16) | ⬜ a fazer |
@@ -57,7 +58,7 @@ vez. Os limites caem nos marcos. Esta tabela é do coordenador.
 
 | # | Fase | Situação | Commit | Handoff |
 |---|---|---|---|---|
-| 00 | [Fundação e trilhos de teste](fases/00-fundacao.md) | ⬜ a fazer | — | — |
+| 00 | [Fundação e trilhos de teste](fases/00-fundacao.md) | 🔄 em andamento | — | — |
 | 01 | [Riscos técnicos](fases/01-riscos.md) | ⬜ a fazer | — | — |
 | 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | ⬜ a fazer | — | — |
 | 03 | [Motor de repetição](fases/03-motor-repeticao.md) | ⬜ a fazer | — | — |

@@ -32,7 +32,7 @@ Dentro de `api/`:
    ```
 
    Ajuste `DB_NAME`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `ORIGIN` (a origem do
-   front, ex.: `http://localhost:5173`) e `PORT`. Mantenha `ENVIRONMENT=development` para
+   front, ex.: `http://localhost:5173`) e `PORT` (4000 em desenvolvimento). Mantenha `ENVIRONMENT=development` para
    desenvolvimento. O comando `pnpm dev` seleciona esse arquivo com
    `ENV_FILE=.env.development`.
 
@@ -41,12 +41,18 @@ Dentro de `api/`:
    > `node scripts/gerar-jwt-secret.cjs` e cole a linha `JWT_SECRET=...` no arquivo do
    > ambiente que usa autenticação.
 
-2. **Banco e schema.** Crie o banco no PostgreSQL, defina o schema em
-   [api/sql/criar-tabelas.sql](api/sql/criar-tabelas.sql) (começa vazio) e aplique-o:
+2. **Banco e schema.** Crie o banco no PostgreSQL. O schema vem de migrações
+   numeradas em [api/sql/migracoes/](api/sql/migracoes/) (`NNN-nome.sql`), aplicadas por:
 
    ```bash
-   psql -d <nome_do_banco> -f sql/criar-tabelas.sql
+   pnpm db:migrar
    ```
+
+   O comando aplica, em ordem, as migrações ainda não aplicadas e as registra na tabela
+   `migracao` (nome, hash sha256, data). Uma migração já aplicada **não pode mudar**: o
+   comando reprova citando o arquivo. Mudança de schema é uma migração nova. Um banco que
+   já tinha a tabela `usuario` (do antigo `criar-tabelas.sql`) tem a `001` registrada sem
+   ser reexecutada.
 
 3. **Subir a API:**
 
@@ -89,8 +95,11 @@ executadas simultaneamente.
    Mantenha `ENVIRONMENT=test`. O comando `pnpm test` seleciona esse arquivo com
    `ENV_FILE=.env.test`, enquanto o script de seed o carrega diretamente.
 
-2. Garanta que o schema esteja aplicado nesse banco
-   (`psql -d <banco> -f sql/criar-tabelas.sql`).
+   Use `PORT=4001` (a API de testes; a de desenvolvimento usa 4000, e o app de testes
+   usa 4173). Assim os testes rodam com a sua agenda aberta.
+
+2. Aplique as migrações nesse banco com `pnpm db:migrar:teste` (o `pnpm db:seed` também
+   aplica as pendentes antes de popular).
 
 3. Rode a suíte:
 
@@ -113,10 +122,14 @@ Com `api/.env.test` configurado e o schema aplicado, execute dentro de `app/`:
 pnpm test:e2e
 ```
 
-O Playwright inicia a API com `.env.test`, inicia o Vite em
+O Playwright inicia a API de testes (porta 4001, com `.env.test`), inicia o Vite em
 `http://localhost:4173`, executa `api/package.json -> db:seed` como projeto de
 preparação e somente depois libera os specs no Chromium. O projeto Chromium usa
 um único worker porque os testes compartilham a mesma massa.
+
+O `pnpm test:e2e` roda só o projeto `chromium` (fuso `America/Sao_Paulo`, locale `pt-BR`).
+O projeto `prints` fica de fora: `pnpm prints` (em `app/`) gera PNG das telas, nos temas
+escuro e claro, em `app/prints/` (ignorada pelo git).
 
 Não rode `pnpm test` em `api/` e `pnpm test:e2e` em `app/` simultaneamente: ambos
 restauram e alteram o mesmo banco descartável. Para desenvolver os specs com
@@ -133,7 +146,8 @@ Consulte os detalhes em [api/CLAUDE.md](api/CLAUDE.md) e [app/CLAUDE.md](app/CLA
 |---|---|
 | `pnpm dev` | Sobe a API em modo watch. |
 | `pnpm build` / `pnpm start` | Compila o TypeScript / executa a build. |
-| `pnpm db:seed` | Limpa e popula o banco exclusivo definido em `.env.test`. |
+| `pnpm db:migrar` / `pnpm db:migrar:teste` | Aplica as migrações pendentes no banco de `.env.development` / `.env.test`. |
+| `pnpm db:seed` | Aplica as migrações pendentes, limpa e popula o banco exclusivo de `.env.test`. |
 | `pnpm test` | Roda a suíte (Vitest) contra o banco separado do `.env.test`. |
 | `pnpm check:static` | Roda toda a análise estática (requer Semgrep no `PATH`). |
 
@@ -146,4 +160,5 @@ Consulte os detalhes em [api/CLAUDE.md](api/CLAUDE.md) e [app/CLAUDE.md](app/CLA
 | `pnpm typecheck` / `pnpm lint` | Checagem de tipos / ESLint. |
 | `pnpm test` / `pnpm test:e2e` | Prepara o banco compartilhado e roda os E2E no Chromium. |
 | `pnpm test:e2e:ui` | Abre a interface interativa do Playwright. |
+| `pnpm prints` | Gera PNG das telas (temas escuro e claro) em `app/prints/`. |
 | `pnpm preview` | Serve a build de produção. |

@@ -90,3 +90,30 @@ precisa de terminal elevado, então não há fases 🔑.
 **Commit por fase na `main`, com push.**
 Pedido do usuário. O remote é `origin`
 (`github.com/Ronald-Martins-Cruz/agenda-produtiva`).
+
+---
+
+## Fase 00 — Fundação
+
+**O hash das migrações ignora o fim de linha.**
+Nesta máquina o git tem `core.autocrlf=true` e o repositório não tem
+`.gitattributes`, então um clone, `git restore` ou checkout reescreve as
+migrações em CRLF. O migrador calcula o sha256 sobre o texto sem BOM e com
+CRLF trocado por LF (e executa esse mesmo texto). Um arquivo em LF tem o
+mesmo hash de antes. Sem isso, o `pnpm db:migrar` do banco real passaria a
+reprovar uma migração intacta. Achado do revisor; o migrador ganhou spec
+Vitest (`api/spec/scripts/migrar.spec.ts`) contra o banco de testes, num
+schema isolado.
+
+**`date[]` também volta como string.**
+Além do OID 1082 (`date`), o pool registra o parser do OID 1182 (`date[]`),
+que devolve `(string | null)[]` em `AAAA-MM-DD`. Sem ele, um `array_agg` de
+datas voltaria como `Date[]`, contra o design §8.2. O parser é do `Pool`
+(opção `types`), não global: o seed e o migrador usam `Client` próprio e não
+o recebem.
+
+**`constantes.ts` fora do `no-unused-modules`.**
+`api/src/config/constantes.ts` entrou no `ignoreExports` do ESLint, porque
+o arquivo tem constantes que nenhum módulo importa ainda (e algumas, de
+tela, que a API nunca importará). Consequência: uma constante sem uso nesse
+arquivo não é apontada pela análise estática.

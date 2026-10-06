@@ -15,6 +15,12 @@ import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.j
 import { ValidadorAutenticacao } from "../modulos/autenticacao/ValidadorAutenticacao.js";
 import { type VerificadorSenha } from "../modulos/autenticacao/VerificadorSenha.js";
 import { type VerificadorTokenSessao } from "../modulos/autenticacao/VerificadorTokenSessao.js";
+import { GestorRelogio } from "../modulos/relogio/GestorRelogio.js";
+import { type Relogio } from "../modulos/relogio/Relogio.js";
+import { GestorTarefa } from "../modulos/tarefa/GestorTarefa.js";
+import { type RepositorioTarefa } from "../modulos/tarefa/RepositorioTarefa.js";
+import { RepositorioTarefaEmBDR } from "../modulos/tarefa/RepositorioTarefaEmBDR.js";
+import { ValidadorTarefa } from "../modulos/tarefa/ValidadorTarefa.js";
 import { GestorUsuario } from "../modulos/usuario/GestorUsuario.js";
 import { type RepositorioUsuario } from "../modulos/usuario/RepositorioUsuario.js";
 import { RepositorioUsuarioEmBDR } from "../modulos/usuario/RepositorioUsuarioEmBDR.js";
@@ -28,9 +34,13 @@ export class Instanciador {
   private gestorAutenticacao?: GestorAutenticacao;
   private gestorCookie?: GestorCookie;
   private gestorExcecaoHttp?: GestorExcecaoHttp;
+  private gestorTarefa?: GestorTarefa;
   private gestorUsuario?: GestorUsuario;
   private loggerHttp?: LoggerWinston;
+  private relogio?: Relogio;
+  private repositorioTarefa?: RepositorioTarefa;
   private repositorioUsuario?: RepositorioUsuario;
+  private validadorTarefa?: ValidadorTarefa;
   private validadorAutenticacao?: ValidadorAutenticacao;
   private validadorUsuario?: ValidadorUsuario;
   private verificadorSenha?: VerificadorSenha;
@@ -184,6 +194,42 @@ export class Instanciador {
     }
 
     return this.validadorUsuario;
+  }
+
+  getGestorTarefa(): GestorTarefa {
+    if (!this.gestorTarefa) {
+      this.gestorTarefa = new GestorTarefa(
+        this.getRepositorioTarefa(),
+        this.getValidadorTarefa(),
+        this.getRelogio(),
+      );
+    }
+
+    return this.gestorTarefa;
+  }
+
+  getRepositorioTarefa(): RepositorioTarefa {
+    if (!this.repositorioTarefa) {
+      this.repositorioTarefa = new RepositorioTarefaEmBDR(this.pool);
+    }
+
+    return this.repositorioTarefa;
+  }
+
+  getValidadorTarefa(): ValidadorTarefa {
+    if (!this.validadorTarefa) {
+      this.validadorTarefa = new ValidadorTarefa();
+    }
+
+    return this.validadorTarefa;
+  }
+
+  getRelogio(): Relogio {
+    if (!this.relogio) {
+      this.relogio = new GestorRelogio();
+    }
+
+    return this.relogio;
   }
 
   // Adicione aqui gestores, repositórios e outras dependências da aplicação.

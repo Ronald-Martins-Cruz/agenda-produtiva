@@ -42,6 +42,11 @@ expansão. Ela é comparada com uma implementação ingênua em dados aleatório
    `GET /produtividade/dias?de&ate&hoje`. Os três parâmetros são
    obrigatórios e validados pelo `DataCivil`, com `de ≤ ate` e no máximo
    `PERIODO_MAXIMO_DIAS`. `hoje` pode estar fora do período.
+   *(Emenda depois da fase 02.)* Reuse o schema de período do
+   `GET /ocorrencias` (`ValidadorTarefa.ts`, handoff 02): o limite é
+   `diasEntre(de, ate) ≤ PERIODO_MAXIMO_DIAS`. Entrada inválida responde
+   **422**, como nas tarefas (`parsearEntrada(schema, brutos, 422)`), com o
+   envelope `{ codigo, errors }`.
 5. **Testes de exemplo:**
    - o exemplo do design §4.1, pela massa, dá 18 / 23 / 78;
    - período sem tarefas → `null`;

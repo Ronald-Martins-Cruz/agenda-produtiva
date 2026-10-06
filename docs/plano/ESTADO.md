@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `01b-vagas` (worktree principal) · **Vagas:** abrem depois da fase 01b
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `9de31e4` (fase 01)
+**Em andamento:** `02` (vaga 1), `03` (vaga 2), `08` (vaga 3) · **Vagas:** 3 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `45adc4f` (fase 01b)
 
 ---
 
@@ -46,14 +46,14 @@ abre as vagas.
 |---|---|---|---|---|---|---|
 | 00 | [Fundação e trilhos de teste](fases/00-fundacao.md) | — | ✅ concluída | — | `69274ae` | [00](handoffs/00-fundacao.md) |
 | 01 | [Riscos técnicos](fases/01-riscos.md) | 00 | ✅ concluída | — | `9de31e4` | [01](handoffs/01-riscos.md) |
-| 01b | [Vagas para fases em paralelo](fases/01b-vagas.md) | 01 | 🔄 em andamento | principal | — | — |
-| 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | ⬜ a fazer | — | — | — |
-| 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | ⬜ a fazer | — | — | — |
+| 01b | [Vagas para fases em paralelo](fases/01b-vagas.md) | 01 | ✅ concluída | — | `45adc4f` | [01b](handoffs/01b-vagas.md) |
+| 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | 🔄 em andamento | 1 | — | — |
+| 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | 🔄 em andamento | 2 | — | — |
 | 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ⬜ a fazer | — | — | — |
 | 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ⬜ a fazer | — | — | — |
 | 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | ⬜ a fazer | — | — | — |
 | 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | ⬜ a fazer | — | — | — |
-| 08 | [Login e casca](fases/08-login-casca.md) | 01 | ⬜ a fazer | — | — | — |
+| 08 | [Login e casca](fases/08-login-casca.md) | 01 | 🔄 em andamento | 3 | — | — |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ⬜ a fazer | — | — | — |
 | 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ⬜ a fazer | — | — | — |
 | 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ⬜ a fazer | — | — | — |
@@ -82,10 +82,10 @@ vaga.
 
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
-| principal | este repositório | `agenda_teste` | 4001 | 4173 | `01b` (só a 01 e a 01b rodam aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (a montar) |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (a montar) |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (a montar) |
+| principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `02` · `fase/02-tarefas-avulsas` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `03` · `fase/03-motor-repeticao` |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `08` · `fase/08-login-casca` |
 
 ---
 

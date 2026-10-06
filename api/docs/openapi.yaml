@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
-  title: API
-  version: 0.1.0
+  title: Agenda API
+  version: 0.2.0
   description: >
-    Contrato HTTP inicial da API. As operacoes documentadas abaixo sao as de
-    autenticacao e de usuarios, que todo projeto ja recebe pronto. Acrescente as
-    operacoes dos demais dominios conforme forem implementadas.
+    Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios e, desde a
+    fase 02, as tarefas avulsas e as ocorrencias. Datas civis viajam como
+    AAAA-MM-DD e horas como HH:mm.
 
 servers:
   - url: "{baseUrl}"
@@ -19,6 +19,8 @@ tags:
     description: Operacoes relacionadas a sessao do usuario do sistema.
   - name: Usuarios
     description: Cadastro e exclusao de usuarios do sistema.
+  - name: Tarefas
+    description: Tarefas avulsas e as ocorrencias de um intervalo.
 
 paths:
   /login:
@@ -186,6 +188,225 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /tarefas:
+    post:
+      tags:
+        - Tarefas
+      operationId: criarTarefa
+      summary: Cria uma tarefa avulsa
+      description: >
+        Cria uma tarefa do usuario da sessao. `descricao` assume `""`, `hora`
+        assume `null` (dia inteiro) e `peso` assume 5. O campo `repeticao`
+        ainda nao e suportado: presente, responde 422. `alteracaoId` e sempre
+        `null` por enquanto (o desfazer ainda nao existe).
+      security:
+        - SessaoCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CriarTarefa"
+            example:
+              titulo: Comprar pao
+              data: "2026-10-06"
+              hora: "08:30"
+              peso: 3
+      responses:
+        "201":
+          description: Tarefa criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /tarefas/{id}:
+    get:
+      tags:
+        - Tarefas
+      operationId: buscarTarefa
+      summary: Le uma tarefa
+      description: >
+        Tarefa de outro usuario responde 404, igual a uma que nao existe.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdTarefa"
+      responses:
+        "200":
+          description: A tarefa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - tarefa
+                properties:
+                  tarefa:
+                    $ref: "#/components/schemas/Tarefa"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/TarefaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+    patch:
+      tags:
+        - Tarefas
+      operationId: editarTarefa
+      summary: Edita ou move uma tarefa
+      description: >
+        Parcial: qualquer subconjunto de `titulo`, `descricao`, `data`, `hora`
+        e `peso`. `hora: null` torna a tarefa de dia inteiro. Corpo vazio nao
+        altera nada. A conclusao e preservada. `repeticao` presente responde
+        422.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdTarefa"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditarTarefa"
+            example:
+              data: "2026-10-07"
+              peso: 8
+      responses:
+        "200":
+          description: Tarefa alterada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/TarefaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+    delete:
+      tags:
+        - Tarefas
+      operationId: excluirTarefa
+      summary: Exclui uma tarefa
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdTarefa"
+      responses:
+        "204":
+          description: Tarefa excluida (sem corpo).
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/TarefaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /tarefas/{id}/conclusao:
+    put:
+      tags:
+        - Tarefas
+      operationId: definirConclusaoTarefa
+      summary: Conclui ou desmarca uma tarefa
+      description: >
+        Idempotente. Concluir grava `concluidaEm` com o instante do servidor;
+        concluir de novo uma tarefa ja concluida preserva o instante original.
+        Desmarcar zera `concluidaEm`.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdTarefa"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - concluida
+              properties:
+                concluida:
+                  type: boolean
+            example:
+              concluida: true
+      responses:
+        "200":
+          description: Estado de conclusao gravado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/TarefaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /ocorrencias:
+    get:
+      tags:
+        - Tarefas
+      operationId: listarOcorrencias
+      summary: Lista as ocorrencias de um intervalo
+      description: >
+        Ocorrencias do usuario da sessao com data de `de` a `ate` (os dois
+        inclusos), ordenadas por `data`, `hora` (as sem hora primeiro),
+        `titulo` e `tarefaId`. Por enquanto so ha tarefas avulsas: todas com
+        `dataOriginal` nula e `repetida` falsa. O intervalo tem no maximo 3660
+        dias de distancia entre `de` e `ate`.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - name: de
+          in: query
+          required: true
+          description: Primeiro dia do intervalo.
+          schema:
+            type: string
+            format: date
+          example: "2026-10-01"
+        - name: ate
+          in: query
+          required: true
+          description: Ultimo dia do intervalo (nao anterior a `de`).
+          schema:
+            type: string
+            format: date
+          example: "2026-10-31"
+      responses:
+        "200":
+          description: Ocorrencias do intervalo (lista vazia se nao houver).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ocorrencia"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
 components:
   securitySchemes:
     SessaoCookie:
@@ -197,6 +418,17 @@ components:
         da assinatura, o usuario dono do token e revalidado a cada requisicao:
         se tiver sido desativado ou excluido, a sessao deixa de valer sem
         esperar o token expirar.
+
+  parameters:
+    IdTarefa:
+      name: id
+      in: path
+      required: true
+      description: Identificador da tarefa.
+      schema:
+        type: integer
+        minimum: 1
+      example: 4
 
   responses:
     EntradaInvalida:
@@ -281,6 +513,33 @@ components:
             codigo: RegraNegocioException
             errors:
               - "Usuario possui registros vinculados e nao pode ser excluido"
+    EntradaInvalidaTarefa:
+      description: >
+        Entrada invalida nas rotas de tarefas (corpo, id ou intervalo): titulo
+        vazio ou acima de 200 caracteres, descricao acima de 8000, data
+        inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso fora
+        de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias ou
+        `repeticao` presente.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: EntradaInvalidaException
+            errors:
+              - "peso: peso deve ser no maximo 10"
+    TarefaNaoEncontrada:
+      description: >
+        A tarefa nao existe ou pertence a outro usuario (as duas situacoes
+        respondem igual).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: NaoEncontradoException
+            errors:
+              - "Tarefa nao encontrada"
     ErroInterno:
       description: Erro interno.
       content:
@@ -293,6 +552,170 @@ components:
               - "Erro inesperado"
 
   schemas:
+    Tarefa:
+      type: object
+      required:
+        - id
+        - titulo
+        - descricao
+        - data
+        - hora
+        - peso
+        - concluida
+        - concluidaEm
+        - repeticao
+      properties:
+        id:
+          type: integer
+          example: 4
+        titulo:
+          type: string
+          example: Comprar pao
+        descricao:
+          type: string
+          example: ""
+        data:
+          type: string
+          format: date
+          description: Data civil, sem fuso.
+          example: "2026-10-06"
+        hora:
+          type:
+            - string
+            - "null"
+          description: "`HH:mm`; nula = dia inteiro."
+          example: "14:00"
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 2
+        concluida:
+          type: boolean
+          example: false
+        concluidaEm:
+          type:
+            - string
+            - "null"
+          format: date-time
+          example: null
+        repeticao:
+          type: "null"
+          description: Sempre nula por enquanto (tarefa avulsa).
+
+    ResultadoTarefa:
+      type: object
+      required:
+        - tarefa
+        - alteracaoId
+      properties:
+        tarefa:
+          $ref: "#/components/schemas/Tarefa"
+        alteracaoId:
+          type: "null"
+          description: Sempre nulo por enquanto; sera o id do diario do desfazer.
+
+    CriarTarefa:
+      type: object
+      required:
+        - titulo
+        - data
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Os espacos das pontas sao removidos antes de validar.
+        descricao:
+          type: string
+          maxLength: 8000
+          default: ""
+        data:
+          type: string
+          format: date
+        hora:
+          type:
+            - string
+            - "null"
+          description: "`HH:mm`."
+          default: null
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+
+    EditarTarefa:
+      type: object
+      description: Qualquer subconjunto dos campos.
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+        descricao:
+          type: string
+          maxLength: 8000
+        data:
+          type: string
+          format: date
+        hora:
+          type:
+            - string
+            - "null"
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+
+    Ocorrencia:
+      type: object
+      required:
+        - tarefaId
+        - dataOriginal
+        - data
+        - hora
+        - titulo
+        - descricao
+        - peso
+        - concluida
+        - repetida
+      properties:
+        tarefaId:
+          type: integer
+          example: 3
+        dataOriginal:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Nula numa tarefa avulsa.
+          example: null
+        data:
+          type: string
+          format: date
+          example: "2026-10-06"
+        hora:
+          type:
+            - string
+            - "null"
+          example: null
+        titulo:
+          type: string
+          example: C
+        descricao:
+          type: string
+          example: ter 06, concluida
+        peso:
+          type: integer
+          example: 8
+        concluida:
+          type: boolean
+          example: true
+        repetida:
+          type: boolean
+          example: false
+
     CredenciaisLogin:
       type: object
       required:

@@ -248,3 +248,46 @@ A prova rodou em `%TEMP%\vp`. A base das vagas reais (`../agenda-vagas/N`,
 uns 79 caracteres) deixa o binário nativo mais fundo em ~226, abaixo de 260,
 então dispensa o `core.longpaths`. Como a receita não rodou no caminho real,
 os cinco comandos rodam na primeira vaga antes de ela receber uma fase.
+
+## Fase 02 — Tarefas avulsas na API
+
+**Validação de entrada responde 422 nas rotas da agenda.** *(Construtor da
+fase 02, aceito na revisão.)*
+O contrato pedia 422 para os casos inválidos, e a skill da API dizia 400.
+`parsearEntrada` ganhou um 3º parâmetro opcional `status` (400 por padrão),
+para que usuário e autenticação continuem em 400 sem mudança. Tarefas usam
+422, e a produtividade (fase 06) também, por emenda. A skill da API foi
+atualizada para dizer isso. Um `id` de rota inválido também dá 422, não 404.
+
+**Formas das respostas.** *(Construtor da fase 02, aceito na revisão.)*
+As rotas que alteram devolvem `{ tarefa, alteracaoId: null }`; o
+`GET /tarefas/:id`, `{ tarefa }`; o `GET /ocorrencias`, um array puro; os
+erros, `{ codigo, errors: string[] }`. O detalhe está no handoff 02.
+
+**`DELETE` responde 204 até a fase 07, que o troca por 200 com
+`{ alteracaoId }`.** *(Decidido pelo subcoordenador da fase 02.)*
+O contrato da 02 mandava 204, e o design §8.4 diz que toda rota que altera
+responde com o `alteracaoId`. Nada consome a exclusão antes da 07 (as fases
+12 e 15 dependem dela), então o 204 fica como estado intermediário. O
+contrato da 07 foi emendado para dizer isso com todas as letras.
+
+**A ordem das ocorrências sai de um lugar só, em memória, a partir da fase
+04.** *(Decidido pelo subcoordenador da fase 02, a partir da revisão.)*
+Na 02, o `order by data, hora nulls first, titulo, id` do SQL dá a ordem, e
+a do título depende da colação do banco (o de testes usa
+`English_United States.1252`, que ordena por idioma; o `<` do JS não). A
+fase 04 junta séries expandidas em memória, então ordena a lista inteira
+com um comparador só: `data`, `hora` (nula primeiro), `titulo` por
+`Intl.Collator('pt-BR')`, `tarefaId` e `dataOriginal` (nula primeiro).
+Contrato da 04 emendado.
+
+**O módulo `relogio` nasceu na fase 02.** *(Construtor da fase 02.)*
+O contrato pressupunha o módulo, mas ele não existia. Fica em
+`api/src/modulos/relogio/` (`Relogio`, `GestorRelogio`), ligado no
+`Instanciador` (`getRelogio()`), e é a única exceção da regra do Semgrep.
+Quem precisar do instante atual o injeta; ninguém o recria.
+
+**O Semgrep escaneia também os arquivos novos.** *(Revisão da fase 02.)*
+A saída diz "files tracked by git", mas o scan inclui os arquivos não
+rastreados que não estão ignorados. O `check:static` antes do commit vale
+para os arquivos novos da fase.

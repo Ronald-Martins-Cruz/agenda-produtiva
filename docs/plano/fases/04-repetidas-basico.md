@@ -48,8 +48,20 @@ Editar e mover com escopo ficam para a fase 05.
    - esconde as que foram movidas para fora;
    - cada ocorrência de série sai com `dataOriginal` preenchida e
      `repetida: true`, na mesma ordem da fase 02.
+   - *(Emenda depois da fase 02.)* A ordem sai de **um lugar só**, em
+     memória, sobre avulsas e ocorrências de série juntas: `data`, `hora`
+     (nula primeiro), `titulo` por `new Intl.Collator('pt-BR').compare`,
+     `tarefaId` e, por fim, `dataOriginal` (nula primeiro). Na fase 02 o
+     `order by ... titulo` do SQL dependia da colação do banco (o de testes
+     usa `English_United States.1252`), que o `<` do JS não reproduz; com a
+     junção em memória, avulsa e série com acento ou maiúscula sairiam em
+     ordens diferentes. Ajuste os testes de ordem da 02 se o comparador
+     mudar algum caso.
 4. **Concluir ocorrência:** `PUT /tarefas/:id/conclusao` com `dataOriginal`
-   (obrigatória na repetida e proibida na avulsa, senão 422). Ela cria ou
+   (obrigatória na repetida e proibida na avulsa, senão 422). *(Emenda depois
+   da fase 02: hoje o schema da conclusão descarta chaves desconhecidas em
+   silêncio, então uma `dataOriginal` numa avulsa passa sem erro; troque por
+   422.)* Ela cria ou
    atualiza a linha de `ocorrencia`. Uma `dataOriginal` que não existe na
    série, ou que foi excluída, responde 404.
 5. **Excluir com escopo:** `DELETE /tarefas/:id?escopo=esta|seguintes|todas&dataOriginal=…`.

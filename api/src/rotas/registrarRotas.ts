@@ -5,6 +5,7 @@ import {
 } from "../infraestrutura/http.js";
 import { type Instanciador } from "../instanciador/Instanciador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
+import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
 import { UsuarioControlador } from "../modulos/usuario/UsuarioControlador.js";
 
 // Composicao das rotas: cria os controladores a partir do instanciador e
@@ -21,6 +22,9 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
   );
   const usuarioControlador = new UsuarioControlador(
     instanciador.getGestorUsuario(),
+  );
+  const tarefaControlador = new TarefaControlador(
+    instanciador.getGestorTarefa(),
   );
 
   // Autenticacao
@@ -62,6 +66,52 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await usuarioControlador.excluir(req, res);
+    },
+  );
+
+  // Tarefas e ocorrencias. Todas protegidas; o dono vem da sessao e a tarefa de
+  // outro usuario responde 404 (design 7).
+  app.get(
+    "/ocorrencias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.listarOcorrencias(req, res);
+    },
+  );
+
+  app.post("/tarefas", autenticador, async (req: Requisicao, res: Resposta) => {
+    await tarefaControlador.criar(req, res);
+  });
+
+  app.get(
+    "/tarefas/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.buscar(req, res);
+    },
+  );
+
+  app.patch(
+    "/tarefas/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.editar(req, res);
+    },
+  );
+
+  app.delete(
+    "/tarefas/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.excluir(req, res);
+    },
+  );
+
+  app.put(
+    "/tarefas/:id/conclusao",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.definirConclusao(req, res);
     },
   );
 

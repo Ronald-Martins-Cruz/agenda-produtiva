@@ -35,7 +35,10 @@ diário em cada operação), rotas, instanciador, `api/docs/openapi.yaml`
    própria transação. Ele recebe as linhas de `tarefa` e `ocorrencia` antes
    da mudança e os ids criados. Toda rota que altera passa a responder o
    `alteracaoId` real: criar, editar, mover, concluir, desmarcar e excluir,
-   em todos os escopos.
+   em todos os escopos. *(Emenda depois da fase 02.)* O `DELETE
+   /tarefas/:id`, que até aqui responde 204 sem corpo, passa a **200 com
+   `{ alteracaoId }`**. As outras rotas que alteram já respondem
+   `{ tarefa, alteracaoId: null }` (handoff 02); basta preencher o id.
 3. **`POST /alteracoes/:id/desfazer`:** numa transação, apaga as linhas
    criadas e restaura as imagens anteriores, com os mesmos ids. Regras:
    - só a **última** alteração do usuário, ainda não desfeita → 200;

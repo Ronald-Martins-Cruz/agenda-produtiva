@@ -1,0 +1,42 @@
+import { type DataCivil } from "../data-civil/DataCivil.js";
+
+type DadosOcorrencia = {
+  tarefaId: number;
+  dataOriginal: DataCivil | null;
+  data: DataCivil;
+  hora: string | null;
+  titulo: string;
+  descricao: string;
+  peso: number;
+  concluida: boolean;
+  repetida: boolean;
+};
+
+/**
+ * O que `GET /ocorrencias` devolve: uma tarefa avulsa (`dataOriginal` nula,
+ * `repetida` falsa) ou, a partir da fase 04, uma ocorrencia de serie. A forma
+ * e a mesma que o app consome (fases 04 a 06 dependem dela).
+ */
+export class Ocorrencia {
+  readonly tarefaId: number;
+  readonly dataOriginal: DataCivil | null;
+  readonly data: DataCivil;
+  readonly hora: string | null;
+  readonly titulo: string;
+  readonly descricao: string;
+  readonly peso: number;
+  readonly concluida: boolean;
+  readonly repetida: boolean;
+
+  constructor(dados: DadosOcorrencia) {
+    this.tarefaId = dados.tarefaId;
+    this.dataOriginal = dados.dataOriginal;
+    this.data = dados.data;
+    this.hora = dados.hora;
+    this.titulo = dados.titulo;
+    this.descricao = dados.descricao;
+    this.peso = dados.peso;
+    this.concluida = dados.concluida;
+    this.repetida = dados.repetida;
+  }
+}

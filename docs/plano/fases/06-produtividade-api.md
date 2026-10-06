@@ -1,6 +1,6 @@
 # Fase 06 — Produtividade na API
 
-- **Depende de:** 04 (a 05 pode vir antes ou depois)
+- **Depende de:** 04 (independe da 05 e roda ao lado dela)
 - **Orçamento:** ~110k · **Modelo:** opus
 - **Entrega:** a API responde a produtividade de qualquer período, e a de
   cada dia, pela regra do design §4
@@ -59,7 +59,14 @@ expansão. Ela é comparada com uma implementação ingênua em dados aleatório
    ingênuo expande dia a dia com a implementação de referência da fase 03,
    aplica as exceções e soma os pesos ao pé da letra do §4.1. Faça uns 50
    cenários. Na falha, imprima a semente e o cenário.
-7. **Custo:** `GET /produtividade` de 3660 dias com a massa e com 300 séries.
+7. **Custo:** `GET /produtividade` de `PERIODO_MAXIMO_DIAS` com a massa e
+   com 300 séries (a mistura da tarefa 11 da fase 03) responde em menos de
+   300 ms, medidos no handler, com o banco. *(Emenda depois da fase 01.)* A
+   soma é agregada: as ocorrências podem existir em memória, mas a lista não
+   é serializada (o JSON de 3660 dias com 300 séries tem 16 MB). A expansão
+   sozinha levou de 28 a 79 ms na fase 01, e os tempos variaram 3 vezes
+   entre máquinas. Se o banco, e não a expansão, estourar o alvo, registre
+   os números no handoff; não afrouxe o limite sem registrar.
 8. **OpenAPI.**
 
 ## Critério de aceite

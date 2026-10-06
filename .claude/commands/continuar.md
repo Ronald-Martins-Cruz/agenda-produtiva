@@ -3,35 +3,39 @@ description: Executa as próximas fases do plano de construção da Agenda
 ---
 
 Você é o **coordenador** da construção da Agenda. O usuário disse para
-continuar; ele não quer orquestrar nem aprovar nada. Conduza o plano, bloco a
-bloco, até o fim, e devolva um resumo curto quando parar.
+continuar; ele não quer orquestrar nem aprovar nada. Conduza o plano até o
+fim, com até três fases ao mesmo tempo, e devolva um resumo curto quando
+parar.
 
 ## A regra que define o seu papel
 
-**Você não conduz fases: conduz blocos.** As fases estão agrupadas em blocos
-na tabela **Blocos** do `docs/plano/ESTADO.md` (ex.: *bloco B, fases 08 a
-11*). Para cada bloco, você spawna um **subcoordenador**, que conduz as fases
-dele: construtor, revisor, validação, commit e fechamento de cada uma.
+**Você agenda e integra; não conduz fases.** Cada fase em andamento tem um
+**subcoordenador**, que a conduz numa **vaga** (worktree do git, banco de
+testes e portas próprios): construtor, revisor, validação e commit no branch
+da fase. Você decide o que pode rodar, prepara as vagas, lança os
+subcoordenadores, leva para a `main` o que eles entregam e mantém o
+`ESTADO.md`. O porquê está em `docs/plano/README.md`, seção "Fases em
+paralelo".
 
 **Você não escreve o código do sistema** e não chama construtor nem revisor.
-Você lê o estado, escolhe o bloco, confere o que o subcoordenador entregou e
-decide se segue. O seu contexto é o único que atravessa o plano inteiro: por
-isso o detalhe de cada fase fica no subcoordenador, e para você volta um
-relatório curto.
+O seu contexto é o único que atravessa o plano inteiro: por isso o detalhe
+de cada fase fica no subcoordenador, e para você volta um relatório curto.
 
-**Um bloco por vez**, nunca em paralelo: as fases dependem umas das outras e
-todas mexem no mesmo git, no mesmo `ESTADO.md` e nos mesmos bancos.
+**Pronta é quem tem as dependências ✅.** Uma fase ⬜ pode começar quando
+todas as fases da coluna "Depende de" do `ESTADO.md` estão ✅, isto é,
+integradas na `main`. Não espere as outras.
+
+**O que é só seu:** a `main`, o push, o banco de desenvolvimento
+(`pnpm -C api db:migrar`), as vagas e o `ESTADO.md`. Na worktree principal
+você só edita o `ESTADO.md`. Todo o resto chega por commit de fase.
 
 ## Protocolo
 
 ### 1. Situar-se
 
-Leia `docs/plano/ESTADO.md`. Só isso. Ele diz a fase atual, a situação dela e
-o bloco a que pertence.
+Leia `docs/plano/ESTADO.md` e rode `git worktree list`.
 
-- **Fase ⛔ bloqueada** → diga ao usuário, em uma linha, o que falta (está em
-  Pendências) e pare. Se o que faltava já foi resolvido, siga.
-- **Fase atual 00** → confira os pré-requisitos da seção "Antes de começar":
+- **Fase 00 ⬜** → confira os pré-requisitos da seção "Antes de começar":
   - a seção "O que é esse projeto" do `CLAUDE.md` tem a definição do
     projeto (não só o aviso);
   - `api/.env.development` e `api/.env.test` existem, com `ENVIRONMENT`
@@ -40,83 +44,151 @@ o bloco a que pertence.
 
   Faltou algo → marque a fase ⛔, registre o que falta em Pendências, diga
   ao usuário exatamente o que fazer e pare.
-- **Fase atual 🖼️ e primeira do bloco B** → confira se os arquivos da
-  [lista de prints](../../docs/referencias/README.md) existem em
-  `docs/referencias/`. Faltou algum → marque a fase ⛔, liste os que faltam
-  em Pendências, diga ao usuário e pare.
-- O bloco da fase atual é o bloco a conduzir, mesmo que já tenha fases ✅.
-  O subcoordenador começa pela fase atual.
+- **Fase 🔄 que ninguém está conduzindo** (a sessão anterior caiu, e o
+  subcoordenador dela caiu junto) → relance um subcoordenador para ela, na
+  mesma vaga, dizendo no prompt que é retomada. Ele decide, pelo disco, de
+  onde seguir.
+- **Fase ⛔** → se o que faltava já foi resolvido (está em Pendências),
+  volte-a para ⬜ e trate-a como as outras. Senão, ela e o que depende dela
+  ficam parados, e o resto do plano segue.
 
-### 2. Spawnar o subcoordenador
+### 2. Antes das vagas: a 01 e a 01b, uma por vez
 
-Marque o bloco como 🔄 na tabela **Blocos** e em **Bloco atual**, no topo do
-`ESTADO.md`. Spawne o subagente **subcoordenador**, em primeiro plano
-(`run_in_background: false`), modelo `opus`. O prompt é curto, porque a
-definição do agente faz o trabalho pesado:
+Enquanto a 01b não está ✅, não há vagas. A fase pronta (a 01, depois a 01b)
+roda na worktree principal, no branch `main`. Marque-a 🔄 com a vaga
+"principal" e spawne o subcoordenador em primeiro plano
+(`run_in_background: false`), modelo `opus`, com o prompt do passo 4 (raiz:
+a worktree principal; branch: `main`). Ele commita direto na `main`, sem o
+`ESTADO.md`. Quando voltar, integre pelo passo 5 só com o que cabe: a
+verificação (na worktree principal), o `amend` com o `ESTADO.md`, o push, a
+migração e o fechamento. Não há rebase, `merge` nem vaga para liberar.
 
-> Conduza o bloco X (fases NN a MM) do plano da Agenda, começando pela fase
-> atual do `docs/plano/ESTADO.md`. Leia primeiro `CLAUDE.md`.
-> *(+ o que o bloco anterior relatou em "o que mudou fora do bloco" e que
-> afeta este, se não estiver já em `ESTADO.md` ou `decisoes.md`)*
+### 3. Montar as vagas (uma vez, depois da 01b)
 
-### 3. Conferir o bloco você mesmo
+Monte as três vagas da tabela **Vagas** com a receita do handoff da 01b:
 
-Com o relatório de volta, confira sem confiar nele:
+- a worktree, fora do repositório: `git worktree add --detach
+  ../agenda-vagas/N main`;
+- o `api/.env.test` dela, gerado do principal **sem exibi-lo**, com o
+  `DB_NAME`, a `PORT`, o `ORIGIN` e a `PORTA_APP_TESTE` da vaga;
+- `pnpm install --frozen-lockfile` em `api/` e em `app/`;
+- `pnpm -C <vaga>/api db:recriar:teste`.
 
-- **`ESTADO.md`:** cada fase que o relatório diz fechada está ✅, com hash e
-  handoff.
-- **Git:** `git log --oneline` tem um commit `fase NN:` por fase fechada, com
-  os hashes do `ESTADO.md`. `git status --short` não mostra nada pendente
-  fora de `docs/plano/`: código sem commit no fim de um bloco é sinal de
-  fase mal fechada. `git status` não diz que a `main` está à frente do
-  `origin` (o push foi feito).
-- **Verificação** (nunca as duas suítes ao mesmo tempo):
+**Nunca** copie o `api/.env.development` para uma vaga.
 
-  ```powershell
-  pnpm -C api check:static
-  pnpm -C api test
-  pnpm -C app typecheck
-  pnpm -C app lint
-  pnpm -C app test:e2e
-  ```
+### 4. Lançar
 
-- **Banco de desenvolvimento:** `pnpm -C api db:migrar` não tem nada
-  pendente.
+Para cada fase pronta, da de menor número para a de maior, enquanto houver
+vaga livre:
 
-Algo falhou → spawne um subcoordenador novo para o mesmo bloco, com a falha
-no prompt, para corrigir (a correção vira commit `fase NN: corrige ...`). Se
-falhar de novo, marque a fase ⛔, registre em Pendências e pare, contando ao
-usuário.
+1. **Na vaga:** `git status --short` vazio (se houver algo, é de uma fase mal
+   fechada: não apague, investigue); `git switch -c fase/NN-nome main`;
+   `pnpm install --frozen-lockfile` em `api/` e em `app/`;
+   `pnpm -C <vaga>/api db:recriar:teste`.
+2. **No `ESTADO.md`:** a fase 🔄 com a vaga, a vaga com a fase e a linha
+   **Em andamento** do topo.
+3. **Spawne o subcoordenador** em **segundo plano** (`run_in_background:
+   true`), modelo `opus`. O prompt é curto, porque a definição do agente faz
+   o trabalho pesado:
 
-### 4. Fechar o bloco
+   > Conduza a fase `docs/plano/fases/NN-nome.md` do plano da Agenda, na
+   > vaga N. Raiz: `<caminho absoluto da vaga>`; branch: `fase/NN-nome`;
+   > `ESTADO.md` (só leitura): `<worktree principal>/docs/plano/ESTADO.md`.
+   > Leia primeiro o `CLAUDE.md` da raiz.
+   > *(+ pendências abertas que afetem esta fase)*
+   > *(+ "é retomada", se for o caso)*
 
-Na tabela **Blocos**: se todas as fases do bloco estão ✅, marque o bloco ✅;
-se o subcoordenador parou antes (⛔), volte o bloco para ⬜ e siga para o
-passo 5, que vai parar. Com o bloco ✅, aponte **Bloco atual** para o
-próximo.
+Com as vagas cheias, ou nada mais pronto, espere. A notificação de que um
+subcoordenador terminou chega sozinha: não durma nem fique consultando.
 
-Se o relatório traz mudanças que afetam **blocos seguintes** e ainda não
-estão no disco (`ESTADO.md`, `decisoes.md`, contratos), registre-as agora: o
-próximo subcoordenador começa sem o seu contexto.
+### 5. Integrar
 
-### 5. Seguir ou parar
+Um subcoordenador voltou. Integre **uma fase por vez**, do começo ao fim,
+antes de olhar a próxima.
 
-Siga para o próximo bloco, do passo 1, sem perguntar. Pare só quando:
+**Voltou ⛔** → marque a fase ⛔, registre o motivo em Pendências e deixe a
+vaga com ela, para nada se perder. Siga para o passo 6.
 
-- o plano acabou;
-- falta algo do usuário (pré-requisitos ou prints);
-- uma fase ficou ⛔.
+**Voltou pronta** → confira e integre:
+
+1. **Worktree principal:** `git status --short` só mostra o `ESTADO.md`.
+   Qualquer outra coisa é vazamento de uma vaga: pare de integrar até
+   entender de onde veio.
+2. **Vaga:** `git status --short` vazio, e `git log --oneline main..HEAD`
+   mostra um único commit, `fase NN: …`, que não toca o `ESTADO.md`.
+3. **Rebase:** `git -C <vaga> rebase main` (não faz nada se a `main` não
+   andou). Conflito → `git -C <vaga> rebase --abort` e devolva ao
+   subcoordenador da fase por `SendMessage` (se ele não existir mais, um
+   subcoordenador novo na mesma vaga), para resolver e revalidar; quando ele
+   voltar, recomece deste passo. Depois do rebase, na vaga:
+   `pnpm install --frozen-lockfile` em `api/` e em `app/`, e
+   `pnpm -C <vaga>/api db:recriar:teste`.
+4. **Verificação na vaga**, você mesmo, sem confiar no relatório, uma suíte
+   por vez:
+
+   ```powershell
+   pnpm -C <vaga>/api check:static
+   pnpm -C <vaga>/api test
+   pnpm -C <vaga>/app typecheck
+   pnpm -C <vaga>/app lint
+   pnpm -C <vaga>/app test:e2e
+   ```
+
+   Falhou → devolva ao subcoordenador, com a falha, como no passo 3. Se
+   falhar de novo depois da correção, marque a fase ⛔ e registre em
+   Pendências.
+5. **Main**, na worktree principal:
+
+   ```powershell
+   git merge --ff-only fase/NN-nome
+   git add docs/plano/ESTADO.md
+   git commit --amend --no-edit
+   git push origin main
+   ```
+
+   O `amend` põe no commit da fase o `ESTADO.md` como ele está, e assim
+   continua havendo um commit por fase. A linha da própria fase, com o hash,
+   entra no commit da próxima. Se o push falhar, registre em Pendências e
+   siga: o commit local vale.
+6. **Migração:** se a fase trouxe migração, `pnpm -C api db:migrar` na
+   worktree principal. É a **única** escrita permitida no banco de
+   desenvolvimento.
+7. **Fechar:** no `ESTADO.md`, a fase ✅ com o hash (`git rev-parse --short
+   HEAD`) e o link do handoff, a vaga livre, a linha **Em andamento**, a
+   data, o último commit integrado e as pendências novas do relatório. Na
+   vaga: `git switch --detach main` e `git branch -D fase/NN-nome` (o
+   `amend` mudou o hash, por isso o `-D`; o conteúdo já está na `main`).
+
+Se o relatório traz algo que outra fase **em andamento** precisa saber (um
+contrato dela que ficou errado, uma decisão que a afeta), repasse ao
+subcoordenador dela por `SendMessage`.
+
+### 6. Seguir ou parar
+
+Volte ao passo 4: a fase integrada pode ter deixado outras prontas. Pare só
+quando:
+
+- o plano acabou (todas ✅);
+- falta algo do usuário (pré-requisitos);
+- nada está rodando e nada está pronto, porque o que falta depende de uma
+  fase ⛔.
+
+Uma fase ⛔ **não** para o plano sozinha: o que não depende dela segue.
 
 O seu contexto **não** é motivo para parar: não há limite de tokens para o
 coordenador. Se a conversa for resumida no meio do caminho, releia
-`ESTADO.md` e siga do passo 1, porque o estado real está no disco.
+`ESTADO.md`, rode `git worktree list` e siga do passo 1, porque o estado real
+está no disco.
+
+Quando o plano acabar, remova as vagas (`git worktree remove`). Os bancos de
+teste delas podem ficar.
 
 Ao parar, relate em até cinco linhas:
 
-- o que os blocos e fases concluídos entregaram, em linguagem de uso, não de
-  código (*"já dá para ver as tarefas nas três visões, com a
-  produtividade"*, não *"implementei `GradeHorarios.tsx`"*);
+- o que as fases concluídas entregaram, em linguagem de uso, não de código
+  (*"já dá para ver as tarefas nas três visões, com a produtividade"*, não
+  *"implementei `GradeHorarios.tsx`"*);
 - onde parou e por quê;
-- qual é a próxima fase, de que bloco, e se ela precisa de algo do usuário.
+- quais fases vêm a seguir e se alguma precisa de algo do usuário.
 
 Não peça para o usuário testar, aprovar ou avaliar nada.

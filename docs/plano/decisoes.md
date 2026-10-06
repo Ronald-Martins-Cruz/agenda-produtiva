@@ -77,15 +77,16 @@ O layout e o comportamento são copiados. O logo, o nome e a fonte
 proprietária (Google Sans) não. A fonte é Roboto, de licença aberta.
 
 **Prints do app fora do git.**
-Os prints que as fases geram (`app/prints/`) são evidência de trabalho, não
-produto. O revisor os gera de novo para comparar. Não há regressão por pixel:
-cada fase de tela muda de propósito o que a anterior desenhou, e manter
-snapshots obrigaria a "consertar o teste mudando o teste".
+Os PNG do projeto `prints` (`app/prints/`) são descartáveis, não produto. Não
+há regressão por pixel: cada fase de tela muda de propósito o que a anterior
+desenhou, e manter snapshots obrigaria a "consertar o teste mudando o teste".
+*(Revista durante a fase 01: nenhuma fase gera nem compara prints; ver lá.)*
 
-**Sem checkpoints humanos, com duas paradas previstas.**
-Pedido do usuário, como no Nudge. As únicas paradas previstas são os
-pré-requisitos antes da fase 00 e os prints antes do bloco B. Nada aqui
-precisa de terminal elevado, então não há fases 🔑.
+**Sem checkpoints humanos, com uma parada prevista.**
+Pedido do usuário, como no Nudge. A única parada prevista são os
+pré-requisitos antes da fase 00. Nada aqui precisa de terminal elevado, então
+não há fases 🔑. *(Revista durante a fase 01: havia uma segunda parada, para
+os prints antes do bloco B, que saiu.)*
 
 **Commit por fase na `main`, com push.**
 Pedido do usuário. O remote é `origin`
@@ -117,3 +118,103 @@ o recebem.
 o arquivo tem constantes que nenhum módulo importa ainda (e algumas, de
 tela, que a API nunca importará). Consequência: uma constante sem uso nesse
 arquivo não é apontada pela análise estática.
+
+---
+
+## Fase 01 — Riscos técnicos
+
+**Sem prints de referência nem comparação visual.** *(Pedido do usuário, em
+06/10/2026, com a fase em andamento.)*
+A agenda deve lembrar o Google Agenda em layout, cores e comportamento, mas
+não precisa ficar igual, e comparar prints custava caro para pouco ganho.
+Saíram do plano: os prints de `docs/referencias/` (e a parada antes do bloco
+B), a comparação nas fases 08 a 16, a conferência visual final da 16, o
+revisor olhando prints e o procedimento C do handoff 01 (o `pixel.mjs` fica
+em `spikes/prints/` só como registro). O que o procedimento tinha de teste de
+verdade continua: a fase 08 prova por E2E que cada tema chega à página. O
+projeto `pnpm prints` continua no repositório, mas nenhuma fase depende dele.
+Atualizados: design §2, §3, §6, §10 e §11 (decisão 12), os contratos 01 e 08
+a 16, os três agentes, o protocolo do coordenador, `ESTADO.md` e o README do
+plano.
+
+**Fases em paralelo, pela dependência.** *(Pedido do usuário, em 06/10/2026,
+com a fase 01 em andamento.)*
+Uma fase passa a começar assim que as fases de que depende estão integradas
+na `main`, com até três ao mesmo tempo. Os blocos saíram: eram a unidade de
+execução sequencial ("um bloco por vez"), e com eles a tela só começaria
+depois da API inteira. O caminho mais longo cai de dezesseis fases em fila
+para dez.
+- **Isolamento por vaga.** Cada fase roda numa worktree do git fora do
+  repositório, com branch `fase/NN-nome` e banco de testes e portas próprios
+  no `api/.env.test` dela, sem `api/.env.development`. Sem isso, a
+  verificação de uma fase pegaria o código pela metade da outra, e as suítes
+  brigariam pelo banco e pelas portas.
+- **Fase nova 01b.** As portas do E2E eram fixas no `playwright.config.ts`.
+  A 01b as tira do `api/.env.test`, cria o `pnpm db:recriar:teste` e prova
+  duas vagas testando ao mesmo tempo. Até ela, as fases rodam uma por vez.
+- **Integração só pelo coordenador, uma fase por vez:** rebase sobre a
+  `main`, verificação na vaga, `merge --ff-only`, push, migração do banco de
+  desenvolvimento. O `ESTADO.md` passa a ser só dele, e entra no commit da
+  fase por `amend`, para continuar havendo um commit por fase.
+- **Dependências revistas pelo que cada fase usa, não pela ordem dos
+  blocos:** a 03 depende da 01 (lê a seção D do handoff), a 08 só da 01 (a
+  sessão vem do template), a 09 também da 04 (forma da ocorrência e massa), a
+  12 também da 07 (o `alteracaoId`), a 14 da 12 e não da 13, e a 16 da 13 e
+  da 15.
+
+Atualizados: `CLAUDE.md` (plano, restrições 1 e 5, verificação, git), design
+§8.5 e §8.6, os contratos 03, 06, 08, 09, 12, 14 e 16, o contrato novo 01b,
+os três agentes, o protocolo do coordenador, `ESTADO.md` e o README do plano.
+
+**Arraste com Pointer Events próprios, sem biblioteca.** *(Veredito A do
+handoff 01.)*
+O dnd-kit passou os mesmos testes, mas custa 13,9 kB gzip, e o `delta` dele
+soma a rolagem da grade: a hora saía 7 h errada, e corrigir exigia rastrear o
+ponteiro por conta própria. O que ele dá de graça (teclado, `aria-live`) o
+design não pede. Limiar de clique × arraste de 5 px, medido (4 px é clique, 6
+px é arraste), que vira a constante `LIMIAR_ARRASTE_PX` no design §9, só no
+app. O contrato 14 deixa de ser dono do `app/package.json`.
+
+**Hora de destino pelo topo do fantasma, com encaixe absoluto.** *(Decidido
+pelo subcoordenador, depois da revisão da fase 01.)*
+A fórmula do spike era relativa (`original + round(ΔY / passo) × 15`) e só
+foi testada com horas alinhadas e sem rolagem. O revisor mostrou que ela erra
+se a grade rolar durante o arraste e que leva 10:07 a 11:07. Vale o trecho de
+15 min sob o topo do bloco arrastado, medido no `pointerup` contra a coluna de
+destino: resiste à rolagem e põe a tarefa fora da grade nela (10:07 cai em
+10:00 ou 10:15), como o Google faz. Soltar no mesmo dia e na mesma hora não
+chama a API. Atualizados: design §5.8 e contrato 14.
+
+**Relógio dos specs: `install` + `pauseAt` antes do `goto`, base terça,
+06/10/2026, 10:00 (−03:00).** *(Veredito B do handoff 01.)*
+`setFixedTime` não anda timer; `install` depois do `goto` não alcança o
+"hoje" já calculado; `install` sem pausa não prova o "não antes" dos 8 s. A
+consequência vale para todas as fases de tela: com o relógio pausado, timer
+nenhum anda sem `runFor`, nem o das bibliotecas. O clique fora dos popovers do
+Radix só fecha depois de um `runFor(1)` (achado da revisão). A fase 08 cria o
+`fixarRelogio` e põe o viewport 1440 × 900 no projeto `chromium` (o `Desktop
+Chrome` dá 1280 × 720, e o spike e o contrato 10 contam com 1440 × 900).
+Emendados: contratos 08, 09, 10, 11, 12 e 16.
+
+**`PERIODO_MAXIMO_DIAS` fica em 3660, com o motor sobre dias inteiros.**
+*(Veredito D do handoff 01.)*
+300 séries em 3660 dias: de 28 a 79 ms com o laço sobre inteiros, de 1,5 a
+5,3 s com strings e `DataCivil` a cada dia. A aritmética de dia inteiro fica
+dentro do `DataCivil`, que a fase 03 passa a poder estender, para que o `Date`
+continue só nele. O teste de custo da 03 usa ~300 regras misturadas, porque
+com uma regra só a versão lenta também passa (achado da revisão). A 06 mede o
+handler com o banco, abaixo de 300 ms, e não serializa a lista. Emendados:
+contratos 03 e 06; design §9.
+
+**`GET /ocorrencias` continua aceitando até `PERIODO_MAXIMO_DIAS`.**
+*(Decidido pelo subcoordenador, depois da revisão da fase 01.)*
+Com 300 séries, a lista de 3660 dias tem 16 MB de JSON. Não ganha limite
+menor: o app só pede a janela da visão (até 42 dias), o uso é de uma pessoa,
+nesta máquina, e um segundo limite seria mais uma constante para manter. O
+contrato 04 não muda.
+
+**Hooks do React começam com `use`.** *(Achado do construtor da fase 01.)*
+A regra `react-hooks/rules-of-hooks` do lint só reconhece um hook pelo
+prefixo `use`, e `usarContexto` reprovou. Hooks levam `use` e o resto em
+português (`useContextoPonteiro`). É a exceção à regra de identificadores em
+português do `CLAUDE.md`.

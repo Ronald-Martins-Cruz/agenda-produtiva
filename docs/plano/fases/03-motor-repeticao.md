@@ -1,6 +1,7 @@
 # Fase 03 — Motor de repetição
 
-- **Depende de:** 00 (independe da 02)
+- **Depende de:** 01 (seção D do handoff; independe da 02 e roda ao lado
+  dela)
 - **Orçamento:** ~150k · **Modelo:** opus
 - **Entrega:** dada uma regra e uma data de início, a API sabe todas as
   datas de ocorrência num intervalo, sem banco
@@ -25,7 +26,11 @@ Tudo aqui é **puro**: sem banco, sem relógio, sem HTTP.
 
 ## Você possui
 
-`api/src/modulos/repeticao/**`, `api/spec/modulos/repeticao/**`
+`api/src/modulos/repeticao/**`, `api/spec/modulos/repeticao/**` ·
+**acrescenta:** `api/src/modulos/data-civil/**` e
+`api/spec/modulos/data-civil/**`, só para a aritmética de dia inteiro da
+tarefa 4, sem mudar o comportamento do que já existe *(Emenda depois da fase
+01.)*
 
 ## Tarefas
 
@@ -51,6 +56,20 @@ Tudo aqui é **puro**: sem banco, sem relógio, sem HTTP.
      bissexto. O ordinal −1 é a última ocorrência do dia da semana no mês.
    - A semanal com intervalo conta as semanas a partir da semana (domingo a
      sábado) do início.
+   - **O laço roda sobre o número do dia (inteiro), não sobre strings.**
+     *(Emenda depois da fase 01.)* Com uma conversão de string por dia, a
+     expansão de 300 séries em `PERIODO_MAXIMO_DIAS` levou de 1,5 a 5,3 s;
+     sobre inteiros, de 28 a 79 ms (handoff 01, seção D, variantes V1 e V2
+     de `spikes/expansao/medir.mts`). O `DataCivil` ganha funções públicas
+     para ir de data a dia absoluto e voltar, e para tirar de um dia
+     absoluto, sem revalidar string, as partes de que a regra precisa: dia
+     da semana, dia do mês, mês, ano, ordinal do dia da semana no mês e se é
+     o último. Pode ser uma tabela por dia calculada uma vez, como a do V2.
+     As strings `AAAA-MM-DD` ficam só nas bordas (entrada e saída de
+     `expandir`), e `Date` só dentro do `DataCivil`.
+   - Pular direto para o início do intervalo quando o término não é "após
+     N" é permitido, não obrigatório: o V2 anda desde o início de cada série
+     e cabe no alvo.
 5. **`ocorrenciaExiste(repeticao, inicio, data)`**.
 6. **`truncarAntes(repeticao, inicio, data)`** → a regra que termina na
    véspera de `data` (para "esta e as seguintes" e para excluir as
@@ -77,8 +96,13 @@ Tudo aqui é **puro**: sem banco, sem relógio, sem HTTP.
     início. Gere ~300 regras aleatórias com semente fixa (PRNG próprio, sem
     dependência) e compare `expandir` com a ingênua em intervalos aleatórios.
     Quando falhar, a mensagem imprime a regra, o início e o intervalo.
-11. **Custo:** uma regra diária sem término expandida em
-    `PERIODO_MAXIMO_DIAS` fica abaixo do alvo do handoff 01.
+11. **Custo:** ~300 regras misturadas (100 diárias, 100 semanais e 100
+    mensais, com início até 365 dias antes do intervalo e términos
+    variados, como em `spikes/expansao/medir.mts`, ou as regras aleatórias
+    da tarefa 10) expandidas em `PERIODO_MAXIMO_DIAS` levam, somadas, menos
+    de 300 ms. O teste tem de reprovar o laço sobre strings (V1, 1,5 s ou
+    mais). Uma regra só não serve: a versão lenta passa com folga.
+    *(Emenda depois da fase 01.)*
 
 ## Critério de aceite
 
@@ -86,7 +110,8 @@ Tudo aqui é **puro**: sem banco, sem relógio, sem HTTP.
   de referência.
 - O teste de referência pega um erro plantado (`UNTIL` exclusivo, ou o
   `COUNT` contado a partir de `de`). Teste isso e desfaça.
-- Nenhum `Date` local e nenhuma leitura de relógio: só o `DataCivil`.
+- Nenhum `Date` local e nenhuma leitura de relógio: só o `DataCivil`
+  (`Date` só dentro dele).
 
 ## Fora de escopo
 

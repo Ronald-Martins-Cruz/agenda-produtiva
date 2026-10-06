@@ -1,35 +1,35 @@
 # Como este plano funciona
 
-A Agenda é construída por agentes, uma fase por vez. Você não orquestra nada:
-diz **"continue com o plano"** (ou `/continuar`) e o coordenador segue
-sozinho, bloco após bloco.
+A Agenda é construída por agentes, fase a fase, com até três fases ao mesmo
+tempo quando uma não depende da outra. Você não orquestra nada: diz
+**"continue com o plano"** (ou `/continuar`) e o coordenador segue sozinho.
 
 ```
 você: "continue com o plano"
    │
    ▼
 COORDENADOR  (a sessão principal — o Claude com quem você fala)
-   │  lê ESTADO.md, descobre o bloco e a fase atuais
-   │  confere o que depende de você (pré-requisitos, prints)
+   │  lê ESTADO.md: o que está pronto para começar, o que está rodando,
+   │  quais vagas estão livres; confere o que depende de você
    │
-   ├─▶ spawna SUBCOORDENADOR do bloco (ex.: B, fases 08 a 11)
-   │      │
-   │      │  para cada fase do bloco:
-   │      ├─▶ spawna CONSTRUTOR  ── implementa a fase com TDD, roda os
-   │      │                         testes, escreve o handoff
-   │      ├─▶ spawna REVISOR     ── lê o diff com contexto limpo, caça bug,
-   │      │                         compara os prints nas fases de tela
-   │      ├─◀ se o revisor achou algo grave: devolve ao construtor
-   │      ├─ roda análise estática + testes, commita, dá push,
-   │      │  migra o banco de desenvolvimento, atualiza ESTADO.md
-   │      │
-   │      └─ devolve um relatório curto quando o bloco acaba
+   ├─▶ para cada fase pronta (dependências ✅) e vaga livre, até três:
+   │      prepara a vaga e spawna, em segundo plano, um SUBCOORDENADOR
+   │         │
+   │         ├─▶ CONSTRUTOR  ── implementa a fase com TDD, roda os
+   │         │                  testes, escreve o handoff
+   │         ├─▶ REVISOR     ── lê o diff com contexto limpo e caça bug
+   │         ├─◀ se o revisor achou algo grave: devolve ao construtor
+   │         ├─ roda análise estática + testes e commita no branch da fase
+   │         └─ devolve um relatório curto
    │
-   ├─ confere o bloco: ESTADO.md, git, testes, banco de desenvolvimento
+   ├─ quando um subcoordenador volta, INTEGRA a fase, uma por vez:
+   │  rebase sobre a main, verificação, main avança, push, migração do
+   │  banco de desenvolvimento, ESTADO.md
    │
-   └─ segue para o próximo bloco, até o plano acabar, faltar algo seu
-      (pré-requisito ou prints) ou uma fase travar — aí te conta em poucas
-      linhas onde parou
+   └─ a integração libera a vaga e pode deixar outras fases prontas: lança
+      essas e espera a próxima. Para quando o plano acaba, falta algo seu
+      (um pré-requisito) ou nada mais pode andar por causa de uma fase
+      travada — aí te conta em poucas linhas onde parou
 ```
 
 ## Por que fases e não uma sessão só
@@ -47,44 +47,97 @@ contexto.
 O que atravessa as fases não é contexto, é **disco**: `CLAUDE.md`,
 `docs/design.md`, os handoffs, `decisoes.md`, `ESTADO.md` e o git.
 
-## Por que blocos e subcoordenadores
+## Por que subcoordenadores
 
 Conduzir uma fase também gasta contexto: ler o relatório do construtor e o do
-revisor, decidir, devolver, atualizar documentos. Se o coordenador fizesse
-isso nas 17 fases, o contexto dele cresceria com cada uma.
+revisor, decidir, devolver, revalidar. Se o coordenador fizesse isso nas 18
+fases, o contexto dele cresceria com cada uma.
 
-Então as fases estão agrupadas em **blocos** (tabela em `ESTADO.md`), com os
-limites nos marcos. Cada bloco tem um **subcoordenador**, que conduz as fases
-dele e devolve só um relatório curto. O coordenador escolhe o bloco, confere o
-resultado e segue. É um bloco por vez, porque as fases dependem umas das
-outras e mexem no mesmo git e nos mesmos bancos.
+Então cada fase tem o seu **subcoordenador**, que absorve esse vai e volta e
+devolve só um relatório curto. O coordenador escolhe o que pode rodar,
+integra o que volta e segue.
+
+## Fases em paralelo
+
+Uma fase começa assim que **todas as fases de que ela depende estão
+integradas na `main`**, sem esperar as outras. As dependências estão na
+coluna "Depende de" do `ESTADO.md` e no cabeçalho de cada contrato. Elas
+seguem o que a fase usa: se o contrato manda ler o handoff da 04, a 04 é
+dependência.
+
+Com isso, a API e a tela andam juntas. Enquanto a 02 e a 03 constroem as
+tarefas e o motor de repetição, a 08 monta a casca do app. Depois da 04, a
+05, a 06 e a 09 rodam lado a lado. Depois da 12, a 13 roda ao lado da 14 e
+da 15. O caminho mais longo é 01b → 03 → 04 → 09 → 10 → 11 → 12 → 14 → 15 →
+16: dez fases em fila, em vez das dezesseis que faltavam.
+
+São no máximo **três fases ao mesmo tempo**. O grafo quase nunca deixa mais
+de três prontas, e cada uma a mais é outra suíte E2E disputando a máquina.
+
+### Vagas: o que é compartilhado e como cada fase fica isolada
+
+Duas fases no mesmo diretório não funcionariam: a verificação de uma pegaria
+o código pela metade da outra, e as suítes de testes brigariam pelo mesmo
+banco e pelas mesmas portas. Então cada fase roda numa **vaga**:
+
+| Recurso | Como fica separado |
+|---|---|
+| Código e git | Uma worktree do git por vaga, fora do repositório (`../agenda-vagas/N`), com o branch `fase/NN-nome` |
+| Banco de testes | Um por vaga (`agenda_teste_N`), no `api/.env.test` da vaga |
+| Portas de teste | Um par por vaga (API e app), no mesmo `api/.env.test` |
+| `main`, push, `ESTADO.md` e banco de desenvolvimento | Só o coordenador mexe, na worktree principal |
+
+A vaga não tem `api/.env.development`. Por isso nada que rode dentro dela
+alcança o seu banco de uso real: `pnpm db:migrar` e `pnpm dev` falham lá,
+de propósito.
+
+As vagas estão na tabela **Vagas** do `ESTADO.md`. A fase 01b é a que as
+torna possíveis, porque as portas do E2E eram fixas no código. Até ela ser
+integrada, as fases rodam uma por vez, na worktree principal.
+
+### Integrar: uma fase por vez
+
+A fase pronta é um commit no branch dela, na vaga. O coordenador a leva para
+a `main`, uma fase por vez:
+
+1. põe o branch em cima da `main` atual (`git rebase main`), porque outra
+   fase pode ter sido integrada nesse meio-tempo;
+2. roda a verificação inteira na vaga, sobre o resultado;
+3. avança a `main` até o commit da fase (`git merge --ff-only`), dá push e
+   aplica as migrações novas no banco de desenvolvimento;
+4. fecha a fase no `ESTADO.md` e libera a vaga.
+
+Assim a `main` só recebe código que passou na verificação já em cima dela,
+e o histórico continua com um commit por fase, em fila.
+
+Conflito no rebase volta para o subcoordenador da fase, que tem o contexto
+para resolvê-lo. Os arquivos que mais colidem são os que várias fases tocam:
+`api/docs/openapi.yaml`, `registrarRotas.ts`, `Instanciador.ts`, a massa de
+`api/sql/teste/`, os page objects do E2E, os `pnpm-lock.yaml` e o
+`decisoes.md`. O número de cada migração nova já vem do contrato, para duas
+fases simultâneas não escolherem o mesmo.
 
 ## Os arquivos
 
 | Arquivo | Para quê | Quem escreve |
 |---|---|---|
-| `ESTADO.md` | Onde o plano está agora. Ponto de entrada de toda sessão. | coordenador (blocos) e subcoordenador (fases e pendências) |
-| `fases/NN-nome.md` | Contrato de uma fase: objetivo, o que ler, o que escrever, critério de aceite. | fixo (muda por decisão sua, ou quando uma fase anterior prova que ele está errado) |
+| `ESTADO.md` | Onde o plano está agora: fases, dependências, vagas, pendências. Ponto de entrada de toda sessão. | só o coordenador, na worktree principal |
+| `fases/NN-nome.md` | Contrato de uma fase: objetivo, dependências, o que ler, o que escrever, critério de aceite. | fixo (muda por decisão sua, ou quando uma fase anterior prova que ele está errado) |
 | `handoffs/NN-nome.md` | O que a fase realmente fez, o que ficou pendente, o que a próxima precisa saber. | construtor |
-| `decisoes.md` | Decisões tomadas durante a construção que o design não previa. | subcoordenador (ou o coordenador, quando a decisão é dele) |
-| `../referencias/` | Prints do Google Agenda que as fases de tela copiam. | você |
+| `decisoes.md` | Decisões tomadas durante a construção que o design não previa. | subcoordenador, no commit da fase |
 
 ## O que depende de você
 
-São só duas coisas. O coordenador confere as duas e para, avisando, se
-faltarem:
-
-1. **Antes da fase 00:** os pré-requisitos listados no topo do `ESTADO.md`:
-   os bancos e os `.env`.
-2. **Antes do bloco B (fase 08):** os prints de
-   [docs/referencias/](../referencias/README.md). As fases marcadas com 🖼️
-   comparam o app com eles.
+Só os pré-requisitos listados no topo do `ESTADO.md`, antes da fase 00: os
+bancos e os `.env`. O coordenador os confere e para, avisando, se faltarem.
+Os bancos de teste das vagas ele mesmo cria, porque são descartáveis.
 
 ## Sem checkpoints humanos
 
 Nenhuma fase pede para você testar, aprovar ou avaliar. O comportamento é
 verificado por teste automático: Vitest na API e Playwright no app. O visual
-é verificado pelo agente, comparando os prints do app com os seus.
+não é conferido por print: a tela segue o Google Agenda de forma geral, sem
+exigir fidelidade de pixel.
 
 O preço: ninguém olha o app com olho humano durante a construção. Se algo
 visual incomodar no uso, vira fase nova no fim da fila.
@@ -92,11 +145,12 @@ visual incomodar no uso, vira fase nova no fim da fila.
 ## O banco de desenvolvimento é seu
 
 O `pnpm dev` usa o banco de desenvolvimento, e é nele que ficam as suas
-tarefas de verdade. Os agentes **só** rodam `pnpm db:migrar` nele, para que o
-schema acompanhe o código. Testes, seed e qualquer SQL destrutivo rodam
-apenas no banco de `.env.test`. As portas de teste (4001 e 4173) são
-diferentes das de desenvolvimento (4000 e 5173), então você pode usar a agenda
-enquanto o plano roda.
+tarefas de verdade. Os agentes **só** rodam `pnpm db:migrar` nele, e só o
+coordenador, depois de integrar uma fase, para que o schema acompanhe o
+código da `main`. Testes, seed e qualquer SQL destrutivo rodam apenas nos
+bancos de teste. As portas de teste (4001 e 4173 na worktree principal, e um
+par por vaga) são diferentes das de desenvolvimento (4000 e 5173), então
+você pode usar a agenda enquanto o plano roda.
 
 ## Se o contexto de um construtor estourar
 
@@ -109,14 +163,19 @@ porque o estado real está no disco e no git.
 ## Se uma fase descobrir que o plano estava errado
 
 A fase 01 existe para isso: valida os pontos técnicos incertos (arrastar e
-soltar no Playwright, relógio fixo, prints, custo da expansão) antes do
+soltar no Playwright, relógio fixo, custo da expansão) antes do
 código de produto. Se um experimento falhar, o subcoordenador ajusta os
 contratos das fases afetadas e o `design.md`, e registra em `decisoes.md`,
 sem esperar você. O mesmo vale para qualquer fase que prove que um contrato
 futuro está errado.
 
+Como uma fase só começa depois que as dependências dela foram integradas, a
+correção chega antes de ela começar. Se a fase do contrato errado já estiver
+rodando noutra vaga, o subcoordenador não emenda: avisa o coordenador, que
+repassa ao subcoordenador dela.
+
 ## Se você quiser mudar o plano
 
 Edite o contrato da fase antes que ela rode, ou fale comigo. Fases já
 concluídas não voltam atrás. Se algo precisa mudar depois, vira uma fase nova
-no fim da fila.
+no fim da fila, com as dependências dela.

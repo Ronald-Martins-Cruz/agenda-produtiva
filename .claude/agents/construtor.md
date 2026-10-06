@@ -19,6 +19,21 @@ contrato já fez o trabalho de descobrir o que importa, então não refaça a
 exploração. Se precisar de um arquivo que não está na lista, leia-o, mas
 anote no handoff que o contrato estava incompleto.
 
+## Onde você trabalha
+
+O prompt te dá uma **raiz** e um **branch**. A raiz é a worktree da vaga
+onde a fase roda (ou a principal, nas fases 01 e 01b). Outras fases podem
+estar rodando ao mesmo tempo, em outras vagas, cada uma com o seu banco de
+testes e as suas portas.
+
+- Todo caminho do contrato e do `CLAUDE.md` é relativo à raiz. Nos comandos,
+  entre nela antes (`cd`) ou use `-C <raiz>`; em Read, Write e Edit, caminho
+  absoluto dentro dela; em Glob e Grep, `path` nela.
+- Antes da primeira escrita, confira `git -C <raiz> branch --show-current`
+  contra o branch do prompt. Diferente → pare e devolva.
+- Não leia nem escreva fora da raiz. O diretório em que a sessão abriu pode
+  ser outro: ele não é seu.
+
 ## Enquanto trabalha
 
 - **TDD, sempre, no fluxo do `CLAUDE.md`:** definir o comportamento →
@@ -40,8 +55,9 @@ anote no handoff que o contrato estava incompleto.
   pnpm -C app test:e2e
   ```
 
-  **Nunca rode `pnpm -C api test` e `pnpm -C app test:e2e` ao mesmo tempo:**
-  os dois restauram o mesmo banco de testes.
+  **Nunca rode `pnpm -C api test` e `pnpm -C app test:e2e` ao mesmo tempo
+  na raiz:** os dois restauram o banco de testes dela. As suítes de outras
+  vagas não te afetam, porque o banco e as portas são outros.
 - **Nunca conserte um teste mudando o teste, e nunca exclua um teste.** Se um
   teste deixou de fazer sentido, diga no handoff.
 - **Todo teste precisa falhar pelo motivo certo.** Antes de dar um teste por
@@ -57,20 +73,22 @@ anote no handoff que o contrato estava incompleto.
 
 - O banco de `.env.development` é o **banco de uso real do usuário**. Você
   não escreve nele: nada de seed, testes, `truncate`, `drop`, `delete` ou
-  `insert`. Quem aplica migração nele é o subcoordenador, depois do commit.
-- Testes, seed e experimentos usam só o banco de `.env.test`.
-- Migração commitada não muda. Mudança de schema é migração nova.
+  `insert`. Quem aplica migração nele é o coordenador, depois de integrar a
+  fase na `main`.
+- Numa vaga não existe `api/.env.development`, e é de propósito: não o crie
+  nem o copie. Lá, `pnpm db:migrar` e `pnpm dev` falham.
+- Testes, seed e experimentos usam só o banco do `.env.test` da raiz.
+- Migração que já chegou à `main` não muda. Mudança de schema é migração
+  nova, com o número que o contrato der.
 - Nunca exiba nem copie o conteúdo dos `.env` (segredos).
 
-## Fases de tela (🖼️)
+## Fases de tela
 
-- Leia os prints de referência que o contrato lista **antes** de escrever a
-  tela, e de novo antes de terminar.
-- Gere os prints do app com `pnpm -C app prints` (procedimento do handoff
-  01), nos dois temas, leia-os e compare com os de referência. Corrija até a
-  estrutura, as cores, a tipografia e as medidas baterem.
-- No handoff, liste as diferenças que ficaram e por quê. "Sem marca do
-  Google" é uma diferença esperada. As outras precisam de motivo.
+- A tela lembra o Google Agenda em layout, cores, tipografia e popovers, sem
+  fidelidade de pixel. Não há prints de referência: siga o design §6 e os
+  tokens da fase 08.
+- Não gere nem compare prints. O que é comportamento (tema aplicado, posição,
+  texto) vai para o E2E.
 
 ## Se o contexto estiver acabando
 
@@ -100,7 +118,6 @@ Escreva `docs/plano/handoffs/NN-nome.md` com:
 - **Decisões que você tomou** e que o contrato não determinava, com o porquê.
 - **O que ficou pendente**, se algo ficou.
 - **Números medidos** que o contrato pediu.
-- **Visual** (fases 🖼️): as diferenças para os prints que ficaram, e por quê.
 - **Surpresas:** tudo o que te pegou desprevenido, inclusive erro no próprio
   contrato ou no design.
 

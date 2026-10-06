@@ -1,8 +1,6 @@
-# Fase 13 — Página de edição e repetição 🖼️
+# Fase 13 — Página de edição e repetição
 
-- **Depende de:** 05, 12 · **Prints:** `escuro-edicao`,
-  `escuro-repeticao-atalhos`, `escuro-repeticao-personalizar`,
-  `escuro-escopo`
+- **Depende de:** 05, 12
 - **Orçamento:** ~170k · **Modelo:** opus
 - **Entrega:** você cria e edita qualquer tarefa pela página completa,
   inclusive a repetição com atalhos e Personalizar, e salvar uma repetida
@@ -25,18 +23,16 @@ significa é da API.
   `05-repetidas-escopos.md` (corpo do `PATCH` em cada caso)
 - `docs/plano/handoffs/12-criar-detalhes.md`
 - `docs/design.md` seções **3** e **5.7**
-- os prints listados no topo
 
 ## Você possui
 
 As rotas `/tarefas/nova` e `/tarefas/:id/editar` (com `?data=` para a
 ocorrência), a feature de edição, o seletor de repetição, o diálogo
-Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`,
-`app/spec/prints/**`
+Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`
 
 ## Tarefas
 
-1. **Página de edição,** fiel ao `escuro-edicao`:
+1. **Página de edição,** no molde da do Google:
    - título, data, hora ou "dia inteiro", repetição, peso e descrição;
    - "Salvar" e o "×" de fechar;
    - sair com mudança não salva pergunta, como o Google.
@@ -44,8 +40,7 @@ Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`,
    formulário e refeitos quando ela muda ("na última" só quando cabe). O
    atalho que corresponde à repetição atual aparece selecionado. Uma
    repetição que não é atalho aparece como o texto dela.
-3. **Diálogo "Repetição personalizada",** fiel ao
-   `escuro-repeticao-personalizar`:
+3. **Diálogo "Repetição personalizada",** no molde do Google:
    - a cada *N* dias, semanas, meses ou anos;
    - os dias da semana;
    - no mês, "no dia 6" ou "na primeira terça" (ou "na última");
@@ -69,8 +64,6 @@ Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`,
    - converter uma avulsa em diária e uma diária em avulsa;
    - mudar a data troca os textos dos atalhos;
    - sair sem salvar pergunta.
-7. **Prints** da página, do seletor aberto e do Personalizar, nos dois temas.
-   Compare e corrija.
 
 ## Critério de aceite
 
@@ -88,5 +81,4 @@ desfazer (design §5.9).
 ## Handoff — registre
 
 A função de atalhos (entrada → saída, com os textos), o page object da
-página e do Personalizar, o comportamento de "sair sem salvar" e as
-diferenças aceitas.
+página e do Personalizar e o comportamento de "sair sem salvar".

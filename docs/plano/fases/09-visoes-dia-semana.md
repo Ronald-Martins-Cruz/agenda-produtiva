@@ -1,7 +1,6 @@
-# Fase 09 — Visões Dia e Semana 🖼️
+# Fase 09 — Visões Dia e Semana
 
-- **Depende de:** 08 · **Prints:** `escuro-semana`, `claro-semana`,
-  `escuro-dia`
+- **Depende de:** 04 (forma da ocorrência e massa), 08
 - **Orçamento:** ~170k · **Modelo:** opus
 - **Entrega:** as tarefas aparecem nas visões Dia e Semana como no Google: as
   sem hora na faixa do topo, as com hora no horário, lado a lado quando
@@ -23,12 +22,11 @@ bloco, o lado a lado e a rolagem são o que faz parecer Google.
 - `docs/plano/handoffs/02-tarefas-avulsas.md` e `04-repetidas-basico.md`
   (forma da ocorrência e massa)
 - `docs/design.md` seções **5.3** e **6**
-- os prints listados no topo
 
 ## Você possui
 
 `app/src/entities/ocorrencia/**` (entidade + serviço), a feature da grade de
-horários, as rotas Dia e Semana, `app/spec/e2e/**`, `app/spec/prints/**`,
+horários, as rotas Dia e Semana, `app/spec/e2e/**`,
 `api/sql/teste/` (só se faltar um caso na massa)
 
 ## Tarefas
@@ -43,15 +41,22 @@ horários, as rotas Dia e Semana, `app/spec/e2e/**`, `app/spec/prints/**`,
      quando o Google mostraria;
    - rolagem inicial perto da hora atual.
 3. **Blocos:**
-   - tarefa com hora num bloco com a altura fixa dos prints, com o ícone de
-     tarefa, o título e a hora;
+   - tarefa com hora num bloco de altura fixa, como no Google, com o ícone
+     de tarefa, o título e a hora;
    - concluída riscada e esmaecida, como no Google;
    - várias tarefas no mesmo horário lado a lado, pelo algoritmo de colunas
      (a largura é dividida entre as que se sobrepõem);
    - texto longo cortado com reticências.
-4. **Linha da hora atual** na coluna de hoje, andando a cada minuto.
+4. **Linha da hora atual** na coluna de hoje, andando a cada minuto, por um
+   `setInterval` de 60 s. Nada de `requestAnimationFrame` contínuo: ele
+   congela com o relógio pausado dos specs. *(Emenda depois da fase 01.)*
 5. **Número do dia** no cabeçalho da coluna → visão Dia.
-6. **E2E** com relógio fixo em 06/10/2026 e a massa:
+6. **O que o arraste da fase 14 vai usar** *(emenda depois da fase 01)*:
+   um alvo por coluna de dia e um por célula da faixa, cada um com nome
+   acessível e a data, e a altura da hora vinda de uma constante ou token de
+   CSS, nunca solta no componente.
+7. **E2E** com relógio fixo em 06/10/2026 e a massa (`fixarRelogio` da fase
+   08, antes do `goto`; a rolagem inicial sai das 10:00 falsas):
    - a semana de 04 a 10/10 mostra cada tarefa no dia e na hora certos;
    - as sem hora estão na faixa;
    - as concluídas, riscadas;
@@ -59,8 +64,8 @@ horários, as rotas Dia e Semana, `app/spec/e2e/**`, `app/spec/prints/**`,
    - a excluída não aparece;
    - duas no mesmo horário ficam lado a lado (posições não se sobrepõem);
    - navegar para a semana seguinte troca as tarefas;
-   - a linha da hora atual fica só em hoje e anda com `clock.runFor`.
-7. **Prints** das duas visões com a massa, nos dois temas. Compare e corrija.
+   - a linha da hora atual fica só em hoje e anda com
+     `page.clock.runFor(60_000)`.
 
 ## Critério de aceite
 
@@ -68,8 +73,6 @@ horários, as rotas Dia e Semana, `app/spec/e2e/**`, `app/spec/prints/**`,
 - `pnpm -C app typecheck`, `pnpm -C app lint` e `pnpm -C app test:e2e`
   passam.
 - Nenhuma expansão de repetição nem regra de produtividade no app.
-- Os prints batem com os de referência em altura de hora, altura e cor de
-  bloco, faixa "dia inteiro" e linha da hora atual.
 
 ## Fora de escopo
 
@@ -79,5 +82,4 @@ O mês (fase 10), o % por dia (fase 11) e os cliques que abrem popover (fase
 ## Handoff — registre
 
 A API da entidade e do serviço, o ponto único de recarregar, o algoritmo do
-lado a lado, as medidas tiradas dos prints (altura da hora, do bloco, da
-faixa) e as diferenças aceitas.
+lado a lado e as medidas escolhidas (altura da hora, do bloco, da faixa).

@@ -1,7 +1,6 @@
-# Fase 12 — Criar, ver, concluir e excluir 🖼️
+# Fase 12 — Criar, ver, concluir e excluir
 
-- **Depende de:** 11 · **Prints:** `escuro-criar-rapido`, `escuro-detalhes`,
-  `escuro-detalhes-concluida`, `escuro-escopo`
+- **Depende de:** 07 (o `alteracaoId` real), 11
 - **Orçamento:** ~160k · **Modelo:** opus
 - **Entrega:** você cria uma tarefa clicando na grade ou em "Criar", abre os
   detalhes dela, conclui, desmarca e exclui, e a grade e a produtividade
@@ -24,14 +23,13 @@ tem. Ele precisa caber no layout sem parecer remendo.
 - `docs/plano/handoffs/09-visoes-dia-semana.md`, `10-visao-mes.md` e
   `11-produtividade-tela.md` (ponto único de recarregar)
 - `docs/design.md` seções **2**, **3.1**, **5.5** e **5.6**
-- os prints listados no topo
 
 ## Você possui
 
 As features de criar tarefa, detalhes, concluir e excluir, o diálogo de
 escopo, `descreverRepeticao` (texto de uma repetição) em
 `entities/tarefa`, os encaixes nas grades e no botão Criar,
-`app/spec/e2e/**`, `app/spec/prints/**`
+`app/spec/e2e/**`
 
 ## Tarefas
 
@@ -42,7 +40,10 @@ escopo, `descreverRepeticao` (texto de uma repetição) em
    - campos: título (foco ao abrir), data, hora ou "dia inteiro", peso (1 a
      10, padrão `PESO_PADRAO`) e descrição;
    - "Salvar" com título vazio fica desabilitado; Esc e clique fora
-     descartam;
+     descartam (no spec, o clique fora só fecha depois de um
+     `page.clock.runFor(1)` com o popover aberto, por causa do relógio
+     pausado; ver o suporte de relógio da fase 08 — *emenda depois da fase
+     01*);
    - o bloco fantasma aparece na grade enquanto o popover está aberto, como
      no Google.
 2. **Popover de detalhes:**
@@ -52,8 +53,8 @@ escopo, `descreverRepeticao` (texto de uma repetição) em
      à rota da página de edição, que a fase 13 implementa; até lá, a rota
      mostra um aviso simples), excluir e fechar.
 3. **Excluir:** a avulsa sai direto. A repetida abre o **diálogo de escopo**
-   ("Esta tarefa" / "Esta e as seguintes" / "Todas as tarefas", fiel ao
-   `escuro-escopo`), um componente reaproveitável que devolve o escopo ou
+   ("Esta tarefa" / "Esta e as seguintes" / "Todas as tarefas", como o do
+   Google), um componente reaproveitável que devolve o escopo ou
    "cancelado".
 4. **Depois de cada alteração,** chame o ponto único de recarregar: a grade e
    a produtividade se atualizam. Guarde o `alteracaoId` devolvido num ponto
@@ -66,8 +67,6 @@ escopo, `descreverRepeticao` (texto de uma repetição) em
    - excluir uma avulsa;
    - excluir uma ocorrência com cada escopo, com o resultado certo na grade;
    - cancelar o escopo não exclui.
-6. **Prints** dos dois popovers (com e sem conclusão) e do diálogo de escopo,
-   nos dois temas. Compare e corrija.
 
 ## Critério de aceite
 
@@ -84,5 +83,5 @@ desfazer (fase 15).
 ## Handoff — registre
 
 A API do diálogo de escopo e do `descreverRepeticao`, o ponto do
-`alteracaoId`, os page objects dos popovers, a granularidade de clique
-escolhida e as diferenças aceitas.
+`alteracaoId`, os page objects dos popovers e a granularidade de clique
+escolhida.

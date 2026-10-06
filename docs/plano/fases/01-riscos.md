@@ -62,6 +62,9 @@ verdade é a fase 14.
 
 ### C. Prints e comparação
 
+*(Emenda durante a fase: o usuário tirou do plano a comparação de prints. O
+veredito C fica só como registro; nenhuma fase seguinte usa o procedimento.)*
+
 1. Rode `pnpm -C app prints` e leia os PNG gerados com a ferramenta de
    leitura de imagem. Se já existirem prints em `docs/referencias/`, compare
    um com a página inicial do app, como um revisor faria.

@@ -57,7 +57,9 @@ redirecionam para o `CLAUDE.md` correspondente.
 
 O design completo esta em [docs/design.md](docs/design.md) e e a fonte da
 verdade sobre o que o sistema faz. A construcao e conduzida por agentes, fase a
-fase: protocolo em [docs/plano/README.md](docs/plano/README.md), estado atual em
+fase, com ate tres fases ao mesmo tempo quando uma nao depende da outra, cada
+uma na sua vaga (worktree do git com banco de testes e portas proprios):
+protocolo em [docs/plano/README.md](docs/plano/README.md), estado atual em
 [docs/plano/ESTADO.md](docs/plano/ESTADO.md).
 
 > Se o usuario disser **"continue com o plano"** (ou variacao), siga
@@ -67,7 +69,8 @@ fase: protocolo em [docs/plano/README.md](docs/plano/README.md), estado atual em
 
 1. **O banco de desenvolvimento e o de uso real do usuario.** Nele, so
    `pnpm db:migrar`. Seed, testes e SQL destrutivo apenas no banco de
-   `api/.env.test`. Nunca exibir o conteudo dos `.env`.
+   `api/.env.test`. Nunca exibir o conteudo dos `.env`. As vagas do plano nao
+   tem `api/.env.development`.
 2. **Regra na API, tela no app.** Expansao de repeticao, escopos,
    produtividade e desfazer moram na API, testados com Vitest. O app mostra e
    pede (design §8.1).
@@ -76,14 +79,16 @@ fase: protocolo em [docs/plano/README.md](docs/plano/README.md), estado atual em
    fora do modulo do relogio.
 4. **Data civil e string `AAAA-MM-DD`** de ponta a ponta. Nunca `Date` do JS
    para data civil (design §8.2).
-5. **Migracao commitada nao muda.** Mudanca de schema e migracao nova em
-   `api/sql/migracoes/`.
+5. **Migracao que chegou a `main` nao muda.** Mudanca de schema e migracao
+   nova em `api/sql/migracoes/`, com o numero que o contrato da fase der.
 6. **Numero de comportamento tem casa:** as constantes do design §9.
 7. **Sem marca do Google:** nada de logo, nome ou fonte proprietaria.
 
 ## Verificacao
 
-Antes de qualquer commit, sempre, e nunca as duas suites ao mesmo tempo:
+Antes de qualquer commit, sempre, e nunca as duas suites ao mesmo tempo na
+mesma copia do repositorio (cada vaga do plano tem banco e portas proprios, e
+as suites de vagas diferentes podem rodar juntas):
 
 ```powershell
 pnpm -C api check:static
@@ -95,7 +100,10 @@ pnpm -C app test:e2e
 
 ## Git
 
-- Branch `main`, um commit por fase concluida, mensagem em portugues com
-  prefixo `fase NN:`, e push para `origin` depois de cada commit.
+- Na `main`, um commit por fase concluida, mensagem em portugues com prefixo
+  `fase NN:`, e push para `origin` depois de cada um.
+- Cada fase em paralelo commita no branch `fase/NN-nome` da sua vaga. So o
+  coordenador leva esse commit para a `main` (rebase e fast-forward, uma fase
+  por vez) e da push.
 - Nunca commitar com verificacao falhando, nem `.env`, `node_modules`, `dist`
   ou `app/prints/`.

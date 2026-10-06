@@ -38,8 +38,8 @@ configurações e celular. O que pode voltar um dia está no backlog (§12).
 | concluída | sim ou não; guarda o instante da conclusão |
 
 - **Sem duração.** Na grade de horários, a tarefa com hora aparece como um
-  bloco curto a partir da hora, com a altura fixa que o Google usa (ver
-  prints). A tarefa sem hora fica na faixa "dia inteiro".
+  bloco curto a partir da hora, com uma altura fixa, como no Google. A
+  tarefa sem hora fica na faixa "dia inteiro".
 - **Atrasada** (data antes de hoje e não concluída) continua no dia dela.
   Nunca rola para hoje.
 - **Concluída** continua visível, riscada.
@@ -59,7 +59,7 @@ data da tarefa. Para uma terça-feira, 06/10/2026:
 - Todos os dias úteis (segunda a sexta-feira)
 - Personalizar…
 
-Os textos exatos seguem os prints de referência.
+Os textos são os desta lista.
 
 **Personalizar:** repetir a cada *N* dias, semanas, meses ou anos. Na semana,
 escolhe os dias (D S T Q Q S S). No mês, "no dia 6" ou "na primeira terça"
@@ -227,10 +227,15 @@ repetida pergunta o escopo (§3.1).
 
 ### 5.8 Arrastar e soltar
 
-- **Dia e Semana:** muda dia e hora, em passos de 15 min. Arrastar para a
-  faixa "dia inteiro" tira a hora; da faixa para a grade, põe a hora.
+- **Dia e Semana:** muda dia e hora, em passos de 15 min. A hora de destino
+  é o trecho de 15 min sob o topo do bloco arrastado, então uma tarefa fora
+  da grade (10:07) cai nela ao ser movida (10:00, 10:15…). Arrastar para a
+  faixa "dia inteiro" tira a hora; da faixa para a grade, põe a hora do
+  trecho sob o ponteiro.
 - **Mês:** muda o dia e mantém a hora.
-- Um clique simples continua abrindo os detalhes.
+- Soltar com o mesmo dia e a mesma hora de origem não altera nada.
+- Um clique simples continua abrindo os detalhes: o arraste só começa depois
+  de o ponteiro andar `LIMIAR_ARRASTE_PX`.
 - Tarefa repetida: ao soltar, pergunta o escopo. Cancelar devolve a tarefa
   para onde estava.
 
@@ -244,19 +249,19 @@ desfeita.
 
 ## 6. Visual
 
-- **Fidelidade ao Google** em layout, espaçamentos, cores, tipografia,
-  popovers e estados (hover, foco, seleção). A referência são os prints em
-  [referencias/](referencias/README.md). Para aparência vale o print; para
-  comportamento, este documento.
+- **Parecido com o Google** em layout, espaçamentos, cores, tipografia,
+  popovers e estados (hover, foco, seleção), sem exigir fidelidade de pixel.
+  Não há prints de referência: o comportamento segue este documento, e a
+  aparência segue o Google Agenda de forma geral.
 - **Sem marca do Google:** nada de logo, de nome "Google" nem da fonte
   proprietária Google Sans. A fonte é **Roboto** (licença Apache 2.0). No
   lugar do logo vai um ícone do lucide e o nome "Agenda".
 - **Tema claro e escuro, seguindo o sistema** (`prefers-color-scheme`), com as
   cores em tokens CSS, no padrão do shadcn.
-- **Conferência:** cada fase de tela gera prints do app pelo Playwright, nos
-  dois temas, e o agente os compara com os de referência. As diferenças
-  aceitas ficam registradas no handoff. Ninguém confere o visual à mão durante
-  a construção.
+- **Sem conferência por print:** nenhuma fase compara a tela com prints, e
+  ninguém confere o visual à mão durante a construção. O que é comportamento
+  (o tema aplicado, a posição do bloco, os textos) é testado no E2E. Se algo
+  visual incomodar no uso, vira fase nova.
 
 ## 7. Usuário e sessão
 
@@ -359,8 +364,8 @@ Toda rota que altera responde com o `alteracaoId`.
   `pnpm dev` usa ele), e o de testes (`.env.test`), descartável.
 - O schema vem de **migrações numeradas** em `api/sql/migracoes/NNN-nome.sql`,
   aplicadas por `pnpm db:migrar`, que registra cada uma numa tabela
-  `migracao`. Uma migração commitada nunca muda. Mudança de schema é migração
-  nova.
+  `migracao`. Uma migração que chegou à `main` nunca muda. Mudança de schema
+  é migração nova.
 - No banco de desenvolvimento, os agentes só rodam `pnpm db:migrar`. Nunca
   rodam seed, testes, `truncate`, `drop` ou `delete` ali.
 
@@ -370,8 +375,13 @@ Toda rota que altera responde com o `alteracaoId`.
 |---|---|---|
 | desenvolvimento (`pnpm dev`) | 4000 | 5173 |
 | testes (Vitest e Playwright) | 4001 | 4173 |
+| testes numa vaga do plano (1, 2 e 3) | 4011, 4021, 4031 | 4183, 4193, 4203 |
 
-As portas são separadas para que os testes rodem com a sua agenda aberta.
+As portas são separadas para que os testes rodem com a sua agenda aberta. As
+de teste vêm do `api/.env.test` (`PORT` e `PORTA_APP_TESTE`, a partir da fase
+01b). Cada vaga do plano de construção tem as suas e um banco de testes
+próprio, para que fases em paralelo testem ao mesmo tempo
+(`docs/plano/README.md`).
 
 ## 9. Constantes
 
@@ -387,9 +397,10 @@ iguais, e a API é a autoridade.
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |
 | `OCORRENCIAS_MAXIMAS` | 999 | §3, "após N" |
-| `PERIODO_MAXIMO_DIAS` | 3660 | consultas e período personalizado (~10 anos); a fase 01 mede o custo |
+| `PERIODO_MAXIMO_DIAS` | 3660 | consultas e período personalizado (~10 anos); medido na fase 01: de 28 a 79 ms para expandir 300 séries com o laço sobre dias inteiros |
 | `PRIMEIRO_DIA_SEMANA` | domingo | §4.2 |
 | `PASSO_ARRASTE_MINUTOS` | 15 | §5.8 |
+| `LIMIAR_ARRASTE_PX` | 5 | §5.8, clique × arraste (só no app; medido na fase 01) |
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
@@ -404,7 +415,8 @@ iguais, e a API é a autoridade.
   `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
   ancorada em outubro de 2026.
 - **Prints:** o projeto Playwright `prints`, fora da suíte padrão, gera PNG das
-  telas nos dois temas em `app/prints/`, que o git ignora.
+  telas nos dois temas em `app/prints/`, que o git ignora. É ferramenta
+  avulsa: nenhuma fase depende dele.
 
 ## 11. Registro de decisões (sessão de grill de 06/10/2026)
 
@@ -421,7 +433,7 @@ iguais, e a API é a autoridade.
 | 9 | A atrasada fica no dia dela e, concluída depois, conta normalmente. |
 | 10 | Extras: arrastar e soltar e desfazer. Sem atalhos de teclado e sem pesquisa. |
 | 11 | Tema claro e escuro, seguindo o sistema. |
-| 12 | Fidelidade visual por prints de referência, comparados pelo agente. Sem checkpoint humano. |
+| 12 | Aparência parecida com a do Google, sem fidelidade de pixel nem prints de referência (revista em 06/10/2026; antes, prints comparados pelo agente). Sem checkpoint humano. |
 | 13 | Sem tela de configurações: valores fixos (domingo, 24 h, pt-BR). |
 | 14 | Uso diário por `pnpm dev`. Sem fase de build de produção nem instalação. |
 | 15 | Os bancos e os `.env` completos são criados pelo usuário antes da fase 00. |

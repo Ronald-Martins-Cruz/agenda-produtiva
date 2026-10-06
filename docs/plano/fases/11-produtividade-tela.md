@@ -1,7 +1,6 @@
-# Fase 11 — Produtividade na tela 🖼️
+# Fase 11 — Produtividade na tela
 
-- **Depende de:** 06, 10 · **Prints:** `escuro-semana`, `claro-semana`,
-  `escuro-barra-lateral` (para o estilo; o Google não tem este painel)
+- **Depende de:** 06, 10
 - **Orçamento:** ~130k · **Modelo:** sonnet
 - **Entrega:** o percentual do período aparece no cabeçalho, o detalhe e a
   calculadora de período ficam no painel lateral, e cada dia até hoje mostra
@@ -10,7 +9,7 @@
 ## Objetivo
 
 Pôr na tela o número que é a razão do projeto. Como o Google não tem nada
-parecido, aqui não há print para copiar. O painel tem de **parecer que é do
+parecido, aqui não há modelo para copiar. O painel tem de **parecer que é do
 Google**: mesma tipografia, mesmos cinzas, mesmo estilo de seção de
 "Os meus calendários". O app não calcula nada: pede à API, mandando `hoje` do
 navegador.
@@ -29,7 +28,7 @@ navegador.
 
 A feature de produtividade (serviço, indicador do cabeçalho, painel lateral,
 calculadora, % por dia), os encaixes nas grades das fases 09 e 10,
-`app/spec/e2e/**`, `app/spec/prints/**`
+`app/spec/e2e/**`
 
 ## Tarefas
 
@@ -56,9 +55,10 @@ calculadora, % por dia), os encaixes nas grades das fases 09 e 10,
    - calculadora de 01/09 a 06/10 → o valor esperado da massa;
    - `de > até` → erro;
    - na semana, só domingo a terça mostram %;
-   - avançar o relógio para quarta e recarregar → quarta passa a contar.
-6. **Prints** do cabeçalho com o indicador, do painel e das grades com o %
-   por dia, nos dois temas. Compare com o estilo dos prints de referência.
+   - avançar o relógio para quarta e recarregar → quarta passa a contar
+     (`page.clock.pauseAt` na quarta, depois `page.reload()`: o relógio
+     falso sobrevive ao reload, provado na fase 01). *(Emenda depois da fase
+     01.)*
 
 ## Critério de aceite
 
@@ -75,4 +75,4 @@ Atualizar depois de alterar pela tela (as fases 12 a 15 chamam o ponto
 ## Handoff — registre
 
 O ponto único de recarregar e quem o chama, como cada visão monta `de`, `ate`
-e `hoje`, o page object do painel e as decisões de estilo tomadas sem print.
+e `hoje`, o page object e as decisões de estilo do painel.

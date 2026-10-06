@@ -291,3 +291,50 @@ Quem precisar do instante atual o injeta; ninguém o recria.
 A saída diz "files tracked by git", mas o scan inclui os arquivos não
 rastreados que não estão ignorados. O `check:static` antes do commit vale
 para os arquivos novos da fase.
+
+---
+
+## Fase 03 — Motor de repetição
+
+**`paraRrule(repeticao, inicio)`, com o início.** *(Construtor da fase 03,
+aceito na revisão.)*
+O contrato dizia `paraRrule(repeticao)`. A estrutura do design §8.3 não
+guarda o dia do mês da mensal `diaDoMes` nem o dia da semana da mensal
+ordinal: eles vêm do início, como o dia e o mês da anual. Sem o início, não
+dá para escrever o `BYMONTHDAY` nem o `BYDAY` mensal. O `deRrule` confere só
+a faixa desses dois valores e não os guarda. A consequência para as fases 04
+e 05: toda mudança da `data` de uma série regrava a `regra`. Se não
+regravar, o motor continua certo, mas o texto gravado mente para quem o lê
+de fora (importar ou exportar). Contratos 04 e 05 emendados.
+
+**`normalizarInicio` ignora o término.** *(Construtor da fase 03, aceito na
+revisão.)*
+Ele devolve a primeira data ≥ a pedida que casa com a regra, sem olhar o
+`em`. Quem salva confere se sobrou alguma ocorrência: segunda e quarta até
+06/10, salva na terça 06/10, vai para 07/10 e fica vazia. O contrato 04 foi
+emendado para responder 422 nesse caso.
+
+**`deslocar` segue o contrato, e por isso nem sempre é deslocamento
+exato.** *(Construtor e revisor da fase 03.)*
+Os dias da semana andam mod 7, a mensal e a anual tiram o dia do novo
+início, como o contrato manda. Só a diária, a semanal de intervalo 1 e a
+semanal de intervalo maior que não cruza o sábado ficam exatas. Nas outras,
+a regra nova perde ou ganha datas em relação à original mais *d* (exemplos
+medidos no handoff 03). O design §3.1 já cobre isso: as conclusões e
+exclusões ficam só onde a data correspondente existe. O contrato 05 foi
+emendado para dizer isso e para compor `restanteApos` com `deslocar` no
+"esta e as seguintes" com deslocamento.
+
+**Memo de conversões no `DataCivil`.** *(Construtor da fase 03, aceito na
+revisão.)*
+`dataDoDiaAbsoluto` guarda as strings que já montou num `Map` de módulo, com
+teto de 100 mil entradas. É o único estado de módulo do `DataCivil`, e é
+determinístico. A conversão para string era 85% do custo da expansão: com o
+memo, 300 séries em 3660 dias levam de 12 a 23 ms; sem ele, cerca de 103 ms.
+
+**`esquemaRepeticao` exportado.** *(Decidido pelo subcoordenador da fase 03,
+a partir da revisão.)*
+A skill de arquitetura da API pede os schemas encapsulados no validador. O
+`esquemaRepeticao` sai exportado para que a fase 04 o componha no schema da
+tarefa (`repeticao: esquemaRepeticao.nullable()`), sem duplicar as regras.
+O `deRrule` também o usa.

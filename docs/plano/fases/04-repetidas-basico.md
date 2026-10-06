@@ -39,6 +39,16 @@ Editar e mover com escopo ficam para a fase 05.
 2. **Criar repetida:** `POST /tarefas` aceita `repeticao` (substitui o 422 da
    fase 02). Normaliza o início pelo motor e grava a `regra` em RRULE. O
    `GET /tarefas/:id` devolve a `repeticao` estruturada.
+   - *(Emenda depois da fase 03.)* O `normalizarInicio` ignora o término.
+     Se a série fica sem nenhuma ocorrência depois de normalizar (um `em`
+     anterior ao início normalizado; por exemplo, segunda e quarta até
+     06/10, salva na terça 06/10, que vai para 07/10), responde 422.
+   - *(Emenda depois da fase 03.)* A RRULE se escreve com
+     `paraRrule(repeticao, inicio)`, sobre o início **normalizado**: o
+     `BYMONTHDAY` e o dia da semana do `BYDAY` mensal vêm do início, e o
+     `deRrule` não os guarda. Toda escrita que muda a `data` ou a regra de
+     uma série (inclusive o `truncarAntes` do item 5) regrava a `regra`
+     com o início dela.
 3. **`GET /ocorrencias`:**
    - expande as séries do usuário que podem tocar o intervalo;
    - aplica as exceções: a excluída some; a editada usa os próprios campos,

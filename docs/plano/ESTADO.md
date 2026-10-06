@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `02` (vaga 1), `03` (vaga 2), `08` (vaga 3) · **Vagas:** 3 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `45adc4f` (fase 01b)
+**Em andamento:** `03` (vaga 2), `08` (vaga 3) · **Vagas:** 2 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `f24a76b` (fase 02)
 
 ---
 
@@ -47,7 +47,7 @@ abre as vagas.
 | 00 | [Fundação e trilhos de teste](fases/00-fundacao.md) | — | ✅ concluída | — | `69274ae` | [00](handoffs/00-fundacao.md) |
 | 01 | [Riscos técnicos](fases/01-riscos.md) | 00 | ✅ concluída | — | `9de31e4` | [01](handoffs/01-riscos.md) |
 | 01b | [Vagas para fases em paralelo](fases/01b-vagas.md) | 01 | ✅ concluída | — | `45adc4f` | [01b](handoffs/01b-vagas.md) |
-| 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | 🔄 em andamento | 1 | — | — |
+| 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | ✅ concluída | — | `f24a76b` | [02](handoffs/02-tarefas-avulsas.md) |
 | 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | 🔄 em andamento | 2 | — | — |
 | 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ⬜ a fazer | — | — | — |
 | 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ⬜ a fazer | — | — | — |
@@ -83,7 +83,7 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `02` · `fase/02-tarefas-avulsas` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (livre) |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `03` · `fase/03-motor-repeticao` |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `08` · `fase/08-login-casca` |
 

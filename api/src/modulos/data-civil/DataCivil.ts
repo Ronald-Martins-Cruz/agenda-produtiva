@@ -115,3 +115,122 @@ export function ehUltimaNoMes(data: DataCivil): boolean {
   const { ano, mes, dia } = partes(data);
   return dia + 7 > diasNoMes(ano, mes);
 }
+
+// ---------------------------------------------------------------------------
+// Aritmetica de dia inteiro (fase 03). O motor de repeticao anda sobre o numero
+// do dia, nao sobre strings: converter string a cada dia deixou a expansao de
+// 300 series em PERIODO_MAXIMO_DIAS de 20 a 60 vezes mais lenta (fase 01, D).
+
+/** Partes de um dia absoluto de que uma regra de repeticao precisa. */
+type PartesDoDia = {
+  ano: number;
+  mes: number;
+  diaDoMes: number;
+  /** 0 = domingo ... 6 = sabado. */
+  diaDaSemana: number;
+  /** Qual ocorrencia daquele dia da semana no mes: 1 a 5. */
+  ordinalNoMes: number;
+  /** Nenhuma outra ocorrencia desse dia da semana depois, no mesmo mes. */
+  ultimaNoMes: boolean;
+  diasNoMes: number;
+};
+
+// Conversao puramente aritmetica no calendario gregoriano proleptico (algoritmos
+// `days_from_civil` e `civil_from_days` de Howard Hinnant). A contagem corre em
+// "eras" de 400 anos que comecam em 1o de marco, para o 29/02 cair no fim do ano.
+const DIAS_POR_ERA = 146_097;
+/** Dias de 01/03/0000 ate 01/01/1970. */
+const DIAS_ATE_1970 = 719_468;
+/** 01/01/1970 (dia 0) foi quinta-feira. */
+const DIA_DA_SEMANA_DO_DIA_ZERO = 4;
+
+function diaDeAnoMesDia(ano: number, mes: number, dia: number): number {
+  const anoDesdeMarco = mes <= 2 ? ano - 1 : ano;
+  const era = Math.floor(anoDesdeMarco / 400);
+  const anoDaEra = anoDesdeMarco - era * 400;
+  const mesDesdeMarco = (mes + 9) % 12;
+  const diaDoAno = Math.floor((153 * mesDesdeMarco + 2) / 5) + dia - 1;
+  const diaDaEra =
+    anoDaEra * 365 + Math.floor(anoDaEra / 4) - Math.floor(anoDaEra / 100) + diaDoAno;
+  return era * DIAS_POR_ERA + diaDaEra - DIAS_ATE_1970;
+}
+
+function anoMesDiaDe(diaAbs: number): Partes {
+  const desdeAEra0 = diaAbs + DIAS_ATE_1970;
+  const era = Math.floor(desdeAEra0 / DIAS_POR_ERA);
+  const diaDaEra = desdeAEra0 - era * DIAS_POR_ERA;
+  const anoDaEra = Math.floor(
+    (diaDaEra -
+      Math.floor(diaDaEra / 1460) +
+      Math.floor(diaDaEra / 36_524) -
+      Math.floor(diaDaEra / (DIAS_POR_ERA - 1))) /
+      365,
+  );
+  const diaDoAno =
+    diaDaEra - (365 * anoDaEra + Math.floor(anoDaEra / 4) - Math.floor(anoDaEra / 100));
+  const mesDesdeMarco = Math.floor((5 * diaDoAno + 2) / 153);
+  const dia = diaDoAno - Math.floor((153 * mesDesdeMarco + 2) / 5) + 1;
+  const mes = mesDesdeMarco < 10 ? mesDesdeMarco + 3 : mesDesdeMarco - 9;
+  const ano = anoDaEra + era * 400 + (mes <= 2 ? 1 : 0);
+  return { ano, mes, dia };
+}
+
+/** Dias desde 01/01/1970 (dia 0); negativo antes dele. */
+export function diaAbsoluto(data: DataCivil): number {
+  const { ano, mes, dia } = partes(data);
+  return diaDeAnoMesDia(ano, mes, dia);
+}
+
+/**
+ * Memo de `dataDoDiaAbsoluto`. Montar e validar a string custa mais que gerar a
+ * ocorrencia, e a expansao de muitas series repete os mesmos dias (300 series
+ * em PERIODO_MAXIMO_DIAS: ~85 ms so de conversao, sem o memo). O teto so evita
+ * crescer sem limite num processo longo (100 mil dias sao ~270 anos).
+ */
+const datasDosDias = new Map<number, DataCivil>();
+const DATAS_GUARDADAS_MAXIMO = 100_000;
+
+/** A data do dia absoluto. `RangeError` fora de 0001-01-01..9999-12-31. */
+export function dataDoDiaAbsoluto(dia: number): DataCivil {
+  const guardada = datasDosDias.get(dia);
+  if (guardada !== undefined) return guardada;
+  if (!Number.isInteger(dia)) {
+    throw new RangeError(`Dia absoluto invalido: ${dia}`);
+  }
+  const p = anoMesDiaDe(dia);
+  const ano = String(p.ano).padStart(4, "0");
+  const mes = String(p.mes).padStart(2, "0");
+  const diaMes = String(p.dia).padStart(2, "0");
+  const data = dataCivil(`${ano}-${mes}-${diaMes}`);
+  if (datasDosDias.size >= DATAS_GUARDADAS_MAXIMO) datasDosDias.clear();
+  datasDosDias.set(dia, data);
+  return data;
+}
+
+/**
+ * O dia absoluto de ano/mes/dia, ou `null` se esse dia nao existe no mes (31 de
+ * abril, 29/02 fora de ano bissexto). O ano nao e limitado: a aritmetica vale no
+ * calendario proleptico inteiro, e quem volta para string e `dataDoDiaAbsoluto`.
+ */
+export function diaAbsolutoDe(ano: number, mes: number, dia: number): number | null {
+  if (!Number.isInteger(ano) || !Number.isInteger(mes) || !Number.isInteger(dia)) {
+    return null;
+  }
+  if (mes < 1 || mes > 12 || dia < 1 || dia > diasNoMes(ano, mes)) return null;
+  return diaDeAnoMesDia(ano, mes, dia);
+}
+
+/** As partes do dia absoluto, sem passar por string nem por `Date`. */
+export function partesDoDiaAbsoluto(dia: number): PartesDoDia {
+  const p = anoMesDiaDe(dia);
+  const total = diasNoMes(p.ano, p.mes);
+  return {
+    ano: p.ano,
+    mes: p.mes,
+    diaDoMes: p.dia,
+    diaDaSemana: (((dia + DIA_DA_SEMANA_DO_DIA_ZERO) % 7) + 7) % 7,
+    ordinalNoMes: Math.floor((p.dia - 1) / 7) + 1,
+    ultimaNoMes: p.dia + 7 > total,
+    diasNoMes: total,
+  };
+}

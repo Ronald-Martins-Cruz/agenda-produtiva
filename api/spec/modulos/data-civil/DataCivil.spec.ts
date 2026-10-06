@@ -3,6 +3,9 @@ import {
   type DataCivil,
   comparar,
   dataCivil,
+  dataDoDiaAbsoluto,
+  diaAbsoluto,
+  diaAbsolutoDe,
   diaDaSemana,
   diasEntre,
   ehBissexto,
@@ -11,6 +14,7 @@ import {
   ehUltimaNoMes,
   inicioDaSemana,
   ordinalNoMes,
+  partesDoDiaAbsoluto,
   primeiroDoMes,
   somarDias,
   ultimoDoMes,
@@ -155,6 +159,89 @@ describe("mes", () => {
   });
 });
 
+// Aritmetica de dia inteiro (fase 03): o motor de repeticao anda sobre o
+// numero do dia, e as strings ficam so nas bordas.
+describe("diaAbsoluto", () => {
+  it("conta os dias desde 01/01/1970", () => {
+    expect(diaAbsoluto(d("1970-01-01"))).toBe(0);
+    expect(diaAbsoluto(d("1969-12-31"))).toBe(-1);
+    expect(diaAbsoluto(d("2026-10-06"))).toBe(20732);
+    expect(diaAbsoluto(d("2024-02-29"))).toBe(19782);
+    expect(diaAbsoluto(d("0001-01-01"))).toBe(-719162);
+    expect(diaAbsoluto(d("9999-12-31"))).toBe(2932896);
+  });
+});
+
+describe("dataDoDiaAbsoluto", () => {
+  it("volta do numero do dia para a data", () => {
+    expect(dataDoDiaAbsoluto(0)).toBe("1970-01-01");
+    expect(dataDoDiaAbsoluto(-1)).toBe("1969-12-31");
+    expect(dataDoDiaAbsoluto(20732)).toBe("2026-10-06");
+    expect(dataDoDiaAbsoluto(19782)).toBe("2024-02-29");
+    expect(dataDoDiaAbsoluto(-719162)).toBe("0001-01-01");
+    expect(dataDoDiaAbsoluto(2932896)).toBe("9999-12-31");
+  });
+
+  it("recusa dia fora de 0001..9999 ou que nao seja inteiro", () => {
+    expect(() => dataDoDiaAbsoluto(-719163)).toThrow(RangeError);
+    expect(() => dataDoDiaAbsoluto(2932897)).toThrow(RangeError);
+    expect(() => dataDoDiaAbsoluto(1.5)).toThrow(RangeError);
+  });
+});
+
+describe("diaAbsolutoDe", () => {
+  it("monta o numero do dia a partir de ano, mes e dia", () => {
+    expect(diaAbsolutoDe(2026, 10, 6)).toBe(20732);
+    expect(diaAbsolutoDe(2024, 2, 29)).toBe(19782);
+    expect(diaAbsolutoDe(2000, 2, 29)).toBe(11016);
+    expect(diaAbsolutoDe(1, 1, 1)).toBe(-719162);
+    expect(diaAbsolutoDe(9999, 12, 31)).toBe(2932896);
+  });
+
+  it("devolve null quando o dia nao existe naquele mes", () => {
+    expect(diaAbsolutoDe(2026, 2, 29)).toBeNull();
+    expect(diaAbsolutoDe(2100, 2, 29)).toBeNull();
+    expect(diaAbsolutoDe(2026, 4, 31)).toBeNull();
+    expect(diaAbsolutoDe(2026, 13, 1)).toBeNull();
+    expect(diaAbsolutoDe(2026, 0, 1)).toBeNull();
+    expect(diaAbsolutoDe(2026, 1, 0)).toBeNull();
+  });
+});
+
+describe("partesDoDiaAbsoluto", () => {
+  it("tira do numero do dia as partes de que a regra precisa", () => {
+    expect(partesDoDiaAbsoluto(20732)).toEqual({
+      ano: 2026,
+      mes: 10,
+      diaDoMes: 6,
+      diaDaSemana: 2,
+      ordinalNoMes: 1,
+      ultimaNoMes: false,
+      diasNoMes: 31,
+    });
+    // 30/10/2026: a quinta sexta-feira de outubro, portanto a ultima.
+    expect(partesDoDiaAbsoluto(diaAbsoluto(d("2026-10-30")))).toEqual({
+      ano: 2026,
+      mes: 10,
+      diaDoMes: 30,
+      diaDaSemana: 5,
+      ordinalNoMes: 5,
+      ultimaNoMes: true,
+      diasNoMes: 31,
+    });
+    // 29/02/2024: quinta-feira, a quinta do mes, num fevereiro de 29 dias.
+    expect(partesDoDiaAbsoluto(19782)).toEqual({
+      ano: 2024,
+      mes: 2,
+      diaDoMes: 29,
+      diaDaSemana: 4,
+      ordinalNoMes: 5,
+      ultimaNoMes: true,
+      diasNoMes: 29,
+    });
+  });
+});
+
 // Referencia ingenua: anda um dia por vez com um calendario escrito aqui,
 // sem Date, e compara com a implementacao real em 2000 pares aleatorios.
 function criarPrng(semente: number): () => number {
@@ -229,5 +316,43 @@ describe("referencia ingenua, dia a dia (semente fixa)", () => {
       expect(ordinalNoMes(d(ex.t))).toBe(ex.ordinal);
       expect(ehUltimaNoMes(d(ex.t))).toBe(ex.ultima);
     }
+  });
+
+  it("dia absoluto, ida e volta e partes conferem em todos os dias de 1890 a 2110", () => {
+    // 01/01/1890 foi quarta-feira (3) e e o dia absoluto -29219. Compara sem
+    // `expect` por dia (80 mil dias) e afirma no fim a lista das divergencias.
+    let atual: Triplo = { a: 1890, m: 1, d: 1 };
+    let semana = 3;
+    const divergencias: string[] = [];
+    for (let dia = -29219; atual.a <= 2110; dia++) {
+      const t = texto(atual);
+      const diasNoMes = diasNoMesIngenuo(atual.a, atual.m);
+      const esperado = {
+        ano: atual.a,
+        mes: atual.m,
+        diaDoMes: atual.d,
+        diaDaSemana: semana,
+        ordinalNoMes: Math.floor((atual.d - 1) / 7) + 1,
+        ultimaNoMes: atual.d + 7 > diasNoMes,
+        diasNoMes,
+      };
+      const obtido = partesDoDiaAbsoluto(dia);
+      const partesConferem = (Object.keys(esperado) as (keyof typeof esperado)[]).every(
+        (chave) => obtido[chave] === esperado[chave],
+      );
+
+      if (
+        diaAbsoluto(d(t)) !== dia ||
+        dataDoDiaAbsoluto(dia) !== t ||
+        diaAbsolutoDe(atual.a, atual.m, atual.d) !== dia ||
+        !partesConferem
+      ) {
+        divergencias.push(`${t} (${dia}): ${JSON.stringify(obtido)}`);
+      }
+
+      atual = amanhaIngenuo(atual);
+      semana = (semana + 1) % 7;
+    }
+    expect(divergencias.slice(0, 5)).toEqual([]);
   });
 });

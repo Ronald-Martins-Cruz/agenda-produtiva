@@ -37,6 +37,10 @@ exemplos, a fase tem testes de **invariantes** sobre operações aleatórias.
    - **seguintes:** a série original passa por `truncarAntes`. Nasce uma série
      nova, com início na data da ocorrência mais o deslocamento pedido, os
      valores novos e a regra `restanteApos` (ou a nova, se a repetição mudou).
+     *(Emenda depois da fase 03.)* O `restanteApos` recebe a data original
+     da ocorrência (tem de ser uma ocorrência da série) e não desloca nada:
+     com deslocamento *d*, a regra da série nova é o `deslocar` do restante
+     a partir dessa data, por *d* dias, e o início vem do `deslocar`.
      As conclusões e exclusões com `data_original ≥` a data migram com o
      mesmo deslocamento, se a data correspondente existir na série nova. As
      edições individuais são descartadas. Na primeira ocorrência, equivale a
@@ -44,6 +48,17 @@ exemplos, a fase tem testes de **invariantes** sobre operações aleatórias.
    - **todas:** atualiza a série. Se o início andou *d* dias, a regra passa
      por `deslocar`. As edições individuais são descartadas. As conclusões e
      exclusões andam *d* e ficam só onde a data continua existindo na regra.
+   - *(Emenda depois da fase 03.)* O `deslocar` só é deslocamento exato na
+     diária, na semanal de intervalo 1 e na semanal de intervalo maior cujos
+     dias não cruzam o sábado. Na semanal com intervalo
+     maior que 1 que cruza o sábado, na mensal (no dia do mês ou ordinal)
+     que cruza o fim do mês e na anual (29/02 + 1 vira todo 01/03), a regra
+     nova perde ou ganha datas em relação à original mais *d*. Os casos
+     medidos estão no handoff 03 ("Cuidado, fase 05"). Vale o design: a
+     conclusão ou exclusão cuja data deslocada não existe na regra nova
+     some, e os testes de invariantes não podem supor que o `deslocar` é
+     exato. Toda mudança da `data` de uma série regrava a `regra` com
+     `paraRrule(repeticao, inicio)` (handoff 03).
 2. **Mover** é o mesmo `PATCH`, só com `data` e/ou `hora` (inclusive
    `hora: null`, para "dia inteiro"). Não há rota separada.
 3. **Converter:**

@@ -1,0 +1,70 @@
+import { type Express } from "express";
+import {
+  type Requisicao,
+  type Resposta,
+} from "../infraestrutura/http.js";
+import { type Instanciador } from "../instanciador/Instanciador.js";
+import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
+import { UsuarioControlador } from "../modulos/usuario/UsuarioControlador.js";
+
+// Composicao das rotas: cria os controladores a partir do instanciador e
+// registra os endpoints de cada dominio. Deve ser chamada depois dos
+// middlewares globais e antes dos middlewares de erro.
+export function registrarRotas(app: Express, instanciador: Instanciador): void {
+  const autenticador = instanciador
+    .getAutenticacaoMiddleware()
+    .criarAutenticador();
+
+  const autenticacaoControlador = new AutenticacaoControlador(
+    instanciador.getGestorAutenticacao(),
+    instanciador.getGestorCookie(),
+  );
+  const usuarioControlador = new UsuarioControlador(
+    instanciador.getGestorUsuario(),
+  );
+
+  // Autenticacao
+  app.post("/login", async (req: Requisicao, res: Resposta) => {
+    await autenticacaoControlador.login(req, res);
+  });
+
+  // Sem autenticador: e a pergunta "ha sessao?", nao uma rota protegida. Passar
+  // pelo autenticador faria a consulta responder SessaoInvalidaException, o
+  // mesmo codigo das rotas protegidas, e o front nao conseguiria distinguir a
+  // propria sondagem de uma sessao que expirou em uso.
+  app.get("/sessao", async (req: Requisicao, res: Resposta) => {
+    await autenticacaoControlador.sessao(req, res);
+  });
+
+  // Sem autenticador: limpar o cookie precisa funcionar mesmo com sessao ja
+  // expirada, senao o usuario fica preso com um token invalido no navegador.
+  app.post("/logout", (req: Requisicao, res: Resposta) => {
+    autenticacaoControlador.logout(req, res);
+  });
+
+  // Usuarios. Protegidas apenas pelo autenticador de sessao: o template nasce
+  // sem perfis de acesso, entao qualquer usuario logado pode cadastrar ou
+  // excluir usuarios. Isso e escopo deliberadamente cortado, nao esquecimento.
+  //
+  // PONTO DE EXTENSAO — autorizacao. Quando o projeto precisar de perfis:
+  //   - regra transversal ("so administrador acessa /usuarios"): mais um
+  //     middleware aqui, depois de `autenticador`, lendo
+  //     `req.usuarioIdAutenticado` (ver `RequisicaoAutenticada`);
+  //   - regra que depende do recurso ("nao pode excluir a si mesmo", "so edita
+  //     quem esta na sua equipe"): dentro do `GestorUsuario`, que e quem
+  //     enxerga o registro alvo. Nao tente resolver esse caso no middleware.
+  app.post("/usuarios", autenticador, async (req: Requisicao, res: Resposta) => {
+    await usuarioControlador.cadastrar(req, res);
+  });
+
+  app.delete(
+    "/usuarios/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await usuarioControlador.excluir(req, res);
+    },
+  );
+
+  // Registre aqui as rotas dos demais dominios da aplicacao. As protegidas
+  // recebem `autenticador` como middleware, entre o caminho e a callback.
+}

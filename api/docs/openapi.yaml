@@ -1,0 +1,420 @@
+openapi: 3.1.0
+info:
+  title: API
+  version: 0.1.0
+  description: >
+    Contrato HTTP inicial da API. As operacoes documentadas abaixo sao as de
+    autenticacao e de usuarios, que todo projeto ja recebe pronto. Acrescente as
+    operacoes dos demais dominios conforme forem implementadas.
+
+servers:
+  - url: "{baseUrl}"
+    variables:
+      baseUrl:
+        default: "http://localhost:4000"
+        description: URL base da API conforme o ambiente.
+
+tags:
+  - name: Autenticacao
+    description: Operacoes relacionadas a sessao do usuario do sistema.
+  - name: Usuarios
+    description: Cadastro e exclusao de usuarios do sistema.
+
+paths:
+  /login:
+    post:
+      tags:
+        - Autenticacao
+      operationId: realizarLogin
+      summary: Autentica um usuario do sistema
+      description: >
+        Valida email e senha de um usuario ativo e cria uma sessao JWT no
+        cookie HttpOnly `sessao`. O token nao e retornado no corpo da resposta.
+        A comparacao do email nao diferencia maiusculas de minusculas.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CredenciaisLogin"
+            example:
+              email: usuario@example.com
+              senha: senha-informada
+      responses:
+        "200":
+          description: Usuario autenticado e cookie de sessao criado.
+          headers:
+            Set-Cookie:
+              description: Cookie JWT de sessao com HttpOnly, Path e SameSite configurados.
+              schema:
+                type: string
+              example: sessao=eyJhbGciOiJIUzI1NiJ9...; Path=/; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaLogin"
+        "400":
+          $ref: "#/components/responses/EntradaInvalida"
+        "401":
+          $ref: "#/components/responses/CredenciaisInvalidas"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /sessao:
+    get:
+      tags:
+        - Autenticacao
+      operationId: consultarSessao
+      summary: Consulta a sessao corrente
+      description: >
+        Le o cookie HttpOnly `sessao` e devolve o usuario dono da sessao,
+        revalidando no banco se ele continua ativo. Um usuario desativado apos o
+        login perde a sessao aqui mesmo que o token ainda nao tenha expirado.
+        Responde 401 com o codigo `SemSessaoException` — distinto do codigo das
+        rotas protegidas — porque esta operacao apenas pergunta se ha sessao, em
+        vez de exigir uma.
+      security:
+        - SessaoCookie: []
+      responses:
+        "200":
+          description: Sessao ativa e usuario retornado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaSessao"
+        "401":
+          $ref: "#/components/responses/SemSessao"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /logout:
+    post:
+      tags:
+        - Autenticacao
+      operationId: realizarLogout
+      summary: Encerra a sessao do usuario
+      description: >
+        Expira o cookie HttpOnly `sessao`. Nao exige sessao valida: e idempotente
+        e responde 204 mesmo sem cookie, para que uma sessao ja expirada possa
+        ser limpa do navegador.
+      security: []
+      responses:
+        "204":
+          description: Sessao encerrada e cookie expirado.
+          headers:
+            Set-Cookie:
+              description: Cookie de sessao expirado.
+              schema:
+                type: string
+              example: sessao=; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /usuarios:
+    post:
+      tags:
+        - Usuarios
+      operationId: cadastrarUsuario
+      summary: Cadastra um usuario do sistema
+      description: >
+        Cria um usuario ativo com a senha ja submetida ao hash. Exige sessao
+        valida (qualquer usuario logado pode cadastrar; a API nao trata perfis
+        de acesso). O email e unico, comparado sem diferenciar maiusculas de
+        minusculas; um email ja cadastrado responde 409. A senha nunca e
+        retornada.
+      security:
+        - SessaoCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CadastroUsuario"
+            example:
+              nome: Novo Usuario
+              email: novo.usuario@example.com
+              senha: senha-informada
+      responses:
+        "201":
+          description: Usuario cadastrado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespostaCadastroUsuario"
+        "400":
+          $ref: "#/components/responses/EntradaInvalida"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "409":
+          $ref: "#/components/responses/EmailJaCadastrado"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /usuarios/{id}:
+    delete:
+      tags:
+        - Usuarios
+      operationId: excluirUsuario
+      summary: Exclui um usuario do sistema
+      description: >
+        Remove definitivamente o usuario informado. Exige sessao valida
+        (qualquer usuario logado pode excluir; a API nao trata perfis de
+        acesso). Nao ha protecao contra o usuario excluir a propria conta.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador do usuario do sistema.
+          schema:
+            type: integer
+            minimum: 1
+          example: 5
+      responses:
+        "204":
+          description: Usuario excluido com sucesso.
+        "400":
+          $ref: "#/components/responses/EntradaInvalida"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/NaoEncontrado"
+        "409":
+          $ref: "#/components/responses/UsuarioComRegistrosVinculados"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+components:
+  securitySchemes:
+    SessaoCookie:
+      type: apiKey
+      in: cookie
+      name: sessao
+      description: >
+        JWT de sessao validado com issuer e audience configurados na API. Alem
+        da assinatura, o usuario dono do token e revalidado a cada requisicao:
+        se tiver sido desativado ou excluido, a sessao deixa de valer sem
+        esperar o token expirar.
+
+  responses:
+    EntradaInvalida:
+      description: Entrada invalida.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: EntradaInvalidaException
+            errors:
+              - "email: email deve ser valido"
+    SessaoInvalida:
+      description: >
+        Requisicao a uma rota protegida sem sessao valida: cookie `sessao`
+        ausente, token expirado, token invalido ou usuario dono do token
+        desativado/excluido.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: SessaoInvalidaException
+            errors:
+              - "Sessao invalida ou expirada"
+    SemSessao:
+      description: >
+        Nao ha sessao ativa: cookie `sessao` ausente, token expirado ou usuario
+        desativado. Os tres casos respondem igual para nao revelar qual deles
+        ocorreu. O codigo e distinto de `SessaoInvalidaException` para que o
+        cliente diferencie a sondagem de sessao de uma sessao perdida em uso.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: SemSessaoException
+            errors:
+              - "Nenhuma sessao ativa"
+    CredenciaisInvalidas:
+      description: >
+        Email ou senha incorretos, usuario inativo ou sem senha configurada. Os
+        quatro casos respondem com a mesma mensagem, de proposito.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: NaoAutorizadoException
+            errors:
+              - "Email ou senha invalidos"
+    NaoEncontrado:
+      description: Recurso nao encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: NaoEncontradoException
+            errors:
+              - "Usuario nao encontrado"
+    EmailJaCadastrado:
+      description: Ja existe um usuario com o email informado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: RegraNegocioException
+            errors:
+              - "Email ja cadastrado"
+    UsuarioComRegistrosVinculados:
+      description: >
+        O usuario e referenciado por outros registros e nao pode ser excluido.
+        So ocorre depois que o projeto passa a ter tabelas com chave estrangeira
+        para `usuario`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: RegraNegocioException
+            errors:
+              - "Usuario possui registros vinculados e nao pode ser excluido"
+    ErroInterno:
+      description: Erro interno.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: ErroInesperado
+            errors:
+              - "Erro inesperado"
+
+  schemas:
+    CredenciaisLogin:
+      type: object
+      required:
+        - email
+        - senha
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: usuario@example.com
+        senha:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          writeOnly: true
+          example: senha-informada
+
+    RespostaLogin:
+      type: object
+      required:
+        - usuario
+      properties:
+        usuario:
+          $ref: "#/components/schemas/UsuarioAutenticado"
+
+    RespostaSessao:
+      type: object
+      required:
+        - usuario
+      properties:
+        usuario:
+          $ref: "#/components/schemas/UsuarioAutenticado"
+
+    UsuarioAutenticado:
+      type: object
+      required:
+        - id
+        - nome
+        - email
+      properties:
+        id:
+          type: integer
+          example: 1
+        nome:
+          type: string
+          example: Usuario do Sistema
+        email:
+          type: string
+          format: email
+          example: usuario@example.com
+
+    CadastroUsuario:
+      type: object
+      required:
+        - nome
+        - email
+        - senha
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 160
+          example: Novo Usuario
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: novo.usuario@example.com
+        senha:
+          type: string
+          minLength: 8
+          maxLength: 1024
+          writeOnly: true
+          example: senha-informada
+
+    RespostaCadastroUsuario:
+      type: object
+      required:
+        - usuario
+      properties:
+        usuario:
+          $ref: "#/components/schemas/UsuarioCadastrado"
+
+    UsuarioCadastrado:
+      type: object
+      required:
+        - id
+        - nome
+        - email
+        - ativo
+      properties:
+        id:
+          type: integer
+          example: 5
+        nome:
+          type: string
+          example: Novo Usuario
+        email:
+          type: string
+          format: email
+          example: novo.usuario@example.com
+        ativo:
+          type: boolean
+          example: true
+
+    Erro:
+      type: object
+      required:
+        - codigo
+        - errors
+      properties:
+        codigo:
+          type: string
+          description: >
+            Nome da excecao retornada pela API, ou `ErroInesperado` para falhas
+            nao tratadas. E por este campo que o cliente distingue os desfechos
+            que compartilham o mesmo status HTTP.
+          example: NaoEncontradoException
+        errors:
+          type: array
+          items:
+            type: string
+          example:
+            - Usuario nao encontrado

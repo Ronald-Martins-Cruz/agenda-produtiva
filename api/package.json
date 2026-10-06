@@ -1,0 +1,70 @@
+{
+  "name": "api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API Node.js + Express + TypeScript",
+  "scripts": {
+    "dev": "cross-env ENV_FILE=.env.development tsx watch src/index.ts",
+    "db:seed": "node scripts/popular-dados-teste.cjs",
+    "jwt:gerar": "node scripts/gerar-jwt-secret.cjs",
+    "senha:gerar": "cross-env ENV_FILE=.env.development node scripts/gerar-senha-hash.cjs",
+    "usuario:criar": "cross-env ENV_FILE=.env.development node scripts/criar-usuario.cjs",
+    "build": "tsc -p tsconfig.json",
+    "start": "cross-env ENV_FILE=.env.production node dist/index.js",
+    "test": "cross-env ENV_FILE=.env.test vitest run --no-file-parallelism",
+    "test:only": "cross-env ENV_FILE=.env.test vitest run --no-file-parallelism",
+    "test:coverage": "cross-env ENV_FILE=.env.test vitest run --no-file-parallelism --coverage",
+    "test:server": "cross-env ENV_FILE=.env.test tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "type-coverage": "type-coverage --strict --at-least 100 -p tsconfig.json",
+    "deps:check": "depcruise src --config dependency-cruiser.config.mjs",
+    "semgrep:validate": "semgrep --validate --config semgrep/rules",
+    "semgrep:test": "semgrep --test --config semgrep/rules semgrep/tests",
+    "semgrep:audit": "semgrep scan --config semgrep/rules --metrics=off src",
+    "semgrep": "semgrep scan --config semgrep/rules --metrics=off --error src",
+    "check:static": "pnpm typecheck && pnpm lint && pnpm type-coverage && pnpm deps:check && pnpm semgrep:validate && pnpm semgrep:test && pnpm semgrep"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "cookie-parser": "1.4.7",
+    "cors": "2.8.6",
+    "dotenv": "18.0.5",
+    "express": "5.2.1",
+    "jsonwebtoken": "9.0.3",
+    "pg": "8.23.1",
+    "winston": "3.19.0",
+    "winston-daily-rotate-file": "5.0.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/cookie-parser": "1.4.10",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/node": "^24.19.1",
+    "@types/pg": "8.23.1",
+    "@vitest/coverage-v8": "5.0.3",
+    "cross-env": "10.1.0",
+    "dependency-cruiser": "18.5.0",
+    "eslint": "^9.39.5",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.17.1",
+    "globals": "17.13.0",
+    "tsx": "4.23.15",
+    "type-coverage": "2.30.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.71.1",
+    "vitest": "5.0.3"
+  }
+}

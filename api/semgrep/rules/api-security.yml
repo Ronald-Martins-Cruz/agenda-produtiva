@@ -1,0 +1,173 @@
+rules:
+  - id: api.security.sql-dinamico-com-entrada-externa
+    mode: taint
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Entrada externa chegou ao texto SQL. Use query parametrizada
+      (ex.: pool.query("... where id = $1", [id])) e mantenha o SQL separado
+      dos valores.
+    metadata:
+      category: security
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/**/*.ts"
+        - "**/semgrep/tests/**/*.ts"
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.body
+              - pattern: $REQ.params
+              - pattern: $REQ.query
+              - pattern: $REQ.headers
+              - pattern: $REQ.cookies
+              - pattern: $REQ.body.$FIELD
+              - pattern: $REQ.params.$FIELD
+              - pattern: $REQ.query.$FIELD
+              - pattern: $REQ.headers.$FIELD
+              - pattern: $REQ.cookies.$FIELD
+        exact: true
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.query($SQL, ...)
+              - pattern: $DB.execute($SQL, ...)
+          - focus-metavariable: $SQL
+
+  - id: api.security.resposta-erro-cru-sem-excecao-http
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Nao serialize erro bruto em resposta HTTP. Use ExcecaoHttp apenas depois
+      de `instanceof ExcecaoHttp`; para erros desconhecidos, responda um DTO
+      publico.
+    metadata:
+      category: security
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/**/*.ts"
+        - "**/semgrep/tests/**/*.ts"
+    patterns:
+      - pattern-either:
+          - pattern: $RES.json($ERROR)
+          - pattern: $RES.send($ERROR)
+      - metavariable-regex:
+          metavariable: $ERROR
+          regex: "^(error|err|erro|e)$"
+      - pattern-not-inside: |
+          if ($ERROR instanceof ExcecaoHttp) {
+            ...
+          }
+      - pattern-not-inside: |
+          if ($ERROR instanceof ExcecaoHttp)
+            ...
+
+  - id: api.security.resposta-http-com-detalhe-interno-de-erro
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Resposta HTTP nao deve expor stack trace, cause ou erro original.
+      Converta o erro para uma mensagem publica.
+    metadata:
+      category: security
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/**/*.ts"
+        - "**/semgrep/tests/**/*.ts"
+    pattern-either:
+      - pattern: $RES.json($ERROR.stack)
+      - pattern: $RES.send($ERROR.stack)
+      - pattern: $RES.json($ERROR.cause)
+      - pattern: $RES.send($ERROR.cause)
+      - pattern: $RES.json($ERROR.erroOriginal)
+      - pattern: $RES.send($ERROR.erroOriginal)
+      - pattern: '$RES.json({ ..., stack: $VALUE, ... })'
+      - pattern: '$RES.json({ ..., cause: $VALUE, ... })'
+      - pattern: '$RES.json({ ..., erroOriginal: $VALUE, ... })'
+      - pattern: '$RES.json({ ..., sql: $VALUE, ... })'
+      - pattern: '$RES.json({ ..., query: $VALUE, ... })'
+      - pattern: '$RES.json({ ..., constraint: $VALUE, ... })'
+
+  - id: api.security.logger-com-dado-sensivel
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Nao envie dado sensivel ou corpo/header bruto da requisicao ao logger.
+      Redija o valor antes de registrar.
+    metadata:
+      category: security
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/**/*.ts"
+        - "**/semgrep/tests/**/*.ts"
+      exclude:
+        - "**/src/infraestrutura/LoggerWinston.ts"
+    patterns:
+      - pattern-either:
+          - pattern: $LOGGER.$LEVEL(..., $REQ.body, ...)
+          - pattern: $LOGGER.$LEVEL(..., $REQ.headers, ...)
+          - pattern: $LOGGER.$LEVEL(..., $REQ.cookies, ...)
+          - pattern: '$LOGGER.$LEVEL(..., { ..., body: $REQ.body, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., headers: $REQ.headers, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., cookies: $REQ.cookies, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., senha: $VALUE, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., password: $VALUE, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., token: $VALUE, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., authorization: $VALUE, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., secret: $VALUE, ... }, ...)'
+          - pattern: '$LOGGER.$LEVEL(..., { ..., cpf: $VALUE, ... }, ...)'
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: "^(trace|debug|info|aviso|warn|warning|erro|error|fatal)$"
+
+  - id: api.security.catch-controlador-deve-chamar-next
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Catch em controlador deve encaminhar o erro com next(error), preservando
+      o middleware global de log e resposta HTTP.
+    metadata:
+      category: security
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/modulos/**/*Controlador.ts"
+        - "**/semgrep/tests/**/*.ts"
+    patterns:
+      - pattern: |
+          catch ($ERROR) {
+            ...
+          }
+      - pattern-not: |
+          catch ($ERROR) {
+            ...
+            next($ERROR);
+            ...
+          }
+      - pattern-not: |
+          catch ($ERROR) {
+            ...
+            return next($ERROR);
+            ...
+          }
+
+  - id: api.security.api-insegura-proibida
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      API insegura ou depreciada para a organizacao. Use alternativa explicita
+      e revisavel.
+    metadata:
+      category: security
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/**/*.ts"
+        - "**/semgrep/tests/**/*.ts"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)

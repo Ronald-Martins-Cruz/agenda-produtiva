@@ -1,0 +1,16 @@
+rules:
+  - id: api.conventions.repositorio-linha-sql-usa-type
+    languages: [typescript]
+    severity: ERROR
+    message: >-
+      Alias estrutural de linha SQL deve usar `type`, nao `interface Linha*`.
+      Isso evita extensao/merge acidental em formatos que representam retorno
+      bruto do banco.
+    metadata:
+      category: maintainability
+      responsibility: semgrep
+    paths:
+      include:
+        - "**/src/modulos/**/*EmBDR.ts"
+        - "**/semgrep/tests/**/*.ts"
+    pattern-regex: '\binterface\s+Linha[A-Za-z0-9_]*\s*\{'

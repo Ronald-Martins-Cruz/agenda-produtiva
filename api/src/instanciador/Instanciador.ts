@@ -1,0 +1,190 @@
+import { type Pool } from "pg";
+import { type ConfiguracaoAutenticacao } from "../config/env.js";
+import { GestorExcecaoHttp } from "../excecoes/GestorExcecaoHttp.js";
+import { AutenticacaoMiddleware } from "../infraestrutura/AutenticacaoMiddleware.js";
+import { EmissorTokenSessaoJWT } from "../infraestrutura/EmissorTokenSessaoJWT.js";
+import { ExceptionMiddleware } from "../infraestrutura/ExceptionMiddleware.js";
+import { GeradorHashSenhaBcrypt } from "../infraestrutura/GeradorHashSenhaBcrypt.js";
+import { GestorCookie } from "../infraestrutura/GestorCookie.js";
+import { LoggerWinston } from "../infraestrutura/LoggerWinston.js";
+import { VerificadorSenhaBcrypt } from "../infraestrutura/VerificadorSenhaBcrypt.js";
+import { VerificadorTokenSessaoJWT } from "../infraestrutura/VerificadorTokenSessaoJWT.js";
+import { type EmissorTokenSessao } from "../modulos/autenticacao/EmissorTokenSessao.js";
+import { type GeradorHashSenha } from "../modulos/autenticacao/GeradorHashSenha.js";
+import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.js";
+import { ValidadorAutenticacao } from "../modulos/autenticacao/ValidadorAutenticacao.js";
+import { type VerificadorSenha } from "../modulos/autenticacao/VerificadorSenha.js";
+import { type VerificadorTokenSessao } from "../modulos/autenticacao/VerificadorTokenSessao.js";
+import { GestorUsuario } from "../modulos/usuario/GestorUsuario.js";
+import { type RepositorioUsuario } from "../modulos/usuario/RepositorioUsuario.js";
+import { RepositorioUsuarioEmBDR } from "../modulos/usuario/RepositorioUsuarioEmBDR.js";
+import { ValidadorUsuario } from "../modulos/usuario/ValidadorUsuario.js";
+
+export class Instanciador {
+  private autenticacaoMiddleware?: AutenticacaoMiddleware;
+  private emissorTokenSessao?: EmissorTokenSessao;
+  private exceptionMiddleware?: ExceptionMiddleware;
+  private geradorHashSenha?: GeradorHashSenha;
+  private gestorAutenticacao?: GestorAutenticacao;
+  private gestorCookie?: GestorCookie;
+  private gestorExcecaoHttp?: GestorExcecaoHttp;
+  private gestorUsuario?: GestorUsuario;
+  private loggerHttp?: LoggerWinston;
+  private repositorioUsuario?: RepositorioUsuario;
+  private validadorAutenticacao?: ValidadorAutenticacao;
+  private validadorUsuario?: ValidadorUsuario;
+  private verificadorSenha?: VerificadorSenha;
+  private verificadorTokenSessao?: VerificadorTokenSessao;
+
+  constructor(
+    private readonly pool: Pool,
+    private readonly configuracaoAutenticacao: ConfiguracaoAutenticacao,
+  ) {}
+
+  getLoggerHttp(): LoggerWinston {
+    if (!this.loggerHttp) {
+      this.loggerHttp = new LoggerWinston(
+        {
+          arquivo: "error",
+          nivel: "error",
+          console: false,
+        },
+        this.getGestorExcecaoHttp(),
+      );
+    }
+
+    return this.loggerHttp;
+  }
+
+  getGestorExcecaoHttp(): GestorExcecaoHttp {
+    if (!this.gestorExcecaoHttp) {
+      this.gestorExcecaoHttp = new GestorExcecaoHttp();
+    }
+
+    return this.gestorExcecaoHttp;
+  }
+
+  getExceptionMiddleware(): ExceptionMiddleware {
+    if (!this.exceptionMiddleware) {
+      this.exceptionMiddleware = new ExceptionMiddleware(
+        this.getGestorExcecaoHttp(),
+      );
+    }
+
+    return this.exceptionMiddleware;
+  }
+
+  getAutenticacaoMiddleware(): AutenticacaoMiddleware {
+    if (!this.autenticacaoMiddleware) {
+      this.autenticacaoMiddleware = new AutenticacaoMiddleware(
+        this.getGestorCookie(),
+        this.getVerificadorTokenSessao(),
+        this.getRepositorioUsuario(),
+      );
+    }
+
+    return this.autenticacaoMiddleware;
+  }
+
+  getGestorAutenticacao(): GestorAutenticacao {
+    if (!this.gestorAutenticacao) {
+      this.gestorAutenticacao = new GestorAutenticacao(
+        this.getRepositorioUsuario(),
+        this.getValidadorAutenticacao(),
+        this.getVerificadorSenha(),
+        this.getEmissorTokenSessao(),
+        this.getVerificadorTokenSessao(),
+      );
+    }
+
+    return this.gestorAutenticacao;
+  }
+
+  getGestorCookie(): GestorCookie {
+    if (!this.gestorCookie) {
+      this.gestorCookie = new GestorCookie();
+    }
+
+    return this.gestorCookie;
+  }
+
+  getValidadorAutenticacao(): ValidadorAutenticacao {
+    if (!this.validadorAutenticacao) {
+      this.validadorAutenticacao = new ValidadorAutenticacao();
+    }
+
+    return this.validadorAutenticacao;
+  }
+
+  getEmissorTokenSessao(): EmissorTokenSessao {
+    if (!this.emissorTokenSessao) {
+      this.emissorTokenSessao = new EmissorTokenSessaoJWT(
+        this.configuracaoAutenticacao,
+      );
+    }
+
+    return this.emissorTokenSessao;
+  }
+
+  getVerificadorTokenSessao(): VerificadorTokenSessao {
+    if (!this.verificadorTokenSessao) {
+      this.verificadorTokenSessao = new VerificadorTokenSessaoJWT(
+        this.configuracaoAutenticacao,
+      );
+    }
+
+    return this.verificadorTokenSessao;
+  }
+
+  getVerificadorSenha(): VerificadorSenha {
+    if (!this.verificadorSenha) {
+      this.verificadorSenha = new VerificadorSenhaBcrypt(
+        this.configuracaoAutenticacao.pepper,
+        this.configuracaoAutenticacao.bcryptRounds,
+      );
+    }
+
+    return this.verificadorSenha;
+  }
+
+  getGeradorHashSenha(): GeradorHashSenha {
+    if (!this.geradorHashSenha) {
+      this.geradorHashSenha = new GeradorHashSenhaBcrypt(
+        this.configuracaoAutenticacao.pepper,
+        this.configuracaoAutenticacao.bcryptRounds,
+      );
+    }
+
+    return this.geradorHashSenha;
+  }
+
+  getRepositorioUsuario(): RepositorioUsuario {
+    if (!this.repositorioUsuario) {
+      this.repositorioUsuario = new RepositorioUsuarioEmBDR(this.pool);
+    }
+
+    return this.repositorioUsuario;
+  }
+
+  getGestorUsuario(): GestorUsuario {
+    if (!this.gestorUsuario) {
+      this.gestorUsuario = new GestorUsuario(
+        this.getRepositorioUsuario(),
+        this.getValidadorUsuario(),
+        this.getGeradorHashSenha(),
+      );
+    }
+
+    return this.gestorUsuario;
+  }
+
+  getValidadorUsuario(): ValidadorUsuario {
+    if (!this.validadorUsuario) {
+      this.validadorUsuario = new ValidadorUsuario();
+    }
+
+    return this.validadorUsuario;
+  }
+
+  // Adicione aqui gestores, repositórios e outras dependências da aplicação.
+}

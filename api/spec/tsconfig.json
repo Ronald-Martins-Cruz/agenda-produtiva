@@ -1,0 +1,15 @@
+{
+  // TSConfig exclusivo dos testes. Herda as opcoes de compilacao do build
+  // (strict, etc.) mas NAO participa do `pnpm build`: o tsconfig.json
+  // principal tem rootDir "src" e ignora spec/. Este arquivo existe para que
+  // editores e ferramentas type-aware (ESLint, type-coverage) analisem
+  // spec/**/*.ts com informacao de tipos, sem emitir artefato.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["../node_modules", "../dist"]
+}

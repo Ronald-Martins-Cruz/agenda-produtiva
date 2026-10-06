@@ -1,0 +1,4 @@
+interface:
+  display_name: "Arquitetura API Node Express"
+  short_description: "Mantem uma API Node.js, Express e TypeScript em camadas."
+  default_prompt: "Aplique a arquitetura em camadas desta API Node.js Express TypeScript no projeto atual."

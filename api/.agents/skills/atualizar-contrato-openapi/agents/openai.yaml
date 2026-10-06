@@ -1,0 +1,4 @@
+interface:
+  display_name: "Atualizar Contrato OpenAPI"
+  short_description: "Sincroniza docs/openapi.yaml com endpoints Express."
+  default_prompt: "Verifique se a alteração muda o contrato público da API e atualize docs/openapi.yaml."

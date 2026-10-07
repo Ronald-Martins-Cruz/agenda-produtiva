@@ -10,8 +10,14 @@ import {
 import { Casca } from "@/features/casca";
 import { GradeHorarios } from "@/features/grade-horarios";
 import { GradeMensal, periodoDaGrade } from "@/features/grade-mensal";
+import {
+  IndicadorProdutividade,
+  PainelProdutividade,
+} from "@/features/produtividade";
 import { MenuUsuario } from "@/features/sessao";
 import { hoje, semanaDe } from "@/shared/lib/data-civil";
+
+import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
 
 /**
  * `/:visao/:ano/:mes/:dia`. Data ausente ou inválida leva a hoje na mesma
@@ -24,6 +30,11 @@ import { hoje, semanaDe } from "@/shared/lib/data-civil";
  * período carregado é o da visão; no Mês, o corpo é a grade mensal, e o
  * período carregado é a grade inteira (5 ou 6 semanas, com os dias dos meses
  * vizinhos que aparecem nela).
+ *
+ * A produtividade pendura as cargas no `recarregar` das ocorrências
+ * (`ProvedorProdutividadeDaRota`). O número do cabeçalho e do painel é o do
+ * período da visão (no Mês, dia 1 ao último, sem os vizinhos); o % por dia
+ * vem do intervalo que a grade carrega (no Mês, com os vizinhos).
  */
 export function RotaAgenda() {
   const { visao, ...segmentos } = useParams();
@@ -43,18 +54,26 @@ export function RotaAgenda() {
 
   return (
     <ProvedorOcorrencias de={periodo.inicio} ate={periodo.fim}>
-      <Casca
-        visao={visao}
-        data={data}
+      <ProvedorProdutividadeDaRota
+        periodo={periodoDaVisao(visao, data)}
+        periodoDosDias={periodo}
         hoje={dataDeHoje}
-        menuUsuario={<MenuUsuario />}
       >
-        {visao === "mes" ? (
-          <GradeMensal data={data} hoje={dataDeHoje} />
-        ) : (
-          <GradeHorarios dias={visao === "dia" ? [data] : semanaDe(data)} />
-        )}
-      </Casca>
+        <Casca
+          visao={visao}
+          data={data}
+          hoje={dataDeHoje}
+          menuUsuario={<MenuUsuario />}
+          produtividade={<IndicadorProdutividade />}
+          painelProdutividade={<PainelProdutividade />}
+        >
+          {visao === "mes" ? (
+            <GradeMensal data={data} hoje={dataDeHoje} />
+          ) : (
+            <GradeHorarios dias={visao === "dia" ? [data] : semanaDe(data)} />
+          )}
+        </Casca>
+      </ProvedorProdutividadeDaRota>
     </ProvedorOcorrencias>
   );
 }

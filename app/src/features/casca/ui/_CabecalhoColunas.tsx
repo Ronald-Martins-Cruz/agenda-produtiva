@@ -1,3 +1,4 @@
+import { PercentualDoDia } from "@/entities/produtividade";
 import type { Visao } from "@/entities/visao";
 import {
   dataPorExtenso,
@@ -56,7 +57,7 @@ export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
             aria-label={dataPorExtenso(dia)}
             aria-current={ehHoje ? "date" : undefined}
             className={cn(
-              "flex flex-1 flex-col items-center gap-1 pt-3 pb-2",
+              "relative flex flex-1 flex-col items-center gap-1 pt-3 pb-2",
               visao === "dia" && "items-start pl-2",
             )}
           >
@@ -83,6 +84,8 @@ export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
             >
               {numeroDoDia(dia)}
             </button>
+            {/* Fora do fluxo: não muda a altura do cabeçalho nem o alinhamento. */}
+            <PercentualDoDia dia={dia} className="absolute top-2 right-2" />
           </div>
         );
       })}

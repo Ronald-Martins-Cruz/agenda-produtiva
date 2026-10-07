@@ -55,6 +55,7 @@ export function ProvedorOcorrencias({
 }: PropsProvedorOcorrencias) {
   const periodo = chaveDoPeriodo(de, ate);
   const [carga, setCarga] = useState<Carga | null>(null);
+  const [versao, setVersao] = useState(0);
   const pedido = useRef<AbortController | null>(null);
   const visivel = useRef<PeriodoVisivel>({ de, ate });
 
@@ -64,7 +65,7 @@ export function ProvedorOcorrencias({
     visivel.current = { de, ate };
   }, [de, ate]);
 
-  const recarregar = useCallback((): Promise<void> => {
+  const carregar = useCallback((): Promise<void> => {
     const alvo = visivel.current;
     const chave = chaveDoPeriodo(alvo.de, alvo.ate);
     pedido.current?.abort();
@@ -97,13 +98,22 @@ export function ProvedorOcorrencias({
       );
   }, []);
 
+  // O ponto único: quem altera uma tarefa chama este. Além de buscar de novo
+  // as ocorrências, muda a `versao`, que a produtividade usa para refazer as
+  // próprias cargas. A navegação só chama `carregar` (a produtividade já
+  // recarrega sozinha quando o período muda).
+  const recarregar = useCallback((): Promise<void> => {
+    setVersao((anterior) => anterior + 1);
+    return carregar();
+  }, [carregar]);
+
   useEffect(() => {
-    void recarregar();
+    void carregar();
     const pedidos = pedido;
     return () => {
       pedidos.current?.abort();
     };
-  }, [recarregar, de, ate]);
+  }, [carregar, de, ate]);
 
   const atual = carga?.periodo === periodo ? carga : null;
   const valor = useMemo<ValorOcorrencias>(
@@ -112,8 +122,9 @@ export function ProvedorOcorrencias({
       carregando: atual === null,
       falhou: atual?.falhou ?? false,
       recarregar,
+      versao,
     }),
-    [atual, recarregar],
+    [atual, recarregar, versao],
   );
 
   return (

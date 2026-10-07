@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `07` (vaga 1), `11` (vaga 2) · **Vagas:** 2 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `37a57a1` (fase 10)
+**Em andamento:** `11` (vaga 2) · **Vagas:** 1 de 3 ocupada
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `6139aac` (fase 07)
 
 ---
 
@@ -52,7 +52,7 @@ abre as vagas.
 | 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ✅ concluída | — | `7ec69b5` | [04](handoffs/04-repetidas-basico.md) |
 | 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ✅ concluída | — | `5bd588e` | [05](handoffs/05-repetidas-escopos.md) |
 | 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | ✅ concluída | — | `48b6fbd` | [06](handoffs/06-produtividade-api.md) |
-| 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | 🔄 em andamento | 1 | — | — |
+| 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | ✅ concluída | — | `6139aac` | [07](handoffs/07-desfazer-api.md) |
 | 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ✅ concluída | — | `caf5695` | [09](handoffs/09-visoes-dia-semana.md) |
 | 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ✅ concluída | — | `37a57a1` | [10](handoffs/10-visao-mes.md) |
@@ -83,7 +83,7 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `07` · `fase/07-desfazer-api` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (livre) |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `11` · `fase/11-produtividade-tela` |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
@@ -158,3 +158,13 @@ foi resolvido, a partir do relatório do subcoordenador)*
   em `features/grade-mensal`, porque uma feature não importa outra. Se uma
   terceira precisar dela (a 12, por exemplo), desça-a para
   `entities/ocorrencia`.
+- **Operação durante um desfazer** (fase 07, revisor): a restauração apaga e
+  reinsere a linha de `tarefa`, então uma operação sobre a mesma tarefa que
+  espere a trava do desfazer responde 404 para uma tarefa que existe. Janela
+  de milissegundos, um usuário só. Se voltar a importar, restaurar com
+  `update` quando a linha já existe.
+- **Imagens antigas do diário** (fase 07, revisor): coluna nova em `tarefa` ou
+  `ocorrencia` volta nula ao desfazer uma alteração gravada antes dela (e dá
+  500 se for `not null`); tabela filha de `tarefa` é apagada ao desfazer. Quem
+  fizer essas migrações completa ou apaga o diário, ou estende `capturar` e
+  `restaurar`.

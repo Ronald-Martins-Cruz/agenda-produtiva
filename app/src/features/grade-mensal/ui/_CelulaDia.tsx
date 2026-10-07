@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import type { Ocorrencia } from "@/entities/ocorrencia";
+import { PercentualDoDia } from "@/entities/produtividade";
 import {
   dataPorExtenso,
   numeroDoDia,
@@ -71,6 +72,13 @@ export function CelulaDia({ dia, doMes, ehHoje, tarefas }: PropsCelulaDia) {
           {numeroDoDia(dia)}
         </button>
       </div>
+      {/* No canto da faixa do número (28 px = pt-1 + o número de 24 px), fora
+          do fluxo: uma linha a mais mudaria o N do "+N mais". */}
+      <PercentualDoDia
+        dia={dia}
+        doMes={doMes}
+        className="absolute top-1 right-1 flex h-6 items-center"
+      />
       <div
         ref={lista}
         // A área medida pelo "+N mais"; o E2E mede contra ela.

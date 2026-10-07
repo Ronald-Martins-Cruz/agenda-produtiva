@@ -12,7 +12,9 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 ## Interface pública
 
 - `GradeMensal({ data, hoje })`: precisa estar dentro de um
-  `ProvedorOcorrencias`.
+  `ProvedorOcorrencias` **e** de um `ProvedorProdutividade` (`@/entities/produtividade`): cada
+  célula desenha o `PercentualDoDia`, em `absolute` no canto da faixa do número (fora do fluxo, para
+  não mudar o N do "+N mais").
 - `periodoDaGrade(data)`: o `Periodo` que a grade mostra (o primeiro e o
   último dia, inclusive os dos meses vizinhos). É o que a rota carrega no Mês.
 

@@ -712,3 +712,64 @@ A grade mensal repete o nome acessível da tarefa da fase 09
 ("título[, hora][, concluída]") numa cópia própria, porque uma feature não
 importa outra. Se uma terceira precisar dela, desça-a para
 `entities/ocorrencia`.
+
+## Fase 11 — Produtividade na tela
+
+**O `recarregar` continua sendo o ponto único e agora também muda uma
+`versao`.** *(Decisão do construtor, conferida na revisão.)*
+O `ValorOcorrencias` ganhou `versao: number`. O `recarregar()` da fase 09
+manteve a assinatura e o comportamento: é estável, lê o período exibido na
+hora da chamada e nunca rejeita. Agora ele também incrementa a `versao`, e a
+produtividade (período, dias e calculadora) refaz as chamadas quando ela
+muda. A navegação usa uma função interna, `carregar`, que não mexe na
+`versao`: a produtividade já recarrega sozinha quando o período muda, e assim
+navegar não duplica requisições. **As fases 12 a 15 chamam só
+`recarregar()`**, e o % se atualiza junto. Nenhuma tela chama o `recarregar`
+ainda, então a ligação foi conferida por um spec descartável; o cenário
+"concluir e a produtividade sobe" já está no contrato 12.
+
+**A produtividade é uma entidade, e a ponte com as ocorrências fica na
+rota.** *(Decisão do construtor, aceita na revisão.)*
+`entities/produtividade` tem o serviço, o `ProvedorProdutividade`, o
+`useProdutividade` e o `PercentualDoDia`, porque a casca e a grade mensal
+desenham o % do dia e uma feature não importa outra. A feature
+`features/produtividade` tem o indicador do cabeçalho e o painel. Como uma
+entidade não importa outra, a `versao` passa do `useOcorrencias` ao provedor
+pela rota (`routes/agenda/_ProvedorProdutividadeDaRota.tsx`). A `Casca` e a
+`GradeMensal` agora exigem o `ProvedorProdutividade` acima delas, e os
+READMEs delas dizem isso. A rota passa dois períodos: `periodoDaVisao` para
+`/produtividade` (no Mês, do dia 1 ao último) e o mesmo período do
+`ProvedorOcorrencias` para `/produtividade/dias` (no Mês, a grade inteira).
+O `periodoDaGrade` não precisou descer para `entities/visao`.
+
+**A calculadora aceita a data digitada ou escolhida.** *(Decisão do
+construtor; os limites, do subcoordenador, a partir da revisão.)*
+"De" e "Até" são um campo de texto dd/mm/aaaa (dia e mês com um ou dois
+dígitos) e um botão que abre um seletor no estilo do minicalendário. O texto
+deixa o E2E provar o limite de `PERIODO_MAXIMO_DIAS` sem passar 10 anos de
+meses. Antes de chamar a API, o app reprova em texto: formato inválido, data
+fora do intervalo exibível (01/02/0001 a 30/11/9999, que antes derrubava a
+tela ao abrir o seletor), `de > até` e mais de `PERIODO_MAXIMO_DIAS` entre as
+datas. A contagem é a da API (a diferença entre as datas: 3660 passa, 3661
+não). Atualizado: design §4.3.
+
+**Sem número, nada; na falha, "—".** *(Decisão do construtor.)*
+Enquanto a produtividade do período carrega, o indicador e o painel ficam
+vazios, porque "—" diria que nada conta, e a barra fica sem
+`aria-valuenow`. Na falha, os dois mostram "—", com a dica "Não foi possível
+carregar a produtividade", e nenhum dia mostra %. Um número de outro período
+nunca aparece: cada carga aborta a anterior, e o estado guarda a chave
+`de/ate/hoje` de quem pediu. O aviso geral de falha de carga continua
+pendente desde a fase 09.
+
+**O % do dia fica fora do fluxo nas três visões.** *(Construtor.)*
+No Dia e na Semana, em `absolute` no canto superior direito do cabeçalho da
+coluna; no Mês, no canto da faixa do número, como a fase 10 deixou escrito.
+O N do "+N mais" não mudou. O `title` do % do dia traz os pontos ("8 de 10
+pontos"), e um total de 1 fica no singular ("1 de 1 ponto"). Os vizinhos
+ficam esmaecidos.
+
+**O painel segue "Os meus calendários".** *(Construtor.)*
+A seção é recolhível, com a seta para cima quando aberta e para baixo quando
+recolhida, como no Google. A barra lateral da fase 08 não tinha outra seção
+recolhível para servir de convenção.

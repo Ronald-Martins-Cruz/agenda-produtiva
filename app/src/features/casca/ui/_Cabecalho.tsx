@@ -60,10 +60,10 @@ export function Cabecalho({
         </div>
       </div>
       <NavegacaoPeriodo visao={visao} data={data} hoje={hoje} />
-      <div className="flex-1" />
       <div data-espaco="produtividade" className="flex items-center">
         {produtividade}
       </div>
+      <div className="flex-1" />
       <SeletorVisao visao={visao} data={data} />
       {menuUsuario}
     </header>

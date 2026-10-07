@@ -17,4 +17,9 @@ export type ValorOcorrencias = {
    * `falhou`).
    */
   recarregar: () => Promise<void>;
+  /**
+   * Muda a cada `recarregar` (não na navegação). Quem tem carga própria que
+   * deve acompanhar as alterações (a produtividade) a refaz quando ele muda.
+   */
+  versao: number;
 };

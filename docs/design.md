@@ -173,7 +173,11 @@ exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
 - **Painel "Produtividade"** na barra lateral, no lugar que no Google é de
   "Os meus calendários". Mostra o percentual, uma barra, "18 de 23 pontos" e a
   **calculadora de período personalizado** (de / até → resultado, com a mesma
-  regra).
+  regra). Cada data se digita (dd/mm/aaaa, dia e mês com um ou dois dígitos)
+  ou se escolhe num seletor no estilo do minicalendário. Data inválida ou
+  fora do intervalo exibível, `de` depois de `até` e mais de
+  `PERIODO_MAXIMO_DIAS` entre as datas mostram um erro em texto, sem
+  consultar.
 - **Por dia, nas grades:** um % discreto no cabeçalho de cada coluna (Dia e
   Semana) e em cada célula (Mês). Só aparece nos dias até hoje que têm alguma
   tarefa que conta. Dias futuros não mostram.

@@ -16,7 +16,8 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   `POST /tarefas`) e `AlvoOcorrencia` (`{ tarefaId, dataOriginal }`).
 - `tarefaService` (`TarefaService`): `criar(dados)`, `editar(alvo,
   mudancas, escopo)` (fase 13), `buscar(id, signal?)`,
-  `definirConclusao(alvo, concluida)` e `excluir(alvo, escopo)`. Os que
+  `definirConclusao(alvo, concluida)`, `mover(alvo, mudancas, escopo)`
+  (fase 14: só `data` e `hora`) e `excluir(alvo, escopo)`. Os que
   alteram devolvem o `alteracaoId` (número); qualquer resposta não-ok vira
   `Error`. Na avulsa (`dataOriginal` nula), a conclusão, a edição e a
   exclusão não mandam `dataOriginal` nem `escopo`.

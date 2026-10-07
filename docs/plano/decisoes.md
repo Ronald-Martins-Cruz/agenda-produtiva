@@ -1050,3 +1050,35 @@ porque ele se deslocou, que isso é raro e que a página em branco depois de
 uma troca é aceitável (recarregar resolve). Nada muda no app nem na
 infraestrutura de testes. Na integração, falha com essa assinatura ganha uma
 nova rodada.
+
+## Fase 16 — Ponta a ponta e entrega
+
+**O aviso de desfazer é descartado quando a sessão muda.** *(Construtor,
+bug achado pela jornada; aceito na revisão.)*
+O provedor de `entities/alteracao` fica acima do roteador e não conhecia a
+sessão: sair com um aviso na tela e entrar de novo o mostrava outra vez, com
+mais 8 s (pendência da fase 15). Agora o `ProvedorAlteracoes` recebe o
+`usuarioId` da sessão e, quando ele muda (sair, a sessão cair com 401, outro
+usuário entrar), zera `ultima` e `aviso` no próprio render, sem efeito, para
+o aviso velho não piscar. Não é `key` no provedor, que remontaria o roteador
+a cada login. Consequência aceita: depois de a sessão cair e voltar, o
+desfazer da última alteração some da tela, embora a API ainda o aceitasse.
+Continua de pé a outra metade da pendência: voltar da edição sem salvar
+mostra o aviso de novo, com mais 8 s, e o desfazer dele ainda vale.
+Atualizado: design §5.9.
+
+**Sessão de 30 dias pede as duas variáveis.** *(Construtor; subcoordenador
+completou o design.)*
+O modelo `api/.env.development.example` vinha com `JWT_EXPIRACAO=15m` e
+`COOKIE_MAX_AGE_MS=86400000`, e a sessão dura o mais curto dos dois. O design
+§7 só citava o `JWT_EXPIRACAO`. O modelo passou a `30d` e `2592000000`, e o
+§7 cita as duas. O `.env.development` real não foi lido por nenhum agente:
+fica com o coordenador conferir, sem exibir o arquivo.
+
+**Passo 9 da jornada sai com um aviso aberto.** *(Construtor, desvio aceito
+pelo subcoordenador.)*
+O contrato pedia "sair e entrar: tudo continua igual". Antes de sair, a
+jornada conclui os Exercícios de terça, adiantados: isso deixa o aviso na
+tela na hora de sair (o uso que achou o bug acima) e prova que o peso novo
+da edição do passo 6 conta (20 de 28). "Igual" é o estado logo antes de
+sair.

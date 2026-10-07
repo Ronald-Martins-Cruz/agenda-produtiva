@@ -1,6 +1,147 @@
-# Projeto
+# Agenda
 
-Descreva aqui o que é este projeto (o inicializador não tem como saber).
+Uma agenda pessoal no molde do Google Agenda, só com **tarefas**, e com um
+número sempre à vista: a **produtividade** do período que você está olhando.
+Você vê o dia, a semana ou o mês; cria uma tarefa clicando num horário ou no
+botão **Criar**; marca como concluída, edita, arrasta para outro dia ou
+horário e exclui; repete tarefas (todo dia, nos dias úteis, toda semana, todo
+mês, todo ano, ou uma regra sua); e desfaz a última exclusão, movimentação ou
+conclusão pelo aviso que aparece no canto da tela. Cada tarefa tem um peso de
+1 a 10, e a produtividade mostra quanto do peso do período você já concluiu.
+Roda nesta máquina, para um usuário só, em português e no tema claro ou
+escuro do sistema.
+
+## Como subir
+
+### Uma vez só
+
+Os bancos e os arquivos `.env` você já criou antes da construção. Confira
+duas coisas e crie o seu usuário:
+
+1. Em `api/.env.development`, para a sessão durar 30 dias sem pedir login de
+   novo: `JWT_EXPIRACAO=30d` e `COOKIE_MAX_AGE_MS=2592000000` (vale o mais
+   curto dos dois; o modelo `api/.env.development.example` já vem assim). O
+   `ORIGIN` precisa conter `http://localhost:5173`.
+2. Em `app/.env`, a linha `VITE_API_URL=http://localhost:4000` (sem ela, o
+   app não acha a API).
+3. Aplique o schema e crie o seu usuário, dentro de `api/`:
+
+   ```powershell
+   pnpm db:migrar
+   pnpm usuario:criar "Seu Nome" "voce@exemplo.com" "sua-senha"
+   ```
+
+   O `usuario:criar` roda **uma vez só**: não há tela de cadastro, e esse é o
+   e-mail e a senha (8 caracteres ou mais) do login. Rodar de novo com o
+   mesmo e-mail é recusado.
+
+   A senha digitada nesse comando fica no histórico do terminal. No
+   PowerShell, ele é o arquivo de `(Get-PSReadLineOption).HistorySavePath`:
+   abra-o depois e apague a linha do `usuario:criar`.
+
+### No dia a dia
+
+Em dois terminais:
+
+```powershell
+# terminal 1, dentro de api/
+pnpm db:migrar   # aplica as migrações novas, se houver ("Nada a aplicar" se não)
+pnpm dev         # a API, na porta 4000
+
+# terminal 2, dentro de app/
+pnpm dev         # o app, na porta 5173
+```
+
+Abra **http://localhost:5173** e entre com o e-mail e a senha do seu usuário.
+A agenda abre na semana de hoje. O endereço acompanha a visão e a data
+(`/semana/2026/10/6`, `/mes/2026/10/6`, `/dia/2026/10/6`), então dá para
+guardar nos favoritos e usar o voltar do navegador.
+
+O `pnpm dev` usa o banco de `api/.env.development`: é a sua agenda de verdade.
+Os testes usam outro banco (`api/.env.test`) e outras portas (4001 e 4173), e
+podem rodar com a agenda aberta.
+
+### O que dá para fazer
+
+- **Criar:** clique num horário vazio (Dia e Semana), na faixa "dia inteiro",
+  num dia do Mês ou em **Criar**. O popover pede título, data, hora (ou dia
+  inteiro), peso e descrição; **Mais opções** abre a página completa, com a
+  repetição.
+- **Ver e concluir:** clique numa tarefa para ver os detalhes, marcar como
+  concluída (ou desmarcar), editar ou excluir. A concluída fica riscada; a
+  atrasada continua no dia dela.
+- **Arrastar:** no Dia e na Semana, muda o dia e a hora em passos de 15 min
+  (para a faixa "dia inteiro", tira a hora); no Mês, muda o dia. Esc cancela.
+- **Repetir:** na página da tarefa, os atalhos do Google ("Diariamente",
+  "Semanal: cada terça-feira", "Todos os dias úteis (segunda a sexta-feira)"…)
+  ou **Personalizar…**. Mudar, mover ou excluir uma tarefa repetida pergunta:
+  **Esta tarefa**, **Esta e as seguintes** ou **Todas as tarefas**. "Esta e
+  as seguintes" a partir de uma data no passado não apaga o que você já
+  concluiu.
+- **Desfazer:** depois de excluir, mover, concluir ou desmarcar, o aviso no
+  canto inferior esquerdo oferece **Desfazer** por 8 segundos. Só a última
+  alteração pode ser desfeita.
+
+## A produtividade
+
+Cada tarefa vale **pontos**: o peso dela, de 1 a 10 (5 se você não mudar). A
+produtividade de um período é **quantos pontos você concluiu, dividido pelos
+pontos que contam** no período.
+
+- **Contam** as tarefas de hoje para trás, concluídas ou não, e as futuras que
+  você **já concluiu**. Uma tarefa futura ainda pendente não conta: ela não
+  derruba a sua produtividade antes do dia dela.
+- Uma tarefa atrasada que você conclui depois conta normalmente no dia dela.
+  Por isso a produtividade de uma semana passada sobe quando você limpa as
+  pendências dela.
+- O período é o da visão: o dia, a semana (de domingo a sábado) ou o mês (só
+  os dias do mês; os dos meses vizinhos que aparecem na grade não entram). Na
+  barra lateral, o painel **Produtividade** tem uma calculadora para qualquer
+  período (de / até).
+- O número é arredondado **para baixo**: 100% só quando tudo o que conta está
+  concluído. Sem nada que conte, aparece **"—"**.
+- O % aparece no cabeçalho, ao lado do título, no painel da barra lateral (com
+  os pontos: "18 de 23 pontos") e, discreto, em cada dia das grades até hoje.
+
+**Exemplo.** Semana de 04 a 10/10/2026, hoje é terça, 06/10:
+
+| Dia | Tarefa | Peso | Situação | Conta? |
+|---|---|---|---|---|
+| dom 04 | A | 5 | concluída | sim |
+| seg 05 | B | 3 | pendente (atrasada) | sim |
+| ter 06 | C | 8 | concluída | sim |
+| ter 06 | D | 2 | pendente | sim |
+| qua 07 | E | 5 | concluída (adiantada) | sim |
+| qui 08 | F | 10 | pendente | não (futura) |
+
+Concluídas 5 + 8 + 5 = 18 pontos; contam 5 + 3 + 8 + 2 + 5 = 23 pontos;
+18 ÷ 23 = 78,26%, e a tela mostra **78%**.
+
+## O que fica de fora
+
+De propósito: vários calendários, eventos, feriados, pesquisa, atalhos de
+teclado, tela de configurações (a semana começa no domingo, o relógio é de
+24 h, o idioma é pt-BR) e celular (a tela pede pelo menos 1280 px de largura).
+Sem marca do Google: o ícone e o nome são "Agenda", e a fonte é Roboto.
+
+**Backlog** (sem data; cada item vira uma fase nova): eventos com duração;
+pesquisa; atalhos de teclado; tela de configurações (primeiro dia da semana,
+ocultar concluídas, tema manual); celular e layout responsivo; lembretes e
+notificações; histórico da produtividade em gráfico; importar as tarefas do
+Google Tasks; subtarefas; build de produção e subir sozinha no logon; visões
+Ano, Programação e N dias.
+
+**Limites conhecidos** (registrados no plano, sem conserto por enquanto):
+fechar a aba ou recarregar a página de edição com mudança não salva não
+pergunta antes; se a rede do Windows trocar enquanto o app carrega, a página
+pode ficar em branco (recarregue); uma falha ao carregar as tarefas não
+mostra aviso, a grade só fica vazia.
+
+O comportamento completo está em [docs/design.md](docs/design.md).
+
+---
+
+# Desenvolvimento
 
 Monorepo em TypeScript com dois pacotes:
 
@@ -36,10 +177,10 @@ Dentro de `api/`:
    desenvolvimento. O comando `pnpm dev` seleciona esse arquivo com
    `ENV_FILE=.env.development`.
 
-   > As variáveis de autenticação (`JWT_SECRET`, `PEPPER`, etc.) vêm comentadas: nenhum
-   > código as usa ainda. Ao adicionar autenticação, gere um segredo com
-   > `node scripts/gerar-jwt-secret.cjs` e cole a linha `JWT_SECRET=...` no arquivo do
-   > ambiente que usa autenticação.
+   > As variáveis de autenticação (`JWT_SECRET`, `PEPPER`, `JWT_EXPIRACAO` etc.) são
+   > obrigatórias: a API não sobe sem elas. Gere o segredo com `pnpm jwt:gerar` e cole a
+   > linha `JWT_SECRET=...` no arquivo. Para a sessão de 30 dias da Agenda, use
+   > `JWT_EXPIRACAO=30d` e `COOKIE_MAX_AGE_MS=2592000000`.
 
 2. **Banco e schema.** Crie o banco no PostgreSQL. O schema vem de migrações
    numeradas em [api/sql/migracoes/](api/sql/migracoes/) (`NNN-nome.sql`), aplicadas por:
@@ -68,7 +209,7 @@ Dentro de `app/`:
 pnpm dev
 ```
 
-Se o front consumir a API, defina a URL base criando `app/.env` com:
+O app consome a API: defina a URL base criando `app/.env` com:
 
 ```bash
 VITE_API_URL=http://localhost:4000
@@ -173,7 +314,9 @@ Consulte os detalhes em [api/CLAUDE.md](api/CLAUDE.md) e [app/CLAUDE.md](app/CLA
 | `pnpm dev` | Sobe a API em modo watch. |
 | `pnpm build` / `pnpm start` | Compila o TypeScript / executa a build. |
 | `pnpm db:migrar` / `pnpm db:migrar:teste` | Aplica as migrações pendentes no banco de `.env.development` / `.env.test`. |
+| `pnpm usuario:criar "Nome" "email" "senha"` | Cria o usuário no banco de `.env.development` (uma vez só; não há cadastro na tela). |
 | `pnpm db:seed` | Aplica as migrações pendentes, limpa e popula o banco exclusivo de `.env.test`. |
+| `pnpm db:recriar:teste` | Apaga e cria de novo, vazio, o banco de `.env.test`. |
 | `pnpm test` | Roda a suíte (Vitest) contra o banco separado do `.env.test`. |
 | `pnpm check:static` | Roda toda a análise estática (requer Semgrep no `PATH`). |
 

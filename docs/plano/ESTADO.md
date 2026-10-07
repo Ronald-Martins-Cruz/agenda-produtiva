@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `15` (vaga 2) · **Vagas:** 1 de 3 ocupada
-**Última atualização:** 07/10/2026 · **Último commit integrado:** `c3740d2` (fase 13)
+**Em andamento:** `16` (vaga 1) · **Vagas:** 1 de 3 ocupada
+**Última atualização:** 07/10/2026 · **Último commit integrado:** `ab3c826` (fase 15)
 
 ---
 
@@ -60,8 +60,8 @@ abre as vagas.
 | 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | ✅ concluída | — | `3b0745f` | [12](handoffs/12-criar-detalhes.md) |
 | 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | ✅ concluída | — | `c3740d2` | [13](handoffs/13-edicao-repeticao.md) |
 | 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | ✅ concluída | — | `02f90bc` | [14](handoffs/14-arrastar.md) |
-| 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | 🔄 em andamento | 2 | — | — |
-| 16 | [Ponta a ponta e entrega](fases/16-entrega.md) | 13, 15 | ⬜ a fazer | — | — | — |
+| 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | ✅ concluída | — | `ab3c826` | [15](handoffs/15-desfazer-tela.md) |
+| 16 | [Ponta a ponta e entrega](fases/16-entrega.md) | 13, 15 | 🔄 em andamento | 1 | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -83,8 +83,8 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (livre) |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `15` · `fase/15-desfazer-tela` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `16` · `fase/16-entrega` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
 ---
@@ -218,10 +218,19 @@ foi resolvido, a partir do relatório do subcoordenador)*
   URL, a página mostra a série na data original. Salvar continua certo.
 - **Página de edição duplica a criação** (fase 13): `PESOS`, o campo de peso,
   os de data e hora e o início padrão repetem os de `features/criar-tarefa`.
-- **E2E intermitente sob carga** (fase 13): com outra vaga rodando, já
-  falharam a linha da hora 2 px fora (`grade-horarios.spec.ts:211`) e a página
-  de login em branco no primeiro `goto`; passam sozinhos e na rodada seguinte.
-  Também a corrida do `fixarRelogio` (`Cannot fast-forward to the past`), que
-  a 15 está corrigindo.
+- **E2E intermitente** (fases 13 e 15): com outra vaga rodando, já falharam a
+  linha da hora 2 px fora (`grade-horarios.spec.ts:211`) e, uma vez, "o clique
+  fora descarta a criação sem salvar"; passam sozinhos e na rodada seguinte.
+  A página de login em branco foi explicada na 15: `net::ERR_NETWORK_CHANGED`
+  (troca de rede no Windows durante o carregamento dos módulos do Vite), aceita
+  pelo usuário; falha com essa assinatura ganha nova rodada, sem investigar. A
+  corrida do `fixarRelogio` foi corrigida na 15 (`MARGEM_INSTALACAO_MS`).
 - **README de `entities/tarefa` sem o `mover`** (fase 13): a lista de métodos
   do `tarefaService` não cita o `mover` da 14.
+- **Aviso de desfazer que volta** (fase 15, revisor): o aviso fica guardado
+  acima do roteador; ao voltar para a agenda (da edição sem salvar, ou depois de
+  sair e entrar), o aviso antigo reaparece com mais 8 s.
+- **Respostas fora de ordem** (fase 15, revisor): uma operação lenta que termina
+  depois de uma mais nova é a última a registrar; o aviso aponta uma alteração
+  que já não é a última, e o Desfazer mostra "Não foi possível desfazer". A
+  correção seria o `registrar` ignorar um id menor que o da `ultima`.

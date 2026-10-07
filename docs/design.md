@@ -292,6 +292,9 @@ canto mostra as falhas ("Não foi possível desfazer", "Não foi possível mover
 a tarefa."), com "×" e pelo mesmo tempo, e há um aviso só por vez: o mais
 novo substitui o anterior.
 
+O aviso não sobrevive à sessão: sair, ou a sessão acabar, o descarta, e ao
+entrar de novo ele não volta.
+
 ## 6. Visual
 
 - **Parecido com o Google** em layout, espaçamentos, cores, tipografia,
@@ -315,8 +318,9 @@ novo substitui o anterior.
 - Toda rota de tarefa, produtividade e desfazer exige sessão. Cada tarefa
   pertence a um usuário. Tarefa de outro usuário responde 404, como se não
   existisse.
-- **Sessão longa por configuração:** `JWT_EXPIRACAO=30d` no
-  `.env.development`, sem renovação.
+- **Sessão longa por configuração:** `JWT_EXPIRACAO=30d` e
+  `COOKIE_MAX_AGE_MS=2592000000` (30 dias) no `.env.development`, sem
+  renovação. Vale o mais curto dos dois, então os dois precisam dos 30 dias.
 
 ## 8. Arquitetura
 

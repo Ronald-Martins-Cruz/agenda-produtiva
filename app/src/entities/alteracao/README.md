@@ -5,8 +5,11 @@ o aviso do canto inferior esquerdo, para o desfazer (fase 15).
 
 ## Interface pública
 
-- `ProvedorAlteracoes({ children })`: montado em `app/App.tsx`, acima do
-  roteador; sobrevive à navegação (ir à página de edição e voltar).
+- `ProvedorAlteracoes({ children, usuarioId? })`: montado em `app/App.tsx`,
+  acima do roteador; sobrevive à navegação (ir à página de edição e voltar).
+  O `usuarioId` é o da sessão (`null` sem sessão): quando ele muda (sair, a
+  sessão cair, entrar de novo), `ultima` e `aviso` voltam a `null`, e quem
+  entra não vê o aviso da sessão anterior (fase 16).
 - `useAlteracoes()` → `{ ultima, registrar, aviso, avisarFalha, avisarFalhaSe, fecharAviso }`:
   - `registrar(id, acao)`: chame logo depois que a API aceitar uma alteração,
     com o `alteracaoId` da resposta e a `AcaoAlteracao` (`"criar"`,

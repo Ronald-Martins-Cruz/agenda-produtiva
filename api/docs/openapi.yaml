@@ -287,13 +287,56 @@ paths:
       tags:
         - Tarefas
       operationId: editarTarefa
-      summary: Edita ou move uma tarefa
+      summary: Edita ou move uma tarefa ou ocorrencias de uma serie
       description: >
-        Parcial: qualquer subconjunto de `titulo`, `descricao`, `data`, `hora`
-        e `peso`. `hora: null` torna a tarefa de dia inteiro. Corpo vazio nao
-        altera nada. A conclusao e preservada. `repeticao` presente responde
-        422. Editar uma tarefa repetida ainda nao e suportado: responde 422
-        com `edicao de tarefa repetida ainda nao suportada`.
+        Parcial: qualquer subconjunto de `titulo`, `descricao`, `data`, `hora`,
+        `peso` e `repeticao`. `hora: null` torna a tarefa de dia inteiro.
+        Mover e o mesmo PATCH, so com `data` e/ou `hora`.
+
+
+        **Avulsa:** `escopo` e `dataOriginal` sao recusados (422). Corpo vazio
+        nao altera nada, e a conclusao e preservada. `repeticao` ausente ou
+        nula mantem a avulsa; com uma `repeticao`, ela vira serie, com a
+        `data` normalizada para a primeira ocorrencia, e a conclusao dela
+        passa a ser a dessa primeira ocorrencia (a serie responde com
+        `concluida: false`).
+
+
+        **Repetida:** `escopo` e `dataOriginal` sao obrigatorios (422 sem
+        eles), e `dataOriginal` precisa ser uma ocorrencia da serie que nao
+        foi excluida (404 `Ocorrencia nao encontrada`). A `data` do corpo e a
+        nova data **dessa ocorrencia**; em `seguintes` e `todas`, a serie anda
+        os mesmos dias (`data` menos `dataOriginal`). Uma `repeticao` igual a
+        da serie conta como nao enviada.
+
+        - `esta`: so a ocorrencia muda, com os campos dela (os da serie, ou os
+          da edicao anterior) mais as mudancas. A conclusao fica. Responde com a
+          serie. Mudar ou tirar a `repeticao` responde 422.
+
+        - `seguintes`: a serie termina na vespera da ocorrencia e nasce uma
+          serie nova na `data` pedida, com os valores novos e a regra que
+          faltava (com COUNT, so as ocorrencias que restavam; os dias da semana
+          andam com a data), ou a `repeticao` nova. As conclusoes e exclusoes
+          dessa data em diante passam para a serie nova, andando os mesmos
+          dias, onde a data existe nela; as edicoes individuais sao
+          descartadas. A serie original que fica sem ocorrencia visivel e
+          apagada. Na primeira ocorrencia, e o mesmo que `todas`. Com
+          `repeticao: null`, a ocorrencia vira uma avulsa (concluida, se
+          estava). Responde com a serie nova (ou a avulsa).
+
+        - `todas`: muda a serie; o inicio anda os mesmos dias da ocorrencia, e
+          os dias da semana da regra andam junto. As edicoes individuais sao
+          descartadas; as conclusoes e exclusoes andam os mesmos dias e so
+          ficam onde a data continua existindo na regra. Com
+          `repeticao: null`, a serie vira uma avulsa na data de inicio dela,
+          concluida se a primeira ocorrencia estava. Responde com a serie (ou
+          a avulsa).
+
+
+        Uma `repeticao` que termina antes da primeira ocorrencia, uma serie
+        que ficaria sem nenhuma ocorrencia visivel e um deslocamento que leva a
+        serie para fora de 0001-01-01 a 9999-12-31 respondem 422, sem alterar
+        nada. Tudo numa transacao so.
       security:
         - SessaoCookie: []
       parameters:
@@ -304,12 +347,30 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/EditarTarefa"
-            example:
-              data: "2026-10-07"
-              peso: 8
+            examples:
+              avulsa:
+                summary: Move uma avulsa e muda o peso
+                value:
+                  data: "2026-10-07"
+                  peso: 8
+              moverSeguintes:
+                summary: Move esta e as seguintes um dia para frente
+                value:
+                  escopo: seguintes
+                  dataOriginal: "2026-10-14"
+                  data: "2026-10-15"
+              tirarRepeticao:
+                summary: Tira a repeticao da serie inteira
+                value:
+                  escopo: todas
+                  dataOriginal: "2026-10-14"
+                  repeticao: null
       responses:
         "200":
-          description: Tarefa alterada.
+          description: >
+            Alteracao feita. A `tarefa` e onde a ocorrencia ficou: a serie
+            (`esta` e `todas`), a serie nova ou a avulsa (`seguintes`), ou a
+            avulsa que virou serie.
           content:
             application/json:
               schema:
@@ -317,7 +378,7 @@ paths:
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "404":
-          $ref: "#/components/responses/TarefaNaoEncontrada"
+          $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
         "422":
           $ref: "#/components/responses/EntradaInvalidaTarefa"
         "500":
@@ -601,9 +662,10 @@ components:
         inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso fora
         de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias,
         `repeticao` invalida (o campo vem no caminho, como
-        `repeticao.intervalo`) ou sem ocorrencia, `repeticao` no PATCH,
-        edicao de tarefa repetida, `escopo` ou `dataOriginal` ausentes numa
-        repetida ou presentes numa avulsa.
+        `repeticao.intervalo`) ou sem ocorrencia, `escopo` ou `dataOriginal`
+        ausentes numa repetida ou presentes numa avulsa, `repeticao` mudada
+        com `escopo: esta`, serie que ficaria sem ocorrencia visivel e
+        deslocamento para fora de 0001-01-01 a 9999-12-31.
       content:
         application/json:
           schema:
@@ -761,7 +823,9 @@ components:
 
     EditarTarefa:
       type: object
-      description: Qualquer subconjunto dos campos.
+      description: >
+        Qualquer subconjunto dos campos. Numa repetida, `escopo` e
+        `dataOriginal` sao obrigatorios; numa avulsa, recusados.
       properties:
         titulo:
           type: string
@@ -773,6 +837,7 @@ components:
         data:
           type: string
           format: date
+          description: Numa repetida, a nova data da ocorrencia `dataOriginal`.
         hora:
           type:
             - string
@@ -781,6 +846,24 @@ components:
           type: integer
           minimum: 1
           maximum: 10
+        repeticao:
+          description: >
+            Ausente = nao muda; nula = tira a repeticao; objeto = a repeticao
+            nova (na avulsa, ela vira serie). Recusada com `escopo: esta`,
+            salvo se igual a da serie.
+          oneOf:
+            - $ref: "#/components/schemas/Repeticao"
+            - type: "null"
+        escopo:
+          type: string
+          enum:
+            - esta
+            - seguintes
+            - todas
+        dataOriginal:
+          type: string
+          format: date
+          description: A data original da ocorrencia editada ou movida.
 
     Ocorrencia:
       type: object

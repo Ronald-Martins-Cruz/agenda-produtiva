@@ -1,7 +1,7 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
 
 /** Os campos de uma ocorrencia editada, que valem no lugar dos da serie. */
-type EdicaoOcorrencia = {
+export type EdicaoOcorrencia = {
   titulo: string;
   descricao: string;
   data: DataCivil;

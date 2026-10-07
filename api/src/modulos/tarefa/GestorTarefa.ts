@@ -1,23 +1,35 @@
 import { EntradaInvalidaException } from "../../excecoes/EntradaInvalidaException.js";
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
-import { type DataCivil } from "../data-civil/DataCivil.js";
 import {
+  comparar,
+  type DataCivil,
+  diasEntre,
+  somarDias,
+} from "../data-civil/DataCivil.js";
+import {
+  deslocar,
   normalizarInicio,
   ocorrenciaExiste,
+  restanteApos,
   truncarAntes,
 } from "../repeticao/MotorRepeticao.js";
+import { paraRrule } from "../repeticao/Rrule.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import { type Relogio } from "../relogio/Relogio.js";
+import { type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
+import { migrarExcecoes } from "./MigracaoExcecoes.js";
 import { montarOcorrencias } from "./MontagemOcorrencias.js";
 import { temOcorrenciaVisivel } from "./OcorrenciaVisivel.js";
 import { type Ocorrencia } from "./Ocorrencia.js";
 import {
   type DadosTarefa,
+  type EstadoOcorrencia,
   type RepositorioTarefa,
 } from "./RepositorioTarefa.js";
 import { type Tarefa } from "./Tarefa.js";
 import { ResultadoTarefa, TarefaDto } from "./TarefaDto.js";
 import {
+  type DadosEditarTarefa,
   STATUS_ENTRADA_INVALIDA,
   type ValidadorTarefa,
 } from "./ValidadorTarefa.js";
@@ -26,6 +38,23 @@ const MENSAGEM_NAO_ENCONTRADA = "Tarefa nao encontrada";
 const MENSAGEM_OCORRENCIA_NAO_ENCONTRADA = "Ocorrencia nao encontrada";
 
 type SerieComRepeticao = Tarefa & { repeticao: Repeticao };
+
+/** O que o PATCH muda nos campos (a `data` e a da ocorrencia). */
+type Mudancas = Omit<DadosEditarTarefa, "escopo" | "dataOriginal" | "repeticao">;
+
+/** Os campos de uma tarefa que nao sao data nem repeticao. */
+type CamposTarefa = Pick<DadosTarefa, "titulo" | "descricao" | "hora" | "peso">;
+
+/** Um pedido de "seguintes" ou "todas" sobre a ocorrencia `dataOriginal`. */
+type PedidoNaSerie = {
+  dataOriginal: DataCivil;
+  /** Quantos dias a ocorrencia anda: a `data` pedida menos a `dataOriginal`. */
+  dias: number;
+  /** Os campos da serie com as mudancas pedidas. */
+  campos: CamposTarefa;
+  /** `undefined` = a mesma; `null` = tirar a repeticao. */
+  repeticao: Repeticao | null | undefined;
+};
 
 /**
  * Tarefas avulsas e series (design 3). Toda operacao recebe o `usuarioId` da
@@ -76,46 +105,84 @@ export class GestorTarefa {
     return new TarefaDto(this.exigirTarefa(tarefa));
   }
 
+  /**
+   * Edita ou move (design 3.1). Avulsa: muda os campos; com `repeticao`, vira
+   * serie. Repetida, com `escopo` e `dataOriginal`: "esta" edita so a
+   * ocorrencia; "seguintes" termina a serie na vespera e cria uma nova a
+   * partir da ocorrencia; "todas" muda a serie. Mover e mudar a `data` (a da
+   * ocorrencia): em "seguintes" e "todas", a serie anda os mesmos dias.
+   * Responde com a tarefa onde a ocorrencia ficou: a serie, a serie nova ou a
+   * avulsa.
+   */
   async editar(
     usuarioId: number,
     parametrosBrutos: unknown,
     corpoBruto: unknown,
   ): Promise<ResultadoTarefa> {
     const { id } = this.validadorTarefa.parametros(parametrosBrutos);
-    const alteracoes = this.validadorTarefa.editar(corpoBruto);
+    const { escopo, dataOriginal, repeticao, ...mudancas } =
+      this.validadorTarefa.editar(corpoBruto);
     const agora = this.relogio.agora();
 
-    const atualizada = await this.repositorioTarefa.emTransacao(
+    const tarefa = await this.repositorioTarefa.emTransacao(
       async (repositorio) => {
         const atual = this.exigirTarefa(
           await repositorio.buscarParaAlterar(usuarioId, id),
         );
-        if (atual.repeticao !== null) {
-          // Editar e mover com escopo e da fase 05.
-          throw this.entradaInvalida(
-            "edicao de tarefa repetida ainda nao suportada",
+
+        if (!this.ehSerie(atual)) {
+          this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
+          return this.editarAvulsa(
+            repositorio,
+            usuarioId,
+            atual,
+            mudancas,
+            repeticao ?? null,
+            agora,
           );
         }
 
-        return repositorio.atualizar(
+        if (escopo === undefined || dataOriginal === undefined) {
+          throw this.entradaInvalida(
+            ...this.faltando({ escopo, dataOriginal }),
+          );
+        }
+        const repeticaoNova = this.repeticaoPedida(atual, repeticao);
+        if (escopo === "esta" && repeticaoNova !== undefined) {
+          // Design 3.1: mudar a repeticao nao oferece "esta".
+          throw this.entradaInvalida(
+            "repeticao: a repeticao nao muda com o escopo esta",
+          );
+        }
+        const excecao = await this.exigirOcorrencia(
+          repositorio,
           usuarioId,
-          id,
-          {
-            titulo: alteracoes.titulo ?? atual.titulo,
-            descricao: alteracoes.descricao ?? atual.descricao,
-            data: alteracoes.data ?? atual.data,
-            // `hora: null` e uma alteracao valida (dia inteiro); so
-            // `undefined` significa "nao enviado".
-            hora: alteracoes.hora === undefined ? atual.hora : alteracoes.hora,
-            peso: alteracoes.peso ?? atual.peso,
-            repeticao: null,
-          },
-          agora,
+          atual,
+          dataOriginal,
         );
+
+        if (escopo === "esta") {
+          await this.editarEsta(repositorio, usuarioId, atual, {
+            dataOriginal,
+            excecao,
+            mudancas,
+          });
+          return atual;
+        }
+
+        const pedido: PedidoNaSerie = {
+          dataOriginal,
+          dias: diasEntre(dataOriginal, mudancas.data ?? dataOriginal),
+          campos: this.comMudancas(atual, mudancas),
+          repeticao: repeticaoNova,
+        };
+        return escopo === "seguintes"
+          ? this.editarSeguintes(repositorio, usuarioId, atual, pedido, agora)
+          : this.editarTodas(repositorio, usuarioId, atual, pedido, agora);
       },
     );
 
-    return new ResultadoTarefa(this.exigirTarefa(atualizada));
+    return new ResultadoTarefa(tarefa);
   }
 
   /**
@@ -253,6 +320,333 @@ export class GestorTarefa {
   }
 
   /**
+   * Sem `repeticao`, edita os campos. Com ela, a avulsa vira a primeira
+   * ocorrencia da serie, no inicio normalizado, e a conclusao dela passa a
+   * ser a dessa ocorrencia (design 3.1).
+   */
+  private async editarAvulsa(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    avulsa: Tarefa,
+    mudancas: Mudancas,
+    repeticao: Repeticao | null,
+    agora: Date,
+  ): Promise<Tarefa> {
+    const campos = this.comMudancas(avulsa, mudancas);
+    const data = mudancas.data ?? avulsa.data;
+    if (repeticao === null) {
+      return this.exigirTarefa(
+        await repositorio.atualizar(
+          usuarioId,
+          avulsa.id,
+          { ...campos, data, repeticao: null },
+          agora,
+        ),
+      );
+    }
+
+    const inicio = this.inicioDaSerie(repeticao, data);
+    // A serie nao guarda conclusao propria: ela mora na ocorrencia.
+    await repositorio.definirConclusao(usuarioId, avulsa.id, null, agora);
+    const serie = await repositorio.atualizar(
+      usuarioId,
+      avulsa.id,
+      { ...campos, data: inicio, repeticao },
+      agora,
+    );
+    await repositorio.substituirExcecoes(
+      usuarioId,
+      avulsa.id,
+      avulsa.concluidaEm === null
+        ? []
+        : [{ dataOriginal: inicio, excluida: false, concluidaEm: avulsa.concluidaEm }],
+    );
+    return this.exigirTarefa(serie);
+  }
+
+  /**
+   * "Esta": a ocorrencia vira editada, com todos os campos. A que ja era
+   * editada parte da propria edicao; as outras, dos campos da serie. A
+   * conclusao dela fica.
+   */
+  private async editarEsta(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    serie: SerieComRepeticao,
+    {
+      dataOriginal,
+      excecao,
+      mudancas,
+    }: {
+      dataOriginal: DataCivil;
+      excecao: ExcecaoOcorrencia | null;
+      mudancas: Mudancas;
+    },
+  ): Promise<void> {
+    const base = excecao?.edicao ?? { ...this.camposDe(serie), data: dataOriginal };
+    await repositorio.gravarEdicaoDaOcorrencia(usuarioId, serie.id, dataOriginal, {
+      ...this.comMudancas(base, mudancas),
+      data: mudancas.data ?? base.data,
+    });
+  }
+
+  /**
+   * "Esta e as seguintes": a serie original termina na vespera (e e apagada
+   * se nao sobra nada visivel), e nasce uma serie nova na data da ocorrencia
+   * mais o deslocamento, com a regra que faltava (`restanteApos`, deslocada)
+   * ou a nova. As conclusoes e exclusoes de dali em diante andam junto, onde a
+   * data deslocada existe; as edicoes sao descartadas. Sem repeticao, a
+   * ocorrencia vira avulsa, concluida se estava. Na primeira ocorrencia, e o
+   * mesmo que "todas".
+   */
+  private async editarSeguintes(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    serie: SerieComRepeticao,
+    pedido: PedidoNaSerie,
+    agora: Date,
+  ): Promise<Tarefa> {
+    const truncada = truncarAntes(serie.repeticao, serie.data, pedido.dataOriginal);
+    if (truncada === null) {
+      return this.editarTodas(repositorio, usuarioId, serie, pedido, agora);
+    }
+
+    const seguintes = (
+      await repositorio.listarExcecoesDaSerie(usuarioId, serie.id)
+    ).filter((e) => comparar(e.dataOriginal, pedido.dataOriginal) >= 0);
+    const data = this.dentroDasDatas(() =>
+      somarDias(pedido.dataOriginal, pedido.dias),
+    );
+    // Tudo o que pode recusar o pedido (422) vem antes da primeira escrita.
+    const repeticaoPedida = pedido.repeticao;
+    const nova =
+      repeticaoPedida === null
+        ? null
+        : this.serieNova(pedido, seguintes, () =>
+            repeticaoPedida === undefined
+              ? this.deslocarSerie(
+                  this.restante(serie, pedido.dataOriginal),
+                  pedido.dataOriginal,
+                  pedido.dias,
+                )
+              : {
+                  repeticao: repeticaoPedida,
+                  inicio: this.inicioDaSerie(repeticaoPedida, data),
+                },
+          );
+
+    await repositorio.atualizar(
+      usuarioId,
+      serie.id,
+      { ...this.dadosDe(serie), repeticao: truncada },
+      agora,
+    );
+    await repositorio.apagarExcecoesAPartirDe(usuarioId, serie.id, pedido.dataOriginal);
+    await this.apagarSeNadaVisivel(repositorio, usuarioId, {
+      ...serie,
+      repeticao: truncada,
+    });
+
+    if (nova === null) {
+      const avulsa = await repositorio.criar(
+        usuarioId,
+        { ...pedido.campos, data, repeticao: null },
+        agora,
+      );
+      const daOcorrencia = seguintes.find(
+        (e) => e.dataOriginal === pedido.dataOriginal,
+      );
+      return this.herdarConclusao(
+        repositorio,
+        usuarioId,
+        avulsa,
+        daOcorrencia?.concluidaEm ?? null,
+        agora,
+      );
+    }
+
+    const criada = await repositorio.criar(
+      usuarioId,
+      { ...pedido.campos, data: nova.inicio, repeticao: nova.repeticao },
+      agora,
+    );
+    await repositorio.substituirExcecoes(usuarioId, criada.id, nova.estados);
+    return criada;
+  }
+
+  /**
+   * "Todas": muda a serie. Se a ocorrencia andou *d* dias, o inicio anda *d*
+   * e a regra passa por `deslocar` (ou vale a regra nova, se mudou). As
+   * edicoes sao descartadas; as conclusoes e exclusoes andam *d* e ficam so
+   * onde a data continua existindo. Sem repeticao, a serie vira avulsa na
+   * data de inicio dela, com a conclusao da primeira ocorrencia.
+   */
+  private async editarTodas(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    serie: SerieComRepeticao,
+    pedido: PedidoNaSerie,
+    agora: Date,
+  ): Promise<Tarefa> {
+    const excecoes = await repositorio.listarExcecoesDaSerie(usuarioId, serie.id);
+    const inicio = this.dentroDasDatas(() => somarDias(serie.data, pedido.dias));
+
+    if (pedido.repeticao === null) {
+      const primeira = excecoes.find(
+        (e) => e.dataOriginal === serie.data && !e.excluida,
+      );
+      await repositorio.substituirExcecoes(usuarioId, serie.id, []);
+      const avulsa = this.exigirTarefa(
+        await repositorio.atualizar(
+          usuarioId,
+          serie.id,
+          { ...pedido.campos, data: inicio, repeticao: null },
+          agora,
+        ),
+      );
+      return this.herdarConclusao(
+        repositorio,
+        usuarioId,
+        avulsa,
+        primeira?.concluidaEm ?? null,
+        agora,
+      );
+    }
+
+    const repeticaoPedida = pedido.repeticao;
+    const nova = this.serieNova(pedido, excecoes, () =>
+      repeticaoPedida === undefined
+        ? this.deslocarSerie(serie.repeticao, serie.data, pedido.dias)
+        : {
+            repeticao: repeticaoPedida,
+            inicio: this.inicioDaSerie(repeticaoPedida, inicio),
+          },
+    );
+    await repositorio.substituirExcecoes(usuarioId, serie.id, nova.estados);
+    return this.exigirTarefa(
+      await repositorio.atualizar(
+        usuarioId,
+        serie.id,
+        { ...pedido.campos, data: nova.inicio, repeticao: nova.repeticao },
+        agora,
+      ),
+    );
+  }
+
+  /**
+   * A regra e o inicio da serie que fica (de `calcular`) e as excecoes que
+   * migram para ela. A serie que ficaria sem nenhuma ocorrencia visivel e
+   * recusada (422): uma edicao nao some com a serie.
+   */
+  private serieNova(
+    pedido: PedidoNaSerie,
+    excecoes: readonly ExcecaoOcorrencia[],
+    calcular: () => { repeticao: Repeticao; inicio: DataCivil },
+  ): { repeticao: Repeticao; inicio: DataCivil; estados: EstadoOcorrencia[] } {
+    const { repeticao, inicio } = calcular();
+    const estados = migrarExcecoes(excecoes, pedido.dias, repeticao, inicio);
+    const excluidas = new Set(
+      estados.filter((e) => e.excluida).map((e) => e.dataOriginal),
+    );
+    if (!temOcorrenciaVisivel(repeticao, inicio, excluidas)) {
+      throw this.entradaInvalida(
+        "repeticao: a serie ficaria sem nenhuma ocorrencia visivel",
+      );
+    }
+
+    return { repeticao, inicio, estados };
+  }
+
+  /** A avulsa que vem de uma ocorrencia concluida nasce concluida, no mesmo instante. */
+  private async herdarConclusao(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    avulsa: Tarefa,
+    concluidaEm: Date | null,
+    agora: Date,
+  ): Promise<Tarefa> {
+    if (concluidaEm === null) {
+      return avulsa;
+    }
+
+    return this.exigirTarefa(
+      await repositorio.definirConclusao(usuarioId, avulsa.id, concluidaEm, agora),
+    );
+  }
+
+  /**
+   * A repeticao que o pedido muda: `undefined` quando ela nao veio ou veio
+   * igual a da serie (comparada pela RRULE canonica, a partir do inicio).
+   */
+  private repeticaoPedida(
+    serie: SerieComRepeticao,
+    repeticao: Repeticao | null | undefined,
+  ): Repeticao | null | undefined {
+    if (repeticao === undefined || repeticao === null) {
+      return repeticao;
+    }
+
+    const mesma =
+      paraRrule(repeticao, serie.data) === paraRrule(serie.repeticao, serie.data);
+    return mesma ? undefined : repeticao;
+  }
+
+  /** A regra das ocorrencias a partir de `dataOriginal`, uma ocorrencia da serie. */
+  private restante(serie: SerieComRepeticao, dataOriginal: DataCivil): Repeticao {
+    const restante = restanteApos(serie.repeticao, serie.data, dataOriginal);
+    if (restante === null) {
+      // Nao acontece: `exigirOcorrencia` ja conferiu a `dataOriginal`.
+      throw new NaoEncontradoException(MENSAGEM_OCORRENCIA_NAO_ENCONTRADA);
+    }
+
+    return restante;
+  }
+
+  private deslocarSerie(
+    repeticao: Repeticao,
+    inicio: DataCivil,
+    dias: number,
+  ): { repeticao: Repeticao; inicio: DataCivil } {
+    if (dias === 0) {
+      return { repeticao, inicio };
+    }
+
+    return this.dentroDasDatas(() => deslocar(repeticao, inicio, dias));
+  }
+
+  /** 422 quando o deslocamento leva o inicio ou o termino alem de 0001..9999. */
+  private dentroDasDatas<T>(calcular: () => T): T {
+    try {
+      return calcular();
+    } catch (error) {
+      if (error instanceof RangeError) {
+        throw this.entradaInvalida("data: a serie sairia das datas suportadas");
+      }
+      throw error;
+    }
+  }
+
+  private comMudancas(base: CamposTarefa, mudancas: Mudancas): CamposTarefa {
+    return {
+      titulo: mudancas.titulo ?? base.titulo,
+      descricao: mudancas.descricao ?? base.descricao,
+      // `hora: null` e uma alteracao valida (dia inteiro); so `undefined`
+      // significa "nao enviado".
+      hora: mudancas.hora === undefined ? base.hora : mudancas.hora,
+      peso: mudancas.peso ?? base.peso,
+    };
+  }
+
+  private camposDe(tarefa: Tarefa): CamposTarefa {
+    return {
+      titulo: tarefa.titulo,
+      descricao: tarefa.descricao,
+      hora: tarefa.hora,
+      peso: tarefa.peso,
+    };
+  }
+
+  /**
    * O inicio normalizado (design 3). O `normalizarInicio` ignora o termino:
    * se a serie fica sem nenhuma ocorrencia (um `em` antes do inicio), 422.
    */
@@ -279,13 +673,16 @@ export class GestorTarefa {
     return tarefa.repeticao !== null;
   }
 
-  /** 404 para a data que nao e ocorrencia da serie, ou que foi excluida. */
+  /**
+   * 404 para a data que nao e ocorrencia da serie, ou que foi excluida. Devolve
+   * a linha de `ocorrencia` dela, se houver.
+   */
   private async exigirOcorrencia(
     repositorio: RepositorioTarefa,
     usuarioId: number,
     serie: SerieComRepeticao,
     dataOriginal: DataCivil,
-  ): Promise<void> {
+  ): Promise<ExcecaoOcorrencia | null> {
     const naoEncontrada = new NaoEncontradoException(
       MENSAGEM_OCORRENCIA_NAO_ENCONTRADA,
     );
@@ -300,6 +697,8 @@ export class GestorTarefa {
     if (excecao?.excluida) {
       throw naoEncontrada;
     }
+
+    return excecao;
   }
 
   /**

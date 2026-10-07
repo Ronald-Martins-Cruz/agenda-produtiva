@@ -102,9 +102,15 @@ tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
 - **Série sem ocorrência visível é apagada.** Se uma operação deixa a série
   sem nenhuma ocorrência que apareça (todas as que sobraram estão excluídas,
   ou o término cortou todas), a série é apagada, como em "Todas". Uma
-  ocorrência movida ou editada conta como visível.
+  ocorrência movida ou editada conta como visível. Uma **edição** que
+  deixaria assim a série que continua (a de "Todas" ou a nova de "Esta e as
+  seguintes") é recusada, sem mudar nada: editar não faz a tarefa sumir.
 - **Mover com "Todas":** a série inteira anda o mesmo número de dias, e os
-  dias da semana da regra andam junto. A hora nova vale para todas.
+  dias da semana da regra andam junto. A hora nova vale para todas. A regra
+  anda a partir do início da série: na diária e na semanal, isso é andar
+  cada data; na mensal, na anual e na semanal a cada *N* semanas que cruza o
+  sábado, não, e a ocorrência arrastada pode não ficar no destino (mensal no
+  dia 15, arrastar 15/11 para 05/12 põe a série no dia 4).
 - **Tirar a repetição** ("Não se repete"): com "Esta e as seguintes", a série
   termina na véspera e a ocorrência vira tarefa avulsa. Com "Todas", a série
   vira uma tarefa avulsa na data de início dela.

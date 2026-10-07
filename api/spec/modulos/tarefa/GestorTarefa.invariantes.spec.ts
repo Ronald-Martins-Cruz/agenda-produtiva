@@ -1,0 +1,662 @@
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
+import { type Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { carregarEnv } from "../../../src/config/env.js";
+import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
+import { EntradaInvalidaException } from "../../../src/excecoes/EntradaInvalidaException.js";
+import {
+  comparar,
+  type DataCivil,
+  dataCivil,
+  diasEntre,
+  somarDias,
+} from "../../../src/modulos/data-civil/DataCivil.js";
+import {
+  expandir,
+  ocorrenciaExiste,
+} from "../../../src/modulos/repeticao/MotorRepeticao.js";
+import { deRrule } from "../../../src/modulos/repeticao/Rrule.js";
+import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
+import { type Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
+import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
+import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
+
+const execFileAsync = promisify(execFile);
+const raizApi = path.resolve(__dirname, "../../..");
+const env = carregarEnv();
+
+// Testes de invariantes da edicao com escopo (fase 05): series aleatorias e
+// sequencias de operacoes aleatorias, com semente fixa. Depois de cada
+// operacao, o estado inteiro do usuario e conferido contra as regras do
+// design 3.1. Na falha, a mensagem traz a semente e a sequencia.
+const SEMENTE = 20261006;
+const SEQUENCIAS = 20;
+const OPERACOES_POR_SEQUENCIA = 20;
+// O usuario 3 nao tem tarefa na massa: a familia de series de cada sequencia
+// e tudo o que ele tem.
+const usuario = 3;
+// As series comecam em [inicioDasSeries, +90 dias]; as operacoes escolhem
+// ocorrencias ate `nucleoAte` e movem no maximo 4 dias por vez. A janela
+// conferida cobre tudo isso com folga.
+const inicioDasSeries = dataCivil("2031-01-05");
+const nucleoAte = dataCivil("2031-10-31");
+const janela = { de: dataCivil("2030-09-01"), ate: dataCivil("2032-06-30") };
+const ultimaData = dataCivil("9999-12-31");
+
+type Sorteio = {
+  inteiro: (minimo: number, maximo: number) => number;
+  chance: (probabilidade: number) => boolean;
+  escolher: <T>(itens: readonly T[]) => T;
+};
+
+/** mulberry32: deterministico a partir da semente. */
+function criarSorteio(semente: number): Sorteio {
+  let estado = semente >>> 0;
+  const proximo = (): number => {
+    estado = (estado + 0x6d2b79f5) >>> 0;
+    let t = estado;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const inteiro = (minimo: number, maximo: number): number =>
+    minimo + Math.floor(proximo() * (maximo - minimo + 1));
+
+  return {
+    inteiro,
+    chance: (probabilidade) => proximo() < probabilidade,
+    escolher: <T>(itens: readonly T[]): T => {
+      const item = itens[inteiro(0, itens.length - 1)];
+      if (item === undefined) {
+        throw new Error("Nada para escolher");
+      }
+      return item;
+    },
+  };
+}
+
+function sortearRepeticao(s: Sorteio, inicio: DataCivil): Record<string, unknown> {
+  const termino = s.chance(0.4)
+    ? { tipo: "nunca" }
+    : s.chance(0.5)
+      ? { tipo: "apos", ocorrencias: s.inteiro(2, 25) }
+      : { tipo: "em", data: somarDias(inicio, s.inteiro(15, 200)) };
+  const tipo = s.inteiro(0, 9);
+  if (tipo < 3) {
+    return { frequencia: "diaria", intervalo: s.inteiro(1, 3), termino };
+  }
+  if (tipo < 6) {
+    const dias = [...new Set([s.inteiro(0, 6), s.inteiro(0, 6), s.inteiro(0, 6)])];
+    return {
+      frequencia: "semanal",
+      intervalo: s.inteiro(1, 2),
+      diasSemana: dias.slice(0, s.inteiro(1, dias.length)),
+      termino,
+    };
+  }
+  if (tipo < 9) {
+    const mensal = s.chance(0.5)
+      ? { tipo: "diaDoMes" }
+      : { tipo: "diaDaSemana", ordinal: s.escolher([1, 2, 3, 4, -1]) };
+    return { frequencia: "mensal", intervalo: 1, mensal, termino };
+  }
+  return { frequencia: "anual", intervalo: 1, termino };
+}
+
+type Linha = {
+  tarefaId: number;
+  dataOriginal: DataCivil;
+  excluida: boolean;
+  concluidaEm: string | null;
+  editada: boolean;
+};
+
+type TarefaLida = { id: number; data: DataCivil; regra: string | null };
+
+type Estado = {
+  ocorrencias: Ocorrencia[];
+  linhas: Linha[];
+  tarefas: TarefaLida[];
+};
+
+type Operacao =
+  | { tipo: "criar"; corpo: Record<string, unknown> }
+  | { tipo: "concluir"; tarefaId: number; dataOriginal: DataCivil; concluida: boolean }
+  | { tipo: "excluir"; tarefaId: number; dataOriginal: DataCivil }
+  | {
+      tipo: "editar";
+      tarefaId: number;
+      escopo: "esta" | "seguintes" | "todas";
+      dataOriginal: DataCivil;
+      corpo: Record<string, unknown>;
+    };
+
+function chave(tarefaId: number, dataOriginal: string | null): string {
+  return `${String(tarefaId)}|${String(dataOriginal)}`;
+}
+
+function porChave(ocorrencias: Ocorrencia[]): Map<string, string> {
+  return new Map(
+    ocorrencias.map((o) => [chave(o.tarefaId, o.dataOriginal), JSON.stringify(o)]),
+  );
+}
+
+function linhasPorChave(linhas: Linha[]): Map<string, string> {
+  return new Map(linhas.map((l) => [chave(l.tarefaId, l.dataOriginal), JSON.stringify(l)]));
+}
+
+/** As diferencas entre dois mapas, so nas chaves que `considerar` aceita. */
+function diferencas(
+  antes: Map<string, string>,
+  depois: Map<string, string>,
+  considerar: (chave: string) => boolean,
+): string[] {
+  const chaves = new Set([...antes.keys(), ...depois.keys()]);
+  return [...chaves]
+    .filter((k) => considerar(k) && antes.get(k) !== depois.get(k))
+    .map((k) => `${k}: ${antes.get(k) ?? "(nada)"} -> ${depois.get(k) ?? "(nada)"}`);
+}
+
+function tarefaDaChave(k: string): number {
+  return Number(k.split("|")[0]);
+}
+
+function dataDaChave(k: string): string {
+  return k.split("|")[1] ?? "";
+}
+
+/** As conclusoes e exclusoes que a serie `alvo` deve ter depois da migracao. */
+function migracaoEsperada(
+  linhas: Linha[],
+  dias: number,
+  alvo: TarefaLida & { regra: string },
+): string[] {
+  const repeticao = deRrule(alvo.regra);
+  return linhas
+    .filter((l) => l.excluida || l.concluidaEm !== null)
+    .flatMap((l) => {
+      let nova: DataCivil;
+      try {
+        nova = somarDias(l.dataOriginal, dias);
+      } catch {
+        return [];
+      }
+      return ocorrenciaExiste(repeticao, alvo.data, nova)
+        ? [JSON.stringify([nova, l.excluida, l.concluidaEm])]
+        : [];
+    });
+}
+
+describe("GestorTarefa", () => {
+  let pool: Pool | undefined;
+
+  beforeAll(async () => {
+    if (env.environment !== "test") {
+      throw new Error("Testes com banco so podem usar ENVIRONMENT=test");
+    }
+
+    await execFileAsync(
+      process.execPath,
+      [path.join(raizApi, "scripts", "popular-dados-teste.cjs")],
+      { cwd: raizApi },
+    );
+
+    pool = await new GestorConexao().conexaoPostgres({
+      database: env.dbName,
+      host: env.dbHost,
+      port: env.dbPort,
+      user: env.dbUser,
+      password: env.dbPassword,
+    });
+  }, 60_000);
+
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  function exigirPool(): Pool {
+    if (!pool) {
+      throw new Error("Pool PostgreSQL nao inicializado");
+    }
+
+    return pool;
+  }
+
+  function criarGestor(agora: Date): GestorTarefa {
+    return new GestorTarefa(
+      new RepositorioTarefaEmBDR(exigirPool()),
+      new ValidadorTarefa(),
+      { agora: () => agora },
+    );
+  }
+
+  async function lerEstado(): Promise<Estado> {
+    const ocorrencias = await criarGestor(new Date(0)).ocorrenciasDoPeriodo(
+      usuario,
+      janela.de,
+      janela.ate,
+    );
+    const linhas = await exigirPool().query<{
+      tarefa_id: string;
+      data_original: string;
+      excluida: boolean;
+      concluida_em: Date | null;
+      editada: boolean;
+    }>(
+      `select o.tarefa_id, o.data_original, o.excluida, o.concluida_em, o.editada
+       from ocorrencia o join tarefa t on t.id = o.tarefa_id
+       where t.usuario_id = $1
+       order by o.tarefa_id, o.data_original`,
+      [usuario],
+    );
+    const tarefas = await exigirPool().query<{ id: string; data: string; regra: string | null }>(
+      "select id, data, regra from tarefa where usuario_id = $1 order by id",
+      [usuario],
+    );
+
+    return {
+      ocorrencias,
+      linhas: linhas.rows.map((l) => ({
+        tarefaId: Number(l.tarefa_id),
+        dataOriginal: dataCivil(l.data_original),
+        excluida: l.excluida,
+        concluidaEm: l.concluida_em?.toISOString() ?? null,
+        editada: l.editada,
+      })),
+      tarefas: tarefas.rows.map((t) => ({
+        id: Number(t.id),
+        data: dataCivil(t.data),
+        regra: t.regra,
+      })),
+    };
+  }
+
+  /** As regras que valem depois de qualquer operacao. */
+  function conferirSempre(depois: Estado): string[] {
+    const violacoes: string[] = [];
+    const tarefas = new Map(depois.tarefas.map((t) => [t.id, t]));
+
+    const vistas = new Set<string>();
+    for (const o of depois.ocorrencias.filter((x) => x.repetida)) {
+      const k = chave(o.tarefaId, o.dataOriginal);
+      if (vistas.has(k)) {
+        violacoes.push(`data original repetida na mesma serie: ${k}`);
+      }
+      vistas.add(k);
+    }
+
+    for (const linha of depois.linhas) {
+      const tarefa = tarefas.get(linha.tarefaId);
+      if (tarefa?.regra == null) {
+        violacoes.push(`linha de ocorrencia sem serie: ${JSON.stringify(linha)}`);
+      } else if (!ocorrenciaExiste(deRrule(tarefa.regra), tarefa.data, linha.dataOriginal)) {
+        violacoes.push(
+          `linha de ocorrencia fora da regra ${tarefa.regra} (inicio ${tarefa.data}): ${JSON.stringify(linha)}`,
+        );
+      }
+    }
+
+    for (const tarefa of depois.tarefas) {
+      if (tarefa.regra === null) {
+        continue;
+      }
+      const repeticao = deRrule(tarefa.regra);
+      if (repeticao.termino.tipo === "nunca") {
+        continue;
+      }
+      const fim = repeticao.termino.tipo === "em" ? repeticao.termino.data : ultimaData;
+      const excluidas = new Set(
+        depois.linhas
+          .filter((l) => l.tarefaId === tarefa.id && l.excluida)
+          .map((l) => l.dataOriginal),
+      );
+      const datas = expandir(repeticao, tarefa.data, tarefa.data, fim);
+      if (datas.every((d) => excluidas.has(d))) {
+        violacoes.push(`serie sem ocorrencia visivel: ${JSON.stringify(tarefa)}`);
+      }
+    }
+
+    return violacoes;
+  }
+
+  /** As regras do escopo pedido, comparando o antes e o depois da edicao. */
+  function conferirEdicao(
+    operacao: Extract<Operacao, { tipo: "editar" }>,
+    antes: Estado,
+    depois: Estado,
+    resultadoId: number,
+  ): string[] {
+    const violacoes: string[] = [];
+    const { tarefaId: serieId, dataOriginal, corpo, escopo } = operacao;
+    const dias = diasEntre(
+      dataOriginal,
+      typeof corpo.data === "string" ? dataCivil(corpo.data) : dataOriginal,
+    );
+    const alvo = chave(serieId, dataOriginal);
+    const ocorrenciasAntes = porChave(antes.ocorrencias);
+    const ocorrenciasDepois = porChave(depois.ocorrencias);
+    const linhasAntes = linhasPorChave(antes.linhas);
+    const linhasDepois = linhasPorChave(depois.linhas);
+    const anotar = (titulo: string, lista: string[]): void => {
+      for (const item of lista.slice(0, 5)) {
+        violacoes.push(`${titulo}: ${item}`);
+      }
+    };
+
+    if (escopo === "esta") {
+      anotar(
+        "esta mudou outra ocorrencia",
+        diferencas(ocorrenciasAntes, ocorrenciasDepois, (k) => k !== alvo),
+      );
+      anotar(
+        "esta mudou outra linha",
+        diferencas(linhasAntes, linhasDepois, (k) => k !== alvo),
+      );
+      if (JSON.stringify(antes.tarefas) !== JSON.stringify(depois.tarefas)) {
+        violacoes.push("esta mudou uma tarefa");
+      }
+      const anterior = antes.ocorrencias.find(
+        (o) => chave(o.tarefaId, o.dataOriginal) === alvo,
+      );
+      const { escopo: _e, dataOriginal: _d, ...mudancas } = corpo;
+      const esperada = JSON.stringify({ ...anterior, ...mudancas });
+      if (ocorrenciasDepois.get(alvo) !== esperada) {
+        violacoes.push(
+          `esta nao mudou a ocorrencia como pedido: esperada ${esperada}, obtida ${String(ocorrenciasDepois.get(alvo))}`,
+        );
+      }
+      return violacoes;
+    }
+
+    // "seguintes" e "todas": as tarefas que nao sao a serie nem o resultado
+    // ficam como estavam.
+    const outra = (k: string): boolean =>
+      tarefaDaChave(k) !== serieId && tarefaDaChave(k) !== resultadoId;
+    anotar(
+      `${escopo} mudou outra tarefa`,
+      diferencas(ocorrenciasAntes, ocorrenciasDepois, outra),
+    );
+    anotar(
+      `${escopo} mudou linha de outra tarefa`,
+      diferencas(linhasAntes, linhasDepois, outra),
+    );
+
+    const dividiu = escopo === "seguintes" && resultadoId !== serieId;
+    const daSerie = (k: string): boolean => tarefaDaChave(k) === serieId;
+    const antesDaData = (k: string): boolean =>
+      daSerie(k) && comparar(dataCivil(dataDaChave(k)), dataOriginal) < 0;
+    if (dividiu) {
+      anotar(
+        "seguintes mudou ocorrencia de antes da data",
+        diferencas(ocorrenciasAntes, ocorrenciasDepois, antesDaData),
+      );
+      const original = depois.tarefas.find((t) => t.id === serieId);
+      if (original) {
+        anotar(
+          "seguintes mudou linha de antes da data",
+          diferencas(linhasAntes, linhasDepois, antesDaData),
+        );
+      }
+      const deDepois = [...ocorrenciasDepois.keys()].filter(
+        (k) => daSerie(k) && !antesDaData(k),
+      );
+      anotar("a serie original nao terminou na vespera", deDepois);
+      const conclusoesAntes = (estado: Estado): number =>
+        estado.linhas.filter(
+          (l) =>
+            l.tarefaId === serieId &&
+            comparar(l.dataOriginal, dataOriginal) < 0 &&
+            l.concluidaEm !== null &&
+            !l.excluida,
+        ).length;
+      if (conclusoesAntes(depois) < conclusoesAntes(antes)) {
+        violacoes.push(
+          `seguintes perdeu conclusoes de antes da data: ${String(conclusoesAntes(antes))} -> ${String(conclusoesAntes(depois))}`,
+        );
+      }
+    }
+
+    // As conclusoes e exclusoes migram com o deslocamento, onde a data existe,
+    // e nenhuma nasce do nada; as edicoes somem.
+    const resultado = depois.tarefas.find((t) => t.id === resultadoId);
+    const migram = antes.linhas.filter(
+      (l) =>
+        l.tarefaId === serieId &&
+        (!dividiu || comparar(l.dataOriginal, dataOriginal) >= 0),
+    );
+    const doResultado = depois.linhas.filter((l) => l.tarefaId === resultadoId);
+    if (resultado?.regra != null) {
+      const esperadas = migracaoEsperada(migram, dias, { ...resultado, regra: resultado.regra });
+      const obtidas = doResultado.map((l) =>
+        JSON.stringify([l.dataOriginal, l.excluida, l.concluidaEm]),
+      );
+      if (JSON.stringify(esperadas) !== JSON.stringify(obtidas)) {
+        violacoes.push(
+          `${escopo} migrou errado: esperadas ${JSON.stringify(esperadas)}, obtidas ${JSON.stringify(obtidas)}`,
+        );
+      }
+      if (doResultado.some((l) => l.editada)) {
+        violacoes.push(`${escopo} manteve uma edicao individual`);
+      }
+    } else if (resultado) {
+      // Virou avulsa: concluida se a ocorrencia de origem estava.
+      const origem = dividiu
+        ? dataOriginal
+        : antes.tarefas.find((t) => t.id === serieId)?.data;
+      const deOrigem = antes.linhas.find(
+        (l) => l.tarefaId === serieId && l.dataOriginal === origem && !l.excluida,
+      );
+      const avulsa = depois.ocorrencias.find((o) => o.tarefaId === resultadoId);
+      if (avulsa && avulsa.concluida !== (deOrigem?.concluidaEm != null)) {
+        violacoes.push(`${escopo} sem repeticao nao herdou a conclusao certa`);
+      }
+    }
+
+    return violacoes;
+  }
+
+  function sortearOperacao(s: Sorteio, estado: Estado): Operacao {
+    const candidatas = estado.ocorrencias.filter(
+      (o) =>
+        o.repetida &&
+        o.dataOriginal !== null &&
+        comparar(o.data, nucleoAte) <= 0 &&
+        comparar(o.dataOriginal, nucleoAte) <= 0,
+    );
+    if (candidatas.length === 0 || s.chance(0.03)) {
+      const data = somarDias(inicioDasSeries, s.inteiro(0, 90));
+      return {
+        tipo: "criar",
+        corpo: {
+          titulo: "Serie aleatoria",
+          data,
+          hora: "08:00",
+          repeticao: sortearRepeticao(s, data),
+        },
+      };
+    }
+
+    // Muitas vezes, uma das primeiras ocorrencias visiveis de uma serie: e
+    // onde moram as bordas (a primeira ocorrencia, "seguintes" depois de
+    // excluir todas as anteriores, COUNT pequeno).
+    const serieSorteada = s.escolher(candidatas).tarefaId;
+    const primeiras = (quantas: number): Ocorrencia[] =>
+      candidatas
+        .filter((o) => o.tarefaId === serieSorteada)
+        .sort((a, b) => String(a.dataOriginal).localeCompare(String(b.dataOriginal)))
+        .slice(0, quantas);
+    const sorte = s.inteiro(0, 99);
+    const escolhida =
+      sorte >= 15 && sorte < 30 && s.chance(0.7)
+        ? s.escolher(primeiras(2))
+        : s.chance(0.5)
+          ? s.escolher(primeiras(3))
+          : s.escolher(candidatas);
+    const dataOriginal = dataCivil(escolhida.dataOriginal ?? "");
+    const tarefaId = escolhida.tarefaId;
+    if (sorte < 15) {
+      return { tipo: "concluir", tarefaId, dataOriginal, concluida: !escolhida.concluida };
+    }
+    if (sorte < 30) {
+      return { tipo: "excluir", tarefaId, dataOriginal };
+    }
+
+    const escopo = sorte < 50 ? "esta" : sorte < 75 ? "seguintes" : "todas";
+    const corpo: Record<string, unknown> = { escopo, dataOriginal };
+    if (s.chance(0.5)) {
+      corpo.titulo = `Titulo ${String(s.inteiro(1, 99))}`;
+    }
+    if (s.chance(0.3)) {
+      corpo.peso = s.inteiro(1, 10);
+    }
+    if (s.chance(0.3)) {
+      corpo.hora = s.chance(0.3)
+        ? null
+        : `${String(s.inteiro(0, 23)).padStart(2, "0")}:${s.escolher(["00", "15", "30", "45"])}`;
+    }
+    if (s.chance(0.4)) {
+      corpo.data = somarDias(dataOriginal, s.inteiro(-4, 4));
+    }
+    const dataPedida = typeof corpo.data === "string" ? dataCivil(corpo.data) : dataOriginal;
+    if (escopo !== "esta" && s.chance(0.15)) {
+      corpo.repeticao = sortearRepeticao(s, dataPedida);
+    } else if (escopo !== "esta" && s.chance(0.04)) {
+      corpo.repeticao = null;
+    } else if (s.chance(0.04)) {
+      // Pedido que tem de ser recusado sem mudar nada: uma repeticao que
+      // termina antes de comecar (ou qualquer repeticao nova com "esta").
+      corpo.repeticao = {
+        frequencia: "diaria",
+        intervalo: 1,
+        termino: { tipo: "em", data: somarDias(dataPedida, -1) },
+      };
+    }
+    return { tipo: "editar", tarefaId, escopo, dataOriginal, corpo };
+  }
+
+  /** Aplica a operacao; `null` quando ela foi recusada com 422. */
+  async function aplicar(
+    operacao: Operacao,
+    agora: Date,
+  ): Promise<number | null> {
+    const gestor = criarGestor(agora);
+    try {
+      switch (operacao.tipo) {
+        case "criar":
+          return (await gestor.criar(usuario, operacao.corpo)).tarefa.id;
+        case "concluir":
+          await gestor.definirConclusao(
+            usuario,
+            { id: String(operacao.tarefaId) },
+            { concluida: operacao.concluida, dataOriginal: operacao.dataOriginal },
+          );
+          return operacao.tarefaId;
+        case "excluir":
+          await gestor.excluir(
+            usuario,
+            { id: String(operacao.tarefaId) },
+            { escopo: "esta", dataOriginal: operacao.dataOriginal },
+          );
+          return operacao.tarefaId;
+        case "editar":
+          return (
+            await gestor.editar(usuario, { id: String(operacao.tarefaId) }, operacao.corpo)
+          ).tarefa.id;
+      }
+    } catch (error) {
+      if (error instanceof EntradaInvalidaException) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  describe("editar", () => {
+    it(`mantem as invariantes dos escopos em ${String(SEQUENCIAS)} sequencias de ${String(OPERACOES_POR_SEQUENCIA)} operacoes aleatorias`, async () => {
+      const falhas: string[] = [];
+      const contagem = {
+        aplicadas: 0,
+        recusadas: 0,
+        seguintes: 0,
+        todas: 0,
+        esta: 0,
+        // "seguintes" que dividiu a serie e apagou a original (sem nada visivel).
+        originalApagada: 0,
+        // Conclusoes e exclusoes conferidas depois de "seguintes" e "todas".
+        migradas: 0,
+      };
+
+      for (let sequencia = 0; sequencia < SEQUENCIAS; sequencia++) {
+        const semente = SEMENTE + sequencia;
+        const s = criarSorteio(semente);
+        const historico: Operacao[] = [];
+        await exigirPool().query("delete from tarefa where usuario_id = $1", [usuario]);
+
+        let estado = await lerEstado();
+        for (let passo = 0; passo < OPERACOES_POR_SEQUENCIA; passo++) {
+          const operacao = sortearOperacao(s, estado);
+          historico.push(operacao);
+          // Cada operacao num instante proprio: uma conclusao trocada de
+          // lugar aparece no `concluidaEm`.
+          const agora = new Date(Date.UTC(2026, 9, 6, 12, passo, sequencia));
+          const resultadoId = await aplicar(operacao, agora);
+          const depois = await lerEstado();
+
+          const violacoes =
+            resultadoId === null
+              ? JSON.stringify(depois) === JSON.stringify(estado)
+                ? []
+                : ["operacao recusada (422) mudou o estado"]
+              : [
+                  ...conferirSempre(depois),
+                  ...(operacao.tipo === "editar"
+                    ? conferirEdicao(operacao, estado, depois, resultadoId)
+                    : []),
+                ];
+          if (resultadoId === null) {
+            contagem.recusadas++;
+          } else {
+            contagem.aplicadas++;
+            if (operacao.tipo === "editar") {
+              contagem[operacao.escopo]++;
+              if (operacao.escopo !== "esta") {
+                contagem.migradas += depois.linhas.filter(
+                  (l) => l.tarefaId === resultadoId,
+                ).length;
+              }
+              if (
+                resultadoId !== operacao.tarefaId &&
+                !depois.tarefas.some((t) => t.id === operacao.tarefaId)
+              ) {
+                contagem.originalApagada++;
+              }
+            }
+          }
+          if (violacoes.length > 0) {
+            falhas.push(
+              [
+                `semente ${String(semente)}, operacao ${String(passo + 1)} de ${String(OPERACOES_POR_SEQUENCIA)}:`,
+                ...violacoes.map((v) => `  - ${v}`),
+                `  sequencia: ${JSON.stringify(historico)}`,
+              ].join("\n"),
+            );
+            break;
+          }
+          estado = depois;
+        }
+      }
+
+      console.log(`invariantes: ${JSON.stringify(contagem)}`);
+      expect(falhas.join("\n\n")).toBe("");
+      // O gerador precisa exercitar de fato os tres escopos e as bordas.
+      expect(contagem.seguintes).toBeGreaterThan(40);
+      expect(contagem.todas).toBeGreaterThan(40);
+      expect(contagem.esta).toBeGreaterThan(40);
+      expect(contagem.recusadas).toBeGreaterThan(0);
+      expect(contagem.originalApagada).toBeGreaterThan(0);
+      expect(contagem.migradas).toBeGreaterThan(50);
+    }, 120_000);
+  });
+});

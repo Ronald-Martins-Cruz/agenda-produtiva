@@ -320,6 +320,64 @@ describe("TarefaControlador", () => {
       });
     });
 
+    it("edita uma ocorrencia pelo PATCH com escopo e dataOriginal no corpo, e responde 422 sem eles", async () => {
+      const criada = await chamar("POST", "/tarefas", {
+        titulo: "Serie editada por HTTP",
+        data: "2027-06-07",
+        hora: "18:00",
+        repeticao: {
+          frequencia: "diaria",
+          intervalo: 1,
+          termino: { tipo: "apos", ocorrencias: 3 },
+        },
+      });
+      const { tarefa } = criada.corpo as { tarefa: { id: number } };
+      const caminho = `/tarefas/${String(tarefa.id)}`;
+
+      const semEscopo = await chamar("PATCH", caminho, { titulo: "Sem escopo" });
+      const esta = await chamar("PATCH", caminho, {
+        escopo: "esta",
+        dataOriginal: "2027-06-08",
+        data: "2027-06-10",
+        hora: null,
+      });
+      const seguintes = await chamar("PATCH", caminho, {
+        escopo: "seguintes",
+        dataOriginal: "2027-06-09",
+        titulo: "Parte nova",
+      });
+      const lista = await chamar("GET", "/ocorrencias?de=2027-06-07&ate=2027-06-10");
+
+      expect(semEscopo.status).toBe(422);
+      expect(semEscopo.corpo).toEqual({
+        codigo: "EntradaInvalidaException",
+        errors: [
+          "escopo: escopo e obrigatorio na tarefa repetida",
+          "dataOriginal: dataOriginal e obrigatoria na tarefa repetida",
+        ],
+      });
+      expect(esta.status).toBe(200);
+      expect(esta.corpo).toEqual({ tarefa, alteracaoId: null });
+      expect(seguintes.status).toBe(200);
+      const nova = (seguintes.corpo as { tarefa: { id: number } }).tarefa;
+      expect(nova).toEqual(
+        expect.objectContaining({
+          titulo: "Parte nova",
+          data: "2027-06-09",
+          repeticao: { frequencia: "diaria", intervalo: 1, termino: { tipo: "apos", ocorrencias: 1 } },
+        }),
+      );
+      expect(
+        (lista.corpo as { tarefaId: number; dataOriginal: string; data: string; hora: string | null }[])
+          .filter((o) => o.tarefaId === tarefa.id || o.tarefaId === nova.id)
+          .map((o) => [o.tarefaId, o.dataOriginal, o.data, o.hora]),
+      ).toEqual([
+        [tarefa.id, "2027-06-07", "2027-06-07", "18:00"],
+        [nova.id, "2027-06-09", "2027-06-09", "18:00"],
+        [tarefa.id, "2027-06-08", "2027-06-10", null],
+      ]);
+    });
+
     it("mede o custo de GET /ocorrencias com a massa: um mes e 3660 dias", async () => {
       const medir = async (
         de: string,

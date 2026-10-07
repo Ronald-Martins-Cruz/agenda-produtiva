@@ -51,6 +51,13 @@ Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`
    - repetida: diálogo de escopo da fase 12, sem "Esta tarefa" quando a
      repetição ou a data de início mudou;
    - cancelar o escopo volta ao formulário sem salvar;
+   - *(Emenda depois da fase 05.)* o `PATCH` leva só os campos que o
+     usuário mudou. Em especial, `data` só quando ele mudou a data: a API
+     mede o deslocamento da série a partir da `dataOriginal`, então mandar
+     a data mostrada de uma ocorrência já movida com "esta" anda a série
+     inteira. Uma `repeticao` igual à da série conta como não enviada, mas
+     não a mande sem mudança. Sem mudança nenhuma, não salve: um `PATCH`
+     vazio com "todas" ainda descarta as edições individuais (handoff 05);
    - depois de salvar, volta à visão de onde veio, na data da tarefa;
    - recarrega a grade e a produtividade.
 5. **"Mais opções"** no popover rápido leva à página com o que já foi

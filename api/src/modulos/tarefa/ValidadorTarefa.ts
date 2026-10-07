@@ -21,8 +21,8 @@ import { esquemaRepeticao } from "../repeticao/ValidadorRepeticao.js";
 // regras que dependem da tarefa (escopo e dataOriginal).
 export const STATUS_ENTRADA_INVALIDA = 422;
 
-// Campos compartilhados por criar e editar. A repeticao estruturada (design
-// 8.3) entra na criacao; edita-la, com escopo, e da fase 05.
+// Campos compartilhados por criar e editar, inclusive a repeticao
+// estruturada (design 8.3).
 const titulo = z
   .string({ error: "titulo deve ser um texto" })
   .trim()
@@ -60,10 +60,11 @@ const peso = z
     error: `peso deve ser no maximo ${String(PESO_MAXIMO)}`,
   });
 
-// Editar a repeticao e da fase 05: ate la, o PATCH a recusa.
-const repeticaoNaoSuportada = z
-  .never({ error: "repetição ainda não suportada" })
-  .optional();
+// "esta", "seguintes" ou "todas" (design 3.1), no PATCH e no DELETE de uma
+// repetida.
+const escopo = z.enum(["esta", "seguintes", "todas"], {
+  error: "escopo deve ser esta, seguintes ou todas",
+});
 
 const criarTarefaSchema = z.object(
   {
@@ -84,7 +85,11 @@ const editarTarefaSchema = z.object(
     data: dataValida("data").optional(),
     hora: hora.optional(),
     peso: peso.optional(),
-    repeticao: repeticaoNaoSuportada,
+    // Ausente = nao muda; nula = tira a repeticao; objeto = a repeticao nova.
+    repeticao: esquemaRepeticao.nullable().optional(),
+    // Obrigatorios na repetida e proibidos na avulsa: o gestor decide.
+    escopo: escopo.optional(),
+    dataOriginal: dataValida("dataOriginal").optional(),
   },
   { error: "Dados da tarefa devem formar um objeto" },
 );
@@ -114,11 +119,7 @@ const conclusaoSchema = z.object(
 // gestor decide).
 const exclusaoSchema = z.object(
   {
-    escopo: z
-      .enum(["esta", "seguintes", "todas"], {
-        error: "escopo deve ser esta, seguintes ou todas",
-      })
-      .optional(),
+    escopo: escopo.optional(),
     dataOriginal: dataValida("dataOriginal").optional(),
   },
   { error: "Parametros da exclusao devem formar um objeto" },
@@ -140,10 +141,7 @@ const ocorrenciasSchema = z
   });
 
 type DadosCriarTarefa = z.infer<typeof criarTarefaSchema>;
-type DadosEditarTarefa = Omit<
-  z.infer<typeof editarTarefaSchema>,
-  "repeticao"
->;
+export type DadosEditarTarefa = z.infer<typeof editarTarefaSchema>;
 type ParametrosTarefa = z.infer<typeof parametrosTarefaSchema>;
 type DadosConclusao = z.infer<typeof conclusaoSchema>;
 type DadosExclusao = z.infer<typeof exclusaoSchema>;

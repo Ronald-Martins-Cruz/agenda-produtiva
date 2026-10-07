@@ -89,6 +89,14 @@ próprios, então nenhuma dependência nova.)*
    detalhes. Esc durante o arraste cancela.
 4. **Repetida:** ao soltar, o diálogo de escopo. "Cancelado" devolve o bloco
    ao lugar de origem, sem chamar a API.
+   *(Emenda depois da fase 05.)* O `PATCH` leva `dataOriginal` (a data
+   original da ocorrência, não a mostrada) e `data` com o dia de destino.
+   A API anda a série por `data − dataOriginal`. Com "todas", a regra anda a
+   partir do início da série, e na mensal, na anual e na semanal a cada *N*
+   semanas que cruza o sábado a ocorrência arrastada pode não ficar no
+   destino (design §3.1, handoff 05): a grade recarregada depois do sucesso
+   manda, e a atualização otimista não pode ser conferida contra o
+   destino. Os E2E de escopo usam a diária, em que o destino é exato.
 5. **Atualização otimista:** o bloco fica no destino na hora. Se a API falhar,
    volta e mostra o erro. Depois do sucesso, chama o ponto único de recarregar
    (grade e produtividade) e guarda o `alteracaoId`.

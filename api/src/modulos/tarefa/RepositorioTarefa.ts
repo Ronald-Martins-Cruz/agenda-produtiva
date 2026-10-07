@@ -1,6 +1,9 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
-import { type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
+import {
+  type EdicaoOcorrencia,
+  type ExcecaoOcorrencia,
+} from "./ExcecaoOcorrencia.js";
 import { type Tarefa } from "./Tarefa.js";
 
 /**
@@ -15,6 +18,16 @@ export type DadosTarefa = {
   hora: string | null;
   peso: number;
   repeticao: Repeticao | null;
+};
+
+/**
+ * O que sobrevive de uma ocorrencia quando a serie muda com "seguintes" ou
+ * "todas" (design 3.1): a exclusao e a conclusao. A edicao e descartada.
+ */
+export type EstadoOcorrencia = {
+  dataOriginal: DataCivil;
+  excluida: boolean;
+  concluidaEm: Date | null;
 };
 
 /**
@@ -89,6 +102,25 @@ export interface RepositorioTarefa {
     usuarioId: number,
     tarefaId: number,
     data: DataCivil,
+  ): Promise<void>;
+  /**
+   * Grava a ocorrencia como editada ("esta"), com todos os campos dela. A
+   * exclusao e a conclusao da linha, se houver, ficam como estao.
+   */
+  gravarEdicaoDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    edicao: EdicaoOcorrencia,
+  ): Promise<void>;
+  /**
+   * Troca todas as linhas de `ocorrencia` da serie por `estados` (nenhuma
+   * editada): o que fica de uma serie depois de "seguintes" ou "todas".
+   */
+  substituirExcecoes(
+    usuarioId: number,
+    tarefaId: number,
+    estados: readonly EstadoOcorrencia[],
   ): Promise<void>;
   listarDoPeriodo(
     usuarioId: number,

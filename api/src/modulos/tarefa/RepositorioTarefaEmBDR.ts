@@ -7,10 +7,14 @@ import {
 import { RepositorioException } from "../../excecoes/RepositorioException.js";
 import { type DataCivil, dataCivil } from "../data-civil/DataCivil.js";
 import { deRrule, paraRrule } from "../repeticao/Rrule.js";
-import { ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
+import {
+  type EdicaoOcorrencia,
+  ExcecaoOcorrencia,
+} from "./ExcecaoOcorrencia.js";
 import {
   type DadosDoPeriodo,
   type DadosTarefa,
+  type EstadoOcorrencia,
   type RepositorioTarefa,
 } from "./RepositorioTarefa.js";
 import { Tarefa } from "./Tarefa.js";
@@ -373,6 +377,83 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       );
     } catch (error) {
       throw new RepositorioException("Erro ao apagar ocorrencias", error);
+    }
+  }
+
+  async gravarEdicaoDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    edicao: EdicaoOcorrencia,
+  ): Promise<void> {
+    try {
+      await this.consultar(
+        `
+          insert into ocorrencia
+            (tarefa_id, data_original, editada, titulo, descricao, data, hora, peso)
+          select t.id, $3, true, $4, $5, $6, $7, $8 from tarefa t
+          where t.id = $2 and t.usuario_id = $1
+          on conflict (tarefa_id, data_original) do update
+            set editada = true,
+                titulo = excluded.titulo,
+                descricao = excluded.descricao,
+                data = excluded.data,
+                hora = excluded.hora,
+                peso = excluded.peso
+        `,
+        [
+          usuarioId,
+          tarefaId,
+          dataOriginal,
+          edicao.titulo,
+          edicao.descricao,
+          edicao.data,
+          edicao.hora,
+          edicao.peso,
+        ],
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao editar ocorrencia", error);
+    }
+  }
+
+  async substituirExcecoes(
+    usuarioId: number,
+    tarefaId: number,
+    estados: readonly EstadoOcorrencia[],
+  ): Promise<void> {
+    try {
+      await this.consultar(
+        `
+          delete from ocorrencia o
+          using tarefa t
+          where t.id = o.tarefa_id and t.usuario_id = $1 and o.tarefa_id = $2
+        `,
+        [usuarioId, tarefaId],
+      );
+      if (estados.length === 0) {
+        return;
+      }
+      // Os arrays vao como parametros (nada de `date[]` volta do banco).
+      await this.consultar(
+        `
+          insert into ocorrencia (tarefa_id, data_original, excluida, concluida_em)
+          select t.id, e.data_original, e.excluida, e.concluida_em
+          from tarefa t
+          cross join unnest($3::date[], $4::boolean[], $5::timestamptz[])
+            as e(data_original, excluida, concluida_em)
+          where t.id = $2 and t.usuario_id = $1
+        `,
+        [
+          usuarioId,
+          tarefaId,
+          estados.map((e) => e.dataOriginal),
+          estados.map((e) => e.excluida),
+          estados.map((e) => e.concluidaEm),
+        ],
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao gravar ocorrencias", error);
     }
   }
 

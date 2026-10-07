@@ -392,6 +392,79 @@ com a mesma mensagem da série sem ocorrência, em vez de 500.
 
 ---
 
+## Fase 05 — Repetidas: editar e mover com escopo
+
+**A edição que deixaria a série sem ocorrência visível é recusada.**
+*(Construtor da fase 05, aceito pelo subcoordenador e pelo revisor.)*
+O design §3.1 dizia que toda operação que deixa a série sem ocorrência
+visível a apaga. Para a série que **continua** depois de uma edição (a de
+"Todas", ou a nova de "Esta e as seguintes"), a API responde 422
+`repeticao: a serie ficaria sem nenhuma ocorrencia visivel` e não escreve
+nada: editar não faz a tarefa sumir, e quem quer apagar exclui. Só acontece
+com uma repetição nova finita cujas datas são todas exclusões migradas. A
+série **original** truncada pelo "seguintes" continua sendo apagada (emenda
+da 04). Design §3.1 atualizado.
+
+**O deslocamento *d* é `data − dataOriginal`.** *(Construtor da fase 05.)*
+A `data` do corpo é a nova data da ocorrência `dataOriginal`, mesmo que ela
+já tenha sido movida com "esta" (as edições individuais são descartadas em
+"seguintes" e "todas", então medir a partir da data mostrada faria a
+ocorrência cair noutro dia). Consequência para o app: mandar `data` só
+quando o usuário muda a data. Uma `repeticao` igual à da série conta como
+não enviada ("esta" não dá 422, "seguintes" usa o `restanteApos`, "todas" o
+`deslocar`), para um formulário que reenvia tudo não quebrar. Contratos 13 e
+14 emendados.
+
+**Com "Todas", a ocorrência movida nem sempre fica na data pedida.**
+*(Revisor da fase 05; decisão da fase 03 confirmada.)*
+A regra anda por `deslocar` a partir do **início** da série. Quando ele não
+é exato (mensal, anual, semanal a cada *N* semanas que cruza o sábado) e a
+ocorrência movida não é a primeira, ela pode não ficar no destino: mensal no
+dia 15, arrastar 15/11 para 05/12 (+20) dá uma regra no dia 4, e a
+ocorrência aparece em 04/12. Com repetição nova, o início é normalizado e
+pode passar da `data`. O app recarrega depois do `PATCH` e não supõe onde a
+ocorrência ficou. Design §3.1 e contrato 14 atualizados.
+
+**"Todas" sem nenhum campo mudado ainda descarta as edições individuais.**
+*(Construtor da fase 05.)* Design literal. O app não manda `PATCH` sem
+mudança (contrato 13).
+
+**"Esta" sobre uma ocorrência já editada parte da edição anterior.**
+*(Construtor da fase 05.)* O contrato dizia "os campos da série mais as
+mudanças", o que só vale para a ocorrência ainda sem edição. A linha sempre
+fica `editada = true`, mesmo igual à série.
+
+**Repetição nova vale como veio, sem `deslocar`.** *(Construtor da fase
+05.)* O início é `normalizarInicio(nova, ·)` sobre a `data` pedida
+("seguintes") ou sobre o início + *d* ("todas"), e a migração das exceções
+usa o mesmo *d* da ocorrência.
+
+**Migração das exceções.** *(Construtor da fase 05.)*
+`migrarExcecoes` (pura) leva só as linhas com exclusão ou conclusão; a
+linha só com edição some. Cada uma anda *d* e fica só se a data nova existe
+na regra nova, sem supor `deslocar` exato. A conclusão migra com o instante
+original, não com o "agora" da edição (vale também para as conversões). Um
+deslocamento que leva o início ou o término para fora de 0001..9999 responde
+422 `data: a serie sairia das datas suportadas`; uma linha cuja data
+migrada cairia fora some.
+
+**Tirar a repetição.** *(Construtor da fase 05.)*
+"Todas" + `repeticao: null`: a série vira avulsa (mesmo id) no início + *d*,
+concluída se a ocorrência do início estava concluída e não excluída; ela
+existe mesmo se essa ocorrência estava excluída ("vira uma avulsa na data de
+início", design literal). "Seguintes" + `null`: a avulsa nasce (id novo) em
+`dataOriginal + d`, com o instante da conclusão da ocorrência. Nos dois
+casos, as conclusões das outras ocorrências somem, porque a avulsa tem uma
+data só.
+
+**O teste de invariantes tem arquivo próprio.** *(Construtor da fase 05,
+aceito na revisão.)* `GestorTarefa.invariantes.spec.ts`, com massa própria
+e o usuário 3 limpo a cada sequência, para a semente reproduzir a
+sequência. A skill pede um spec por classe; aqui a reprodutibilidade vale
+mais.
+
+---
+
 ## Fase 08 — Login e casca
 
 **A rota guardada vai em `?volta=`, e só o 401 de sessão inválida derruba a

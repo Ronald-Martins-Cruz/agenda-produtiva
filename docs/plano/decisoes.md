@@ -610,3 +610,50 @@ tarefas pendentes de peso 5 em 11 e 12/08/2026 (a faixa que transborda e os
 títulos longos). Nenhum spec da API afirma um valor exato em agosto, e a
 sequence não muda. Uma conta exata de produtividade que cubra agosto de 2026
 tem de contar com esses 25 pontos pendentes.
+
+## Fase 10 — Visão Mês
+
+**Outubro de 2026 tem 5 semanas, de 27/09 a 31/10.** *(Correção do
+contrato, pelo construtor.)*
+O contrato dizia "5 semanas (27/09 a 07/11)", mas 27/09 a 07/11 são seis
+semanas: outubro de 2026 acaba num sábado. O spec confere 27/09 a 31/10, e os
+vizinhos dos dois lados ficam no cenário de agosto de 2026 (6 semanas, 26/07
+a 05/09). O contrato 11 repetia o exemplo errado na emenda da fase 06 e foi
+corrigido, com uma emenda depois da fase 10.
+
+**No Mês, o provedor carrega a grade; o mês continua sendo o mês.**
+*(Decisão do construtor.)*
+A rota passa ao `ProvedorOcorrencias` o `periodoDaGrade(data)` (exportado
+por `@/features/grade-mensal`), com os dias vizinhos. O `periodoDaVisao`
+(fase 08) não mudou e segue devolvendo do dia 1 ao último: é dele que o
+minicalendário e a produtividade do mês (fase 11) dependem. Como uma feature
+não importa outra, a 11 recebe o intervalo da grade pela rota.
+
+**O N do "+N mais" vem da altura medida da lista.** *(Decisão do
+construtor.)*
+Cada célula mede a própria lista (a área abaixo do número) com um
+`ResizeObserver`. Cabem `floor((altura + 2) / 24)` linhas (linha de 22 px,
+espaço de 2 px); se não cabem todas, mostra uma a menos e "+N mais". As
+medidas da linha ficam em px, em JS, aplicadas por `style`, para a conta e
+a tela não se desencontrarem; são medidas de layout, e não números de
+comportamento do §9. Com 1440 × 900 e 5 semanas, a lista tem 122,3 px e
+cabem 5 linhas: o 12/10/2026 da massa, com 6 tarefas, mostra "+2 mais".
+
+**O popover do dia cobre a célula e tem Fechar.** *(Decisão do construtor.)*
+Como no Google, ele se ancora no topo da célula. Fecha com Esc, com clique
+fora e com o botão Fechar; o número do dia, dentro dele, também abre o Dia.
+O `popover.tsx` do shadcn entrou em `shared/shadcn`, com o import de volta
+para `@/shared/lib/tailwind` e sem o pacote `cn`.
+
+**Lugar para o % do dia (fase 11).** *(Decidido pelo subcoordenador, a
+pedido do coordenador.)*
+A célula é `relative`, e o esmaecido dos vizinhos é só a cor do número, sem
+opacidade nem `pointer-events` na célula. O % entra em `absolute` no canto
+da faixa do número, sem mudar a altura da lista nem o N. Ficou escrito no
+contrato 11.
+
+**`nomeDaTarefa` duplicada.** *(Construtor.)*
+A grade mensal repete o nome acessível da tarefa da fase 09
+("título[, hora][, concluída]") numa cópia própria, porque uma feature não
+importa outra. Se uma terceira precisar dela, desça-a para
+`entities/ocorrencia`.

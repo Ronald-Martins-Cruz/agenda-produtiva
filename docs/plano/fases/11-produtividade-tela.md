@@ -50,8 +50,21 @@ calculadora, % por dia), os encaixes nas grades das fases 09 e 10,
    *(Emenda depois da fase 06.)* "Cada célula" inclui as dos meses vizinhos,
    esmaecidas: o % de um dia não depende do período. No Mês, peça
    `/produtividade/dias` com o intervalo da grade inteira (o mesmo da fase
-   10, por exemplo 27/09 a 07/11) e `/produtividade` com o mês (dia 1 ao
+   10, por exemplo 27/09 a 31/10) e `/produtividade` com o mês (dia 1 ao
    último), que é o número do cabeçalho e do painel.
+   *(Emenda depois da fase 10.)* Outubro de 2026 tem 5 semanas, de 27/09 a
+   31/10, sem vizinhos de novembro; agosto de 2026 tem 6, de 26/07 a 05/09.
+   A rota já calcula o intervalo da grade (`periodoDaGrade(data)`, de
+   `@/features/grade-mensal`) e o passa ao `ProvedorOcorrencias`; a feature
+   de produtividade não pode importar outra feature, então receba o
+   intervalo da rota (ou desça `periodoDaGrade` para `entities/visao`). O mês
+   continua sendo `periodoDaVisao("mes", data)`. Na célula do Mês, ponha o %
+   em `absolute` no canto da faixa do número (a célula é `relative`; a faixa
+   tem 28 px, o `pt-1` e o número de 24 px, centralizado). Fora do fluxo da
+   coluna, porque uma linha a mais encolhe a lista e muda o N do "+N mais"
+   (o `grade-mensal.spec.ts` confere o N); e fora da linha do número, que
+   descentralizaria. A `CelulaDia` já recebe `doMes`, para esmaecer o % dos
+   vizinhos.
 5. **E2E** com relógio fixo em terça, 06/10/2026, e a massa:
    - semana de 04 a 10/10 → 78% no cabeçalho e "18 de 23 pontos" no painel;
    - dia 06/10 → o % do dia;

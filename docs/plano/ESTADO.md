@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `07` (vaga 1), `06` (vaga 2), `10` (vaga 3) · **Vagas:** 3 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `caf5695` (fase 09)
+**Em andamento:** `07` (vaga 1), `10` (vaga 3) · **Vagas:** 2 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `48b6fbd` (fase 06)
 
 ---
 
@@ -51,7 +51,7 @@ abre as vagas.
 | 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | ✅ concluída | — | `906af6c` | [03](handoffs/03-motor-repeticao.md) |
 | 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ✅ concluída | — | `7ec69b5` | [04](handoffs/04-repetidas-basico.md) |
 | 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ✅ concluída | — | `5bd588e` | [05](handoffs/05-repetidas-escopos.md) |
-| 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | 🔄 em andamento | 2 | — | — |
+| 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | ✅ concluída | — | `48b6fbd` | [06](handoffs/06-produtividade-api.md) |
 | 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | 🔄 em andamento | 1 | — | — |
 | 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ✅ concluída | — | `caf5695` | [09](handoffs/09-visoes-dia-semana.md) |
@@ -84,7 +84,7 @@ vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `07` · `fase/07-desfazer-api` |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `06` · `fase/06-produtividade-api` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `10` · `fase/10-visao-mes` |
 
 ---
@@ -143,3 +143,14 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **Virada da meia-noite** (fase 09, revisor): a linha da hora passa para o
   dia novo, mas o destaque de hoje no cabeçalho e no minicalendário só muda
   no próximo render da rota.
+- **Teste de custo da produtividade com folga curta** (fase 06): pela rota
+  HTTP, melhor de 5, a folga é de ~1,8× com 2910 linhas de `ocorrencia`, e
+  pode reprovar sob a carga de E2E de outras vagas. Se reprovar, rode de novo
+  e registre; não afrouxe o limite.
+- **Regra duplicada na soma** (fase 06): o que conta no período tem duas
+  cópias em `SomaDoPeriodo` (`somar` e `somarVarias`), e o peso da editada
+  também (`percorrerPesos` e `ocorrenciaDaSerie`). Um teste de equivalência e
+  a referência pela rota as prendem; quem mexer numa mexe na outra.
+- **Referência ingênua duplicada** (fase 06): a da fase 03 está copiada em
+  `api/spec/modulos/produtividade/referenciaIngenua.ts`. Unificar exige mexer
+  no spec do motor.

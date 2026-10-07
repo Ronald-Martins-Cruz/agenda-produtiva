@@ -9,6 +9,7 @@ import {
 } from "@/entities/visao";
 import { Casca } from "@/features/casca";
 import { GradeHorarios } from "@/features/grade-horarios";
+import { GradeMensal, periodoDaGrade } from "@/features/grade-mensal";
 import { MenuUsuario } from "@/features/sessao";
 import { hoje, semanaDe } from "@/shared/lib/data-civil";
 
@@ -19,7 +20,10 @@ import { hoje, semanaDe } from "@/shared/lib/data-civil";
  *
  * As ocorrências do período visível vêm do `ProvedorOcorrencias`, que envolve
  * a casca inteira: quem altera uma tarefa chama o `recarregar` dele
- * (`useOcorrencias`). No Dia e na Semana, o corpo é a grade de horários.
+ * (`useOcorrencias`). No Dia e na Semana, o corpo é a grade de horários e o
+ * período carregado é o da visão; no Mês, o corpo é a grade mensal, e o
+ * período carregado é a grade inteira (5 ou 6 semanas, com os dias dos meses
+ * vizinhos que aparecem nela).
  */
 export function RotaAgenda() {
   const { visao, ...segmentos } = useParams();
@@ -34,7 +38,8 @@ export function RotaAgenda() {
   if (canonico !== pathname) {
     return <Navigate to={canonico} replace />;
   }
-  const periodo = periodoDaVisao(visao, data);
+  const periodo =
+    visao === "mes" ? periodoDaGrade(data) : periodoDaVisao(visao, data);
 
   return (
     <ProvedorOcorrencias de={periodo.inicio} ate={periodo.fim}>
@@ -44,7 +49,9 @@ export function RotaAgenda() {
         hoje={dataDeHoje}
         menuUsuario={<MenuUsuario />}
       >
-        {visao === "mes" ? null : (
+        {visao === "mes" ? (
+          <GradeMensal data={data} hoje={dataDeHoje} />
+        ) : (
           <GradeHorarios dias={visao === "dia" ? [data] : semanaDe(data)} />
         )}
       </Casca>

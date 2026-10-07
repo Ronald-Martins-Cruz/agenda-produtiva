@@ -16,7 +16,7 @@ import {
   PopoverTrigger,
 } from "@/shared/shadcn/popover";
 
-import type { AoAbrirTarefa } from "./_interacoes";
+import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
 import { TarefaMes } from "./_TarefaMes";
 import { textoDoMais } from "./_textos";
@@ -30,13 +30,15 @@ type PropsPopoverDia = {
   /** Quantas não couberam na célula (o N do "+N mais"). */
   ocultas: number;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  arraste?: EncaixeArraste | undefined;
 };
 
 /**
  * O "+N mais" da célula e o popover que ele abre, como no do Google: o dia da
  * semana e o número (que abre a visão Dia), o Fechar e todas as tarefas do
  * dia. O popover se ancora no topo da célula e a cobre; fecha com Esc, com
- * clique fora e com o Fechar.
+ * clique fora e com o Fechar, e também quando uma tarefa dele começa a ser
+ * arrastada (aberto, ele cobriria as células onde soltar).
  */
 export function PopoverDia({
   dia,
@@ -44,6 +46,7 @@ export function PopoverDia({
   tarefas,
   ocultas,
   aoAbrirTarefa,
+  arraste,
 }: PropsPopoverDia) {
   const [aberto, setAberto] = useState(false);
   const abrirDia = useAbrirDia();
@@ -107,6 +110,10 @@ export function PopoverDia({
               key={ocorrencia.chave}
               ocorrencia={ocorrencia}
               aoAbrir={aoAbrirTarefa}
+              arraste={arraste}
+              aoComecarArraste={() => {
+                setAberto(false);
+              }}
             />
           ))}
         </div>

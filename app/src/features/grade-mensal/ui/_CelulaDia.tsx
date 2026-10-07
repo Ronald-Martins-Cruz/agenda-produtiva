@@ -8,7 +8,7 @@ import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
 
 import { divisaoDaCelula, linhasQueCabem } from "../model";
 import { FantasmaMes } from "./_FantasmaMes";
-import type { AoAbrirTarefa, AoClicarDia } from "./_interacoes";
+import type { AoAbrirTarefa, AoClicarDia, EncaixeArraste } from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
 import { NumeroDaCelula } from "./_NumeroDaCelula";
 import { PopoverDia } from "./_PopoverDia";
@@ -25,6 +25,7 @@ type PropsCelulaDia = {
   fantasma: Rascunho | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
   aoClicarDia?: AoClicarDia | undefined;
+  arraste?: EncaixeArraste | undefined;
 };
 
 /**
@@ -45,8 +46,9 @@ function divisaoComFantasma(
  * A célula de um dia no Mês: o número (que abre a visão Dia) e as tarefas,
  * uma por linha. Quantas linhas cabem vem da altura real da lista, medida ao
  * vivo; quando não cabem todas, a última linha é "+N mais". A célula é também
- * o alvo de soltar da fase 14: nome acessível com a data por extenso e a data
- * em `data-data`. O clique no espaço livre cria uma tarefa sem hora no dia.
+ * o alvo de soltar da fase 14: nome acessível com a data por extenso,
+ * `data-alvo-arraste="mes"` e a data em `data-data`. O clique no espaço livre
+ * cria uma tarefa sem hora no dia.
  */
 export function CelulaDia({
   dia,
@@ -56,6 +58,7 @@ export function CelulaDia({
   fantasma,
   aoAbrirTarefa,
   aoClicarDia,
+  arraste,
 }: PropsCelulaDia) {
   const lista = useRef<HTMLDivElement>(null);
   const altura = useAltura(lista);
@@ -76,6 +79,7 @@ export function CelulaDia({
       role="group"
       aria-label={nomeDoDia}
       aria-current={ehHoje ? "date" : undefined}
+      data-alvo-arraste="mes"
       data-data={dia}
       onClick={(evento) => {
         if (aoClicarDia !== undefined && cliqueNoEspacoLivre(evento)) {
@@ -108,6 +112,7 @@ export function CelulaDia({
             key={ocorrencia.chave}
             ocorrencia={ocorrencia}
             aoAbrir={aoAbrirTarefa}
+            arraste={arraste}
           />
         ))}
         {ocultas > 0 ? (
@@ -117,6 +122,7 @@ export function CelulaDia({
             tarefas={tarefas}
             ocultas={ocultas}
             aoAbrirTarefa={aoAbrirTarefa}
+            arraste={arraste}
           />
         ) : null}
       </div>

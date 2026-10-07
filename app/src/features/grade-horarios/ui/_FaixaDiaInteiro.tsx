@@ -7,7 +7,11 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { faixaTransborda, type TarefasDoDia } from "../model";
 import { CelulaDiaInteiro } from "./_CelulaDiaInteiro";
-import type { AoAbrirTarefa, AoClicarHorario } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoClicarHorario,
+  EncaixeArraste,
+} from "./_interacoes";
 
 type PropsFaixaDiaInteiro = {
   dias: readonly DataCivil[];
@@ -16,6 +20,7 @@ type PropsFaixaDiaInteiro = {
   rascunho: Rascunho | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
+  arraste?: EncaixeArraste | undefined;
 };
 
 const NENHUMA: readonly Ocorrencia[] = [];
@@ -33,6 +38,7 @@ export function FaixaDiaInteiro({
   rascunho,
   aoAbrirTarefa,
   aoClicarHorario,
+  arraste,
 }: PropsFaixaDiaInteiro) {
   const [expandida, setExpandida] = useState(false);
   const tarefasDe = (dia: DataCivil): readonly Ocorrencia[] =>
@@ -82,6 +88,7 @@ export function FaixaDiaInteiro({
           }
           aoAbrirTarefa={aoAbrirTarefa}
           aoClicarHorario={aoClicarHorario}
+          arraste={arraste}
         />
       ))}
     </div>

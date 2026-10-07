@@ -34,6 +34,16 @@ A feature de desfazer, os encaixes em excluir, concluir, desmarcar e mover,
    "Tarefa concluída" ou "Tarefa marcada como não concluída", sempre com
    "Desfazer" e "×". Dura `DURACAO_AVISO_DESFAZER_MS`. Uma ação nova
    substitui o aviso.
+   *(Emenda depois da fase 14.)* O mover já tem um aviso de falha no mesmo
+   canto inferior esquerdo (`features/mover-tarefa/ui/_AvisoFalha.tsx`:
+   `role="alert"`, "Não foi possível mover a tarefa." e "Fechar"). Não
+   empilhe os dois: o aviso de desfazer e o de falha do mover ocupam o
+   mesmo lugar, e um novo substitui o outro. Com dois `role="alert"` na
+   tela, o `getByRole("alert")` dos specs quebra no modo estrito. O soltar
+   do arraste acha o alvo por `document.elementsFromPoint`, então soltar
+   sobre o aviso cai na zona de baixo; o aviso não precisa ser alvo nem
+   bloquear o arraste. O mover registra o `alteracaoId` com a ação
+   `"mover"`, antes do `recarregar` (handoff 14).
 2. **Desfazer:** chama a API, recarrega a grade e a produtividade e fecha o
    aviso. Se a API recusar (409), mostra "Não foi possível desfazer" no
    lugar.

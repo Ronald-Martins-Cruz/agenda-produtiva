@@ -6,7 +6,7 @@ import { mesmoMes, type DataCivil } from "@/shared/lib/data-civil";
 
 import { agruparPorDia, semanasDaGrade } from "../model";
 import { CelulaDia } from "./_CelulaDia";
-import type { AoAbrirTarefa, AoClicarDia } from "./_interacoes";
+import type { AoAbrirTarefa, AoClicarDia, EncaixeArraste } from "./_interacoes";
 
 type PropsGradeMensal = {
   /** Um dia do mês exibido (a data da URL). */
@@ -18,6 +18,8 @@ type PropsGradeMensal = {
   aoAbrirTarefa?: AoAbrirTarefa;
   /** O clique no espaço livre de um dia (abre a criação sem hora). */
   aoClicarDia?: AoClicarDia;
+  /** O arraste das tarefas (fase 14): mudar o dia soltando noutra célula. */
+  arraste?: EncaixeArraste;
 };
 
 const NENHUMA: readonly Ocorrencia[] = [];
@@ -34,10 +36,15 @@ export function GradeMensal({
   rascunho = null,
   aoAbrirTarefa,
   aoClicarDia,
+  arraste,
 }: PropsGradeMensal) {
   const { ocorrencias } = useOcorrencias();
   const semanas = useMemo(() => semanasDaGrade(data), [data]);
-  const porDia = useMemo(() => agruparPorDia(ocorrencias), [ocorrencias]);
+  const exibir = arraste?.exibir;
+  const porDia = useMemo(
+    () => agruparPorDia(exibir === undefined ? ocorrencias : exibir(ocorrencias)),
+    [ocorrencias, exibir],
+  );
 
   return (
     <div
@@ -58,6 +65,7 @@ export function GradeMensal({
           fantasma={rascunho?.data === dia ? rascunho : null}
           aoAbrirTarefa={aoAbrirTarefa}
           aoClicarDia={aoClicarDia}
+          arraste={arraste}
         />
       ))}
     </div>

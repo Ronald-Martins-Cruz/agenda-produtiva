@@ -860,3 +860,56 @@ com "até", mensal na última sexta), os que a massa tem. Os outros (anual,
 "A cada N …", dias úteis, ordinal no masculino, "no dia N", "1 vez") pedem
 séries que só a tela da 13 cria. O contrato 13 ganhou a linha, com uma
 emenda depois da fase 12.
+
+## Fase 14 — Arrastar e soltar
+
+**O topo do bloco vai para o passo de 15 min mais próximo.**
+*(Subcoordenador, a partir da revisão.)*
+O design dizia "o trecho de 15 min sob o topo", o que sugere truncar, mas a
+fórmula da fase 01 e do contrato arredonda: com o topo em 10:08, a tarefa
+vai para 10:15. Fica o arredondamento, porque o bloco que anda mostra a hora
+de destino e o usuário solta vendo o resultado. Da faixa para a grade
+continua o trecho sob o ponteiro (trunca). Atualizado: design §5.8, que
+também passou a dizer que Esc e soltar fora de um alvo cancelam.
+
+**O alvo sai de `document.elementsFromPoint`, não de `elementFromPoint`.**
+*(Construtor, aceito na revisão.)*
+Fechado no começo do arraste, o popover "+N mais" ainda fica uns 100 ms na
+tela, saindo, e cobriria a célula de destino. A primeira zona de soltar da
+pilha inteira do ponto resolve, e o princípio da fase 01 (alvo achado no
+`pointerup`) continua. Efeito: soltar sobre algo fixo que cubra uma zona (o
+aviso de falha desta fase, o de desfazer da 15) cai na zona de baixo.
+
+**O que o contrato não fechava no arraste.** *(Construtor, aceito na
+revisão.)*
+- A atualização otimista vale também com o diálogo de escopo aberto, como no
+  Google; "Cancelar" a tira, e o bloco volta.
+- Enquanto um movimento espera (escopo ou API), outro arraste não começa.
+- O Esc só cancela depois do limiar; antes dele não há arraste.
+- O bloco que anda segue o ponteiro solto, sem encaixar nos passos; só a
+  hora que ele mostra encaixa.
+- Na falha, um `alert` no canto inferior esquerdo, "Não foi possível mover a
+  tarefa.", com "Fechar". A fase 15 põe o aviso de desfazer no mesmo canto;
+  o contrato 15 ganhou uma emenda para os dois não se empilharem.
+- Sem rolagem automática perto da borda (opcional no contrato); a roda do
+  mouse funciona durante o arraste.
+- No toque, sem `touch-action: none`: o dedo rola a grade, e o arraste
+  cancela.
+
+**Sem o `pointerup`, o arraste cancela.** *(Subcoordenador, a partir da
+revisão.)*
+Se o navegador não entregar o `pointerup` (Alt+Tab ou uma notificação no
+meio do arraste), o bloco ficava preso ao ponteiro e o clique seguinte o
+soltava ali. Um `pointermove` sem o botão principal pressionado ou um `blur`
+da janela cancela como o Esc.
+
+**`tarefaService.mover` sem mexer no que existia.** *(Construtor.)*
+O método entrou entre `definirConclusao` e `excluir`, com um
+`import type { InicioTarefa }` em linha própria, para o rebase com a fase 13
+(que acrescenta o `editar` no mesmo arquivo) não conflitar. Dá para juntar
+os imports depois.
+
+**Skill de testes do app corrigida.** *(Construtor.)*
+`pnpm test:e2e -- spec/e2e/<arquivo>` rodava a suíte inteira, porque o `--`
+chega ao Playwright e o filtro não pega. A skill passou a dizer
+`pnpm test:e2e spec/e2e/<arquivo>`.

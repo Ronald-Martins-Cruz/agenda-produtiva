@@ -12,6 +12,7 @@ import { PopoverCriacao, useCriacao } from "@/features/criar-tarefa";
 import { PopoverDetalhes, useDetalhes } from "@/features/detalhes-tarefa";
 import { GradeHorarios } from "@/features/grade-horarios";
 import { GradeMensal, periodoDaGrade } from "@/features/grade-mensal";
+import { ArrastarTarefas } from "@/features/mover-tarefa";
 import {
   IndicadorProdutividade,
   PainelProdutividade,
@@ -41,6 +42,10 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * A rota guarda o popover de criação e o de detalhes (fase 12) e os liga às
  * grades e ao "Criar": um abrir fecha o outro. Os dois popovers ficam dentro
  * dos provedores, porque salvar, concluir e excluir chamam o `recarregar`.
+ *
+ * O arraste (fase 14) envolve a grade da visão e lhe passa o encaixe
+ * (`ArrastarTarefas`), também dentro dos provedores: mover chama o
+ * `recarregar` e guarda o `alteracaoId`.
  */
 export function RotaAgenda() {
   const { visao, ...segmentos } = useParams();
@@ -90,20 +95,26 @@ export function RotaAgenda() {
             criacao.abrirAgora(ancora);
           }}
         >
-          {visao === "mes" ? (
-            <GradeMensal
-              data={data}
-              hoje={dataDeHoje}
-              {...encaixes}
-              aoClicarDia={criarEm}
-            />
-          ) : (
-            <GradeHorarios
-              dias={visao === "dia" ? [data] : semanaDe(data)}
-              {...encaixes}
-              aoClicarHorario={criarEm}
-            />
-          )}
+          <ArrastarTarefas>
+            {(arraste) =>
+              visao === "mes" ? (
+                <GradeMensal
+                  data={data}
+                  hoje={dataDeHoje}
+                  {...encaixes}
+                  aoClicarDia={criarEm}
+                  arraste={arraste}
+                />
+              ) : (
+                <GradeHorarios
+                  dias={visao === "dia" ? [data] : semanaDe(data)}
+                  {...encaixes}
+                  aoClicarHorario={criarEm}
+                  arraste={arraste}
+                />
+              )
+            }
+          </ArrastarTarefas>
         </Casca>
         <PopoverCriacao criacao={criacao} />
         <PopoverDetalhes detalhes={detalhes} hoje={dataDeHoje} />

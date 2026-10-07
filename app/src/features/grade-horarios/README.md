@@ -9,7 +9,7 @@ regra.
 
 ## Interface pública
 
-- `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoClicarHorario? })`: um
+- `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoClicarHorario?, arraste? })`: um
   dia no Dia, sete na Semana. Precisa estar dentro de um `ProvedorOcorrencias`
   (a rota o põe em volta da casca).
 - Encaixes da fase 12 (a rota liga às features de criação e de detalhes):
@@ -25,14 +25,22 @@ regra.
     toda; sem hora, uma linha na célula da faixa. Os dois são `img` "Nova
     tarefa: <título ou (Sem título)>[, hora]" e não recebem clique.
 
-## Alvos para o arraste (fase 14)
+## Arraste (fase 14)
 
-- Coluna de um dia: `role="group"`, nome "Horários de <data por extenso>",
-  `data-data="AAAA-MM-DD"`. A altura dela é 24 × `--altura-hora`.
-- Célula da faixa: `role="group"`, nome "Dia inteiro, <data por extenso>",
-  `data-data="AAAA-MM-DD"`.
+- `arraste` (`EncaixeArraste`, a mesma forma do de `@/features/mover-tarefa`;
+  a rota liga): o `pointerdown` das tarefas vai a `arraste.aoPressionar`, a
+  tarefa `arraste.arrastada` fica esmaecida, e a grade desenha
+  `arraste.exibir(ocorrencias)` (a solta já no destino, enquanto a API
+  responde).
+- Zonas de soltar:
+  - coluna de um dia: `role="group"`, nome "Horários de <data por extenso>",
+    `data-alvo-arraste="grade"`, `data-data="AAAA-MM-DD"`. A altura dela é 24
+    × `--altura-hora`;
+  - célula da faixa: `role="group"`, nome "Dia inteiro, <data por extenso>",
+    `data-alvo-arraste="faixa"`, `data-data="AAAA-MM-DD"`.
 - Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre
-  os detalhes (fase 12).
+  os detalhes (fase 12); depois de um arraste, o clique é engolido pela
+  feature de mover.
 
 ## Medidas
 

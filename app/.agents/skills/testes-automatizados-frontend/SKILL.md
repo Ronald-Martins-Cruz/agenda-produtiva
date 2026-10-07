@@ -87,7 +87,7 @@ descartavel definido em `api/.env.test`, usando a massa de `api/sql/teste/`.
 A partir do diretorio `app/`:
 
 ```sh
-pnpm test:e2e -- spec/e2e/<cenario>.spec.ts
+pnpm test:e2e spec/e2e/<cenario>.spec.ts
 pnpm test:e2e
 ```
 

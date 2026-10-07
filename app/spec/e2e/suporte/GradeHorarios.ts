@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
+import type { PontoDeArraste } from "./arrastar";
+
 /** Retângulo de um elemento na página, em px (o `boundingBox` do Playwright). */
 export type Caixa = { x: number; y: number; width: number; height: number };
 
@@ -7,6 +9,13 @@ const NOME_MAIS = /^\+\d+ mais$/;
 const MINUTOS_NO_DIA = 24 * 60;
 const NOME_EXPANDIR = "Expandir a faixa de dia inteiro";
 const NOME_RECOLHER = "Recolher a faixa de dia inteiro";
+/**
+ * Onde o arraste pega o bloco e onde solta, a partir do topo: com a pega e o
+ * destino no mesmo deslocamento, o topo do bloco cai exatamente no minuto
+ * pedido (handoff 01, seção A).
+ */
+const PEGA_X = 20;
+const PEGA_Y = 4;
 /** Qualquer botão da grade que não é tarefa: o "+N mais" e o de expandir ou recolher a faixa. */
 const NAO_E_TAREFA = new RegExp(
   `^(?!(${NOME_MAIS.source.slice(1, -1)}|${NOME_EXPANDIR}|${NOME_RECOLHER})$)`,
@@ -35,8 +44,14 @@ export class GradeHorarios {
   readonly linhaDaHoraAtual: Locator;
   readonly expandirFaixa: Locator;
   readonly recolherFaixa: Locator;
+  /**
+   * O bloco que segue o ponteiro durante o arraste (fase 14): `img`
+   * "Movendo: título[, hora de destino]", num portal fora da grade.
+   */
+  readonly fantasmaDoArraste: Locator;
 
   constructor(page: Page) {
+    this.fantasmaDoArraste = page.getByRole("img", { name: /^Movendo: / });
     this.main = page.getByRole("main");
     this.faixa = this.main.getByRole("group", {
       name: "Dia inteiro",
@@ -83,6 +98,54 @@ export class GradeHorarios {
     return onde.getByRole("button", {
       name: new RegExp(`^${escaparRegex(titulo)}(, |$)`),
     });
+  }
+
+  /** A tarefa pelo nome acessível inteiro ("Caminhada, 07:00, concluída"). */
+  tarefaChamada(onde: Locator, nome: string): Locator {
+    return onde.getByRole("button", { name: nome, exact: true });
+  }
+
+  /** Onde o arraste pega uma tarefa: 4 px abaixo do topo dela. */
+  pega(tarefa: Locator): PontoDeArraste {
+    return { locator: tarefa, posicao: { x: PEGA_X, y: PEGA_Y } };
+  }
+
+  /**
+   * O ponto da coluna de um dia, 4 px abaixo do minuto `minutos` (a altura
+   * da coluna vale 24 horas): soltar ali uma tarefa pega por `pega` põe o
+   * topo dela nesse minuto; vinda da faixa, o ponteiro cai no trecho dele.
+   */
+  async noHorario(dia: string, minutos: number): Promise<PontoDeArraste> {
+    const coluna = this.coluna(dia);
+    const caixa = await this.caixa(coluna);
+    return {
+      locator: coluna,
+      posicao: { x: PEGA_X, y: (minutos / MINUTOS_NO_DIA) * caixa.height + PEGA_Y },
+    };
+  }
+
+  /** O minuto do dia na altura do topo de uma tarefa, na coluna do dia. */
+  async minutoDoTopo(tarefa: Locator, dia: string): Promise<number> {
+    const [caixaTarefa, caixaColuna] = await Promise.all([
+      this.caixa(tarefa),
+      this.caixa(this.coluna(dia)),
+    ]);
+    return ((caixaTarefa.y - caixaColuna.y) / caixaColuna.height) * MINUTOS_NO_DIA;
+  }
+
+  /**
+   * Rola a grade até a hora ficar no topo (a rolagem inicial deixa 09:00 lá):
+   * o arraste só alcança o que está na janela.
+   */
+  async rolarAte(hora: string): Promise<void> {
+    await this.rotuloDaHora(hora).evaluate((rotulo) => {
+      rotulo.scrollIntoView({ block: "start" });
+    });
+  }
+
+  /** A opacidade computada (1 = sem esmaecer). */
+  async opacidade(elemento: Locator): Promise<number> {
+    return elemento.evaluate((el) => Number(getComputedStyle(el).opacity));
   }
 
   /**

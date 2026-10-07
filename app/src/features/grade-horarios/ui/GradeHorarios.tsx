@@ -8,7 +8,11 @@ import { MINUTOS_NO_DIA, separarPorDia, type Bloco } from "../model";
 import { CalhaHoras } from "./_CalhaHoras";
 import { ColunaHorarios } from "./_ColunaHorarios";
 import { FaixaDiaInteiro } from "./_FaixaDiaInteiro";
-import type { AoAbrirTarefa, AoClicarHorario } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoClicarHorario,
+  EncaixeArraste,
+} from "./_interacoes";
 import { LinhasDasHoras } from "./_LinhasDasHoras";
 import { alturaDosMinutos } from "./_medidas";
 import { useAgora } from "./_useAgora";
@@ -26,6 +30,8 @@ type PropsGradeHorarios = {
   aoAbrirTarefa?: AoAbrirTarefa;
   /** O clique num horário vazio ou no espaço livre da faixa (abre a criação). */
   aoClicarHorario?: AoClicarHorario;
+  /** O arraste das tarefas (fase 14): mudar o dia e a hora soltando. */
+  arraste?: EncaixeArraste;
 };
 
 /** O rascunho com hora, se ele cai em `dia`. */
@@ -52,12 +58,17 @@ export function GradeHorarios({
   rascunho = null,
   aoAbrirTarefa,
   aoClicarHorario,
+  arraste,
 }: PropsGradeHorarios) {
   const { ocorrencias } = useOcorrencias();
   const agora = useAgora();
   const rolagem = useRef<HTMLDivElement>(null);
   useRolagemInicial(rolagem);
-  const porDia = useMemo(() => separarPorDia(ocorrencias), [ocorrencias]);
+  const exibir = arraste?.exibir;
+  const porDia = useMemo(
+    () => separarPorDia(exibir === undefined ? ocorrencias : exibir(ocorrencias)),
+    [ocorrencias, exibir],
+  );
 
   return (
     <div className="flex h-full flex-col">
@@ -67,6 +78,7 @@ export function GradeHorarios({
         rascunho={rascunho}
         aoAbrirTarefa={aoAbrirTarefa}
         aoClicarHorario={aoClicarHorario}
+        arraste={arraste}
       />
       <div
         ref={rolagem}
@@ -85,6 +97,7 @@ export function GradeHorarios({
                 fantasma={fantasmaDaColuna(rascunho, dia)}
                 aoAbrirTarefa={aoAbrirTarefa}
                 aoClicarHorario={aoClicarHorario}
+                arraste={arraste}
               />
             ))}
           </div>

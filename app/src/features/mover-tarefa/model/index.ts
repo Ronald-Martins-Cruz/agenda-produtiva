@@ -1,0 +1,9 @@
+export { destinoDoArraste, mesmoLugar, mudancasDoMovimento } from "./destino";
+export type {
+  AlvoArraste,
+  MedidasDoArraste,
+  MudancasDoMovimento,
+  TipoAlvo,
+} from "./destino";
+export { comMovimento } from "./movimento";
+export type { Movimento } from "./movimento";

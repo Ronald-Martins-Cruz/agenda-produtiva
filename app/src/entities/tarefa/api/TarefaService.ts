@@ -6,6 +6,7 @@ import {
   type DadosNovaTarefa,
   type Escopo,
 } from "../model";
+import type { InicioTarefa } from "../model";
 
 /**
  * O `alteracaoId` que toda rota que altera devolve (handoff 07): um inteiro
@@ -76,6 +77,28 @@ export class TarefaService {
       { method: "PUT", body: JSON.stringify(corpo) },
     );
     return alteracaoIdDa(res, "Não foi possível alterar a tarefa.");
+  }
+
+  /**
+   * `PATCH /tarefas/:id` de mover (fase 14): só `data` e/ou `hora` (`null` =
+   * dia inteiro), o que mudou. Numa ocorrência de série, vai com o `escopo`
+   * e a `dataOriginal` (a original, não a mostrada); a API anda a série por
+   * `data − dataOriginal`. Na avulsa, `escopo` é ignorado.
+   */
+  async mover(
+    alvo: AlvoOcorrencia,
+    mudancas: Partial<InicioTarefa>,
+    escopo: Escopo | null,
+  ): Promise<number> {
+    const corpo =
+      alvo.dataOriginal === null
+        ? mudancas
+        : { ...mudancas, escopo, dataOriginal: alvo.dataOriginal };
+    const res = await requisicaoService.fetch(
+      `/tarefas/${String(alvo.tarefaId)}`,
+      { method: "PATCH", body: JSON.stringify(corpo) },
+    );
+    return alteracaoIdDa(res, "Não foi possível mover a tarefa.");
   }
 
   /**

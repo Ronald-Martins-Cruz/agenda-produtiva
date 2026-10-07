@@ -11,7 +11,7 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 
 ## Interface pública
 
-- `GradeMensal({ data, hoje, rascunho?, aoAbrirTarefa?, aoClicarDia? })`: precisa estar dentro de um
+- `GradeMensal({ data, hoje, rascunho?, aoAbrirTarefa?, aoClicarDia?, arraste? })`: precisa estar dentro de um
   `ProvedorOcorrencias` **e** de um `ProvedorProdutividade` (`@/entities/produtividade`): cada
   célula desenha o `PercentualDoDia`, em `absolute` no canto da faixa do número (fora do fluxo, para
   não mudar o N do "+N mais").
@@ -27,13 +27,21 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 - `periodoDaGrade(data)`: o `Periodo` que a grade mostra (o primeiro e o
   último dia, inclusive os dos meses vizinhos). É o que a rota carrega no Mês.
 
-## Alvos para o arraste (fase 14)
+## Arraste (fase 14)
 
-- Célula de um dia: `role="group"`, nome "<data por extenso>" (ex.: "segunda-feira,
-  12 de outubro de 2026"), `data-data="AAAA-MM-DD"`; a de hoje tem
+- `arraste` (`EncaixeArraste`, a mesma forma do de `@/features/mover-tarefa`;
+  a rota liga): o `pointerdown` das tarefas (na célula e no popover do dia)
+  vai a `arraste.aoPressionar`, a tarefa `arraste.arrastada` fica esmaecida,
+  e a grade desenha `arraste.exibir(ocorrencias)`. Uma tarefa do popover do
+  "+N mais" passa `aoComecar`, que fecha o popover quando o arraste começa
+  (aberto, ele cobriria as células).
+- Zona de soltar: a célula de um dia, `role="group"`, nome "<data por
+  extenso>" (ex.: "segunda-feira, 12 de outubro de 2026"),
+  `data-alvo-arraste="mes"`, `data-data="AAAA-MM-DD"`; a de hoje tem
   `aria-current="date"`. As células ficam dentro do grupo "Dias do mês".
 - Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre os
-  detalhes (fase 12, `aoAbrirTarefa`).
+  detalhes (fase 12, `aoAbrirTarefa`); depois de um arraste, o clique é
+  engolido pela feature de mover.
 
 ## O "+N mais"
 

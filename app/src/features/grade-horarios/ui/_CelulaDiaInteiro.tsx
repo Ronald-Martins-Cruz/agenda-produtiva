@@ -5,7 +5,11 @@ import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
 
 import { divisaoDaFaixa } from "../model";
 import { FantasmaDiaInteiro } from "./_FantasmaDiaInteiro";
-import type { AoAbrirTarefa, AoClicarHorario } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoClicarHorario,
+  EncaixeArraste,
+} from "./_interacoes";
 import { TarefaDiaInteiro } from "./_TarefaDiaInteiro";
 
 type PropsCelulaDiaInteiro = {
@@ -19,13 +23,14 @@ type PropsCelulaDiaInteiro = {
   fantasma: Rascunho | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
+  arraste?: EncaixeArraste | undefined;
 };
 
 /**
  * A célula de um dia na faixa "dia inteiro". É também o alvo de soltar da
- * fase 14 (tirar a hora): nome acessível "Dia inteiro, <data por extenso>" e
- * a data em `data-data`. O clique no espaço livre cria uma tarefa sem hora
- * naquele dia.
+ * fase 14 (tirar a hora): nome acessível "Dia inteiro, <data por extenso>",
+ * `data-alvo-arraste="faixa"` e a data em `data-data`. O clique no espaço
+ * livre cria uma tarefa sem hora naquele dia.
  */
 export function CelulaDiaInteiro({
   dia,
@@ -35,12 +40,14 @@ export function CelulaDiaInteiro({
   fantasma,
   aoAbrirTarefa,
   aoClicarHorario,
+  arraste,
 }: PropsCelulaDiaInteiro) {
   const { visiveis, ocultas } = divisaoDaFaixa(tarefas.length, expandida);
   return (
     <div
       role="group"
       aria-label={`Dia inteiro, ${dataPorExtenso(dia)}`}
+      data-alvo-arraste="faixa"
       data-data={dia}
       onClick={(evento) => {
         if (aoClicarHorario !== undefined && cliqueNoEspacoLivre(evento)) {
@@ -57,6 +64,7 @@ export function CelulaDiaInteiro({
           key={ocorrencia.chave}
           ocorrencia={ocorrencia}
           aoAbrir={aoAbrirTarefa}
+          arraste={arraste}
         />
       ))}
       {fantasma === null ? null : <FantasmaDiaInteiro rascunho={fantasma} />}

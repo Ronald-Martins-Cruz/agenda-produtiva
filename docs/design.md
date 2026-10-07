@@ -251,12 +251,14 @@ repetida pergunta o escopo (§3.1).
 ### 5.8 Arrastar e soltar
 
 - **Dia e Semana:** muda dia e hora, em passos de 15 min. A hora de destino
-  é o trecho de 15 min sob o topo do bloco arrastado, então uma tarefa fora
-  da grade (10:07) cai nela ao ser movida (10:00, 10:15…). Arrastar para a
-  faixa "dia inteiro" tira a hora; da faixa para a grade, põe a hora do
-  trecho sob o ponteiro.
+  é o passo de 15 min mais próximo do topo do bloco arrastado (a hora que o
+  bloco mostra enquanto anda), então uma tarefa fora da grade (10:07) cai
+  nela ao ser movida (10:00, 10:15…). Arrastar para a faixa "dia inteiro"
+  tira a hora; da faixa para a grade, põe a hora do trecho sob o ponteiro.
 - **Mês:** muda o dia e mantém a hora.
-- Soltar com o mesmo dia e a mesma hora de origem não altera nada.
+- Soltar com o mesmo dia e a mesma hora de origem não altera nada. Soltar
+  fora da grade, da faixa ou de uma célula do mês, ou apertar Esc durante o
+  arraste, cancela: a tarefa volta para onde estava.
 - Um clique simples continua abrindo os detalhes: o arraste só começa depois
   de o ponteiro andar `LIMIAR_ARRASTE_PX`.
 - Tarefa repetida: ao soltar, pergunta o escopo. Cancelar devolve a tarefa

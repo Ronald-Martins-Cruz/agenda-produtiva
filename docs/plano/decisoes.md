@@ -861,6 +861,83 @@ com "até", mensal na última sexta), os que a massa tem. Os outros (anual,
 séries que só a tela da 13 cria. O contrato 13 ganhou a linha, com uma
 emenda depois da fase 12.
 
+## Fase 13 — Página de edição e repetição
+
+**"Esta tarefa" some só quando o usuário muda a repetição.** *(Decisão do
+subcoordenador, contra a leitura literal do contrato.)*
+O contrato dizia "sem 'Esta tarefa' quando a repetição ou a data de início
+mudou", e a primeira versão tirava o escopo também ao mudar a data, o que
+impedia mover uma ocorrência sozinha pela página. Vale o design §3.1: só a
+repetição tira "Esta tarefa". Mudar a data, a hora ou o título oferece os
+três escopos. A repetição que mudou só porque o atalho acompanhou a data não
+conta como mudança do usuário ("o usuário mudou" = a mostrada difere da que
+a página mostraria nesta data sem ninguém tocar no seletor). Com "Esta
+tarefa", o `PATCH` não leva `repeticao` (a API daria 422). Atualizado:
+design §5.7.
+
+**O atalho escolhido acompanha a data.** *(Construtor; refeito na revisão.)*
+Como no Google: "Semanal: cada terça-feira" com a data numa quinta vira
+"cada quinta-feira", e com "Esta e as seguintes" ou "Todas" essa regra vai
+no `PATCH`, para a regra salva ser a que a tela mostra. A primeira versão
+reescrevia a regra a cada data digitada, e um vaivém mudava a regra salva
+("Mensal na última terça-feira" levada a 20/10 e trazida de volta a 27/10
+voltava "na quarta terça-feira"). O formulário guarda a escolha do seletor,
+e a regra mostrada sai só da escolha e da data atual:
+- um atalho acompanha a data;
+- uma regra do Personalizar tem o texto (e o que a regra não carrega, como o
+  dia do mês) tirado da data atual, porque é assim que a API lê a série: a
+  "Mensal no dia 6" levada a 08/10 é "Mensal no dia 8" (na segunda rodada,
+  ela ficava presa à data em que foi escolhida e a tela mentia);
+- a regra com que a página abriu, quando não é atalho, fica parada, com o
+  texto da data de que ela parte.
+
+Concluir o Personalizar sem mexer em nada não muda a escolha. Na quinta
+ocorrência do dia da semana no mês, o atalho mensal é só "na última".
+Atualizado: design §3 e §5.7.
+
+**Numa ocorrência movida, a regra da série não vira atalho da data
+mostrada.** *(Subcoordenador, a partir da revisão.)*
+A ocorrência de "Mensal na primeira terça-feira" movida para uma sexta
+abria com "Mensal na primeira sexta-feira" selecionado. Agora a regra só é
+tratada como atalho se significar o mesmo na data original e na mostrada;
+senão, aparece com o texto da série e não acompanha a data.
+
+**A ocorrência vem dos detalhes pelo estado da navegação.** *(Construtor.)*
+A API não tem rota para uma ocorrência pela data original, e uma ocorrência
+movida com "esta" está noutro dia. O "Editar" dos detalhes manda `{ voltar,
+ocorrencia }`. Aberta pelo endereço, a página procura a ocorrência em
+`GET /ocorrencias` no dia da data original; se ela foi movida, mostra a
+série nessa data (salvar continua certo, porque só vai o que mudou).
+
+**Salvar sem mudança só sai, e salvar troca a página no histórico.**
+*(Construtor.)*
+Sem mudança, nada vai à API (emenda da 05). Depois de salvar e no "×", a
+página se troca (`replace`) pela visão de onde veio, para o voltar do
+navegador não cair numa edição velha (depois de um "seguintes", o id nem é
+mais o da série).
+
+**Sair sem salvar pelo bloqueio do roteador.** *(Construtor.)*
+O "×" e o voltar/avançar do navegador perguntam "Descartar alterações não
+salvas?" (`useBlocker`). Fechar a aba ou recarregar não pergunta: não há
+`beforeunload`, por falta de um cenário confiável no Playwright.
+
+**O `tarefaService.editar` nasceu aqui.** *(Construtor.)*
+O handoff 12 dizia que a 13 o acrescentaria. Ficou logo depois de `criar`,
+com `MudancasTarefa`, `DadosNovaTarefa.repeticao?` e `Repeticao.toJSON()`
+(a repetição no formato que o esquema estrito da API aceita), sem reescrever
+o que existia. O `DialogoEscopo` não mudou.
+
+**Detalhes do Personalizar que o design não fixa.** *(Construtor.)*
+"Após *N* ocorrências" começa vazio (o Google sugere 13, número sem casa no
+§9); "Termina em" começa na data da tarefa e não aceita antes dela. Os
+limites são `INTERVALO_REPETICAO_MAXIMO` e `OCORRENCIAS_MAXIMAS`.
+
+**Duplicação com a criação.** *(Construtor.)*
+`PESOS`, o campo de peso, os campos de data e hora e o início padrão da
+tarefa nova repetem os de `features/criar-tarefa`, porque uma feature não
+importa outra. A página usa `input type="date"`, como o popover, então a
+pendência do seletor de data (fase 11) não se aplicou.
+
 ## Fase 14 — Arrastar e soltar
 
 **O topo do bloco vai para o passo de 15 min mais próximo.**

@@ -29,7 +29,10 @@ o escopo antes). Esc, clique fora e Fechar fecham.
     lugar ao `DialogoEscopo` ("Excluir tarefa recorrente"): "cancelado" fecha
     tudo sem excluir; um escopo vai à API como veio;
   - editar navega para `caminhoDaEdicao(ocorrencia)`: `/tarefas/:id/editar`,
-    com `?data=<dataOriginal>` numa ocorrência de série.
+    com `?data=<dataOriginal>` numa ocorrência de série, e o estado da
+    navegação `{ voltar: <caminho desta agenda>, ocorrencia }` (a página de
+    edição da fase 13 volta para `voltar` e abre com a ocorrência como ela
+    está aqui, mesmo movida com "esta").
 
 ## Segmentos
 

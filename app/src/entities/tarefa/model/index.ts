@@ -14,3 +14,4 @@ export type {
   Rascunho,
   RespostaEscopo,
 } from "./tipos";
+export type { MudancasTarefa } from "./edicao";

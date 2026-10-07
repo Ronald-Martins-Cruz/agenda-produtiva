@@ -254,7 +254,12 @@ test.describe("editar", () => {
     await detalhes.editar.click();
     await expect(page).toHaveURL((url) => url.pathname === "/tarefas/4/editar");
     await expect(page.getByRole("heading", { name: "Editar tarefa" })).toBeVisible();
-    await expect(page.getByText("A página de edição ainda não está pronta.")).toBeVisible();
+    // A página de edição é da fase 13: abre com os campos da tarefa.
+    await expect(
+      page
+        .getByRole("main", { name: "Editar tarefa" })
+        .getByRole("textbox", { name: "Título", exact: true }),
+    ).toHaveValue("D");
 
     await casca.abrir("/semana/2026/10/14");
     await grade.tarefa(grade.coluna(QUA_14), AGUA).click();

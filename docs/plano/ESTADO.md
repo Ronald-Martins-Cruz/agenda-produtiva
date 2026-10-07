@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `13` (vaga 1), `14` (vaga 2) · **Vagas:** 2 de 3 ocupadas
-**Última atualização:** 07/10/2026 · **Último commit integrado:** `3b0745f` (fase 12)
+**Em andamento:** `13` (vaga 1), `15` (vaga 2) · **Vagas:** 2 de 3 ocupadas
+**Última atualização:** 07/10/2026 · **Último commit integrado:** `02f90bc` (fase 14)
 
 ---
 
@@ -59,8 +59,8 @@ abre as vagas.
 | 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ✅ concluída | — | `3f42876` | [11](handoffs/11-produtividade-tela.md) |
 | 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | ✅ concluída | — | `3b0745f` | [12](handoffs/12-criar-detalhes.md) |
 | 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | 🔄 em andamento | 1 | — | — |
-| 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | 🔄 em andamento | 2 | — | — |
-| 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | ⬜ a fazer | — | — | — |
+| 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | ✅ concluída | — | `02f90bc` | [14](handoffs/14-arrastar.md) |
+| 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | 🔄 em andamento | 2 | — | — |
 | 16 | [Ponta a ponta e entrega](fases/16-entrega.md) | 13, 15 | ⬜ a fazer | — | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -84,7 +84,7 @@ vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `13` · `fase/13-edicao-repeticao` |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `14` · `fase/14-arrastar` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `15` · `fase/15-desfazer-tela` |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
 ---
@@ -184,3 +184,20 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **Decisão de produto em aberto** (fase 12): com a criação ou os detalhes
   abertos, um clique num horário vazio fecha o popover e abre a criação ali; o
   Google só fecha. É barato de mudar, se o usuário preferir o do Google.
+- **Arraste durante um movimento pendente** (fase 14, revisor): enquanto o
+  `PATCH` e a recarga não voltam, um novo arraste é ignorado e não engole o
+  clique (soltar na mesma coluna abre a criação; sobre a própria tarefa, os
+  detalhes). Janela de dezenas de ms.
+- **Ordem otimista no Mês e na faixa** (fase 14, revisor): até a recarga, a
+  tarefa solta aparece fora de ordem e pode mudar quem fica no "+N mais".
+  Passageiro.
+- **Recarga atropelada** (fase 14, revisor): navegar com o `PATCH` pendente
+  faz o `recarregar` resolver cedo, e o bloco pisca de volta à origem antes da
+  lista nova.
+- **Arraste sem limpeza na desmontagem** (fase 14, revisor): nenhum cleanup
+  aborta os ouvintes de um arraste em andamento se o `ArrastarTarefas`
+  desmontar. Hoje ele não desmonta na troca de visão, e os ouvintes morrem no
+  próximo `pointerup`, `blur` ou movimento sem botão.
+- **Toque e rolagem automática** (fase 14): no toque, o dedo rola a grade e o
+  arraste cancela (sem `touch-action: none`); não há rolagem automática perto
+  da borda (a roda do mouse funciona).

@@ -71,4 +71,25 @@ export class Repeticao {
     );
   }
   /* eslint-enable @typescript-eslint/no-explicit-any */
+
+  /**
+   * A repetição como a API a recebe em `POST /tarefas` e `PATCH /tarefas/:id`
+   * (o inverso de `deObjeto`; o `JSON.stringify` do corpo chama este método):
+   * a união por `frequencia`, com `diasSemana` só na semanal e `mensal` só na
+   * mensal, porque o esquema da API recusa campo de outra frequência.
+   */
+  toJSON(): object {
+    const comum = {
+      frequencia: this.frequencia,
+      intervalo: this.intervalo,
+      termino: this.termino,
+    };
+    if (this.frequencia === "semanal") {
+      return { ...comum, diasSemana: this.diasSemana };
+    }
+    if (this.frequencia === "mensal") {
+      return { ...comum, mensal: this.mensal };
+    }
+    return comum;
+  }
 }

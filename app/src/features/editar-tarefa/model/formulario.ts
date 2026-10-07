@@ -1,0 +1,213 @@
+import type { Ocorrencia } from "@/entities/ocorrencia";
+import type { InicioTarefa, Repeticao, Tarefa } from "@/entities/tarefa";
+import {
+  PESO_MAXIMO,
+  PESO_MINIMO,
+  PESO_PADRAO,
+} from "@/shared/config/constantes";
+import {
+  ehDataCivil,
+  somarDias,
+  type Agora,
+  type DataCivil,
+} from "@/shared/lib/data-civil";
+import { ehHora, horaDosMinutos } from "@/shared/lib/hora";
+
+import {
+  escolhaInicial,
+  mesmaEscolhaNaData,
+  repeticaoDaEscolha,
+  semRepeticao,
+  type EscolhaRepeticao,
+} from "./escolha";
+
+const MINUTOS_NA_HORA = 60;
+const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
+
+/**
+ * Os campos da página de edição, como estão na tela: a data e a hora são o
+ * texto dos campos (podem estar vazios ou incompletos enquanto o usuário
+ * digita); com `diaInteiro`, a hora é ignorada.
+ *
+ * A repetição não fica guardada: ela sai da `escolha` do seletor (ver
+ * `EscolhaRepeticao`) e da data do formulário, então ir e voltar na data
+ * devolve a mesma regra. `dataValida` é a última data válida do campo (a
+ * própria data, quando ela é válida), em que a repetição e os atalhos são
+ * calculados.
+ */
+export type FormularioEdicao = {
+  titulo: string;
+  data: string;
+  hora: string;
+  diaInteiro: boolean;
+  peso: number;
+  descricao: string;
+  escolha: EscolhaRepeticao;
+  dataValida: DataCivil;
+};
+
+/** O que vem digitado do popover rápido ("Mais opções"). */
+export type CamposDigitados = Pick<
+  FormularioEdicao,
+  "titulo" | "data" | "hora" | "diaInteiro" | "peso" | "descricao"
+>;
+
+/** O que a tarefa vai ter ao salvar, já validado. */
+export type DadosFormulario = {
+  titulo: string;
+  descricao: string;
+  data: DataCivil;
+  hora: string | null;
+  peso: number;
+  repeticao: Repeticao | null;
+};
+
+/** Os pesos que o seletor oferece, de `PESO_MINIMO` a `PESO_MAXIMO`. */
+export const PESOS: readonly number[] = Array.from(
+  { length: PESO_MAXIMO - PESO_MINIMO + 1 },
+  (_, indice) => PESO_MINIMO + indice,
+);
+
+/**
+ * Onde abre uma tarefa nova sem nada digitado: no próximo horário cheio de
+ * hoje, como o "Criar" (depois das 23:00, à meia-noite do dia seguinte).
+ */
+export function inicioPadrao(agora: Agora): InicioTarefa {
+  const proxima =
+    (Math.floor(agora.minutos / MINUTOS_NA_HORA) + 1) * MINUTOS_NA_HORA;
+  return proxima >= MINUTOS_NO_DIA
+    ? { data: somarDias(agora.data, 1), hora: horaDosMinutos(0) }
+    : { data: agora.data, hora: horaDosMinutos(proxima) };
+}
+
+/**
+ * O formulário de uma tarefa que já existe. Numa série, os campos são os da
+ * `ocorrencia` (que pode ter sido editada ou movida sozinha); sem ela, os da
+ * série na `dataOriginal`. `horaSugerida` fica no campo de hora de uma
+ * tarefa de dia inteiro, para quando o usuário desmarcar "Dia inteiro".
+ */
+export function formularioDaTarefa(
+  tarefa: Tarefa,
+  ocorrencia: Ocorrencia | null,
+  dataOriginal: DataCivil | null,
+  horaSugerida: string,
+): FormularioEdicao {
+  const fonte = ocorrencia ?? { ...tarefa, data: dataOriginal ?? tarefa.data };
+  return {
+    titulo: fonte.titulo,
+    data: fonte.data,
+    hora: fonte.hora ?? horaSugerida,
+    diaInteiro: fonte.hora === null,
+    peso: fonte.peso,
+    descricao: fonte.descricao,
+    escolha: escolhaInicial(
+      tarefa.repeticao,
+      dataOriginal ?? tarefa.data,
+      fonte.data,
+    ),
+    dataValida: fonte.data,
+  };
+}
+
+/**
+ * O formulário de uma tarefa nova: o que veio digitado do popover rápido
+ * ("Mais opções"), ou vazio em `inicio`. Começa sem repetição.
+ */
+export function formularioNovo(
+  digitado: CamposDigitados | null,
+  inicio: InicioTarefa,
+  horaSugerida: string,
+): FormularioEdicao {
+  if (digitado !== null) {
+    const dataValida = ehDataCivil(digitado.data) ? digitado.data : inicio.data;
+    return { ...digitado, escolha: semRepeticao(dataValida), dataValida };
+  }
+  return {
+    titulo: "",
+    data: inicio.data,
+    hora: inicio.hora ?? horaSugerida,
+    diaInteiro: inicio.hora === null,
+    peso: PESO_PADRAO,
+    descricao: "",
+    escolha: semRepeticao(inicio.data),
+    dataValida: inicio.data,
+  };
+}
+
+/** O formulário com a data digitada; uma data válida passa a ser a `dataValida`. */
+export function comData(
+  formulario: FormularioEdicao,
+  data: string,
+): FormularioEdicao {
+  return ehDataCivil(data)
+    ? { ...formulario, data, dataValida: data }
+    : { ...formulario, data };
+}
+
+/** A data válida em que os atalhos e a repetição são calculados. */
+export function dataDosAtalhos(formulario: FormularioEdicao): DataCivil {
+  return formulario.dataValida;
+}
+
+/** A repetição mostrada: a da escolha, na data do formulário. */
+export function repeticaoDoFormulario(
+  formulario: FormularioEdicao,
+): Repeticao | null {
+  return repeticaoDaEscolha(formulario.escolha, formulario.dataValida);
+}
+
+/**
+ * O usuário mudou a repetição: a mostrada não é a que a página mostraria
+ * nesta data se ele nunca tivesse tocado no seletor (a regra inicial
+ * acompanhando a data do mesmo jeito). É o que tira "Esta tarefa" dos
+ * escopos (design §3.1).
+ */
+export function repeticaoMudou(
+  inicial: FormularioEdicao,
+  atual: FormularioEdicao,
+): boolean {
+  return !mesmaEscolhaNaData(inicial.escolha, atual.escolha, atual.dataValida);
+}
+
+/**
+ * O que a tarefa vai ter ao salvar, ou `null` se ainda não dá: o título
+ * vazio (ou só com espaços), a data inválida ou a hora inválida sem "Dia
+ * inteiro".
+ */
+export function dadosDoFormulario(
+  formulario: FormularioEdicao,
+): DadosFormulario | null {
+  const titulo = formulario.titulo.trim();
+  const { data, hora, diaInteiro } = formulario;
+  if (titulo === "" || !ehDataCivil(data) || (!diaInteiro && !ehHora(hora))) {
+    return null;
+  }
+  return {
+    titulo,
+    descricao: formulario.descricao,
+    data,
+    hora: diaInteiro ? null : hora,
+    peso: formulario.peso,
+    repeticao: repeticaoDoFormulario(formulario),
+  };
+}
+
+/**
+ * Algo na tela mudou desde que a página abriu (é o que perguntar ao sair
+ * protege). Com "Dia inteiro", a hora do campo não conta.
+ */
+export function formularioMudou(
+  inicial: FormularioEdicao,
+  atual: FormularioEdicao,
+): boolean {
+  const iguais = [
+    inicial.titulo === atual.titulo,
+    inicial.data === atual.data,
+    inicial.diaInteiro === atual.diaInteiro,
+    atual.diaInteiro || inicial.hora === atual.hora,
+    inicial.peso === atual.peso,
+    inicial.descricao === atual.descricao,
+    !repeticaoMudou(inicial, atual),
+  ];
+  return !iguais.every(Boolean);
+}

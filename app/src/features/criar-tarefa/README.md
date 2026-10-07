@@ -31,6 +31,9 @@ fantasma da tarefa (o `rascunho`).
   guarda o `alteracaoId` (`registrar(id, "criar")`), chama o `recarregar` e
   só então fecha a própria abertura. Se a API recusa, mostra "Não foi possível salvar a tarefa."
   (`alert`) e continua aberto.
+- "Mais opções" (fase 13, `_BotaoMaisOpcoes`): navega para `/tarefas/nova`
+  com o estado `{ voltar: <caminho desta agenda>, digitado: <o formulário
+  como está> }`; a página completa abre com o que já foi digitado.
 
 ## Segmentos
 

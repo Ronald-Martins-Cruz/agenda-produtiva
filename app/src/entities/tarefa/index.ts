@@ -6,6 +6,7 @@ export type {
   FrequenciaRepeticao,
   InicioTarefa,
   MensalRepeticao,
+  MudancasTarefa,
   Rascunho,
   RespostaEscopo,
   TerminoRepeticao,

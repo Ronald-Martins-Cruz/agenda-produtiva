@@ -1,0 +1,81 @@
+# editar-tarefa
+
+A página de edição (design §5.7), no molde da página "Mais opções" do
+Google: título, data, hora ou "Dia inteiro", repetição (atalhos e
+"Personalizar…"), peso e descrição, com o "×" de fechar e "Salvar". A mesma
+página cria uma tarefa nova com todos os campos (o "Mais opções" do popover
+rápido). O app só mostra e pede: a regra da repetição e dos escopos é da
+API.
+
+## Interface pública
+
+- `PaginaEditarTarefa({ tarefaId, dataOriginal, ocorrencia, voltar })`: a
+  página de uma tarefa que existe. Carrega `GET /tarefas/:id`; numa série,
+  os campos são os da ocorrência `dataOriginal` (a que veio em `ocorrencia`,
+  dos detalhes; sem ela, procurada no dia da data original em
+  `GET /ocorrencias`; se não está lá, a série nessa data). Uma série sem
+  `dataOriginal` edita a primeira ocorrência.
+- `PaginaNovaTarefa({ digitado, voltar })`: a página de uma tarefa nova,
+  com o que veio digitado do popover rápido (`digitado`) ou vazia no próximo
+  horário cheio de hoje.
+- `CamposDigitados`: o que o "Mais opções" traz (`titulo`, `data`, `hora`,
+  `diaInteiro`, `peso`, `descricao`).
+
+`voltar` é o caminho da agenda de onde a página foi aberta.
+
+## Comportamento
+
+- **Salvar:** a tarefa nova vai por `POST /tarefas` (com a `repeticao`); a
+  avulsa, por `PATCH` direto; numa ocorrência de série, o `DialogoEscopo`
+  ("Editar tarefa recorrente") pergunta antes, sem "Esta tarefa" só quando
+  o **usuário** mudou a repetição (`repeticaoMudou`; design §3.1: mudar a
+  data, a hora ou o título oferece os três, e o atalho que só acompanhou a
+  data não conta), e "Cancelar" volta ao formulário sem salvar. O `PATCH`
+  leva só os campos que mudaram (`mudancasEntre`); com "Esta tarefa", nunca
+  a `repeticao` (a que acompanhou a data vai com "seguintes" e "todas"). Sem
+  mudança nenhuma (também quando, sem a `repeticao`, não sobra nada), nada
+  vai à API e a página só sai. A alteração aceita guarda o
+  `alteracaoId` (`registrar(id, "criar" | "editar")`). Depois, a página
+  sai para a visão de `voltar` (ou a inicial) na data da tarefa, e a agenda,
+  que monta de novo, carrega a grade e a produtividade. Se a API recusa,
+  "Não foi possível salvar a tarefa." (`alert`) e a página continua.
+- **Sair sem salvar:** com mudança não salva (na tarefa nova, também com um
+  título que veio digitado), o "×" e o voltar do navegador abrem
+  "Descartar alterações não salvas?": "Continuar editando" fica, "Descartar"
+  sai. Sem mudança, o "×" volta direto para `voltar` (ou para a visão
+  inicial na data da tarefa).
+- **Atalhos** (`atalhosDaData`): calculados da data do formulário e
+  refeitos quando ela muda. A repetição mostrada sai da **escolha**
+  (`EscolhaRepeticao`) e da data atual, nunca do caminho da data: um atalho
+  escolhido acompanha a data (`regraDoAtalhoNaData`: "cada terça" vira
+  "cada quinta"; ir a 20/10 e voltar a 27/10 devolve "na última"); uma regra
+  do "Personalizar…" que não é atalho também parte da data atual ("Mensal no
+  dia 6" levada a 08/10 é "Mensal no dia 8", como a API a lerá); só a regra
+  com que a página abriu, quando não é atalho, fica fixa na sua âncora e
+  aparece como o texto dela. Concluir o "Personalizar…" sem mudar nada
+  (sem tocar nos campos, ou com a mesma estrutura) mantém a escolha. A
+  página abre com a regra da tarefa
+  como atalho só se ela for o mesmo atalho, com o mesmo significado, na data
+  original e na mostrada (`escolhaInicial`): numa ocorrência movida de
+  "Mensal na primeira terça-feira" para uma sexta, ela fica fixa. A regra
+  com que a página abriu fica na lista, para o usuário voltar a ela.
+- **Personalizar…** abre "Repetição personalizada": a cada *N* dias,
+  semanas, meses ou anos (1 a `INTERVALO_REPETICAO_MAXIMO`), os dias da
+  semana, "no dia 6" / "na primeira terça-feira" / "na última", e o término
+  (nunca, em uma data a partir da data da tarefa, após 1 a
+  `OCORRENCIAS_MAXIMAS` ocorrências). "Concluir" fica desabilitado enquanto
+  a regra é inválida.
+
+## Segmentos
+
+- `model/`: o formulário (`FormularioEdicao`, `formularioDaTarefa`,
+  `formularioNovo`, `comData`, `dadosDoFormulario`, `formularioMudou`,
+  `repeticaoMudou`), os atalhos (`atalhosDaData`, `atalhoDa`,
+  `regraDoAtalhoNaData`), a escolha (`EscolhaRepeticao`, `escolhaInicial`,
+  `escolhaDe`, `escolhaAoConcluir`, `repeticaoDaEscolha`,
+  `mesmaEscolhaNaData`), o Personalizar
+  (`Personalizada`, `personalizadaInicial`, `repeticaoDaPersonalizada`,
+  `mesmosCampos`, `opcoesMensais`), as mudanças e os escopos (`mudancasEntre`,
+  `semARepeticao`, `escoposPara`) e a saída (`destinoAoSalvar`, `destinoAoFechar`). Puro.
+- `ui/`: as duas páginas, o formulário, o seletor de repetição, os diálogos
+  (Personalizar e Descartar) e os hooks de carga, de salvar e de saída.

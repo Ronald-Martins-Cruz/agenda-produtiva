@@ -6,6 +6,7 @@ import { Button } from "@/shared/shadcn/button";
 import { Textarea } from "@/shared/shadcn/textarea";
 
 import { dadosDaTarefa, type FormularioCriacao as Formulario } from "../model";
+import { BotaoMaisOpcoes } from "./_BotaoMaisOpcoes";
 import { CampoPeso } from "./_CampoPeso";
 import { CamposQuando } from "./_CamposQuando";
 import { useSalvarTarefa } from "./_useSalvarTarefa";
@@ -91,12 +92,9 @@ export function FormularioCriacao({
           Não foi possível salvar a tarefa.
         </p>
       ) : null}
-      <div className="flex justify-end">
-        <Button
-          type="submit"
-          disabled={dados === null || salvando}
-          className="h-9 rounded-full px-6"
-        >
+      <div className="flex justify-end gap-2">
+        <BotaoMaisOpcoes formulario={formulario} />
+        <Button type="submit" disabled={dados === null || salvando} className="h-9 rounded-full px-6">
           Salvar
         </Button>
       </div>

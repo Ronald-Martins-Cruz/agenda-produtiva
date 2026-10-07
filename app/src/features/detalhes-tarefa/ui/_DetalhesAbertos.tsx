@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { DialogoEscopo } from "@/entities/tarefa";
 import type { DataCivil } from "@/shared/lib/data-civil";
@@ -31,6 +31,7 @@ export function DetalhesAbertos({ alvo, hoje, fechar }: PropsDetalhesAbertos) {
   );
   const acoes = useAcoesTarefa(ocorrencia, fechar);
   const navegar = useNavigate();
+  const { pathname } = useLocation();
 
   return (
     <>
@@ -55,7 +56,11 @@ export function DetalhesAbertos({ alvo, hoje, fechar }: PropsDetalhesAbertos) {
             ocupado={acoes.ocupado}
             aoEditar={() => {
               fechar();
-              void navegar(caminhoDaEdicao(ocorrencia));
+              // A página de edição (fase 13) volta para esta agenda e abre
+              // com a ocorrência como ela está aqui (mesmo movida).
+              void navegar(caminhoDaEdicao(ocorrencia), {
+                state: { voltar: pathname, ocorrencia },
+              });
             }}
             aoExcluir={() => {
               if (ocorrencia.repetida) {

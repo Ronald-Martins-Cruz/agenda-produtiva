@@ -1,5 +1,7 @@
 import type { DataCivil } from "@/shared/lib/data-civil";
 
+import type { Repeticao } from "./Repeticao";
+
 /**
  * O escopo de uma alteração numa ocorrência de série (design §3.1): "Esta
  * tarefa", "Esta e as seguintes" ou "Todas as tarefas". O app só pergunta e
@@ -22,11 +24,15 @@ export type InicioTarefa = { data: DataCivil; hora: string | null };
  */
 export type Rascunho = InicioTarefa & { titulo: string };
 
-/** O corpo de `POST /tarefas` de uma tarefa avulsa. */
+/**
+ * O corpo de `POST /tarefas`: uma avulsa, ou uma série com a `repeticao`
+ * (fase 13, a página completa).
+ */
 export type DadosNovaTarefa = InicioTarefa & {
   titulo: string;
   descricao: string;
   peso: number;
+  repeticao?: Repeticao | null;
 };
 
 /** A ocorrência de série que uma conclusão ou exclusão endereça. */

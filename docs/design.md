@@ -54,7 +54,8 @@ data da tarefa. Para uma terça-feira, 06/10/2026:
 - Diariamente
 - Semanal: cada terça-feira
 - Mensal na primeira terça-feira (quando a data cai na última semana do mês,
-  aparece também "na última")
+  aparece também "na última"; na quinta ocorrência do dia da semana no mês,
+  só "na última")
 - Anual em 6 de outubro
 - Todos os dias úteis (segunda a sexta-feira)
 - Personalizar…
@@ -247,6 +248,19 @@ desmarcar), editar (abre a página) e excluir. Esc fecha.
 
 Todos os campos, inclusive a repetição (atalhos e Personalizar). Salvar numa
 repetida pergunta o escopo (§3.1).
+
+- Os atalhos são refeitos quando a data muda, e o atalho escolhido acompanha
+  a data, como no Google: "Semanal: cada terça-feira" com a data numa quinta
+  vira "cada quinta-feira". Uma regra do Personalizar mantém a estrutura,
+  mas o que ela não guarda (o dia do mês, o dia da semana da mensal, o dia e
+  o mês da anual) sai da data: "Mensal no dia 6" levada a 08/10 vira "no dia
+  8". A regra com que a tarefa abriu, quando não é atalho, fica como está.
+- Só a repetição que o **usuário** mudou tira "Esta tarefa" do escopo. Mudar
+  só a data (e com ela o atalho) oferece os três; com "Esta tarefa", só essa
+  ocorrência anda e a regra da série não muda.
+- Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva pergunta
+  se descarta.
+- Depois de salvar, volta à visão de onde veio, na data da tarefa.
 
 ### 5.8 Arrastar e soltar
 

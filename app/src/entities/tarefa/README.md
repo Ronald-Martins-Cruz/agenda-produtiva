@@ -14,11 +14,18 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   `hora` nula = dia inteiro), `Rascunho` (`InicioTarefa & { titulo }`, o
   fantasma que as grades desenham), `DadosNovaTarefa` (o corpo do
   `POST /tarefas`) e `AlvoOcorrencia` (`{ tarefaId, dataOriginal }`).
-- `tarefaService` (`TarefaService`): `criar(dados)`, `buscar(id, signal?)`,
+- `tarefaService` (`TarefaService`): `criar(dados)`, `editar(alvo,
+  mudancas, escopo)` (fase 13), `buscar(id, signal?)`,
   `definirConclusao(alvo, concluida)` e `excluir(alvo, escopo)`. Os que
   alteram devolvem o `alteracaoId` (número); qualquer resposta não-ok vira
-  `Error`. Na avulsa (`dataOriginal` nula), a conclusão e a exclusão não
-  mandam `dataOriginal` nem `escopo`.
+  `Error`. Na avulsa (`dataOriginal` nula), a conclusão, a edição e a
+  exclusão não mandam `dataOriginal` nem `escopo`.
+- `MudancasTarefa` (fase 13): o corpo do `PATCH`, só com os campos que o
+  usuário mudou (`titulo`, `descricao`, `data`, `hora`, `peso`,
+  `repeticao`). `DadosNovaTarefa` aceita a `repeticao` (uma série nova).
+- `Repeticao.toJSON()` (fase 13): a repetição na forma que a API recebe (a
+  união por frequência, sem `diasSemana`/`mensal` de outra frequência); o
+  `JSON.stringify` dos corpos de `criar` e `editar` a usa.
 - `descreverRepeticao(repeticao, inicio)`: a repetição em texto, como o
   Google ("Diariamente, 4 vezes", "Semanal: cada segunda-feira, quarta-feira
   e sexta-feira, até 30 de outubro de 2026", "Mensal na última sexta-feira",

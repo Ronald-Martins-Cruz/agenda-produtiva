@@ -7,6 +7,7 @@ import {
   type Escopo,
 } from "../model";
 import type { InicioTarefa } from "../model";
+import type { MudancasTarefa } from "../model";
 
 /**
  * O `alteracaoId` que toda rota que altera devolve (handoff 07): um inteiro
@@ -41,6 +42,27 @@ export class TarefaService {
       method: "POST",
       body: JSON.stringify(dados),
     });
+    return alteracaoIdDa(res, "Não foi possível salvar a tarefa.");
+  }
+
+  /**
+   * `PATCH /tarefas/:id` (fase 13): manda só as `mudancas`. Numa ocorrência
+   * de série, vão junto o `escopo` e a `dataOriginal`; na avulsa
+   * (`dataOriginal` nula), nenhum dos dois (`escopo` é ignorado).
+   */
+  async editar(
+    alvo: AlvoOcorrencia,
+    mudancas: MudancasTarefa,
+    escopo: Escopo | null,
+  ): Promise<number> {
+    const corpo =
+      alvo.dataOriginal === null
+        ? mudancas
+        : { ...mudancas, escopo, dataOriginal: alvo.dataOriginal };
+    const res = await requisicaoService.fetch(
+      `/tarefas/${String(alvo.tarefaId)}`,
+      { method: "PATCH", body: JSON.stringify(corpo) },
+    );
     return alteracaoIdDa(res, "Não foi possível salvar a tarefa.");
   }
 

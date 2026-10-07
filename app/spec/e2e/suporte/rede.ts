@@ -35,3 +35,14 @@ export async function segurarResposta(
   });
   return { pedido, liberar };
 }
+
+/**
+ * O próximo `PATCH /tarefas/:id` que sair do navegador, para conferir o
+ * corpo (`postDataJSON()`): a página de edição manda só o que mudou.
+ */
+export function proximoPatch(page: Page): Promise<Request> {
+  return page.waitForRequest(
+    (pedido) =>
+      pedido.method() === "PATCH" && /\/tarefas\/\d+$/.test(pedido.url()),
+  );
+}

@@ -52,9 +52,13 @@ export class TarefaControlador {
   }
 
   async excluir(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
-    await this.gestorTarefa.excluir(this.usuarioId(req), req.params, req.query);
+    const resultado = await this.gestorTarefa.excluir(
+      this.usuarioId(req),
+      req.params,
+      req.query,
+    );
 
-    return res.status(204).send();
+    return res.json(resultado);
   }
 
   async listarOcorrencias(

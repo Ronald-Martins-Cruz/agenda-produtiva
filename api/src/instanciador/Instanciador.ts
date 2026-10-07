@@ -9,6 +9,10 @@ import { GestorCookie } from "../infraestrutura/GestorCookie.js";
 import { LoggerWinston } from "../infraestrutura/LoggerWinston.js";
 import { VerificadorSenhaBcrypt } from "../infraestrutura/VerificadorSenhaBcrypt.js";
 import { VerificadorTokenSessaoJWT } from "../infraestrutura/VerificadorTokenSessaoJWT.js";
+import { GestorAlteracao } from "../modulos/alteracao/GestorAlteracao.js";
+import { type RepositorioAlteracao } from "../modulos/alteracao/RepositorioAlteracao.js";
+import { RepositorioAlteracaoEmBDR } from "../modulos/alteracao/RepositorioAlteracaoEmBDR.js";
+import { ValidadorAlteracao } from "../modulos/alteracao/ValidadorAlteracao.js";
 import { type EmissorTokenSessao } from "../modulos/autenticacao/EmissorTokenSessao.js";
 import { type GeradorHashSenha } from "../modulos/autenticacao/GeradorHashSenha.js";
 import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.js";
@@ -33,6 +37,7 @@ export class Instanciador {
   private emissorTokenSessao?: EmissorTokenSessao;
   private exceptionMiddleware?: ExceptionMiddleware;
   private geradorHashSenha?: GeradorHashSenha;
+  private gestorAlteracao?: GestorAlteracao;
   private gestorAutenticacao?: GestorAutenticacao;
   private gestorCookie?: GestorCookie;
   private gestorExcecaoHttp?: GestorExcecaoHttp;
@@ -41,8 +46,10 @@ export class Instanciador {
   private gestorUsuario?: GestorUsuario;
   private loggerHttp?: LoggerWinston;
   private relogio?: Relogio;
+  private repositorioAlteracao?: RepositorioAlteracao;
   private repositorioTarefa?: RepositorioTarefa;
   private repositorioUsuario?: RepositorioUsuario;
+  private validadorAlteracao?: ValidadorAlteracao;
   private validadorProdutividade?: ValidadorProdutividade;
   private validadorTarefa?: ValidadorTarefa;
   private validadorAutenticacao?: ValidadorAutenticacao;
@@ -226,6 +233,36 @@ export class Instanciador {
     }
 
     return this.validadorTarefa;
+  }
+
+  getGestorAlteracao(): GestorAlteracao {
+    if (!this.gestorAlteracao) {
+      this.gestorAlteracao = new GestorAlteracao(
+        this.getRepositorioAlteracao(),
+        this.getValidadorAlteracao(),
+        this.getRelogio(),
+      );
+    }
+
+    return this.gestorAlteracao;
+  }
+
+  // O lado do desfazer. As operacoes de tarefa gravam o diario por um
+  // registrador que o `RepositorioTarefaEmBDR` liga a propria transacao.
+  getRepositorioAlteracao(): RepositorioAlteracao {
+    if (!this.repositorioAlteracao) {
+      this.repositorioAlteracao = new RepositorioAlteracaoEmBDR(this.pool);
+    }
+
+    return this.repositorioAlteracao;
+  }
+
+  getValidadorAlteracao(): ValidadorAlteracao {
+    if (!this.validadorAlteracao) {
+      this.validadorAlteracao = new ValidadorAlteracao();
+    }
+
+    return this.validadorAlteracao;
   }
 
   getRelogio(): Relogio {

@@ -362,7 +362,7 @@ describe("GestorTarefa", () => {
       });
 
       expect(resultado).toBeInstanceOf(ResultadoTarefa);
-      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.alteracaoId).toEqual(expect.any(Number));
       expect(resultado.tarefa).toBeInstanceOf(TarefaDto);
       expect(resultado.tarefa).toEqual(
         expect.objectContaining({
@@ -472,7 +472,7 @@ describe("GestorTarefa", () => {
       });
 
       expect(resultado).toBeInstanceOf(ResultadoTarefa);
-      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.alteracaoId).toEqual(expect.any(Number));
       expect(resultado.tarefa).toEqual(
         expect.objectContaining({
           titulo: "Ingles",
@@ -731,7 +731,7 @@ describe("GestorTarefa", () => {
       );
 
       expect(resultado).toBeInstanceOf(ResultadoTarefa);
-      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.alteracaoId).toEqual(expect.any(Number));
       expect(resultado.tarefa).toEqual(
         expect.objectContaining({
           id,
@@ -1593,7 +1593,7 @@ describe("GestorTarefa", () => {
       );
 
       expect(resultado).toBeInstanceOf(ResultadoTarefa);
-      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.alteracaoId).toEqual(expect.any(Number));
       expect(resultado.tarefa.concluida).toBe(true);
       expect(resultado.tarefa.concluidaEm).toBe(agoraDoTeste);
     });
@@ -1688,7 +1688,7 @@ describe("GestorTarefa", () => {
       );
 
       expect(resultado).toBeInstanceOf(ResultadoTarefa);
-      expect(resultado.alteracaoId).toBeNull();
+      expect(resultado.alteracaoId).toEqual(expect.any(Number));
       expect(resultado.tarefa.id).toBe(serie.id);
       const dias = await listar("2026-10-06", "2026-10-07", usuarioSemTarefas);
       expect(dias.map((o) => [o.dataOriginal, o.concluida])).toEqual([
@@ -1863,7 +1863,7 @@ describe("GestorTarefa", () => {
 
       await expect(
         criarGestor().excluir(usuario, { id: String(id) }),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ alteracaoId: expect.any(Number) as number });
 
       await expect(
         criarGestor().buscarPorId(usuario, { id: String(id) }),
@@ -1894,7 +1894,7 @@ describe("GestorTarefa", () => {
           { id: String(serie.id) },
           { escopo: "esta", dataOriginal: "2027-05-11" },
         ),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ alteracaoId: expect.any(Number) as number });
 
       const semana = await listar("2027-05-10", "2027-05-16");
       expect(

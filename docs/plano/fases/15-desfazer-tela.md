@@ -37,7 +37,12 @@ A feature de desfazer, os encaixes em excluir, concluir, desmarcar e mover,
 2. **Desfazer:** chama a API, recarrega a grade e a produtividade e fecha o
    aviso. Se a API recusar (409), mostra "Não foi possível desfazer" no
    lugar.
-3. **Criar e editar não mostram desfazer** (design §5.9).
+3. **Criar e editar não mostram desfazer** (design §5.9). *(Emenda depois
+   da fase 07.)* Mas eles gravam alteração na API (handoff 07): depois de
+   criar ou editar, o `alteracaoId` do aviso aberto deixa de ser o último, e
+   o desfazer dele responderia 409. Por isso criar e editar **fecham o aviso
+   aberto**, e a fase possui também esse encaixe nos dois. Teste: excluir,
+   criar outra tarefa com o aviso na tela → o aviso some.
 4. **E2E** com relógio fixo:
    - para cada uma das quatro ações, o aviso aparece e "Desfazer" devolve a
      grade e a produtividade ao estado anterior;

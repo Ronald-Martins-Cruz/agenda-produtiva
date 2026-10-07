@@ -1,5 +1,6 @@
 import { EntradaInvalidaException } from "../../excecoes/EntradaInvalidaException.js";
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
+import { type AlvosAlteracao } from "../alteracao/RegistradorAlteracao.js";
 import {
   comparar,
   type DataCivil,
@@ -27,7 +28,7 @@ import {
   type RepositorioTarefa,
 } from "./RepositorioTarefa.js";
 import { type Tarefa } from "./Tarefa.js";
-import { ResultadoTarefa, TarefaDto } from "./TarefaDto.js";
+import { ResultadoExclusao, ResultadoTarefa, TarefaDto } from "./TarefaDto.js";
 import {
   type DadosEditarTarefa,
   STATUS_ENTRADA_INVALIDA,
@@ -59,8 +60,8 @@ type PedidoNaSerie = {
 /**
  * Tarefas avulsas e series (design 3). Toda operacao recebe o `usuarioId` da
  * sessao, e a tarefa de outro usuario responde 404, igual a uma que nao
- * existe. Toda operacao que escreve roda numa transacao so (a fase 07 grava o
- * diario do desfazer dentro dela).
+ * existe. Toda operacao que escreve roda numa transacao so e grava nela o
+ * diario do desfazer (`comDiario`), devolvendo o `alteracaoId`.
  */
 export class GestorTarefa {
   constructor(
@@ -77,22 +78,32 @@ export class GestorTarefa {
       : dados.data;
     const agora = this.relogio.agora();
 
-    const tarefa = await this.repositorioTarefa.emTransacao((repositorio) =>
-      repositorio.criar(
-        usuarioId,
-        {
-          titulo: dados.titulo,
-          descricao: dados.descricao,
-          data,
-          hora: dados.hora,
-          peso: dados.peso,
-          repeticao: dados.repeticao,
-        },
-        agora,
-      ),
+    const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
+      (repositorio) =>
+        // Criar nao toca linha que existia: desfazer apaga a tarefa criada.
+        this.comDiario(
+          repositorio,
+          usuarioId,
+          {},
+          agora,
+          () =>
+            repositorio.criar(
+              usuarioId,
+              {
+                titulo: dados.titulo,
+                descricao: dados.descricao,
+                data,
+                hora: dados.hora,
+                peso: dados.peso,
+                repeticao: dados.repeticao,
+              },
+              agora,
+            ),
+          (criada) => [criada.id],
+        ),
     );
 
-    return new ResultadoTarefa(tarefa);
+    return new ResultadoTarefa(resultado, alteracaoId);
   }
 
   async buscarPorId(
@@ -124,7 +135,7 @@ export class GestorTarefa {
       this.validadorTarefa.editar(corpoBruto);
     const agora = this.relogio.agora();
 
-    const tarefa = await this.repositorioTarefa.emTransacao(
+    const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
       async (repositorio) => {
         const atual = this.exigirTarefa(
           await repositorio.buscarParaAlterar(usuarioId, id),
@@ -132,13 +143,15 @@ export class GestorTarefa {
 
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
-          return this.editarAvulsa(
-            repositorio,
-            usuarioId,
-            atual,
-            mudancas,
-            repeticao ?? null,
-            agora,
+          return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, () =>
+            this.editarAvulsa(
+              repositorio,
+              usuarioId,
+              atual,
+              mudancas,
+              repeticao ?? null,
+              agora,
+            ),
           );
         }
 
@@ -162,12 +175,21 @@ export class GestorTarefa {
         );
 
         if (escopo === "esta") {
-          await this.editarEsta(repositorio, usuarioId, atual, {
-            dataOriginal,
-            excecao,
-            mudancas,
-          });
-          return atual;
+          // So a linha da ocorrencia muda; a serie fica como esta.
+          return this.comDiario(
+            repositorio,
+            usuarioId,
+            { ocorrencias: [{ tarefaId: id, dataOriginal }] },
+            agora,
+            async () => {
+              await this.editarEsta(repositorio, usuarioId, atual, {
+                dataOriginal,
+                excecao,
+                mudancas,
+              });
+              return atual;
+            },
+          );
         }
 
         const pedido: PedidoNaSerie = {
@@ -176,13 +198,22 @@ export class GestorTarefa {
           campos: this.comMudancas(atual, mudancas),
           repeticao: repeticaoNova,
         };
-        return escopo === "seguintes"
-          ? this.editarSeguintes(repositorio, usuarioId, atual, pedido, agora)
-          : this.editarTodas(repositorio, usuarioId, atual, pedido, agora);
+        return this.comDiario(
+          repositorio,
+          usuarioId,
+          { tarefas: [id] },
+          agora,
+          () =>
+            escopo === "seguintes"
+              ? this.editarSeguintes(repositorio, usuarioId, atual, pedido, agora)
+              : this.editarTodas(repositorio, usuarioId, atual, pedido, agora),
+          // O "seguintes" que divide a serie cria a tarefa da resposta.
+          (tarefa) => (tarefa.id === id ? [] : [tarefa.id]),
+        );
       },
     );
 
-    return new ResultadoTarefa(tarefa);
+    return new ResultadoTarefa(resultado, alteracaoId);
   }
 
   /**
@@ -200,7 +231,7 @@ export class GestorTarefa {
     const agora = this.relogio.agora();
     const concluidaEm = concluida ? agora : null;
 
-    const tarefa = await this.repositorioTarefa.emTransacao(
+    const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
       async (repositorio) => {
         const atual = this.exigirTarefa(
           await repositorio.buscarParaAlterar(usuarioId, id),
@@ -208,8 +239,10 @@ export class GestorTarefa {
 
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ dataOriginal }, "tarefa avulsa");
-          return this.exigirTarefa(
-            await repositorio.definirConclusao(usuarioId, id, concluidaEm, agora),
+          return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, async () =>
+            this.exigirTarefa(
+              await repositorio.definirConclusao(usuarioId, id, concluidaEm, agora),
+            ),
           );
         }
 
@@ -217,17 +250,26 @@ export class GestorTarefa {
           throw this.entradaInvalida(...this.faltando({ dataOriginal }));
         }
         await this.exigirOcorrencia(repositorio, usuarioId, atual, dataOriginal);
-        await repositorio.definirConclusaoDaOcorrencia(
+        // So a linha da ocorrencia muda; a serie fica como esta.
+        return this.comDiario(
+          repositorio,
           usuarioId,
-          id,
-          dataOriginal,
-          concluidaEm,
+          { ocorrencias: [{ tarefaId: id, dataOriginal }] },
+          agora,
+          async () => {
+            await repositorio.definirConclusaoDaOcorrencia(
+              usuarioId,
+              id,
+              dataOriginal,
+              concluidaEm,
+            );
+            return atual;
+          },
         );
-        return atual;
       },
     );
 
-    return new ResultadoTarefa(tarefa);
+    return new ResultadoTarefa(resultado, alteracaoId);
   }
 
   /**
@@ -240,59 +282,112 @@ export class GestorTarefa {
     usuarioId: number,
     parametrosBrutos: unknown,
     consultaBruta: unknown = {},
-  ): Promise<void> {
+  ): Promise<ResultadoExclusao> {
     const { id } = this.validadorTarefa.parametros(parametrosBrutos);
     const { escopo, dataOriginal } =
       this.validadorTarefa.exclusao(consultaBruta);
     const agora = this.relogio.agora();
 
-    await this.repositorioTarefa.emTransacao(async (repositorio) => {
-      const atual = this.exigirTarefa(
-        await repositorio.buscarParaAlterar(usuarioId, id),
-      );
-
-      if (!this.ehSerie(atual)) {
-        this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
-        await repositorio.excluir(usuarioId, id);
-        return;
-      }
-
-      if (escopo === undefined || dataOriginal === undefined) {
-        throw this.entradaInvalida(
-          ...this.faltando({ escopo, dataOriginal }),
+    const { alteracaoId } = await this.repositorioTarefa.emTransacao(
+      async (repositorio) => {
+        const atual = this.exigirTarefa(
+          await repositorio.buscarParaAlterar(usuarioId, id),
         );
-      }
-      await this.exigirOcorrencia(repositorio, usuarioId, atual, dataOriginal);
 
-      switch (escopo) {
-        case "esta":
-          await repositorio.excluirOcorrencia(usuarioId, id, dataOriginal);
-          await this.apagarSeNadaVisivel(repositorio, usuarioId, atual);
-          return;
-        case "seguintes": {
-          const truncada = truncarAntes(atual.repeticao, atual.data, dataOriginal);
-          if (truncada === null) {
-            await repositorio.excluir(usuarioId, id);
-            return;
-          }
-          await repositorio.atualizar(
-            usuarioId,
-            id,
-            { ...this.dadosDe(atual), repeticao: truncada },
-            agora,
+        if (!this.ehSerie(atual)) {
+          this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
+          return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, () =>
+            repositorio.excluir(usuarioId, id),
           );
-          await repositorio.apagarExcecoesAPartirDe(usuarioId, id, dataOriginal);
-          await this.apagarSeNadaVisivel(repositorio, usuarioId, {
-            ...atual,
-            repeticao: truncada,
-          });
-          return;
         }
-        case "todas":
+
+        if (escopo === undefined || dataOriginal === undefined) {
+          throw this.entradaInvalida(
+            ...this.faltando({ escopo, dataOriginal }),
+          );
+        }
+        await this.exigirOcorrencia(repositorio, usuarioId, atual, dataOriginal);
+
+        // A serie inteira: "esta" e "seguintes" tambem a apagam quando nao
+        // sobra ocorrencia visivel.
+        return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, () =>
+          this.excluirNaSerie(repositorio, usuarioId, atual, escopo, dataOriginal, agora),
+        );
+      },
+    );
+
+    return new ResultadoExclusao(alteracaoId);
+  }
+
+  /** As escritas da exclusao numa serie, depois das checagens. */
+  private async excluirNaSerie(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    atual: SerieComRepeticao,
+    escopo: "esta" | "seguintes" | "todas",
+    dataOriginal: DataCivil,
+    agora: Date,
+  ): Promise<void> {
+    const id = atual.id;
+    switch (escopo) {
+      case "esta":
+        await repositorio.excluirOcorrencia(usuarioId, id, dataOriginal);
+        await this.apagarSeNadaVisivel(repositorio, usuarioId, atual);
+        return;
+      case "seguintes": {
+        const truncada = truncarAntes(atual.repeticao, atual.data, dataOriginal);
+        if (truncada === null) {
           await repositorio.excluir(usuarioId, id);
           return;
+        }
+        await repositorio.atualizar(
+          usuarioId,
+          id,
+          { ...this.dadosDe(atual), repeticao: truncada },
+          agora,
+        );
+        await repositorio.apagarExcecoesAPartirDe(usuarioId, id, dataOriginal);
+        await this.apagarSeNadaVisivel(repositorio, usuarioId, {
+          ...atual,
+          repeticao: truncada,
+        });
+        return;
       }
-    });
+      case "todas":
+        await repositorio.excluir(usuarioId, id);
+        return;
+    }
+  }
+
+  /**
+   * O diario do desfazer (fase 07), na transacao da operacao: captura a
+   * imagem anterior de `alvos`, aplica a operacao e grava a alteracao, com
+   * as tarefas que ela criou. Se a operacao lancar (uma recusa no meio), a
+   * transacao inteira volta e nada fica no diario. Toda operacao que altera
+   * passa por aqui; quem acrescentar uma operacao diz o que ela toca:
+   * `tarefas` (a linha e todas as ocorrencias dela) quando pode reescrever
+   * ou apagar a tarefa, e `ocorrencias` quando so mexe em linhas de
+   * `ocorrencia` pela chave.
+   */
+  private async comDiario<T>(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    alvos: AlvosAlteracao,
+    agora: Date,
+    aplicar: () => Promise<T>,
+    criadas: (resultado: T) => number[] = () => [],
+  ): Promise<{ resultado: T; alteracaoId: number }> {
+    const registrador = repositorio.registrador();
+    const antes = await registrador.capturar(usuarioId, alvos);
+    const resultado = await aplicar();
+    const alteracaoId = await registrador.registrar(
+      usuarioId,
+      antes,
+      criadas(resultado),
+      agora,
+    );
+
+    return { resultado, alteracaoId };
   }
 
   async listarOcorrencias(

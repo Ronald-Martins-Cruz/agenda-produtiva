@@ -1,0 +1,927 @@
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { promisify } from "node:util";
+import { type Pool } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ALTERACOES_GUARDADAS } from "../../../src/config/constantes.js";
+import { carregarEnv } from "../../../src/config/env.js";
+import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
+import { EntradaInvalidaException } from "../../../src/excecoes/EntradaInvalidaException.js";
+import { NaoEncontradoException } from "../../../src/excecoes/NaoEncontradoException.js";
+import { RegraNegocioException } from "../../../src/excecoes/RegraNegocioException.js";
+import { AlteracaoDesfeita } from "../../../src/modulos/alteracao/AlteracaoDesfeita.js";
+import { GestorAlteracao } from "../../../src/modulos/alteracao/GestorAlteracao.js";
+import { type RegistradorAlteracao } from "../../../src/modulos/alteracao/RegistradorAlteracao.js";
+import { RepositorioAlteracaoEmBDR } from "../../../src/modulos/alteracao/RepositorioAlteracaoEmBDR.js";
+import { ValidadorAlteracao } from "../../../src/modulos/alteracao/ValidadorAlteracao.js";
+import { dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
+import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
+import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
+import { type Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
+import { type RepositorioTarefa } from "../../../src/modulos/tarefa/RepositorioTarefa.js";
+import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
+import { type TarefaDto } from "../../../src/modulos/tarefa/TarefaDto.js";
+import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
+
+const execFileAsync = promisify(execFile);
+const raizApi = path.resolve(__dirname, "../../..");
+const env = carregarEnv();
+
+// Ancorado na massa de api/sql/teste/005-usuarios-login.sql, 010-tarefas.sql e
+// 020-series.sql. As tarefas criadas aqui ficam em 2029 e 2030, longe das
+// listagens ancoradas na massa.
+const usuario = 1;
+const outroUsuario = 2;
+const idInexistente = 999_999;
+// Diaria de 30/09 a 03/10/2026: 30/09 editada e movida para 02/10, 01/10
+// excluida, 02/10 concluida em 02/10 10:30Z; 03/10 pendente e sem linha.
+const idCaminhada = 20;
+
+// Instantes distintos: o retrato pega uma linha que nao voltou ao
+// `atualizado_em` de antes.
+const agoraDoPreparo = "2026-10-06T15:00:00.000Z";
+const agoraDaOperacao = "2026-10-07T09:30:00.123Z";
+const agoraDoDesfazer = "2026-10-07T09:30:05.000Z";
+
+// "GET /ocorrencias num intervalo largo": 3652 dias, dentro do maximo.
+const intervaloLargo = { de: "2026-01-01", ate: "2035-12-31" };
+
+const alteracaoNaoEncontrada = "Alteracao nao encontrada";
+const naoEaUltima = "So a ultima alteracao pode ser desfeita";
+const jaDesfeita = "A alteracao ja foi desfeita";
+
+/** O estado observavel de um usuario: o que desfazer tem de devolver igual. */
+type Retrato = {
+  /** As linhas cruas de `tarefa` (todas as colunas, por `to_jsonb`). */
+  tarefas: unknown[];
+  /** As linhas cruas de `ocorrencia` das tarefas do usuario. */
+  ocorrencias: unknown[];
+  /** `GET /ocorrencias` no intervalo largo. */
+  lista: Ocorrencia[];
+  /** `GET /tarefas/:id` de cada tarefa. */
+  detalhes: TarefaDto[];
+};
+
+/** Uma serie com as tres excecoes, e as seis datas dela. */
+type SerieComExcecoes = { id: number; d: string[] };
+
+type Preparado = {
+  operar: () => Promise<unknown>;
+  /** Confere que a operacao fez o que o caso diz, antes de desfazer. */
+  conferir?: (resultado: unknown) => Promise<void>;
+};
+
+type Caso = { nome: string; preparar: () => Promise<Preparado> };
+
+function diariaVezes(ocorrencias: number): Record<string, unknown> {
+  return {
+    frequencia: "diaria",
+    intervalo: 1,
+    termino: { tipo: "apos", ocorrencias },
+  };
+}
+
+function relogioEm(agoraIso: string): Relogio {
+  return { agora: () => new Date(agoraIso) };
+}
+
+/** O `alteracaoId` de uma resposta de `GestorTarefa`, que tem de ser um numero. */
+function alteracaoIdDe(resultado: unknown): number {
+  const id =
+    typeof resultado === "object" && resultado !== null && "alteracaoId" in resultado
+      ? resultado.alteracaoId
+      : undefined;
+  if (typeof id !== "number") {
+    throw new Error(`A resposta nao trouxe um alteracaoId numerico: ${JSON.stringify(resultado)}`);
+  }
+
+  return id;
+}
+
+/** O id da tarefa de uma resposta `{ tarefa }`. */
+function idDaTarefaDe(resultado: unknown): number {
+  const tarefa =
+    typeof resultado === "object" && resultado !== null && "tarefa" in resultado
+      ? resultado.tarefa
+      : undefined;
+  if (typeof tarefa !== "object" || tarefa === null || !("id" in tarefa) || typeof tarefa.id !== "number") {
+    throw new Error(`A resposta nao trouxe a tarefa: ${JSON.stringify(resultado)}`);
+  }
+
+  return tarefa.id;
+}
+
+/**
+ * O repositorio real, com uma falha plantada depois da operacao inteira (o
+ * diario ja gravado), ainda dentro da transacao: o diario tem de voltar junto.
+ */
+function falhandoDepoisDoDiario(base: RepositorioTarefa): RepositorioTarefa {
+  const envolto = Object.create(base) as RepositorioTarefa;
+  envolto.emTransacao = <T>(
+    operacao: (repositorio: RepositorioTarefa) => Promise<T>,
+  ): Promise<T> =>
+    base.emTransacao(async (repositorio) => {
+      await operacao(repositorio);
+      throw new Error("falha plantada depois do diario");
+    });
+
+  return envolto;
+}
+
+/**
+ * O repositorio real, com o `registrar` do diario esperando `pausa`: a
+ * operacao fica parada com a tarefa travada e as escritas feitas, sem
+ * commit. `chegou` resolve quando ela para.
+ */
+function pausandoNoDiario(
+  base: RepositorioTarefa,
+  pausa: Promise<void>,
+  chegou: () => void,
+): RepositorioTarefa {
+  const envolto = Object.create(base) as RepositorioTarefa;
+  envolto.registrador = (): RegistradorAlteracao => {
+    const real = base.registrador();
+    return {
+      capturar: (usuarioId, alvos) => real.capturar(usuarioId, alvos),
+      registrar: async (usuarioId, antes, criadas, agora) => {
+        chegou();
+        await pausa;
+        return real.registrar(usuarioId, antes, criadas, agora);
+      },
+    };
+  };
+  envolto.emTransacao = <T>(
+    operacao: (repositorio: RepositorioTarefa) => Promise<T>,
+  ): Promise<T> =>
+    base.emTransacao((repositorio) =>
+      operacao(pausandoNoDiario(repositorio, pausa, chegou)),
+    );
+
+  return envolto;
+}
+
+describe("GestorAlteracao", () => {
+  let pool: Pool | undefined;
+
+  beforeAll(async () => {
+    if (env.environment !== "test") {
+      throw new Error("Testes com banco so podem usar ENVIRONMENT=test");
+    }
+
+    await execFileAsync(
+      process.execPath,
+      [path.join(raizApi, "scripts", "popular-dados-teste.cjs")],
+      { cwd: raizApi },
+    );
+
+    pool = await new GestorConexao().conexaoPostgres({
+      database: env.dbName,
+      host: env.dbHost,
+      port: env.dbPort,
+      user: env.dbUser,
+      password: env.dbPassword,
+    });
+  }, 60_000);
+
+  afterAll(async () => {
+    await pool?.end();
+  });
+
+  function exigirPool(): Pool {
+    if (!pool) {
+      throw new Error("Pool PostgreSQL nao inicializado");
+    }
+
+    return pool;
+  }
+
+  function criarGestor(agoraIso = agoraDoDesfazer): GestorAlteracao {
+    return new GestorAlteracao(
+      new RepositorioAlteracaoEmBDR(exigirPool()),
+      new ValidadorAlteracao(),
+      relogioEm(agoraIso),
+    );
+  }
+
+  function gestorTarefa(agoraIso = agoraDoPreparo): GestorTarefa {
+    return new GestorTarefa(
+      new RepositorioTarefaEmBDR(exigirPool()),
+      new ValidadorTarefa(),
+      relogioEm(agoraIso),
+    );
+  }
+
+  async function desfazer(alteracaoId: number, dono = usuario): Promise<AlteracaoDesfeita> {
+    return criarGestor().desfazer(dono, { id: String(alteracaoId) });
+  }
+
+  async function retrato(dono = usuario, intervalo = intervaloLargo): Promise<Retrato> {
+    const banco = exigirPool();
+    const tarefas = await banco.query<{ id: string; linha: unknown }>(
+      "select t.id, to_jsonb(t) as linha from tarefa t where t.usuario_id = $1 order by t.id",
+      [dono],
+    );
+    const ocorrencias = await banco.query<{ linha: unknown }>(
+      `select to_jsonb(o) as linha
+       from ocorrencia o join tarefa t on t.id = o.tarefa_id
+       where t.usuario_id = $1
+       order by o.tarefa_id, o.data_original`,
+      [dono],
+    );
+    const gestor = gestorTarefa();
+
+    return {
+      tarefas: tarefas.rows.map((r) => r.linha),
+      ocorrencias: ocorrencias.rows.map((r) => r.linha),
+      lista: await gestor.listarOcorrencias(dono, intervalo),
+      detalhes: await Promise.all(
+        tarefas.rows.map((r) => gestor.buscarPorId(dono, { id: r.id })),
+      ),
+    };
+  }
+
+  /** A linha crua da tarefa e as de `ocorrencia` dela. */
+  async function linhasCruas(
+    tarefaId: number,
+  ): Promise<{ tarefa: unknown; ocorrencias: unknown[] }> {
+    const banco = exigirPool();
+    const tarefa = await banco.query<{ linha: unknown }>(
+      "select to_jsonb(t) as linha from tarefa t where t.id = $1",
+      [tarefaId],
+    );
+    const ocorrencias = await banco.query<{ linha: unknown }>(
+      "select to_jsonb(o) as linha from ocorrencia o where o.tarefa_id = $1 order by o.data_original",
+      [tarefaId],
+    );
+
+    return {
+      tarefa: tarefa.rows[0]?.linha ?? null,
+      ocorrencias: ocorrencias.rows.map((r) => r.linha),
+    };
+  }
+
+  /**
+   * Espera, com prazo, ate outra conexao do banco de testes estar parada
+   * esperando uma trava (o desfazer, no teste de concorrencia).
+   */
+  async function esperarConexaoNaTrava(prazoMs = 10_000): Promise<void> {
+    const limite = performance.now() + prazoMs;
+    for (;;) {
+      const { rows } = await exigirPool().query<{ esperando: number }>(
+        `select count(*)::int as esperando
+         from pg_stat_activity
+         where datname = current_database()
+           and pid <> pg_backend_pid()
+           and wait_event_type = 'Lock'`,
+      );
+      if ((rows[0]?.esperando ?? 0) > 0) {
+        return;
+      }
+      if (performance.now() > limite) {
+        throw new Error(
+          `Nenhuma conexao chegou a esperar uma trava em ${String(prazoMs)} ms`,
+        );
+      }
+      await new Promise((resolver) => setTimeout(resolver, 10));
+    }
+  }
+
+  async function idsDoDiario(dono: number): Promise<number[]> {
+    const { rows } = await exigirPool().query<{ id: string }>(
+      "select id from alteracao where usuario_id = $1 order by id",
+      [dono],
+    );
+
+    return rows.map((r) => Number(r.id));
+  }
+
+  async function ultimaAlteracao(dono = usuario): Promise<number | null> {
+    const ids = await idsDoDiario(dono);
+
+    return ids.at(-1) ?? null;
+  }
+
+  async function existe(tarefaId: number): Promise<boolean> {
+    return (await linhasCruas(tarefaId)).tarefa !== null;
+  }
+
+  async function criarAvulsa(data: string): Promise<number> {
+    const { tarefa } = await gestorTarefa().criar(usuario, {
+      titulo: "Avulsa do desfazer",
+      descricao: "Antes",
+      data,
+      hora: "10:00",
+      peso: 3,
+    });
+
+    return tarefa.id;
+  }
+
+  async function criarSerie(repeticao: unknown, data: string): Promise<number> {
+    const { tarefa } = await gestorTarefa().criar(usuario, {
+      titulo: "Serie do desfazer",
+      descricao: "Base",
+      data,
+      hora: "09:00",
+      peso: 4,
+      repeticao,
+    });
+
+    return tarefa.id;
+  }
+
+  async function concluir(id: number, dataOriginal?: string, concluida = true): Promise<void> {
+    await gestorTarefa().definirConclusao(
+      usuario,
+      { id: String(id) },
+      dataOriginal === undefined ? { concluida } : { concluida, dataOriginal },
+    );
+  }
+
+  async function excluirEsta(id: number, dataOriginal: string): Promise<void> {
+    await gestorTarefa().excluir(
+      usuario,
+      { id: String(id) },
+      { escopo: "esta", dataOriginal },
+    );
+  }
+
+  /**
+   * Diaria de 6 vezes a partir de `inicio`, as 09:00: d1 concluida, d2
+   * excluida, d3 editada e movida para d4 as 18:00, d4 concluida; d0 e d5
+   * pendentes e sem linha.
+   */
+  async function serieComExcecoes(inicio: string): Promise<SerieComExcecoes> {
+    const d = [0, 1, 2, 3, 4, 5].map((dias) => somarDias(dataCivil(inicio), dias));
+    const [, d1, d2, d3, d4] = d as [string, string, string, string, string, string];
+    const id = await criarSerie(diariaVezes(6), inicio);
+    await concluir(id, d1);
+    await excluirEsta(id, d2);
+    await gestorTarefa().editar(
+      usuario,
+      { id: String(id) },
+      { escopo: "esta", dataOriginal: d3, titulo: "Editada", data: d4, hora: "18:00" },
+    );
+    await concluir(id, d4);
+
+    return { id, d };
+  }
+
+  // As operacoes sob teste usam outro instante, e voltam a resposta inteira.
+  function operar(): GestorTarefa {
+    return gestorTarefa(agoraDaOperacao);
+  }
+
+  function editar(id: number, corpo: Record<string, unknown>): Promise<unknown> {
+    return operar().editar(usuario, { id: String(id) }, corpo);
+  }
+
+  function conclusao(id: number, corpo: Record<string, unknown>): Promise<unknown> {
+    return operar().definirConclusao(usuario, { id: String(id) }, corpo);
+  }
+
+  function excluir(id: number, consulta: Record<string, unknown> = {}): Promise<unknown> {
+    return operar().excluir(usuario, { id: String(id) }, consulta);
+  }
+
+  function serieApagada(id: number): () => Promise<void> {
+    return async () => {
+      expect(await existe(id)).toBe(false);
+    };
+  }
+
+  /** Uma serie com excecoes e a operacao sobre ela. */
+  function naSerie(
+    inicio: string,
+    montar: (serie: SerieComExcecoes) => Preparado,
+  ): () => Promise<Preparado> {
+    return async () => montar(await serieComExcecoes(inicio));
+  }
+
+  const semanalSegQua = {
+    frequencia: "semanal",
+    intervalo: 1,
+    diasSemana: [1, 3],
+    termino: { tipo: "apos", ocorrencias: 4 },
+  };
+
+  const casos: Caso[] = [
+    {
+      nome: "criar uma avulsa",
+      preparar: () =>
+        Promise.resolve({
+          operar: () => operar().criar(usuario, { titulo: "Criada", data: "2029-01-05" }),
+        }),
+    },
+    {
+      nome: "criar uma serie",
+      preparar: () =>
+        Promise.resolve({
+          operar: () =>
+            operar().criar(usuario, {
+              titulo: "Serie criada",
+              data: "2029-01-15",
+              repeticao: diariaVezes(3),
+            }),
+        }),
+    },
+    {
+      nome: "editar os campos de uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2029-01-25");
+        return { operar: () => editar(id, { titulo: "Outro titulo", descricao: "Depois", peso: 9 }) };
+      },
+    },
+    {
+      nome: "mover uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2029-02-04");
+        return { operar: () => editar(id, { data: "2029-02-06", hora: "16:45" }) };
+      },
+    },
+    {
+      nome: "pôr repetição numa avulsa concluída",
+      preparar: async () => {
+        const id = await criarAvulsa("2029-02-14");
+        await concluir(id);
+        return {
+          operar: () => editar(id, { repeticao: diariaVezes(3) }),
+          conferir: async () => {
+            expect((await linhasCruas(id)).ocorrencias).toHaveLength(1);
+          },
+        };
+      },
+    },
+    {
+      nome: "concluir uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2029-02-24");
+        return { operar: () => conclusao(id, { concluida: true }) };
+      },
+    },
+    {
+      nome: "desmarcar uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2029-03-06");
+        await concluir(id);
+        return { operar: () => conclusao(id, { concluida: false }) };
+      },
+    },
+    {
+      nome: "excluir uma avulsa concluída",
+      preparar: async () => {
+        const id = await criarAvulsa("2029-03-16");
+        await concluir(id);
+        return { operar: () => excluir(id), conferir: serieApagada(id) };
+      },
+    },
+    {
+      nome: "concluir uma ocorrência",
+      preparar: naSerie("2029-03-26", ({ id, d }) => ({
+        operar: () => conclusao(id, { concluida: true, dataOriginal: d[0] }),
+      })),
+    },
+    {
+      nome: "desmarcar uma ocorrência (a linha some)",
+      preparar: naSerie("2029-04-05", ({ id, d }) => ({
+        operar: () => conclusao(id, { concluida: false, dataOriginal: d[1] }),
+        conferir: async () => {
+          expect((await linhasCruas(id)).ocorrencias).toHaveLength(3);
+        },
+      })),
+    },
+    {
+      nome: "desmarcar uma ocorrência editada (a linha fica)",
+      preparar: async () => {
+        const serie = await serieComExcecoes("2029-04-15");
+        await concluir(serie.id, serie.d[3]);
+        return {
+          operar: () => conclusao(serie.id, { concluida: false, dataOriginal: serie.d[3] }),
+        };
+      },
+    },
+    {
+      nome: "excluir esta",
+      preparar: naSerie("2029-04-25", ({ id, d }) => ({
+        operar: () => excluir(id, { escopo: "esta", dataOriginal: d[3] }),
+      })),
+    },
+    {
+      nome: "excluir esta, que apaga a série sem ocorrência visível",
+      preparar: async () => {
+        const id = await criarSerie(diariaVezes(2), "2029-05-05");
+        await concluir(id, "2029-05-06");
+        await excluirEsta(id, "2029-05-05");
+        return {
+          operar: () => excluir(id, { escopo: "esta", dataOriginal: "2029-05-06" }),
+          conferir: serieApagada(id),
+        };
+      },
+    },
+    {
+      nome: "excluir esta e as seguintes",
+      preparar: naSerie("2029-05-15", ({ id, d }) => ({
+        operar: () => excluir(id, { escopo: "seguintes", dataOriginal: d[3] }),
+      })),
+    },
+    {
+      nome: "excluir esta e as seguintes, que apaga a série sem ocorrência visível",
+      preparar: async () => {
+        const serie = await serieComExcecoes("2029-05-25");
+        await excluirEsta(serie.id, serie.d[0] ?? "");
+        return {
+          operar: () => excluir(serie.id, { escopo: "seguintes", dataOriginal: serie.d[1] }),
+          conferir: serieApagada(serie.id),
+        };
+      },
+    },
+    {
+      nome: "excluir esta e as seguintes na primeira ocorrência",
+      preparar: naSerie("2029-06-04", ({ id, d }) => ({
+        operar: () => excluir(id, { escopo: "seguintes", dataOriginal: d[0] }),
+        conferir: serieApagada(id),
+      })),
+    },
+    {
+      nome: "excluir todas",
+      preparar: naSerie("2029-06-14", ({ id, d }) => ({
+        operar: () => excluir(id, { escopo: "todas", dataOriginal: d[1] }),
+        conferir: serieApagada(id),
+      })),
+    },
+    {
+      nome: "editar esta",
+      preparar: naSerie("2029-06-24", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "esta", dataOriginal: d[1], titulo: "So esta", peso: 9 }),
+      })),
+    },
+    {
+      nome: "mover esta para o dia inteiro de outro dia",
+      preparar: naSerie("2029-07-04", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "esta", dataOriginal: d[0], data: "2029-07-20", hora: null }),
+      })),
+    },
+    {
+      nome: "editar esta já editada",
+      preparar: naSerie("2029-07-14", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "esta", dataOriginal: d[3], titulo: "De novo" }),
+      })),
+    },
+    {
+      nome: "editar esta e as seguintes",
+      preparar: naSerie("2029-07-24", ({ id, d }) => ({
+        operar: () =>
+          editar(id, { escopo: "seguintes", dataOriginal: d[3], titulo: "Parte nova", data: "2029-07-28" }),
+        conferir: (resultado) => {
+          expect(idDaTarefaDe(resultado)).not.toBe(id);
+          return Promise.resolve();
+        },
+      })),
+    },
+    {
+      nome: "editar esta e as seguintes, que apaga a original sem ocorrência visível",
+      preparar: async () => {
+        const serie = await serieComExcecoes("2029-08-03");
+        await excluirEsta(serie.id, serie.d[0] ?? "");
+        return {
+          operar: () => editar(serie.id, { escopo: "seguintes", dataOriginal: serie.d[1], peso: 2 }),
+          conferir: serieApagada(serie.id),
+        };
+      },
+    },
+    {
+      nome: "mover esta e as seguintes na primeira ocorrência",
+      preparar: naSerie("2029-08-13", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "seguintes", dataOriginal: d[0], data: "2029-08-14", peso: 1 }),
+      })),
+    },
+    {
+      nome: "tirar a repetição de esta e as seguintes (vira avulsa)",
+      preparar: naSerie("2029-08-23", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "seguintes", dataOriginal: d[4], repeticao: null }),
+      })),
+    },
+    {
+      nome: "mudar a repetição de esta e as seguintes",
+      preparar: naSerie("2029-09-02", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "seguintes", dataOriginal: d[1], repeticao: semanalSegQua }),
+      })),
+    },
+    {
+      nome: "editar todas",
+      preparar: naSerie("2029-09-12", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "todas", dataOriginal: d[1], titulo: "Todas", hora: "07:30" }),
+      })),
+    },
+    {
+      nome: "mover todas",
+      preparar: naSerie("2029-09-22", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "todas", dataOriginal: d[1], data: "2029-09-26" }),
+      })),
+    },
+    {
+      nome: "mudar a repetição de todas",
+      preparar: naSerie("2029-10-02", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "todas", dataOriginal: d[1], repeticao: diariaVezes(8) }),
+      })),
+    },
+    {
+      nome: "tirar a repetição de todas (vira avulsa)",
+      preparar: naSerie("2029-10-12", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "todas", dataOriginal: d[1], repeticao: null }),
+      })),
+    },
+  ];
+
+  describe("desfazer", () => {
+    it.each(casos)("$nome: desfazer devolve o mesmo retrato", async ({ preparar }) => {
+      const { operar: aplicar, conferir } = await preparar();
+      const antes = await retrato();
+
+      const resultado = await aplicar();
+      const alteracaoId = alteracaoIdDe(resultado);
+      expect(alteracaoId).toBe(await ultimaAlteracao());
+      await conferir?.(resultado);
+      expect(await retrato()).not.toEqual(antes);
+
+      await desfazer(alteracaoId);
+
+      expect(await retrato()).toEqual(antes);
+    });
+
+    it("desfaz a ultima alteracao e responde com o id e o instante do relogio", async () => {
+      const id = await criarAvulsa("2029-11-01");
+      const { alteracaoId } = await operar().definirConclusao(
+        usuario,
+        { id: String(id) },
+        { concluida: true },
+      );
+
+      const resultado = await desfazer(alteracaoId);
+
+      expect(resultado).toBeInstanceOf(AlteracaoDesfeita);
+      expect(resultado).toEqual({ alteracaoId, desfeitaEm: agoraDoDesfazer });
+      const { rows } = await exigirPool().query<{ desfeita_em: Date | null }>(
+        "select desfeita_em from alteracao where id = $1",
+        [alteracaoId],
+      );
+      expect(rows[0]?.desfeita_em?.toISOString()).toBe(agoraDoDesfazer);
+    });
+
+    it("desfazer esta e as seguintes restaura a serie original inteira e apaga a serie nova", async () => {
+      const { id, d } = await serieComExcecoes("2030-01-06");
+      const original = await linhasCruas(id);
+
+      const resultado = await editar(id, {
+        escopo: "seguintes",
+        dataOriginal: d[3],
+        titulo: "Parte nova",
+      });
+      const nova = idDaTarefaDe(resultado);
+      expect(nova).not.toBe(id);
+      expect(await existe(nova)).toBe(true);
+
+      await desfazer(alteracaoIdDe(resultado));
+
+      expect(await linhasCruas(id)).toEqual(original);
+      expect(await linhasCruas(nova)).toEqual({ tarefa: null, ocorrencias: [] });
+      await expect(
+        gestorTarefa().buscarPorId(usuario, { id: String(nova) }),
+      ).rejects.toBeInstanceOf(NaoEncontradoException);
+      const lista = await gestorTarefa().listarOcorrencias(usuario, {
+        de: "2030-01-01",
+        ate: "2030-01-31",
+      });
+      expect(
+        lista
+          .filter((o) => o.tarefaId === id || o.tarefaId === nova)
+          .map((o) => [o.tarefaId, o.dataOriginal, o.data, o.titulo, o.concluida]),
+      ).toEqual([
+        [id, "2030-01-06", "2030-01-06", "Serie do desfazer", false],
+        [id, "2030-01-07", "2030-01-07", "Serie do desfazer", true],
+        [id, "2030-01-10", "2030-01-10", "Serie do desfazer", true],
+        [id, "2030-01-09", "2030-01-10", "Editada", false],
+        [id, "2030-01-11", "2030-01-11", "Serie do desfazer", false],
+      ]);
+    });
+
+    it("desfazer a exclusao de todas devolve a serie da massa com as conclusoes e as excecoes, com os mesmos ids", async () => {
+      const antes = await linhasCruas(idCaminhada);
+      const resultado = await excluir(idCaminhada, {
+        escopo: "todas",
+        dataOriginal: "2026-10-03",
+      });
+      expect(await linhasCruas(idCaminhada)).toEqual({ tarefa: null, ocorrencias: [] });
+
+      await desfazer(alteracaoIdDe(resultado));
+
+      expect(await linhasCruas(idCaminhada)).toEqual(antes);
+      const { rows } = await exigirPool().query<{
+        data_original: string;
+        excluida: boolean;
+        concluida_em: Date | null;
+        editada: boolean;
+        data: string | null;
+      }>(
+        `select data_original, excluida, concluida_em, editada, data
+         from ocorrencia where tarefa_id = $1 order by data_original`,
+        [idCaminhada],
+      );
+      expect(
+        rows.map((r) => [r.data_original, r.excluida, r.concluida_em?.toISOString() ?? null, r.editada, r.data]),
+      ).toEqual([
+        ["2026-09-30", false, null, true, "2026-10-02"],
+        ["2026-10-01", true, null, false, null],
+        ["2026-10-02", false, "2026-10-02T10:30:00.000Z", false, null],
+      ]);
+      expect(
+        await gestorTarefa().buscarPorId(usuario, { id: String(idCaminhada) }),
+      ).toEqual(expect.objectContaining({ id: idCaminhada, titulo: "Caminhada" }));
+      const semana = await gestorTarefa().listarOcorrencias(usuario, {
+        de: "2026-09-27",
+        ate: "2026-10-03",
+      });
+      expect(
+        semana
+          .filter((o) => o.tarefaId === idCaminhada)
+          .map((o) => [o.dataOriginal, o.data, o.concluida]),
+      ).toEqual([
+        ["2026-09-30", "2026-10-02", false],
+        ["2026-10-02", "2026-10-02", true],
+        ["2026-10-03", "2026-10-03", false],
+      ]);
+    });
+
+    it("responde 404 para a alteracao que nao existe", async () => {
+      const promessa = desfazer(idInexistente);
+
+      await expect(promessa).rejects.toBeInstanceOf(NaoEncontradoException);
+      await expect(promessa).rejects.toThrow(alteracaoNaoEncontrada);
+    });
+
+    it("responde 404 para a alteracao de outro usuario, sem mexer em nada", async () => {
+      const { alteracaoId } = await gestorTarefa().criar(outroUsuario, {
+        titulo: "Do outro usuario",
+        data: "2029-11-10",
+      });
+      const doOutro = await retrato(outroUsuario);
+      const meu = await retrato();
+
+      const promessa = desfazer(alteracaoId, usuario);
+
+      await expect(promessa).rejects.toBeInstanceOf(NaoEncontradoException);
+      await expect(promessa).rejects.toThrow(alteracaoNaoEncontrada);
+      expect(await retrato(outroUsuario)).toEqual(doOutro);
+      expect(await retrato()).toEqual(meu);
+      // O dono ainda desfaz.
+      await desfazer(alteracaoId, outroUsuario);
+    });
+
+    it("responde 409 para uma alteracao que nao e a ultima, sem mexer em nada", async () => {
+      const id = await criarAvulsa("2029-11-20");
+      const primeira = alteracaoIdDe(await conclusao(id, { concluida: true }));
+      const segunda = alteracaoIdDe(await editar(id, { peso: 10 }));
+      const antes = await retrato();
+
+      const promessa = desfazer(primeira);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(naoEaUltima);
+      expect(await retrato()).toEqual(antes);
+      // A ultima continua desfazivel.
+      await desfazer(segunda);
+    });
+
+    it("responde 409 para a alteracao ja desfeita, sem mexer em nada", async () => {
+      const id = await criarAvulsa("2029-11-25");
+      const alteracaoId = alteracaoIdDe(await conclusao(id, { concluida: true }));
+      await desfazer(alteracaoId);
+      const antes = await retrato();
+
+      const promessa = desfazer(alteracaoId);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(jaDesfeita);
+      expect(await retrato()).toEqual(antes);
+    });
+
+    it("nao grava alteracao nova: depois de desfazer, a anterior nao fica desfazivel", async () => {
+      const id = await criarAvulsa("2029-12-01");
+      const primeira = alteracaoIdDe(await conclusao(id, { concluida: true }));
+      const segunda = alteracaoIdDe(await editar(id, { titulo: "Segunda" }));
+      const diario = await idsDoDiario(usuario);
+
+      await desfazer(segunda);
+
+      expect(await idsDoDiario(usuario)).toEqual(diario);
+      const promessa = desfazer(primeira);
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(naoEaUltima);
+    });
+
+    it("a edicao recusada (422) nao grava alteracao: a anterior continua a ultima e desfazivel", async () => {
+      const id = await criarSerie(diariaVezes(5), "2029-12-06");
+      await excluirEsta(id, "2029-12-06");
+      await excluirEsta(id, "2029-12-07");
+      const antes = await retrato();
+      const anterior = alteracaoIdDe(
+        await conclusao(id, { concluida: true, dataOriginal: "2029-12-08" }),
+      );
+      const diario = await idsDoDiario(usuario);
+
+      await expect(
+        editar(id, { escopo: "todas", dataOriginal: "2029-12-08", repeticao: diariaVezes(2) }),
+      ).rejects.toBeInstanceOf(EntradaInvalidaException);
+      await expect(
+        excluir(id, { escopo: "esta", dataOriginal: "2029-12-06" }),
+      ).rejects.toBeInstanceOf(NaoEncontradoException);
+
+      expect(await idsDoDiario(usuario)).toEqual(diario);
+      expect(await ultimaAlteracao()).toBe(anterior);
+      await desfazer(anterior);
+      expect(await retrato()).toEqual(antes);
+    });
+
+    it("responde 422 para o id invalido", async () => {
+      const promessa = criarGestor().desfazer(usuario, { id: "abc" });
+
+      await expect(promessa).rejects.toBeInstanceOf(EntradaInvalidaException);
+      await expect(promessa).rejects.toThrow("id: id deve ser um numero");
+    });
+
+    it("a operacao que falha depois de gravar o diario nao deixa alteracao: a anterior continua a ultima e desfazivel", async () => {
+      const id = await criarAvulsa("2029-12-11");
+      const antes = await retrato();
+      const anterior = alteracaoIdDe(await conclusao(id, { concluida: true }));
+      const diario = await idsDoDiario(usuario);
+      const depoisDaAnterior = await retrato();
+      const gestor = new GestorTarefa(
+        falhandoDepoisDoDiario(new RepositorioTarefaEmBDR(exigirPool())),
+        new ValidadorTarefa(),
+        relogioEm(agoraDaOperacao),
+      );
+
+      await expect(
+        gestor.excluir(usuario, { id: String(id) }),
+      ).rejects.toThrow("falha plantada depois do diario");
+
+      expect(await idsDoDiario(usuario)).toEqual(diario);
+      expect(await retrato()).toEqual(depoisDaAnterior);
+      await desfazer(anterior);
+      expect(await retrato()).toEqual(antes);
+    });
+
+    it("espera a operacao em curso sobre as mesmas tarefas e responde 409, sem desfazer por cima dela", async () => {
+      const id = await criarAvulsa("2029-12-16");
+      const anterior = alteracaoIdDe(await conclusao(id, { concluida: true }));
+      let liberar = (): void => undefined;
+      const pausa = new Promise<void>((resolver) => {
+        liberar = resolver;
+      });
+      let avisar = (): void => undefined;
+      const chegou = new Promise<void>((resolver) => {
+        avisar = resolver;
+      });
+      const gestor = new GestorTarefa(
+        pausandoNoDiario(new RepositorioTarefaEmBDR(exigirPool()), pausa, avisar),
+        new ValidadorTarefa(),
+        relogioEm(agoraDaOperacao),
+      );
+
+      const emCurso = gestor.editar(usuario, { id: String(id) }, { peso: 9 });
+      await chegou;
+      const desfazendo = desfazer(anterior);
+      const contraOVazio = desfazendo.catch(() => undefined);
+      // So libera a operacao depois que o desfazer esta de fato parado numa
+      // trava: sem isso, numa maquina carregada, ele chegaria depois do commit
+      // e o teste nao pegaria um desfazer que nao trava as tarefas.
+      await esperarConexaoNaTrava();
+      liberar();
+      const { alteracaoId } = await emCurso;
+      await contraOVazio;
+
+      await expect(desfazendo).rejects.toThrow(naoEaUltima);
+      expect(await ultimaAlteracao()).toBe(alteracaoId);
+      expect(
+        await gestorTarefa().buscarPorId(usuario, { id: String(id) }),
+      ).toEqual(expect.objectContaining({ peso: 9, concluida: true }));
+    });
+
+    it("guarda so as ALTERACOES_GUARDADAS mais recentes do usuario: a podada responde 404", async () => {
+      await gestorTarefa().criar(outroUsuario, { titulo: "Diario do outro", data: "2029-12-20" });
+      const doOutro = await idsDoDiario(outroUsuario);
+      const id = await criarAvulsa("2029-12-21");
+      const ids: number[] = [];
+      for (let vez = 0; vez < ALTERACOES_GUARDADAS + 2; vez++) {
+        ids.push(alteracaoIdDe(await conclusao(id, { concluida: vez % 2 === 0 })));
+      }
+
+      expect(await idsDoDiario(usuario)).toEqual(ids.slice(2));
+      expect(await idsDoDiario(outroUsuario)).toEqual(doOutro);
+      for (const podada of ids.slice(0, 2)) {
+        await expect(desfazer(podada)).rejects.toThrow(alteracaoNaoEncontrada);
+      }
+      await expect(desfazer(ids[2] ?? 0)).rejects.toThrow(naoEaUltima);
+    });
+  });
+});

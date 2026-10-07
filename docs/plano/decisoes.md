@@ -65,8 +65,9 @@ Um mecanismo só cobre todas as operações, inclusive a divisão de série do
 **Schema por migrações numeradas.**
 O banco de desenvolvimento passa a ter as suas tarefas reais assim que você
 começa a usar a agenda. Daí em diante, recriar o schema não é opção. Cada
-fase que mexe no schema acrescenta uma migração, e o subcoordenador a aplica
-no banco de desenvolvimento depois do commit.
+fase que mexe no schema acrescenta uma migração, e o coordenador a aplica no
+banco de desenvolvimento ao integrar a fase na `main`. *(Corrigido na fase
+07: com as vagas, o subcoordenador não alcança esse banco.)*
 
 **Portas de teste separadas (4001 e 4173).**
 Para os testes rodarem com o seu `pnpm dev` aberto (4000 e 5173). O template
@@ -507,6 +508,60 @@ pelo subcoordenador da fase 06.)*
 O design §4.3 diz "em cada célula (Mês)", e o % de um dia não depende do
 período. O app pede `/produtividade/dias` com o intervalo da grade e
 `/produtividade` com o mês. Contrato 11 emendado.
+
+---
+
+## Fase 07 — Desfazer na API
+
+**O diário guarda a tarefa inteira, lida crua pelo próprio registrador.**
+*(Construtor da fase 07, aceito na revisão.)*
+O contrato dizia que o registrador "recebe as linhas antes da mudança". Ele
+recebe as chaves do que a operação vai tocar e lê as linhas com `to_jsonb`,
+na mesma transação, depois da trava. Assim a restauração é exata coluna a
+coluna (`criado_em`, microssegundos, a `regra` em texto), sem passar pelas
+entidades. Toda operação que pode reescrever ou apagar a tarefa guarda a
+tarefa inteira (a linha de `tarefa` e todas as de `ocorrencia`), inclusive a
+exclusão "esta", que pode apagar a série. Só concluir, desmarcar e editar
+"esta" guardam uma linha de `ocorrencia`. O formato do `antes` foi levado ao
+design §8.3.
+
+**Só a última alteração, e a desfeita continua contando.** *(Construtor da
+fase 07, aceito na revisão.)*
+"Última" é a de maior id do usuário, desfeita ou não. Com A1 e A2, depois de
+desfazer A2, A1 responde 409: não há desfazer em vários níveis (design
+§5.9). O 409 "já desfeita" vem antes do "não é a última"; inexistente,
+podada ou de outro usuário dá 404. O desfazer responde `{ alteracaoId,
+desfeitaEm }` e não devolve tarefa: o app recarrega.
+
+**Criar e editar também gravam alteração.** *(Contrato 07; consequência para
+a fase 15.)*
+O aviso só aparece depois de excluir, mover, concluir e desmarcar (design
+§5.9), mas a API grava toda alteração. Depois de criar ou editar, o
+`alteracaoId` do aviso aberto deixa de ser o último e o desfazer dele
+responderia 409. O contrato 15 foi emendado: criar e editar fecham o aviso
+aberto.
+
+**`alteracao.usuario_id` com `on delete cascade`.** *(Construtor da fase
+07.)* O diário não segura o usuário: com a restrição padrão, quem já fez
+qualquer coisa nunca mais poderia ser excluído. As tarefas continuam
+segurando o usuário, como antes.
+
+**`criada_em` e `desfeita_em` vêm do `Relogio` injetado**, não do `now()` do
+banco. *(Construtor da fase 07.)* É o padrão desde a fase 02 e deixa os
+testes determinísticos. `criada_em` é o mesmo instante do `atualizado_em`
+da operação.
+
+**Limites conhecidos do desfazer.** *(Revisor da fase 07; o subcoordenador
+decidiu não consertar agora.)*
+A restauração apaga e reinsere a linha de `tarefa` com o mesmo id. Uma
+operação sobre essa tarefa que chegue **durante** o desfazer, esperando a
+trava, responde 404 para uma tarefa que existe (em READ COMMITTED ela não
+enxerga a linha reinserida). Usuário único e janela de milissegundos; o
+conserto mexeria na restauração genérica. E o `jsonb_populate_recordset`
+preenche com `NULL` a coluna que não existia quando a imagem foi gravada:
+quem acrescentar coluna `not null` em `tarefa` ou `ocorrencia` precisa
+tratar as imagens antigas (ou podar o diário na migração), e quem criar
+tabela filha de `tarefa` precisa estender `capturar` e `restaurar`.
 
 ---
 

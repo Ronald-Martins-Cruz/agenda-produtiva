@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
-    (avulsas e repetidas), as ocorrencias e a produtividade. Datas civis
-    viajam como AAAA-MM-DD e horas como HH:mm.
+    (avulsas e repetidas), as ocorrencias, a produtividade e o desfazer da
+    ultima alteracao. Datas civis viajam como AAAA-MM-DD e horas como HH:mm.
 
 servers:
   - url: "{baseUrl}"
@@ -23,13 +23,17 @@ tags:
     description: >
       Tarefas avulsas e repetidas (series) e as ocorrencias de um intervalo.
       Cada ocorrencia de uma serie e identificada pela tarefa mais a sua data
-      original.
+      original. Toda rota que altera responde o `alteracaoId`, que a desfaz.
   - name: Produtividade
     description: >
       Produtividade de um periodo: a soma dos pesos das ocorrencias concluidas
       dividida pela soma dos pesos de todas as que contam. Contam as
       ocorrencias com data ate hoje, inclusive, e as futuras ja concluidas; o
       "hoje" e o do cliente, enviado na consulta.
+  - name: Alteracoes
+    description: >
+      O diario do desfazer: a ultima alteracao do usuario volta exatamente ao
+      estado anterior, inclusive nos escopos de repetida.
 
 paths:
   /login:
@@ -212,8 +216,8 @@ paths:
         data. Se o termino deixa a serie sem nenhuma ocorrencia (um termino
         `em` antes da primeira), responde 422 com
         `repeticao: a repeticao termina antes da primeira ocorrencia`.
-        `alteracaoId` e sempre `null` por enquanto (o desfazer ainda nao
-        existe).
+        O `alteracaoId` da resposta desfaz a criacao
+        (`POST /alteracoes/{id}/desfazer`).
       security:
         - SessaoCookie: []
       requestBody:
@@ -404,6 +408,8 @@ paths:
         primeira ocorrencia, apaga a serie); `todas` apaga a serie. Se, depois
         de `esta` ou de `seguintes`, a serie fica sem nenhuma ocorrencia
         visivel (todas as que restam estao excluidas), ela e apagada tambem.
+        Responde o `alteracaoId`, que desfaz a exclusao inteira: a serie, as
+        conclusoes, as exclusoes e as edicoes voltam com os mesmos ids.
       security:
         - SessaoCookie: []
       parameters:
@@ -430,8 +436,12 @@ paths:
             format: date
           example: "2026-10-14"
       responses:
-        "204":
-          description: Exclusao feita (sem corpo).
+        "200":
+          description: Exclusao feita.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoExclusao"
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "404":
@@ -652,6 +662,45 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /alteracoes/{id}/desfazer:
+    post:
+      tags:
+        - Alteracoes
+      operationId: desfazerAlteracao
+      summary: Desfaz a ultima alteracao do usuario
+      description: >
+        Volta exatamente ao estado de antes da alteracao `id` (o
+        `alteracaoId` devolvido por `POST /tarefas`, `PATCH /tarefas/{id}`,
+        `PUT /tarefas/{id}/conclusao` e `DELETE /tarefas/{id}`): as linhas que
+        ela tocou voltam com os mesmos ids, e as tarefas que ela criou (a serie
+        nova de "esta e as seguintes", por exemplo) somem. So a ultima
+        alteracao do usuario, ainda nao desfeita, pode ser desfeita (409
+        senao). Desfazer nao gera alteracao nova: nao ha "refazer", e a
+        alteracao anterior continua sem poder ser desfeita. O diario guarda as
+        50 alteracoes mais recentes de cada usuario; as mais antigas respondem
+        404, como as de outro usuario. Sem corpo.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdAlteracao"
+      responses:
+        "200":
+          description: Alteracao desfeita.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlteracaoDesfeita"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/AlteracaoNaoEncontrada"
+        "409":
+          $ref: "#/components/responses/AlteracaoNaoDesfazivel"
+        "422":
+          $ref: "#/components/responses/IdAlteracaoInvalido"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
 components:
   securitySchemes:
     SessaoCookie:
@@ -703,6 +752,15 @@ components:
         type: string
         format: date
       example: "2026-10-06"
+    IdAlteracao:
+      name: id
+      in: path
+      required: true
+      description: O `alteracaoId` da alteracao a desfazer.
+      schema:
+        type: integer
+        minimum: 1
+      example: 42
 
   responses:
     EntradaInvalida:
@@ -859,6 +917,47 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "de deve ser anterior ou igual a ate"
+    AlteracaoNaoEncontrada:
+      description: >
+        A alteracao nao existe, ja saiu do diario (so as 50 mais recentes de
+        cada usuario ficam) ou pertence a outro usuario (as tres situacoes
+        respondem igual).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: NaoEncontradoException
+            errors:
+              - "Alteracao nao encontrada"
+    AlteracaoNaoDesfazivel:
+      description: >
+        A alteracao ja foi desfeita, ou nao e a ultima do usuario. Nada muda.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            jaDesfeita:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "A alteracao ja foi desfeita"
+            naoEaUltima:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "So a ultima alteracao pode ser desfeita"
+    IdAlteracaoInvalido:
+      description: O `id` da rota nao e um inteiro positivo.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: EntradaInvalidaException
+            errors:
+              - "id: id deve ser um numero"
     ErroInterno:
       description: Erro interno.
       content:
@@ -973,8 +1072,42 @@ components:
         tarefa:
           $ref: "#/components/schemas/Tarefa"
         alteracaoId:
-          type: "null"
-          description: Sempre nulo por enquanto; sera o id do diario do desfazer.
+          type: integer
+          minimum: 1
+          description: >
+            A alteracao gravada no diario; desfaz-se com
+            `POST /alteracoes/{id}/desfazer`.
+          example: 42
+
+    ResultadoExclusao:
+      type: object
+      required:
+        - alteracaoId
+      properties:
+        alteracaoId:
+          type: integer
+          minimum: 1
+          description: >
+            A alteracao gravada no diario; desfaz-se com
+            `POST /alteracoes/{id}/desfazer`.
+          example: 42
+
+    AlteracaoDesfeita:
+      type: object
+      required:
+        - alteracaoId
+        - desfeitaEm
+      properties:
+        alteracaoId:
+          type: integer
+          minimum: 1
+          description: A alteracao que foi desfeita.
+          example: 42
+        desfeitaEm:
+          type: string
+          format: date-time
+          description: Instante do servidor em que foi desfeita.
+          example: "2026-10-07T09:30:05.000Z"
 
     CriarTarefa:
       type: object

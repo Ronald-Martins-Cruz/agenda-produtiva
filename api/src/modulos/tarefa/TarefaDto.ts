@@ -32,14 +32,25 @@ export class TarefaDto {
   }
 }
 
-/** Resposta de toda rota que altera: a tarefa e o `alteracaoId` (fase 07). */
+/**
+ * Resposta das rotas que criam, editam, movem, concluem e desmarcam: a tarefa
+ * e o `alteracaoId`, a chave de `POST /alteracoes/:id/desfazer`.
+ */
 export class ResultadoTarefa {
   readonly tarefa: TarefaDto;
-  /** Sempre nulo ate a fase 07 (diario do desfazer). */
-  readonly alteracaoId: null;
+  readonly alteracaoId: number;
 
-  constructor(tarefa: Tarefa) {
+  constructor(tarefa: Tarefa, alteracaoId: number) {
     this.tarefa = new TarefaDto(tarefa);
-    this.alteracaoId = null;
+    this.alteracaoId = alteracaoId;
+  }
+}
+
+/** Resposta de `DELETE /tarefas/:id`: so o `alteracaoId`. */
+export class ResultadoExclusao {
+  readonly alteracaoId: number;
+
+  constructor(alteracaoId: number) {
+    this.alteracaoId = alteracaoId;
   }
 }

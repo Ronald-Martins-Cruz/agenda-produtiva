@@ -4,6 +4,7 @@ import {
   type Resposta,
 } from "../infraestrutura/http.js";
 import { type Instanciador } from "../instanciador/Instanciador.js";
+import { AlteracaoControlador } from "../modulos/alteracao/AlteracaoControlador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
 import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
 import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
@@ -29,6 +30,9 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
   );
   const produtividadeControlador = new ProdutividadeControlador(
     instanciador.getGestorProdutividade(),
+  );
+  const alteracaoControlador = new AlteracaoControlador(
+    instanciador.getGestorAlteracao(),
   );
 
   // Autenticacao
@@ -133,6 +137,16 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await produtividadeControlador.dosDias(req, res);
+    },
+  );
+
+  // Desfazer (design 5.9): so a ultima alteracao do usuario, ainda nao
+  // desfeita. Toda rota que altera tarefas responde o `alteracaoId`.
+  app.post(
+    "/alteracoes/:id/desfazer",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await alteracaoControlador.desfazer(req, res);
     },
   );
 

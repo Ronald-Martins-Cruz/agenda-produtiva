@@ -5,6 +5,8 @@ import {
   type QueryResultRow,
 } from "pg";
 import { RepositorioException } from "../../excecoes/RepositorioException.js";
+import { type RegistradorAlteracao } from "../alteracao/RegistradorAlteracao.js";
+import { RepositorioAlteracaoEmBDR } from "../alteracao/RepositorioAlteracaoEmBDR.js";
 import { type DataCivil, dataCivil } from "../data-civil/DataCivil.js";
 import { deRrule, paraRrule } from "../repeticao/Rrule.js";
 import {
@@ -112,6 +114,16 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     } finally {
       cliente.release();
     }
+  }
+
+  registrador(): RegistradorAlteracao {
+    if (!this.cliente) {
+      throw new RepositorioException(
+        "O diario do desfazer so grava dentro de uma transacao",
+      );
+    }
+
+    return new RepositorioAlteracaoEmBDR(this.pool, this.cliente);
   }
 
   async criar(

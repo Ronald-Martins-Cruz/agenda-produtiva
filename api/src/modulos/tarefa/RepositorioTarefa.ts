@@ -1,3 +1,4 @@
+import { type RegistradorAlteracao } from "../alteracao/RegistradorAlteracao.js";
 import { type DataCivil } from "../data-civil/DataCivil.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import {
@@ -53,6 +54,11 @@ export interface RepositorioTarefa {
   emTransacao<T>(
     operacao: (repositorio: RepositorioTarefa) => Promise<T>,
   ): Promise<T>;
+  /**
+   * O diario do desfazer (fase 07) ligado a esta transacao: a operacao grava a
+   * alteracao junto com o que ela muda. So existe dentro de `emTransacao`.
+   */
+  registrador(): RegistradorAlteracao;
   criar(usuarioId: number, dados: DadosTarefa, agora: Date): Promise<Tarefa>;
   buscarPorId(usuarioId: number, id: number): Promise<Tarefa | null>;
   /** Como `buscarPorId`, travando a linha ate o fim da transacao. */

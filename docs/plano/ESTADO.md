@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `07` (vaga 1), `10` (vaga 3) · **Vagas:** 2 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `48b6fbd` (fase 06)
+**Em andamento:** `07` (vaga 1), `11` (vaga 2) · **Vagas:** 2 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `37a57a1` (fase 10)
 
 ---
 
@@ -55,8 +55,8 @@ abre as vagas.
 | 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | 🔄 em andamento | 1 | — | — |
 | 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ✅ concluída | — | `caf5695` | [09](handoffs/09-visoes-dia-semana.md) |
-| 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | 🔄 em andamento | 3 | — | — |
-| 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ⬜ a fazer | — | — | — |
+| 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ✅ concluída | — | `37a57a1` | [10](handoffs/10-visao-mes.md) |
+| 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | 🔄 em andamento | 2 | — | — |
 | 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | ⬜ a fazer | — | — | — |
 | 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | ⬜ a fazer | — | — | — |
 | 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | ⬜ a fazer | — | — | — |
@@ -84,8 +84,8 @@ vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `07` · `fase/07-desfazer-api` |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `10` · `fase/10-visao-mes` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `11` · `fase/11-produtividade-tela` |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
 ---
 
@@ -154,3 +154,7 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **Referência ingênua duplicada** (fase 06): a da fase 03 está copiada em
   `api/spec/modulos/produtividade/referenciaIngenua.ts`. Unificar exige mexer
   no spec do motor.
+- **`nomeDaTarefa` duplicada** (fase 10): está em `features/grade-horarios` e
+  em `features/grade-mensal`, porque uma feature não importa outra. Se uma
+  terceira precisar dela (a 12, por exemplo), desça-a para
+  `entities/ocorrencia`.

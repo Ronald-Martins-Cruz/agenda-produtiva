@@ -122,7 +122,7 @@ describe("TarefaControlador", () => {
       });
     });
 
-    it("cria (201), le, edita, conclui e exclui (204) uma tarefa", async () => {
+    it("cria (201), le, edita, conclui e exclui (200) uma tarefa", async () => {
       const criada = await chamar("POST", "/tarefas", {
         titulo: "  Fluxo HTTP ",
         data: "2027-05-10",
@@ -131,9 +131,9 @@ describe("TarefaControlador", () => {
       expect(criada.status).toBe(201);
       const { tarefa, alteracaoId } = criada.corpo as {
         tarefa: { id: number };
-        alteracaoId: null;
+        alteracaoId: number;
       };
-      expect(alteracaoId).toBeNull();
+      expect(alteracaoId).toEqual(expect.any(Number));
       expect(tarefa).toEqual({
         id: expect.any(Number) as number,
         titulo: "Fluxo HTTP",
@@ -155,7 +155,7 @@ describe("TarefaControlador", () => {
       expect(editada.status).toBe(200);
       expect(editada.corpo).toEqual({
         tarefa: { ...tarefa, peso: 9 },
-        alteracaoId: null,
+        alteracaoId: expect.any(Number) as number,
       });
 
       const concluida = await chamar("PUT", `${caminho}/conclusao`, {
@@ -168,8 +168,8 @@ describe("TarefaControlador", () => {
       ).toBe(true);
 
       const excluida = await chamar("DELETE", caminho);
-      expect(excluida.status).toBe(204);
-      expect(excluida.corpo).toBeUndefined();
+      expect(excluida.status).toBe(200);
+      expect(excluida.corpo).toEqual({ alteracaoId: expect.any(Number) as number });
       expect((await chamar("GET", caminho)).status).toBe(404);
     });
 
@@ -272,8 +272,8 @@ describe("TarefaControlador", () => {
       );
 
       expect(concluida.status).toBe(200);
-      expect(concluida.corpo).toEqual({ tarefa, alteracaoId: null });
-      expect(excluida.status).toBe(204);
+      expect(concluida.corpo).toEqual({ tarefa, alteracaoId: expect.any(Number) as number });
+      expect(excluida.status).toBe(200);
       expect(
         (lista.corpo as { tarefaId: number; dataOriginal: string; concluida: boolean }[])
           .filter((o) => o.tarefaId === tarefa.id)
@@ -357,7 +357,7 @@ describe("TarefaControlador", () => {
         ],
       });
       expect(esta.status).toBe(200);
-      expect(esta.corpo).toEqual({ tarefa, alteracaoId: null });
+      expect(esta.corpo).toEqual({ tarefa, alteracaoId: expect.any(Number) as number });
       expect(seguintes.status).toBe(200);
       const nova = (seguintes.corpo as { tarefa: { id: number } }).tarefa;
       expect(nova).toEqual(

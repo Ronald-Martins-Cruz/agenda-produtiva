@@ -66,7 +66,8 @@ diário em cada operação), rotas, instanciador, `api/docs/openapi.yaml`
   série nova.
 - Desfazer uma exclusão "todas" devolve a série com as conclusões e as
   exceções, com os mesmos ids.
-- O subcoordenador aplica a 004 no banco de desenvolvimento.
+- O coordenador aplica a 004 no banco de desenvolvimento, ao integrar a
+  fase. *(Corrigido durante a fase 07: a vaga não alcança esse banco.)*
 
 ## Fora de escopo
 

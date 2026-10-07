@@ -336,10 +336,17 @@ ocorrencia                  o que difere da série, por ocorrência
   editada         boolean   true = os campos abaixo valem no lugar da série
   titulo, descricao, data, hora, peso
 
-alteracao                   diário do desfazer
+alteracao                   diário do desfazer (fase 07)
   id, usuario_id, criada_em, desfeita_em
-  antes           jsonb     imagem das linhas tocadas e ids criados
+  antes           jsonb     imagem das linhas tocadas e ids criados:
+                            tarefas, ocorrencias  linhas cruas, como estavam
+                            chaves   ocorrências tocadas uma a uma
+                            criadas  ids das tarefas que a operação criou
 ```
+
+Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
+ids. Só a última alteração do usuário, ainda não desfeita, pode ser desfeita,
+e a API guarda as `ALTERACOES_GUARDADAS` mais recentes.
 
 A regra é gravada como RRULE (padrão, legível e útil para importar do Google
 um dia). Na fronteira HTTP ela viaja **estruturada**:

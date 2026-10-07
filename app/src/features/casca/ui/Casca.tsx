@@ -18,8 +18,11 @@ type PropsCasca = {
   produtividade?: ReactNode;
   /** O painel Produtividade da barra lateral (fase 11). */
   painelProdutividade?: ReactNode;
-  /** A ação do botão Criar (fase 12); sem ela, o botão não faz nada. */
-  aoCriar?: () => void;
+  /**
+   * A ação do botão Criar (fase 12), com o retângulo do botão na tela (onde
+   * o popover se ancora); sem ela, o botão não faz nada.
+   */
+  aoCriar?: (ancora: DOMRect) => void;
   /** O corpo da visão (as grades das fases 09 e 10). */
   children?: ReactNode;
 };

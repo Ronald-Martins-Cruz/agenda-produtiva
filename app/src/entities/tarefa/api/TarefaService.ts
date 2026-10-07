@@ -1,0 +1,101 @@
+import { requisicaoService } from "@/shared/api";
+
+import {
+  Tarefa,
+  type AlvoOcorrencia,
+  type DadosNovaTarefa,
+  type Escopo,
+} from "../model";
+
+/**
+ * O `alteracaoId` que toda rota que altera devolve (handoff 07): um inteiro
+ * positivo, guardado para o desfazer.
+ */
+async function alteracaoIdDa(res: Response, falha: string): Promise<number> {
+  if (!res.ok) {
+    throw new Error(falha);
+  }
+  const corpo: unknown = await res.json();
+  const id =
+    typeof corpo === "object" && corpo !== null && "alteracaoId" in corpo
+      ? Number(corpo.alteracaoId)
+      : Number.NaN;
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error(falha);
+  }
+  return id;
+}
+
+/**
+ * As rotas de `/tarefas`. Cada método que altera devolve o `alteracaoId` da
+ * alteração; quem chama o guarda (`useAlteracoes`) e recarrega a tela
+ * (`useOcorrencias().recarregar`), porque o estado de uma ocorrência só sai
+ * em `GET /ocorrencias`. Qualquer resposta não-ok vira `Error`; o 401 de
+ * sessão já foi tratado pelo `requisicaoService`.
+ */
+export class TarefaService {
+  /** `POST /tarefas` de uma avulsa. */
+  async criar(dados: DadosNovaTarefa): Promise<number> {
+    const res = await requisicaoService.fetch("/tarefas", {
+      method: "POST",
+      body: JSON.stringify(dados),
+    });
+    return alteracaoIdDa(res, "Não foi possível salvar a tarefa.");
+  }
+
+  /** `GET /tarefas/:id`: a avulsa ou a série inteira, com a repetição. */
+  async buscar(id: number, signal?: AbortSignal): Promise<Tarefa> {
+    const res = await requisicaoService.fetch(`/tarefas/${String(id)}`, {
+      signal: signal ?? null,
+    });
+    if (!res.ok) {
+      throw new Error("Não foi possível carregar a tarefa.");
+    }
+    const corpo: unknown = await res.json();
+    const tarefa =
+      typeof corpo === "object" && corpo !== null && "tarefa" in corpo
+        ? corpo.tarefa
+        : null;
+    return Tarefa.deObjeto(tarefa);
+  }
+
+  /**
+   * `PUT /tarefas/:id/conclusao`: marca ou desmarca a avulsa, ou só a
+   * ocorrência `dataOriginal` da série.
+   */
+  async definirConclusao(
+    alvo: AlvoOcorrencia,
+    concluida: boolean,
+  ): Promise<number> {
+    const corpo =
+      alvo.dataOriginal === null
+        ? { concluida }
+        : { concluida, dataOriginal: alvo.dataOriginal };
+    const res = await requisicaoService.fetch(
+      `/tarefas/${String(alvo.tarefaId)}/conclusao`,
+      { method: "PUT", body: JSON.stringify(corpo) },
+    );
+    return alteracaoIdDa(res, "Não foi possível alterar a tarefa.");
+  }
+
+  /**
+   * `DELETE /tarefas/:id`: a avulsa sai inteira (`escopo` é ignorado); numa
+   * ocorrência de série, o `escopo` é obrigatório e vai com a `dataOriginal`.
+   */
+  async excluir(alvo: AlvoOcorrencia, escopo: Escopo | null): Promise<number> {
+    const consulta =
+      alvo.dataOriginal === null
+        ? ""
+        : `?${new URLSearchParams({
+            escopo: escopo ?? "",
+            dataOriginal: alvo.dataOriginal,
+          }).toString()}`;
+    const res = await requisicaoService.fetch(
+      `/tarefas/${String(alvo.tarefaId)}${consulta}`,
+      { method: "DELETE" },
+    );
+    return alteracaoIdDa(res, "Não foi possível excluir a tarefa.");
+  }
+}
+
+export const tarefaService = new TarefaService();

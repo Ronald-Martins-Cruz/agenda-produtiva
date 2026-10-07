@@ -16,6 +16,7 @@ import {
   PopoverTrigger,
 } from "@/shared/shadcn/popover";
 
+import type { AoAbrirTarefa } from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
 import { TarefaMes } from "./_TarefaMes";
 import { textoDoMais } from "./_textos";
@@ -28,6 +29,7 @@ type PropsPopoverDia = {
   tarefas: readonly Ocorrencia[];
   /** Quantas não couberam na célula (o N do "+N mais"). */
   ocultas: number;
+  aoAbrirTarefa?: AoAbrirTarefa | undefined;
 };
 
 /**
@@ -36,7 +38,13 @@ type PropsPopoverDia = {
  * dia. O popover se ancora no topo da célula e a cobre; fecha com Esc, com
  * clique fora e com o Fechar.
  */
-export function PopoverDia({ dia, ehHoje, tarefas, ocultas }: PropsPopoverDia) {
+export function PopoverDia({
+  dia,
+  ehHoje,
+  tarefas,
+  ocultas,
+  aoAbrirTarefa,
+}: PropsPopoverDia) {
   const [aberto, setAberto] = useState(false);
   const abrirDia = useAbrirDia();
   const nomeDoDia = dataPorExtenso(dia);
@@ -95,7 +103,11 @@ export function PopoverDia({ dia, ehHoje, tarefas, ocultas }: PropsPopoverDia) {
         </div>
         <div className="flex flex-col" style={{ rowGap: ESPACO_ENTRE_LINHAS_PX }}>
           {tarefas.map((ocorrencia) => (
-            <TarefaMes key={ocorrencia.chave} ocorrencia={ocorrencia} />
+            <TarefaMes
+              key={ocorrencia.chave}
+              ocorrencia={ocorrencia}
+              aoAbrir={aoAbrirTarefa}
+            />
           ))}
         </div>
       </PopoverContent>

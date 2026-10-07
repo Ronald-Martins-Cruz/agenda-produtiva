@@ -231,7 +231,11 @@ abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
 Clicar num horário vazio (Dia e Semana), num dia (Mês) ou em **Criar** abre o
 **popover rápido**: título, data, hora ou "dia inteiro", peso (padrão 5),
 descrição, "Mais opções" e "Salvar". "Mais opções" leva à página de edição com
-o que já foi digitado.
+o que já foi digitado. O clique na grade cria no começo do trecho de
+`MINUTOS_TRECHO_CLIQUE` clicado (15:40 → 15:30); na faixa "dia inteiro" e no
+Mês, sem hora; o **Criar**, no próximo horário cheio de hoje. Enquanto o
+popover está aberto, um bloco fantasma mostra na grade onde a tarefa vai
+ficar.
 
 ### 5.6 Detalhes
 
@@ -435,6 +439,7 @@ iguais, e a API é a autoridade.
 | `MINUTOS_BLOCO_TAREFA` | 30 | §5.3, altura do bloco de tarefa com hora e medida da sobreposição no lado a lado (só no app; fase 09) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |
+| `MINUTOS_TRECHO_CLIQUE` | 30 | §5.5, o clique num horário vazio cria no começo do trecho de meia hora clicado, como no Google (só no app; fase 12) |
 
 ## 10. Testes
 

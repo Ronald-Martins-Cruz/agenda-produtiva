@@ -1,0 +1,1 @@
+export { caminhoDaEdicao } from "./edicao";

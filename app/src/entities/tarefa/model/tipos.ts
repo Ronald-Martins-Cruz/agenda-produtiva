@@ -1,0 +1,33 @@
+import type { DataCivil } from "@/shared/lib/data-civil";
+
+/**
+ * O escopo de uma alteração numa ocorrência de série (design §3.1): "Esta
+ * tarefa", "Esta e as seguintes" ou "Todas as tarefas". O app só pergunta e
+ * manda à API; a regra de cada escopo mora lá.
+ */
+export type Escopo = "esta" | "seguintes" | "todas";
+
+/** Os três escopos, na ordem em que o diálogo os oferece. */
+export const ESCOPOS: readonly Escopo[] = ["esta", "seguintes", "todas"];
+
+/** O que o diálogo de escopo devolve: o escopo escolhido ou "cancelado". */
+export type RespostaEscopo = Escopo | "cancelado";
+
+/** Onde uma tarefa começa: o dia e a hora ("HH:mm"), ou `null` (dia inteiro). */
+export type InicioTarefa = { data: DataCivil; hora: string | null };
+
+/**
+ * A tarefa que está sendo criada, como as grades a desenham (o bloco
+ * fantasma, design §5.5): onde ela vai ficar e o título digitado até agora.
+ */
+export type Rascunho = InicioTarefa & { titulo: string };
+
+/** O corpo de `POST /tarefas` de uma tarefa avulsa. */
+export type DadosNovaTarefa = InicioTarefa & {
+  titulo: string;
+  descricao: string;
+  peso: number;
+};
+
+/** A ocorrência de série que uma conclusão ou exclusão endereça. */
+export type AlvoOcorrencia = { tarefaId: number; dataOriginal: DataCivil | null };

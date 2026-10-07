@@ -8,6 +8,8 @@ import {
   periodoDaVisao,
 } from "@/entities/visao";
 import { Casca } from "@/features/casca";
+import { PopoverCriacao, useCriacao } from "@/features/criar-tarefa";
+import { PopoverDetalhes, useDetalhes } from "@/features/detalhes-tarefa";
 import { GradeHorarios } from "@/features/grade-horarios";
 import { GradeMensal, periodoDaGrade } from "@/features/grade-mensal";
 import {
@@ -35,10 +37,16 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * (`ProvedorProdutividadeDaRota`). O número do cabeçalho e do painel é o do
  * período da visão (no Mês, dia 1 ao último, sem os vizinhos); o % por dia
  * vem do intervalo que a grade carrega (no Mês, com os vizinhos).
+ *
+ * A rota guarda o popover de criação e o de detalhes (fase 12) e os liga às
+ * grades e ao "Criar": um abrir fecha o outro. Os dois popovers ficam dentro
+ * dos provedores, porque salvar, concluir e excluir chamam o `recarregar`.
  */
 export function RotaAgenda() {
   const { visao, ...segmentos } = useParams();
   const { pathname } = useLocation();
+  const criacao = useCriacao();
+  const detalhes = useDetalhes();
   const dataDeHoje = hoje();
 
   if (!ehVisao(visao)) {
@@ -51,6 +59,17 @@ export function RotaAgenda() {
   }
   const periodo =
     visao === "mes" ? periodoDaGrade(data) : periodoDaVisao(visao, data);
+  const encaixes = {
+    rascunho: criacao.rascunho,
+    aoAbrirTarefa: (...argumentos: Parameters<typeof detalhes.abrir>) => {
+      criacao.fechar();
+      detalhes.abrir(...argumentos);
+    },
+  };
+  const criarEm: typeof criacao.abrir = (inicio, ancora) => {
+    detalhes.fechar();
+    criacao.abrir(inicio, ancora);
+  };
 
   return (
     <ProvedorOcorrencias de={periodo.inicio} ate={periodo.fim}>
@@ -66,13 +85,28 @@ export function RotaAgenda() {
           menuUsuario={<MenuUsuario />}
           produtividade={<IndicadorProdutividade />}
           painelProdutividade={<PainelProdutividade />}
+          aoCriar={(ancora) => {
+            detalhes.fechar();
+            criacao.abrirAgora(ancora);
+          }}
         >
           {visao === "mes" ? (
-            <GradeMensal data={data} hoje={dataDeHoje} />
+            <GradeMensal
+              data={data}
+              hoje={dataDeHoje}
+              {...encaixes}
+              aoClicarDia={criarEm}
+            />
           ) : (
-            <GradeHorarios dias={visao === "dia" ? [data] : semanaDe(data)} />
+            <GradeHorarios
+              dias={visao === "dia" ? [data] : semanaDe(data)}
+              {...encaixes}
+              aoClicarHorario={criarEm}
+            />
           )}
         </Casca>
+        <PopoverCriacao criacao={criacao} />
+        <PopoverDetalhes detalhes={detalhes} hoje={dataDeHoje} />
       </ProvedorProdutividadeDaRota>
     </ProvedorOcorrencias>
   );

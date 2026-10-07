@@ -2,14 +2,20 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 
 import type { Ocorrencia } from "@/entities/ocorrencia";
+import type { Rascunho } from "@/entities/tarefa";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { faixaTransborda, type TarefasDoDia } from "../model";
 import { CelulaDiaInteiro } from "./_CelulaDiaInteiro";
+import type { AoAbrirTarefa, AoClicarHorario } from "./_interacoes";
 
 type PropsFaixaDiaInteiro = {
   dias: readonly DataCivil[];
   porDia: ReadonlyMap<DataCivil, TarefasDoDia>;
+  /** A tarefa sendo criada; aparece aqui quando não tem hora. */
+  rascunho: Rascunho | null;
+  aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoClicarHorario?: AoClicarHorario | undefined;
 };
 
 const NENHUMA: readonly Ocorrencia[] = [];
@@ -21,7 +27,13 @@ const NENHUMA: readonly Ocorrencia[] = [];
  * `LINHAS_FAIXA_RECOLHIDA`; quando algum dia passa disso, mostra "+N mais" e,
  * na calha, o botão que expande e recolhe a faixa inteira.
  */
-export function FaixaDiaInteiro({ dias, porDia }: PropsFaixaDiaInteiro) {
+export function FaixaDiaInteiro({
+  dias,
+  porDia,
+  rascunho,
+  aoAbrirTarefa,
+  aoClicarHorario,
+}: PropsFaixaDiaInteiro) {
   const [expandida, setExpandida] = useState(false);
   const tarefasDe = (dia: DataCivil): readonly Ocorrencia[] =>
     porDia.get(dia)?.semHora ?? NENHUMA;
@@ -65,6 +77,11 @@ export function FaixaDiaInteiro({ dias, porDia }: PropsFaixaDiaInteiro) {
           aoExpandir={() => {
             setExpandida(true);
           }}
+          fantasma={
+            rascunho?.data === dia && rascunho.hora === null ? rascunho : null
+          }
+          aoAbrirTarefa={aoAbrirTarefa}
+          aoClicarHorario={aoClicarHorario}
         />
       ))}
     </div>

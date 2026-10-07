@@ -3,12 +3,13 @@ import { CircleCheck } from "lucide-react";
 import { cn } from "@/shared/lib/tailwind";
 
 import type { Bloco } from "../model";
+import type { AoAbrirTarefa } from "./_interacoes";
 import { alturaDosMinutos } from "./_medidas";
 import { nomeDaTarefa } from "./_textos";
 
 const CEM_POR_CENTO = 100;
 
-type PropsBlocoTarefa = { bloco: Bloco };
+type PropsBlocoTarefa = { bloco: Bloco; aoAbrir?: AoAbrirTarefa | undefined };
 
 /**
  * Uma tarefa com hora: bloco de altura fixa (`MINUTOS_BLOCO_TAREFA`) no
@@ -16,13 +17,16 @@ type PropsBlocoTarefa = { bloco: Bloco };
  * reticências. A largura é a da coluna dividida pelas tarefas que se
  * sobrepõem (`disporLadoALado`).
  */
-export function BlocoTarefa({ bloco }: PropsBlocoTarefa) {
+export function BlocoTarefa({ bloco, aoAbrir }: PropsBlocoTarefa) {
   const { ocorrencia } = bloco;
   const largura = CEM_POR_CENTO / bloco.colunas;
   return (
     <button
       type="button"
       aria-label={nomeDaTarefa(ocorrencia)}
+      onClick={(evento) => {
+        aoAbrir?.(ocorrencia, evento.currentTarget.getBoundingClientRect());
+      }}
       className={cn(
         "absolute flex min-w-0 items-start gap-1 overflow-hidden rounded border border-background px-1 py-0.5 text-left text-xs",
         ocorrencia.concluida

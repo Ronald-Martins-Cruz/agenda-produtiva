@@ -85,6 +85,21 @@ export class GradeMensal {
     return onde.getByRole("button", { name: NOME_MAIS });
   }
 
+  /**
+   * A linha fantasma da tarefa que está sendo criada (fase 12), dentro de
+   * `onde`: `img` "Nova tarefa: <título ou (Sem título)>[, hora]".
+   */
+  fantasma(onde: Locator): Locator {
+    return onde.getByRole("img", { name: /^Nova tarefa: / });
+  }
+
+  /** Clica no espaço livre de um dia, perto do fim da célula: abre a criação. */
+  async clicarNoDia(dia: string): Promise<void> {
+    const celula = this.celula(dia);
+    const caixa = await this.caixa(celula);
+    await celula.click({ position: { x: caixa.width / 2, y: caixa.height - 8 } });
+  }
+
   /** O popover de um dia, aberto pelo "+N mais". */
   popoverDoDia(dia: string): Locator {
     return this.page.getByRole("dialog", { name: dia, exact: true });

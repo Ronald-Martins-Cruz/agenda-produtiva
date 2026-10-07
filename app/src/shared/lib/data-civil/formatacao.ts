@@ -33,6 +33,14 @@ export const diaMesEAno = formatador({
 });
 /** "terça-feira, 6 de outubro de 2026" */
 export const dataPorExtenso = formatador({ dateStyle: "full" });
+/** "6 de outubro" (sem o ano) */
+export const diaEMes = formatador({ day: "numeric", month: "long" });
+/** "terça-feira, 6 de outubro" (sem o ano) */
+export const diaDaSemanaDiaEMes = formatador({
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
 /** "ter." */
 export const diaDaSemanaAbreviado = formatador({ weekday: "short" });
 /** "terça-feira" */

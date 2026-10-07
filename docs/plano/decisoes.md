@@ -773,3 +773,90 @@ ficam esmaecidos.
 A seção é recolhível, com a seta para cima quando aberta e para baixo quando
 recolhida, como no Google. A barra lateral da fase 08 não tinha outra seção
 recolhível para servir de convenção.
+
+## Fase 12 — Criar, ver, concluir e excluir
+
+**Retomada a partir dos specs.** *(Decisão do subcoordenador.)*
+A primeira sessão da fase caiu depois de escrever os specs, os page objects
+e os shadcn, sem handoff e sem código de feature. Os specs estavam bons e
+cobriam a tarefa 5 inteira; rodados sem implementação, os 21 cenários
+falharam pelo comportamento ausente. Um construtor novo partiu deles, em
+vez de recomeçar.
+
+**Duas expectativas do spec herdado estavam erradas.** *(Construtor,
+conferido na revisão.)*
+Concluir D dá 20 de 23 (86,96%) e excluir D dá 18 de 21 (85,71%). O spec
+esperava "87%" e "86%", mas o design §4.1 arredonda para baixo: "86%" e
+"85%".
+
+**Um diálogo modal esconde a página dos seletores por papel.**
+*(Construtor; vale para as fases 13 e 14.)*
+O Radix Dialog põe `aria-hidden` em tudo fora dele, também durante a
+animação de saída, que não anda com o relógio falso. Um `toHaveCount(0)` na
+grade logo depois de confirmar o escopo passava sem a tarefa ter saído. O
+`DialogoEscopo.escolher` do suporte espera o diálogo sumir. Spec que afirma
+ausência depois de fechar um modal tem de esperar o modal sumir antes.
+
+**Duas entidades novas.** *(Construtor, aceito na revisão.)*
+O contrato só pedia o `descreverRepeticao` em `entities/tarefa`. Entraram
+também, ali, o `tarefaService` (criar, buscar, concluir/desmarcar, excluir;
+a 13 acrescenta o `editar` e a 14 o `mover`) e o `DialogoEscopo`, porque as
+fases 13 e 14 são features e uma feature não importa outra. O ponto único do
+`alteracaoId` é a entidade nova `entities/alteracao` (`useAlteracoes()` →
+`ultima` e `registrar(id, acao)`), com o provedor em `App.tsx`, acima do
+roteador, para sobreviver à ida à página de edição. A fase 15 lê dali.
+
+**A granularidade do clique é de 30 minutos.** *(Construtor.)*
+O clique num horário vazio cria no começo do trecho de
+`MINUTOS_TRECHO_CLIQUE` (30) clicado: 15:40 → 15:30, como o Google na grade
+de uma hora. O "Criar" usa o próximo horário cheio de hoje. A faixa "dia
+inteiro" também abre a criação, sem hora. Atualizado: design §5.5 e §9.
+
+**O que o contrato não fechava no popover rápido.** *(Construtor.)*
+- Abrir sem hora (Mês, faixa) já deixa no campo a hora do próximo horário
+  cheio, para desmarcar "Dia inteiro" sem digitar.
+- Salvar fica desabilitado também com data ou hora inválidas, e o fantasma
+  some enquanto estão inválidas.
+- Criar espera o `recarregar` antes de fechar, para o fantasma sumir junto
+  com a tarefa de verdade aparecendo. Concluir e excluir fecham assim que a
+  API aceita e recarregam depois.
+- O "Criar" ancora o popover no próprio botão (o Google abre no meio da
+  tela). Os popovers se ancoram num retângulo capturado no clique
+  (`shared/ui/AncoraFixa`), para não pularem quando o elemento clicado some.
+- Um clique noutro horário com a criação (ou os detalhes) aberta fecha e
+  abre a criação no lugar novo; o Google só fecha. Ficou assim por ser
+  barato de mudar, se incomodar.
+
+**Uma operação que termina só fecha o próprio popover.** *(Subcoordenador,
+a partir da revisão.)*
+Salvar, concluir ou excluir com a resposta pendente e, no meio, abrir outro
+popover: o fim da primeira operação fechava o novo, perdendo o que já tinha
+sido digitado. Agora cada abertura tem um número (`abertura`) e o popover
+fecha só a si mesmo (`fecharAbertura`); o `fechar()` geral fica na rota,
+para abrir um popover fechar o outro. A operação velha ainda registra o
+`alteracaoId` e recarrega, mas não mexe no popover novo. Se ela falhar
+nesse caso, não há aviso: o erro era do popover velho, que já sumiu. Dois
+cenários E2E prendem a resposta (`suporte/rede.ts`, `segurarResposta`).
+
+**A repetição em texto vem de `GET /tarefas/:id`.** *(Construtor.)*
+A ocorrência de `GET /ocorrencias` não traz a regra, então os detalhes de
+uma repetida pedem a tarefa ao abrir; até a resposta, a linha não aparece.
+No detalhe, o ano da data só aparece quando difere do de hoje, como no
+Google.
+
+**Rota provisória de edição.** *(Construtor, pelo contrato.)*
+`/tarefas/:id/editar` (com `?data=` numa ocorrência de série) existe em
+`routes/tarefa/RotaEditarTarefa.tsx`, com um aviso. A fase 13 troca o
+componente e mantém o caminho.
+
+**`nomeDaTarefa` continua duplicada.** *(Construtor.)*
+Nenhuma feature desta fase precisou dela; o fantasma tem o nome próprio
+(`nomeDoFantasma`, em `entities/tarefa`). A pendência da fase 10 segue.
+
+**A cobertura de `descreverRepeticao` fica com a fase 13.**
+*(Subcoordenador, a partir da revisão.)*
+O E2E desta fase só passa por três textos (diária com "4 vezes", semanal
+com "até", mensal na última sexta), os que a massa tem. Os outros (anual,
+"A cada N …", dias úteis, ordinal no masculino, "no dia N", "1 vez") pedem
+séries que só a tela da 13 cria. O contrato 13 ganhou a linha, com uma
+emenda depois da fase 12.

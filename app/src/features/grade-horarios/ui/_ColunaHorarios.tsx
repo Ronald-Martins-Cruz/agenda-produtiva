@@ -1,7 +1,13 @@
+import type { Rascunho } from "@/entities/tarefa";
+import { cliqueNoEspacoLivre } from "@/shared/lib/clique";
 import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
+import { minutosDaHora } from "@/shared/lib/hora";
 
 import type { Bloco } from "../model";
+import { BlocoFantasma } from "./_BlocoFantasma";
 import { BlocoTarefa } from "./_BlocoTarefa";
+import { cliqueNaColuna } from "./_cliqueNaColuna";
+import type { AoAbrirTarefa, AoClicarHorario } from "./_interacoes";
 import { LinhaHoraAtual } from "./_LinhaHoraAtual";
 
 type PropsColunaHorarios = {
@@ -9,30 +15,54 @@ type PropsColunaHorarios = {
   blocos: readonly Bloco[];
   /** O minuto de agora, só na coluna de hoje (`null` nas outras). */
   minutosAgora: number | null;
+  /** A tarefa com hora sendo criada neste dia (o bloco fantasma), ou `null`. */
+  fantasma: (Rascunho & { hora: string }) | null;
+  aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoClicarHorario?: AoClicarHorario | undefined;
 };
 
 /**
  * A coluna de um dia na grade, da meia-noite à meia-noite. É também o alvo de
  * soltar da fase 14: nome acessível "Horários de <data por extenso>" e a data
  * em `data-data`; a hora sai da posição vertical (a altura da coluna é 24 ×
- * `--altura-hora`). À direita fica uma margem livre, como no Google.
+ * `--altura-hora`). À direita fica uma margem livre, como no Google. O
+ * clique num horário vazio cria uma tarefa no começo do trecho clicado.
  */
 export function ColunaHorarios({
   dia,
   blocos,
   minutosAgora,
+  fantasma,
+  aoAbrirTarefa,
+  aoClicarHorario,
 }: PropsColunaHorarios) {
   return (
     <div
       role="group"
       aria-label={`Horários de ${dataPorExtenso(dia)}`}
       data-data={dia}
+      onClick={(evento) => {
+        if (aoClicarHorario !== undefined && cliqueNoEspacoLivre(evento)) {
+          const { inicio, ancora } = cliqueNaColuna(evento, dia);
+          aoClicarHorario(inicio, ancora);
+        }
+      }}
       className="relative min-w-0 flex-1 border-l border-linha"
     >
       <div className="absolute inset-y-0 right-3 left-0">
         {blocos.map((bloco) => (
-          <BlocoTarefa key={bloco.ocorrencia.chave} bloco={bloco} />
+          <BlocoTarefa
+            key={bloco.ocorrencia.chave}
+            bloco={bloco}
+            aoAbrir={aoAbrirTarefa}
+          />
         ))}
+        {fantasma === null ? null : (
+          <BlocoFantasma
+            rascunho={fantasma}
+            minutos={minutosDaHora(fantasma.hora)}
+          />
+        )}
       </div>
       {minutosAgora === null ? null : <LinhaHoraAtual minutos={minutosAgora} />}
     </div>

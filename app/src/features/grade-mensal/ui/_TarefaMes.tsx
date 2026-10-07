@@ -3,10 +3,14 @@ import { CircleCheck } from "lucide-react";
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
+import type { AoAbrirTarefa } from "./_interacoes";
 import { ALTURA_DA_LINHA_PX } from "./_medidas";
 import { nomeDaTarefa } from "./_textos";
 
-type PropsTarefaMes = { ocorrencia: Ocorrencia };
+type PropsTarefaMes = {
+  ocorrencia: Ocorrencia;
+  aoAbrir?: AoAbrirTarefa | undefined;
+};
 
 /**
  * Uma tarefa numa linha da célula do Mês (e do popover do dia), como no
@@ -14,12 +18,15 @@ type PropsTarefaMes = { ocorrencia: Ocorrencia };
  * antes do título. A concluída fica riscada. O título longo é cortado com
  * reticências.
  */
-export function TarefaMes({ ocorrencia }: PropsTarefaMes) {
+export function TarefaMes({ ocorrencia, aoAbrir }: PropsTarefaMes) {
   const { hora, concluida } = ocorrencia;
   return (
     <button
       type="button"
       aria-label={nomeDaTarefa(ocorrencia)}
+      onClick={(evento) => {
+        aoAbrir?.(ocorrencia, evento.currentTarget.getBoundingClientRect());
+      }}
       style={{ height: ALTURA_DA_LINHA_PX }}
       className={cn(
         "flex w-full min-w-0 shrink-0 items-center gap-1 rounded px-1.5 text-left text-xs",

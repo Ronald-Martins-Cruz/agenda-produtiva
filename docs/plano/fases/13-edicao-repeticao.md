@@ -65,6 +65,11 @@ Personalizar, o "Mais opções" do popover rápido, `app/spec/e2e/**`
 6. **E2E:**
    - criar uma repetida por cada atalho e conferir as ocorrências nas grades
      (por exemplo, a mensal "última sexta" em outubro e novembro);
+   - *(Emenda depois da fase 12.)* nessas repetidas, conferir também o
+     texto da repetição no popover de detalhes (`descreverRepeticao`, da
+     12), cobrindo o que a 12 deixou sem E2E: a anual, "A cada *N* …",
+     "Todos os dias úteis (segunda a sexta-feira)", o ordinal no masculino
+     ("Mensal no primeiro sábado"), "Mensal no dia *N*" e ", 1 vez";
    - Personalizar "a cada 2 semanas, seg e qua, termina após 5";
    - editar o título de uma ocorrência com cada escopo;
    - mudar a repetição só oferece dois escopos;

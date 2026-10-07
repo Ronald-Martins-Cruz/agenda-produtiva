@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `11` (vaga 2) · **Vagas:** 1 de 3 ocupada
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `6139aac` (fase 07)
+**Em andamento:** `12` (vaga 1) · **Vagas:** 1 de 3 ocupada
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `3f42876` (fase 11)
 
 ---
 
@@ -56,8 +56,8 @@ abre as vagas.
 | 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ✅ concluída | — | `caf5695` | [09](handoffs/09-visoes-dia-semana.md) |
 | 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ✅ concluída | — | `37a57a1` | [10](handoffs/10-visao-mes.md) |
-| 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | 🔄 em andamento | 2 | — | — |
-| 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | ⬜ a fazer | — | — | — |
+| 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ✅ concluída | — | `3f42876` | [11](handoffs/11-produtividade-tela.md) |
+| 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | 🔄 em andamento | 1 | — | — |
 | 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | ⬜ a fazer | — | — | — |
 | 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | ⬜ a fazer | — | — | — |
 | 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | ⬜ a fazer | — | — | — |
@@ -83,8 +83,8 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (livre) |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `11` · `fase/11-produtividade-tela` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `12` · `fase/12-criar-detalhes` |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
 ---
@@ -136,7 +136,8 @@ foi resolvido, a partir do relatório do subcoordenador)*
   a causa é o deslocamento de um "todas" sem repetição nova. Caso raríssimo.
 - **Falha de carga sem aviso** (fase 09): um 500 ou a rede fora no
   `GET /ocorrencias` deixa a grade vazia e só marca `falhou`; falta mostrar
-  isso na tela.
+  isso na tela. Na falha, o painel de produtividade mostra "—", igual ao de
+  "nada conta"; só a dica do indicador do cabeçalho diferencia (fase 11).
 - **Faixa expandida sem limite de altura** (fase 09, revisor): com ~27 ou mais
   tarefas sem hora num dia ela aperta a grade, e com ~31 a grade some. O
   Google limita a altura e rola a faixa por dentro.
@@ -168,3 +169,7 @@ foi resolvido, a partir do relatório do subcoordenador)*
   500 se for `not null`); tabela filha de `tarefa` é apagada ao desfazer. Quem
   fizer essas migrações completa ou apaga o diário, ou estende `capturar` e
   `restaurar`.
+- **Seletor de data duplicado** (fase 11, revisor): o seletor da calculadora
+  repete o minicalendário (`_CabecalhoDoSeletor` ≈ `_CabecalhoMiniCalendario`,
+  `_GradeDoSeletor` ≈ `_MiniCalendario`). Se surgir um terceiro uso, desça
+  para `shared/ui`.

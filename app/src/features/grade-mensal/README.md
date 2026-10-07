@@ -11,10 +11,19 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 
 ## Interface pública
 
-- `GradeMensal({ data, hoje })`: precisa estar dentro de um
+- `GradeMensal({ data, hoje, rascunho?, aoAbrirTarefa?, aoClicarDia? })`: precisa estar dentro de um
   `ProvedorOcorrencias` **e** de um `ProvedorProdutividade` (`@/entities/produtividade`): cada
   célula desenha o `PercentualDoDia`, em `absolute` no canto da faixa do número (fora do fluxo, para
   não mudar o N do "+N mais").
+- Encaixes da fase 12 (a rota liga às features de criação e de detalhes):
+  - `aoAbrirTarefa(ocorrencia, ancora: DOMRect)`: o clique numa tarefa, na célula ou no popover
+    do dia; `ancora` é o retângulo da tarefa na hora do clique;
+  - `aoClicarDia({ data, hora: null }, ancora)`: o clique no espaço livre da célula (fora do
+    número, das tarefas e do "+N mais"; o que vem do popover do dia, por portal, não conta);
+    `ancora` é a célula;
+  - `rascunho` (`Rascunho` de `@/entities/tarefa`): a tarefa sendo criada, desenhada como a
+    linha fantasma no topo da célula do dia dela (`img` "Nova tarefa: <título>[, hora]"). Ela
+    conta como uma linha no "+N mais".
 - `periodoDaGrade(data)`: o `Periodo` que a grade mostra (o primeiro e o
   último dia, inclusive os dos meses vizinhos). É o que a rota carrega no Mês.
 
@@ -23,8 +32,8 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 - Célula de um dia: `role="group"`, nome "<data por extenso>" (ex.: "segunda-feira,
   12 de outubro de 2026"), `data-data="AAAA-MM-DD"`; a de hoje tem
   `aria-current="date"`. As células ficam dentro do grupo "Dias do mês".
-- Tarefa: `<button>` com o nome "título[, hora][, concluída]". A fase 12 liga o
-  clique.
+- Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre os
+  detalhes (fase 12, `aoAbrirTarefa`).
 
 ## O "+N mais"
 

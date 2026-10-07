@@ -6,7 +6,9 @@ export {
   HORAS_NO_DIA,
   MINUTOS_NA_HORA,
   MINUTOS_NO_DIA,
+  inicioDoTrecho,
   intervaloDoBloco,
+  minutoNaColuna,
   rolagemInicial,
 } from "./horario";
 export type { Intervalo } from "./horario";

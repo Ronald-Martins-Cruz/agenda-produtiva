@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 export type Caixa = { x: number; y: number; width: number; height: number };
 
 const NOME_MAIS = /^\+\d+ mais$/;
+const MINUTOS_NO_DIA = 24 * 60;
 const NOME_EXPANDIR = "Expandir a faixa de dia inteiro";
 const NOME_RECOLHER = "Recolher a faixa de dia inteiro";
 /** Qualquer botão da grade que não é tarefa: o "+N mais" e o de expandir ou recolher a faixa. */
@@ -95,6 +96,36 @@ export class GradeHorarios {
   /** O "+N mais" de uma célula da faixa. */
   mais(onde: Locator): Locator {
     return onde.getByRole("button", { name: NOME_MAIS });
+  }
+
+  /**
+   * O bloco fantasma da tarefa que está sendo criada (fase 12), dentro de
+   * `onde`: `img` "Nova tarefa: <título ou (Sem título)>[, hora]".
+   */
+  fantasma(onde: Locator): Locator {
+    return onde.getByRole("img", { name: /^Nova tarefa: / });
+  }
+
+  /**
+   * Clica na coluna de um dia no minuto `minutos` do dia (a altura da coluna
+   * vale 24 horas), no meio da largura: um horário vazio abre a criação.
+   */
+  async clicarNoHorario(dia: string, minutos: number): Promise<void> {
+    const coluna = this.coluna(dia);
+    const caixa = await this.caixa(coluna);
+    await coluna.click({
+      position: {
+        x: caixa.width / 2,
+        y: (minutos / MINUTOS_NO_DIA) * caixa.height,
+      },
+    });
+  }
+
+  /** Clica no espaço livre da célula da faixa "dia inteiro" de um dia. */
+  async clicarNaFaixa(dia: string): Promise<void> {
+    const celula = this.diaInteiro(dia);
+    const caixa = await this.caixa(celula);
+    await celula.click({ position: { x: caixa.width / 2, y: caixa.height - 4 } });
   }
 
   async caixa(elemento: Locator): Promise<Caixa> {

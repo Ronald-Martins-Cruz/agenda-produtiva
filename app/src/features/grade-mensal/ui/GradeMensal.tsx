@@ -1,15 +1,23 @@
 import { useMemo } from "react";
 
 import { useOcorrencias, type Ocorrencia } from "@/entities/ocorrencia";
+import type { Rascunho } from "@/entities/tarefa";
 import { mesmoMes, type DataCivil } from "@/shared/lib/data-civil";
 
 import { agruparPorDia, semanasDaGrade } from "../model";
 import { CelulaDia } from "./_CelulaDia";
+import type { AoAbrirTarefa, AoClicarDia } from "./_interacoes";
 
 type PropsGradeMensal = {
   /** Um dia do mês exibido (a data da URL). */
   data: DataCivil;
   hoje: DataCivil;
+  /** A tarefa sendo criada (o popover de criação aberto): a linha fantasma no dia dela. */
+  rascunho?: Rascunho | null;
+  /** O clique numa tarefa, na célula ou no popover do dia (abre os detalhes). */
+  aoAbrirTarefa?: AoAbrirTarefa;
+  /** O clique no espaço livre de um dia (abre a criação sem hora). */
+  aoClicarDia?: AoClicarDia;
 };
 
 const NENHUMA: readonly Ocorrencia[] = [];
@@ -20,7 +28,13 @@ const NENHUMA: readonly Ocorrencia[] = [];
  * no Mês carrega a grade inteira (`periodoDaGrade`), inclusive os dias dos
  * meses vizinhos; a grade só desenha.
  */
-export function GradeMensal({ data, hoje }: PropsGradeMensal) {
+export function GradeMensal({
+  data,
+  hoje,
+  rascunho = null,
+  aoAbrirTarefa,
+  aoClicarDia,
+}: PropsGradeMensal) {
   const { ocorrencias } = useOcorrencias();
   const semanas = useMemo(() => semanasDaGrade(data), [data]);
   const porDia = useMemo(() => agruparPorDia(ocorrencias), [ocorrencias]);
@@ -41,6 +55,9 @@ export function GradeMensal({ data, hoje }: PropsGradeMensal) {
           doMes={mesmoMes(dia, data)}
           ehHoje={dia === hoje}
           tarefas={porDia.get(dia) ?? NENHUMA}
+          fantasma={rascunho?.data === dia ? rascunho : null}
+          aoAbrirTarefa={aoAbrirTarefa}
+          aoClicarDia={aoClicarDia}
         />
       ))}
     </div>

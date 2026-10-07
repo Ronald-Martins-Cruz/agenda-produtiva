@@ -24,7 +24,9 @@ export type { Agora, DataCivil, PartesData } from "./DataCivil";
 export {
   dataPorExtenso,
   diaDaSemanaAbreviado,
+  diaDaSemanaDiaEMes,
   diaDaSemanaPorExtenso,
+  diaEMes,
   diaMesEAno,
   inicialDoDiaDaSemana,
   mesAbreviado,

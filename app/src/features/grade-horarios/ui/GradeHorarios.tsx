@@ -1,12 +1,14 @@
 import { useMemo, useRef } from "react";
 
 import { useOcorrencias } from "@/entities/ocorrencia";
+import type { Rascunho } from "@/entities/tarefa";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { MINUTOS_NO_DIA, separarPorDia, type Bloco } from "../model";
 import { CalhaHoras } from "./_CalhaHoras";
 import { ColunaHorarios } from "./_ColunaHorarios";
 import { FaixaDiaInteiro } from "./_FaixaDiaInteiro";
+import type { AoAbrirTarefa, AoClicarHorario } from "./_interacoes";
 import { LinhasDasHoras } from "./_LinhasDasHoras";
 import { alturaDosMinutos } from "./_medidas";
 import { useAgora } from "./_useAgora";
@@ -15,7 +17,27 @@ import { useRolagemInicial } from "./_useRolagemInicial";
 type PropsGradeHorarios = {
   /** Os dias das colunas: um no Dia, sete na Semana. */
   dias: readonly DataCivil[];
+  /**
+   * A tarefa sendo criada (o popover de criação aberto): desenhada como o
+   * bloco fantasma no dia e na hora dela, ou na faixa se não tem hora.
+   */
+  rascunho?: Rascunho | null;
+  /** O clique numa tarefa (abre os detalhes). */
+  aoAbrirTarefa?: AoAbrirTarefa;
+  /** O clique num horário vazio ou no espaço livre da faixa (abre a criação). */
+  aoClicarHorario?: AoClicarHorario;
 };
+
+/** O rascunho com hora, se ele cai em `dia`. */
+function fantasmaDaColuna(
+  rascunho: Rascunho | null,
+  dia: DataCivil,
+): (Rascunho & { hora: string }) | null {
+  if (rascunho?.data !== dia || rascunho.hora === null) {
+    return null;
+  }
+  return { ...rascunho, hora: rascunho.hora };
+}
 
 const NENHUM: readonly Bloco[] = [];
 
@@ -25,7 +47,12 @@ const NENHUM: readonly Bloco[] = [];
  * tarefas vêm do `ProvedorOcorrencias` (o período da tela); a grade só
  * desenha.
  */
-export function GradeHorarios({ dias }: PropsGradeHorarios) {
+export function GradeHorarios({
+  dias,
+  rascunho = null,
+  aoAbrirTarefa,
+  aoClicarHorario,
+}: PropsGradeHorarios) {
   const { ocorrencias } = useOcorrencias();
   const agora = useAgora();
   const rolagem = useRef<HTMLDivElement>(null);
@@ -34,7 +61,13 @@ export function GradeHorarios({ dias }: PropsGradeHorarios) {
 
   return (
     <div className="flex h-full flex-col">
-      <FaixaDiaInteiro dias={dias} porDia={porDia} />
+      <FaixaDiaInteiro
+        dias={dias}
+        porDia={porDia}
+        rascunho={rascunho}
+        aoAbrirTarefa={aoAbrirTarefa}
+        aoClicarHorario={aoClicarHorario}
+      />
       <div
         ref={rolagem}
         className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
@@ -49,6 +82,9 @@ export function GradeHorarios({ dias }: PropsGradeHorarios) {
                 dia={dia}
                 blocos={porDia.get(dia)?.blocos ?? NENHUM}
                 minutosAgora={dia === agora.data ? agora.minutos : null}
+                fantasma={fantasmaDaColuna(rascunho, dia)}
+                aoAbrirTarefa={aoAbrirTarefa}
+                aoClicarHorario={aoClicarHorario}
               />
             ))}
           </div>

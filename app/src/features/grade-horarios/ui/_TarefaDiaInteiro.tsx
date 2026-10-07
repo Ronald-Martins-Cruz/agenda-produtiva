@@ -3,16 +3,23 @@ import { CircleCheck } from "lucide-react";
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
+import type { AoAbrirTarefa } from "./_interacoes";
 import { nomeDaTarefa } from "./_textos";
 
-type PropsTarefaDiaInteiro = { ocorrencia: Ocorrencia };
+type PropsTarefaDiaInteiro = {
+  ocorrencia: Ocorrencia;
+  aoAbrir?: AoAbrirTarefa | undefined;
+};
 
 /** Uma tarefa sem hora na faixa "dia inteiro": ícone e título numa linha. */
-export function TarefaDiaInteiro({ ocorrencia }: PropsTarefaDiaInteiro) {
+export function TarefaDiaInteiro({ ocorrencia, aoAbrir }: PropsTarefaDiaInteiro) {
   return (
     <button
       type="button"
       aria-label={nomeDaTarefa(ocorrencia)}
+      onClick={(evento) => {
+        aoAbrir?.(ocorrencia, evento.currentTarget.getBoundingClientRect());
+      }}
       className={cn(
         "flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1 rounded px-1.5 text-left text-xs font-medium",
         ocorrencia.concluida

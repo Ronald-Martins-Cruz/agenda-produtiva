@@ -1,0 +1,38 @@
+# detalhes-tarefa
+
+O popover de detalhes de uma tarefa (design §5.6) e as ações dele: concluir
+ou desmarcar, editar (vai à página de edição) e excluir (a repetida pergunta
+o escopo antes). Esc, clique fora e Fechar fecham.
+
+## Interface pública
+
+- `useDetalhes(): ControleDetalhes`: o estado, guardado pela rota.
+  `abrir(ocorrencia, ancora)` (o clique numa tarefa das grades), `alvo`,
+  `abertura` (o número da abertura atual; muda a cada `abrir`), `fechar()`
+  (fecha o que estiver aberto: a rota, ao abrir a criação) e
+  `fecharAbertura(abertura)` (fecha só se o aberto ainda é essa abertura: é
+  o que os detalhes usam para fechar a si mesmos, e concluir ou excluir que
+  termina depois de o usuário abrir outra tarefa não fecha a outra).
+- `PopoverDetalhes({ detalhes, hoje })`: o popover (`dialog` "Detalhes da
+  tarefa"), dentro do `ProvedorOcorrencias`, do `ProvedorAlteracoes` e do
+  roteador:
+  - título (`heading`), data e hora no formato do Google ("terça-feira, 6 de
+    outubro · 14:00"; com o ano só se não for o de hoje), a repetição em
+    texto (`descreverRepeticao`, com a regra lida de `GET /tarefas/:id` só
+    nas repetidas), "Peso N" e a descrição;
+  - "Marcar como concluída" / "Marcar como não concluída", "Editar tarefa",
+    "Excluir tarefa" e "Fechar";
+  - depois que a API aceita: `registrar(id, acao)` ("concluir", "desmarcar"
+    ou "excluir"), fecha e chama o `recarregar`. Se recusa, mostra o erro
+    (`alert`) e continua aberto;
+  - excluir a avulsa sai direto; numa ocorrência de série, o popover dá
+    lugar ao `DialogoEscopo` ("Excluir tarefa recorrente"): "cancelado" fecha
+    tudo sem excluir; um escopo vai à API como veio;
+  - editar navega para `caminhoDaEdicao(ocorrencia)`: `/tarefas/:id/editar`,
+    com `?data=<dataOriginal>` numa ocorrência de série.
+
+## Segmentos
+
+- `model/`: `caminhoDaEdicao`. Puro.
+- `ui/`: o hook, o popover, o fluxo aberto (`_DetalhesAbertos`), as ações
+  (`_useAcoesTarefa`) e a repetição em texto (`_useTextoDaRepeticao`).

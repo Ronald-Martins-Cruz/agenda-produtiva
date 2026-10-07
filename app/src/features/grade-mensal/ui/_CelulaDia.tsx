@@ -2,18 +2,17 @@ import { useRef } from "react";
 
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import { PercentualDoDia } from "@/entities/produtividade";
-import {
-  dataPorExtenso,
-  numeroDoDia,
-  type DataCivil,
-} from "@/shared/lib/data-civil";
-import { cn } from "@/shared/lib/tailwind";
+import type { Rascunho } from "@/entities/tarefa";
+import { cliqueNoEspacoLivre } from "@/shared/lib/clique";
+import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
 
 import { divisaoDaCelula, linhasQueCabem } from "../model";
+import { FantasmaMes } from "./_FantasmaMes";
+import type { AoAbrirTarefa, AoClicarDia } from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
+import { NumeroDaCelula } from "./_NumeroDaCelula";
 import { PopoverDia } from "./_PopoverDia";
 import { TarefaMes } from "./_TarefaMes";
-import { useAbrirDia } from "./_useAbrirDia";
 import { useAltura } from "./_useAltura";
 
 type PropsCelulaDia = {
@@ -22,26 +21,55 @@ type PropsCelulaDia = {
   doMes: boolean;
   ehHoje: boolean;
   tarefas: readonly Ocorrencia[];
+  /** A tarefa sendo criada neste dia (a linha fantasma), ou `null`. */
+  fantasma: Rascunho | null;
+  aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoClicarDia?: AoClicarDia | undefined;
 };
+
+/**
+ * Quantas tarefas aparecem e quantas vão para o "+N mais", com a linha
+ * fantasma (quando há) contando como a primeira linha.
+ */
+function divisaoComFantasma(
+  tarefas: number,
+  comFantasma: boolean,
+  linhas: number,
+): { tarefasVisiveis: number; ocultas: number } {
+  const extra = comFantasma ? 1 : 0;
+  const { visiveis, ocultas } = divisaoDaCelula(tarefas + extra, linhas);
+  return { tarefasVisiveis: Math.max(0, visiveis - extra), ocultas };
+}
 
 /**
  * A célula de um dia no Mês: o número (que abre a visão Dia) e as tarefas,
  * uma por linha. Quantas linhas cabem vem da altura real da lista, medida ao
  * vivo; quando não cabem todas, a última linha é "+N mais". A célula é também
  * o alvo de soltar da fase 14: nome acessível com a data por extenso e a data
- * em `data-data`.
+ * em `data-data`. O clique no espaço livre cria uma tarefa sem hora no dia.
  */
-export function CelulaDia({ dia, doMes, ehHoje, tarefas }: PropsCelulaDia) {
+export function CelulaDia({
+  dia,
+  doMes,
+  ehHoje,
+  tarefas,
+  fantasma,
+  aoAbrirTarefa,
+  aoClicarDia,
+}: PropsCelulaDia) {
   const lista = useRef<HTMLDivElement>(null);
   const altura = useAltura(lista);
-  const abrirDia = useAbrirDia();
   const nomeDoDia = dataPorExtenso(dia);
 
   const linhas =
     altura === null
       ? tarefas.length
       : linhasQueCabem(altura, ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX);
-  const { visiveis, ocultas } = divisaoDaCelula(tarefas.length, linhas);
+  const { tarefasVisiveis, ocultas } = divisaoComFantasma(
+    tarefas.length,
+    fantasma !== null,
+    linhas,
+  );
 
   return (
     <div
@@ -49,29 +77,17 @@ export function CelulaDia({ dia, doMes, ehHoje, tarefas }: PropsCelulaDia) {
       aria-label={nomeDoDia}
       aria-current={ehHoje ? "date" : undefined}
       data-data={dia}
+      onClick={(evento) => {
+        if (aoClicarDia !== undefined && cliqueNoEspacoLivre(evento)) {
+          aoClicarDia(
+            { data: dia, hora: null },
+            evento.currentTarget.getBoundingClientRect(),
+          );
+        }
+      }}
       className="relative flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-b border-linha px-1 pb-1 nth-[7n]:border-r-0 nth-last-[-n+7]:border-b-0"
     >
-      <div
-        className="flex shrink-0 justify-center pt-1"
-        style={{ marginBottom: ESPACO_ENTRE_LINHAS_PX }}
-      >
-        <button
-          type="button"
-          aria-label={`Abrir o dia ${nomeDoDia}`}
-          onClick={() => {
-            abrirDia(dia);
-          }}
-          className={cn(
-            "flex size-6 items-center justify-center rounded-full text-xs font-medium focus-visible:outline-2",
-            ehHoje
-              ? "bg-hoje text-hoje-foreground hover:brightness-110"
-              : "hover:bg-sobreposicao",
-            !ehHoje && (doMes ? "text-foreground" : "text-muted-foreground"),
-          )}
-        >
-          {numeroDoDia(dia)}
-        </button>
-      </div>
+      <NumeroDaCelula dia={dia} doMes={doMes} ehHoje={ehHoje} />
       {/* No canto da faixa do número (28 px = pt-1 + o número de 24 px), fora
           do fluxo: uma linha a mais mudaria o N do "+N mais". */}
       <PercentualDoDia
@@ -86,8 +102,13 @@ export function CelulaDia({ dia, doMes, ehHoje, tarefas }: PropsCelulaDia) {
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
         style={{ rowGap: ESPACO_ENTRE_LINHAS_PX }}
       >
-        {tarefas.slice(0, visiveis).map((ocorrencia) => (
-          <TarefaMes key={ocorrencia.chave} ocorrencia={ocorrencia} />
+        {fantasma === null ? null : <FantasmaMes rascunho={fantasma} />}
+        {tarefas.slice(0, tarefasVisiveis).map((ocorrencia) => (
+          <TarefaMes
+            key={ocorrencia.chave}
+            ocorrencia={ocorrencia}
+            aoAbrir={aoAbrirTarefa}
+          />
         ))}
         {ocultas > 0 ? (
           <PopoverDia
@@ -95,6 +116,7 @@ export function CelulaDia({ dia, doMes, ehHoje, tarefas }: PropsCelulaDia) {
             ehHoje={ehHoje}
             tarefas={tarefas}
             ocultas={ocultas}
+            aoAbrirTarefa={aoAbrirTarefa}
           />
         ) : null}
       </div>

@@ -12,7 +12,7 @@ type PropsBarraLateral = {
   visao: Visao;
   data: DataCivil;
   hoje: DataCivil;
-  aoCriar?: (() => void) | undefined;
+  aoCriar?: ((ancora: DOMRect) => void) | undefined;
   /** O painel Produtividade (fase 11). */
   painelProdutividade?: ReactNode;
 };

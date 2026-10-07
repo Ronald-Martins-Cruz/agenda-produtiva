@@ -55,3 +55,9 @@ export const MINUTOS_BLOCO_TAREFA = 30;
 export const LINHAS_FAIXA_RECOLHIDA = 3;
 /** Contrato 09 (só no app): a rolagem inicial deixa a hora atual este tanto abaixo do topo. */
 export const MINUTOS_ACIMA_NA_ROLAGEM = 60;
+/**
+ * Contrato 12 (só no app): o clique num horário vazio do Dia e da Semana abre
+ * a criação no começo do trecho clicado, em trechos destes minutos, como no
+ * Google (clicar às 15:40 cria às 15:30).
+ */
+export const MINUTOS_TRECHO_CLIQUE = 30;

@@ -465,6 +465,51 @@ mais.
 
 ---
 
+## Fase 06 — Produtividade na API
+
+**A produtividade soma sem montar a lista, e as regras das exceções moram
+num lugar só.** *(Decidido pelo subcoordenador antes da construção; números
+do construtor, conferidos na revisão.)*
+O contrato pedia que o gestor reusasse o caminho do `GET /ocorrencias` e
+chamasse `calcular`/`porDia` sobre a lista. Com 300 séries em 3660 dias
+(256 mil ocorrências), montar e ordenar a lista e somar levou de 0,4 a 1,1 s,
+acima dos 300 ms da emenda da fase 01. As regras de exceção (excluída,
+editada, movida para dentro e para fora, órfã) saíram para uma função
+privada `percorrer`, em `api/src/modulos/tarefa/MontagemOcorrencias.ts`, pela
+qual passam `montarOcorrencias` (resultado igual, conferido byte a byte na
+revisão) e a nova `percorrerPesos`. As ocorrências sem linha de `ocorrencia`
+de cada série chegam à soma em bloco (`SomaDoPeriodo`/`SomaPorDia`), e
+`calcular`/`porDia` são envoltórios das mesmas somas. Resultado: de 64 a
+149 ms pela rota HTTP inteira, sem tocar no motor. **Quem acrescentar uma
+regra de exceção na montagem a põe em `percorrer`**, para valer na lista e
+na soma. A fase 05 não precisou: ela aplica os escopos na escrita, e a
+leitura (`listarDoPeriodo` e a montagem) ficou como estava. A regra "o que conta no período" tem duas cópias
+na mesma classe (`SomaDoPeriodo.somar` e `somarVarias`), presas por um teste
+de equivalência e pelo teste de referência pela rota.
+
+**Validação da produtividade é o schema de período do `GET /ocorrencias` mais
+`hoje`.** *(Construtor da fase 06.)*
+`z.intersection(ocorrenciasSchema, { hoje })`, com `ocorrenciasSchema`
+exportado de `ValidadorTarefa.ts`. As mensagens do período são as mesmas, e
+o erro de `hoje` sai junto com elas, no 422.
+
+**O teste de custo mede a rota HTTP inteira, melhor de 5.** *(Construtor da
+fase 06, aceito na revisão.)*
+Com outras vagas rodando E2E, os tempos variaram de 3 a 5 vezes entre um
+minuto e outro; a folga no caso com 2910 linhas de `ocorrencia` é de ~1,8
+vezes. Se reprovar sob carga, rode de novo e registre; não afrouxe o limite.
+O construtor viu o mesmo código puro rodar ~3 vezes mais devagar num
+processo que montou o `Instanciador` e as rotas, sem achar a causa
+(bissecção no handoff 06).
+
+**O % por dia aparece também nas células dos meses vizinhos.** *(Decidido
+pelo subcoordenador da fase 06.)*
+O design §4.3 diz "em cada célula (Mês)", e o % de um dia não depende do
+período. O app pede `/produtividade/dias` com o intervalo da grade e
+`/produtividade` com o mês. Contrato 11 emendado.
+
+---
+
 ## Fase 08 — Login e casca
 
 **A rota guardada vai em `?volta=`, e só o 401 de sessão inválida derruba a

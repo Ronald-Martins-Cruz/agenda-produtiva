@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+import { type DataCivil, dataCivil } from "../../../src/modulos/data-civil/DataCivil.js";
+import {
+  calcular,
+  type OcorrenciaContavel,
+  porDia,
+  SomaDoPeriodo,
+  SomaPorDia,
+} from "../../../src/modulos/produtividade/Produtividade.js";
+
+const d = (texto: string): DataCivil => dataCivil(texto);
+const o = (data: string, peso: number, concluida: boolean): OcorrenciaContavel => ({
+  data: d(data),
+  peso,
+  concluida,
+});
+
+// Design 4.1: semana de dom 04 a sab 10/10/2026, hoje e terca, 06/10.
+const hoje = d("2026-10-06");
+const exemploDoDesign: OcorrenciaContavel[] = [
+  o("2026-10-04", 5, true), // A
+  o("2026-10-05", 3, false), // B, atrasada
+  o("2026-10-06", 8, true), // C
+  o("2026-10-06", 2, false), // D
+  o("2026-10-07", 5, true), // E, adiantada
+  o("2026-10-08", 10, false), // F, futura
+];
+
+describe("Produtividade", () => {
+  describe("calcular", () => {
+    it("da 18 de 23, 78%, no exemplo do design 4.1", () => {
+      expect(calcular(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual({
+        pontosConcluidos: 18,
+        pontosTotais: 23,
+        percentual: 78,
+      });
+    });
+
+    it("periodo sem ocorrencias da null", () => {
+      expect(calcular([], d("2026-12-01"), d("2026-12-31"), hoje)).toEqual({
+        pontosConcluidos: 0,
+        pontosTotais: 0,
+        percentual: null,
+      });
+    });
+
+    it("periodo todo futuro e pendente da null", () => {
+      const futuras = [o("2026-10-07", 5, false), o("2026-10-20", 9, false)];
+
+      expect(calcular(futuras, d("2026-10-07"), d("2026-10-31"), hoje)).toEqual({
+        pontosConcluidos: 0,
+        pontosTotais: 0,
+        percentual: null,
+      });
+    });
+
+    it("periodo futuro com uma concluida da 100", () => {
+      const futuras = [o("2026-10-07", 5, false), o("2026-10-20", 9, true)];
+
+      expect(calcular(futuras, d("2026-10-07"), d("2026-10-31"), hoje)).toEqual({
+        pontosConcluidos: 9,
+        pontosTotais: 9,
+        percentual: 100,
+      });
+    });
+
+    it("a atrasada concluida depois conta como concluida no dia dela", () => {
+      const ocorrencias = [o("2026-10-01", 4, true), o("2026-10-02", 6, false)];
+
+      expect(calcular(ocorrencias, d("2026-10-01"), d("2026-10-02"), hoje)).toEqual({
+        pontosConcluidos: 4,
+        pontosTotais: 10,
+        percentual: 40,
+      });
+    });
+
+    it("hoje conta inteiro, com as pendentes do dia", () => {
+      const doDia = [o("2026-10-06", 8, true), o("2026-10-06", 2, false)];
+
+      expect(calcular(doDia, hoje, hoje, hoje)).toEqual({
+        pontosConcluidos: 8,
+        pontosTotais: 10,
+        percentual: 80,
+      });
+    });
+
+    it("arredonda para baixo: 99,6% da 99", () => {
+      const ocorrencias = [
+        ...Array.from({ length: 24 }, () => o("2026-10-01", 10, true)),
+        o("2026-10-02", 9, true),
+        o("2026-10-03", 1, false),
+      ];
+
+      expect(calcular(ocorrencias, d("2026-10-01"), d("2026-10-31"), hoje)).toEqual({
+        pontosConcluidos: 249,
+        pontosTotais: 250,
+        percentual: 99,
+      });
+    });
+
+    it("arredonda para baixo tambem abaixo da metade: 2 de 3 da 66", () => {
+      const ocorrencias = [o("2026-10-01", 1, true), o("2026-10-02", 1, true), o("2026-10-03", 1, false)];
+
+      expect(calcular(ocorrencias, d("2026-10-01"), d("2026-10-31"), hoje).percentual).toBe(66);
+    });
+
+    it("divisao exata nao perde um ponto: 29 de 100 da 29", () => {
+      // 29 / 100 * 100 da 28,999... em ponto flutuante; 100 * 29 / 100 da 29.
+      const concluidas = [10, 10, 9].map((peso) => o("2026-10-01", peso, true));
+      const pendentes = [10, 10, 10, 10, 10, 10, 10, 1].map((peso) => o("2026-10-02", peso, false));
+
+      expect(
+        calcular([...concluidas, ...pendentes], d("2026-10-01"), d("2026-10-31"), hoje),
+      ).toEqual({ pontosConcluidos: 29, pontosTotais: 100, percentual: 29 });
+    });
+
+    it("o mes de outubro nao conta 30/09 nem 01/11", () => {
+      const ocorrencias = [
+        o("2026-09-30", 5, false),
+        o("2026-10-01", 4, true),
+        o("2026-10-31", 6, false),
+        o("2026-11-01", 5, false),
+      ];
+
+      expect(
+        calcular(ocorrencias, d("2026-10-01"), d("2026-10-31"), d("2026-11-15")),
+      ).toEqual({ pontosConcluidos: 4, pontosTotais: 10, percentual: 40 });
+    });
+
+    it("hoje depois do periodo conta tudo; antes dele, so as concluidas", () => {
+      const ocorrencias = [o("2026-10-04", 5, true), o("2026-10-05", 3, false)];
+      const de = d("2026-10-04");
+      const ate = d("2026-10-05");
+
+      expect(calcular(ocorrencias, de, ate, d("2027-01-01"))).toEqual({
+        pontosConcluidos: 5,
+        pontosTotais: 8,
+        percentual: 62,
+      });
+      expect(calcular(ocorrencias, de, ate, d("2026-01-01"))).toEqual({
+        pontosConcluidos: 5,
+        pontosTotais: 5,
+        percentual: 100,
+      });
+    });
+  });
+
+  describe("porDia", () => {
+    it("da uma entrada por dia ate hoje com algo que conta, em ordem de data", () => {
+      expect(porDia(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual([
+        { data: "2026-10-04", pontosConcluidos: 5, pontosTotais: 5, percentual: 100 },
+        { data: "2026-10-05", pontosConcluidos: 0, pontosTotais: 3, percentual: 0 },
+        { data: "2026-10-06", pontosConcluidos: 8, pontosTotais: 10, percentual: 80 },
+      ]);
+    });
+
+    it("nao devolve dias futuros, nem dias sem nada que conte", () => {
+      const ocorrencias = [
+        o("2026-10-07", 5, true), // futura concluida: conta no periodo, mas o dia e futuro
+        o("2026-10-03", 2, false),
+        o("2026-10-01", 4, true),
+      ];
+
+      expect(porDia(ocorrencias, d("2026-09-27"), d("2026-10-10"), hoje)).toEqual([
+        { data: "2026-10-01", pontosConcluidos: 4, pontosTotais: 4, percentual: 100 },
+        { data: "2026-10-03", pontosConcluidos: 0, pontosTotais: 2, percentual: 0 },
+      ]);
+    });
+
+    it("respeita o periodo: nao devolve 30/09 nem 01/11", () => {
+      const ocorrencias = [o("2026-09-30", 5, true), o("2026-10-31", 6, false), o("2026-11-01", 5, true)];
+
+      expect(porDia(ocorrencias, d("2026-10-01"), d("2026-10-31"), d("2026-11-15"))).toEqual([
+        { data: "2026-10-31", pontosConcluidos: 0, pontosTotais: 6, percentual: 0 },
+      ]);
+    });
+
+    it("hoje antes do periodo da lista vazia", () => {
+      expect(porDia(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), d("2026-10-03"))).toEqual([]);
+    });
+  });
+
+  describe("somarVarias", () => {
+    // Datas em ordem, de antes do periodo (30/09) a depois dele (01/11).
+    const datas = ["2026-09-30", "2026-10-01", "2026-10-05", "2026-10-06", "2026-10-07", "2026-10-31", "2026-11-01"].map(d);
+    const de = d("2026-10-01");
+    const ate = d("2026-10-31");
+
+    it.each([false, true])(
+      "no periodo, soma como uma a uma (concluida: %s)",
+      (concluida) => {
+        const varias = new SomaDoPeriodo(de, ate, hoje);
+        varias.somarVarias(datas, 3, concluida);
+
+        expect(varias.resultado()).toEqual(
+          calcular(datas.map((data) => o(data, 3, concluida)), de, ate, hoje),
+        );
+      },
+    );
+
+    it.each([false, true])(
+      "por dia, soma como uma a uma (concluida: %s)",
+      (concluida) => {
+        const varias = new SomaPorDia(de, ate, hoje);
+        varias.somarVarias(datas, 3, concluida);
+
+        expect(varias.resultado()).toEqual(
+          porDia(datas.map((data) => o(data, 3, concluida)), de, ate, hoje),
+        );
+      },
+    );
+
+    it("pendentes contam ate hoje; concluidas, ate o fim do periodo", () => {
+      const pendentes = new SomaDoPeriodo(de, ate, hoje);
+      pendentes.somarVarias(datas, 3, false);
+      const concluidas = new SomaDoPeriodo(de, ate, hoje);
+      concluidas.somarVarias(datas, 3, true);
+
+      // 01, 05 e 06/10 ate hoje; mais 07 e 31/10 quando concluidas.
+      expect(pendentes.resultado()).toEqual({ pontosConcluidos: 0, pontosTotais: 9, percentual: 0 });
+      expect(concluidas.resultado()).toEqual({ pontosConcluidos: 15, pontosTotais: 15, percentual: 100 });
+    });
+  });
+});

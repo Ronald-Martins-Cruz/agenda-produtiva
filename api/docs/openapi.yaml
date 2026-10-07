@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
-    (avulsas e repetidas) e as ocorrencias. Datas civis viajam como
-    AAAA-MM-DD e horas como HH:mm.
+    (avulsas e repetidas), as ocorrencias e a produtividade. Datas civis
+    viajam como AAAA-MM-DD e horas como HH:mm.
 
 servers:
   - url: "{baseUrl}"
@@ -24,6 +24,12 @@ tags:
       Tarefas avulsas e repetidas (series) e as ocorrencias de um intervalo.
       Cada ocorrencia de uma serie e identificada pela tarefa mais a sua data
       original.
+  - name: Produtividade
+    description: >
+      Produtividade de um periodo: a soma dos pesos das ocorrencias concluidas
+      dividida pela soma dos pesos de todas as que contam. Contam as
+      ocorrencias com data ate hoje, inclusive, e as futuras ja concluidas; o
+      "hoje" e o do cliente, enviado na consulta.
 
 paths:
   /login:
@@ -549,6 +555,103 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /produtividade:
+    get:
+      tags:
+        - Produtividade
+      operationId: calcularProdutividade
+      summary: Calcula a produtividade de um periodo
+      description: >
+        Considera as mesmas ocorrencias de `GET /ocorrencias` no periodo de
+        `de` a `ate` (os dois inclusos): as avulsas e as ocorrencias das
+        series, sem as excluidas, cada uma na sua data efetiva (a movida conta
+        no dia novo, nao no original). Contam as de data ate `hoje`, inclusive,
+        e as futuras ja concluidas; as pendentes futuras nao contam. O
+        `percentual` e `pontosConcluidos` / `pontosTotais` em inteiro
+        arredondado para baixo (100 so quando tudo o que conta esta
+        concluido), ou nulo quando nada conta.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PeriodoDe"
+        - $ref: "#/components/parameters/PeriodoAte"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: Produtividade do periodo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Produtividade"
+              examples:
+                semana:
+                  summary: Algo conta
+                  value:
+                    pontosConcluidos: 18
+                    pontosTotais: 23
+                    percentual: 78
+                vazio:
+                  summary: Nada conta
+                  value:
+                    pontosConcluidos: 0
+                    pontosTotais: 0
+                    percentual: null
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaProdutividade"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /produtividade/dias:
+    get:
+      tags:
+        - Produtividade
+      operationId: calcularProdutividadePorDia
+      summary: Calcula a produtividade de cada dia de um periodo
+      description: >
+        Uma entrada por dia do periodo, de `de` ate `hoje` (ou ate `ate`, se
+        vier antes), em ordem de data, so para os dias que tem alguma
+        ocorrencia que conta. Os dias depois de `hoje` nunca aparecem, nem com
+        uma tarefa concluida. Cada dia segue a mesma regra de
+        `GET /produtividade`.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PeriodoDe"
+        - $ref: "#/components/parameters/PeriodoAte"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: >
+            Produtividade de cada dia (lista vazia se nenhum dia tiver o que
+            contar).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProdutividadeDoDia"
+              example:
+                - data: "2026-10-04"
+                  pontosConcluidos: 5
+                  pontosTotais: 5
+                  percentual: 100
+                - data: "2026-10-05"
+                  pontosConcluidos: 0
+                  pontosTotais: 3
+                  percentual: 0
+                - data: "2026-10-06"
+                  pontosConcluidos: 8
+                  pontosTotais: 10
+                  percentual: 80
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaProdutividade"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
 components:
   securitySchemes:
     SessaoCookie:
@@ -571,6 +674,35 @@ components:
         type: integer
         minimum: 1
       example: 4
+    PeriodoDe:
+      name: de
+      in: query
+      required: true
+      description: Primeiro dia do periodo.
+      schema:
+        type: string
+        format: date
+      example: "2026-10-04"
+    PeriodoAte:
+      name: ate
+      in: query
+      required: true
+      description: >
+        Ultimo dia do periodo (nao anterior a `de`, e no maximo 3660 dias
+        depois dele).
+      schema:
+        type: string
+        format: date
+      example: "2026-10-10"
+    Hoje:
+      name: hoje
+      in: query
+      required: true
+      description: O dia de hoje no cliente. Pode cair fora do periodo.
+      schema:
+        type: string
+        format: date
+      example: "2026-10-06"
 
   responses:
     EntradaInvalida:
@@ -706,6 +838,27 @@ components:
                 codigo: NaoEncontradoException
                 errors:
                   - "Ocorrencia nao encontrada"
+    EntradaInvalidaProdutividade:
+      description: >
+        Consulta invalida: `de`, `ate` ou `hoje` ausentes, repetidos ou que nao
+        sao datas validas `AAAA-MM-DD`, `de` depois de `ate`, ou periodo acima
+        de 3660 dias entre `de` e `ate`. Cada problema vem numa mensagem; as do
+        periodo saem sem o nome do campo.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            semHoje:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "hoje: hoje deve ser uma data no formato AAAA-MM-DD"
+            periodo:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "de deve ser anterior ou igual a ate"
     ErroInterno:
       description: Erro interno.
       content:
@@ -718,6 +871,44 @@ components:
               - "Erro inesperado"
 
   schemas:
+    Produtividade:
+      type: object
+      required:
+        - pontosConcluidos
+        - pontosTotais
+        - percentual
+      properties:
+        pontosConcluidos:
+          type: integer
+          minimum: 0
+          description: Soma dos pesos das ocorrencias concluidas que contam.
+          example: 18
+        pontosTotais:
+          type: integer
+          minimum: 0
+          description: Soma dos pesos de todas as ocorrencias que contam.
+          example: 23
+        percentual:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+          description: >
+            `pontosConcluidos` / `pontosTotais` em porcentagem inteira,
+            arredondada para baixo; nulo quando nada conta.
+          example: 78
+    ProdutividadeDoDia:
+      allOf:
+        - $ref: "#/components/schemas/Produtividade"
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: string
+              format: date
+              example: "2026-10-06"
     Tarefa:
       type: object
       required:

@@ -1,0 +1,156 @@
+import { type Pool } from "pg";
+import { type DataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
+import { normalizarInicio } from "../../../src/modulos/repeticao/MotorRepeticao.js";
+import { paraRrule } from "../../../src/modulos/repeticao/Rrule.js";
+import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepeticao.js";
+
+/**
+ * Massa gerada pelos specs da produtividade e gravada direto no banco de
+ * testes: as 300 series do custo e os cenarios aleatorios do teste de
+ * referencia. As linhas de `ocorrencia` editadas (movidas) entram por SQL,
+ * porque mover uma ocorrencia pela API so chega na fase 05.
+ */
+
+/** mulberry32, o mesmo gerador do spec do motor (fase 03). */
+export function criarPrng(semente: number): () => number {
+  let estado = semente >>> 0;
+  return () => {
+    estado = (estado + 0x6d2b79f5) >>> 0;
+    let t = estado;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export type TarefaGerada = {
+  id: number;
+  usuarioId: number;
+  titulo: string;
+  data: DataCivil;
+  hora: string | null;
+  peso: number;
+  repeticao: Repeticao | null;
+  /** So a avulsa: a conclusao da serie e por ocorrencia. */
+  concluida: boolean;
+};
+
+type EdicaoGerada = {
+  titulo: string;
+  data: DataCivil;
+  hora: string | null;
+  peso: number;
+};
+
+export type ExcecaoGerada = {
+  tarefaId: number;
+  dataOriginal: DataCivil;
+  excluida: boolean;
+  concluida: boolean;
+  edicao: EdicaoGerada | null;
+};
+
+/** Um instante qualquer: a regra so olha se ha conclusao, nao quando. */
+const CONCLUIDA_EM = "2026-10-06T12:00:00.000Z";
+
+export async function gravarUsuarios(pool: Pool, ids: number[]): Promise<void> {
+  await pool.query(
+    `
+      insert into usuario (id, nome, email, senha_hash, ativo)
+      select id, 'Gerado ' || id, 'gerado.' || id || '@example.com', null, true
+      from unnest($1::bigint[]) as id
+    `,
+    [ids],
+  );
+}
+
+export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promise<void> {
+  await pool.query(
+    `
+      insert into tarefa
+        (id, usuario_id, titulo, descricao, data, hora, peso, regra, concluida_em)
+      select * from unnest(
+        $1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::date[],
+        $6::time[], $7::smallint[], $8::text[], $9::timestamptz[]
+      )
+    `,
+    [
+      tarefas.map((t) => t.id),
+      tarefas.map((t) => t.usuarioId),
+      tarefas.map((t) => t.titulo),
+      tarefas.map(() => ""),
+      tarefas.map((t) => t.data),
+      tarefas.map((t) => t.hora),
+      tarefas.map((t) => t.peso),
+      tarefas.map((t) => (t.repeticao ? paraRrule(t.repeticao, t.data) : null)),
+      tarefas.map((t) => (t.repeticao === null && t.concluida ? CONCLUIDA_EM : null)),
+    ],
+  );
+}
+
+/** Respeita os checks da migracao 003: a editada leva todos os campos. */
+export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Promise<void> {
+  await pool.query(
+    `
+      insert into ocorrencia
+        (tarefa_id, data_original, excluida, concluida_em, editada,
+         titulo, descricao, data, hora, peso)
+      select * from unnest(
+        $1::bigint[], $2::date[], $3::boolean[], $4::timestamptz[], $5::boolean[],
+        $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[]
+      )
+    `,
+    [
+      excecoes.map((e) => e.tarefaId),
+      excecoes.map((e) => e.dataOriginal),
+      excecoes.map((e) => e.excluida),
+      excecoes.map((e) => (e.concluida ? CONCLUIDA_EM : null)),
+      excecoes.map((e) => e.edicao !== null),
+      excecoes.map((e) => e.edicao?.titulo ?? null),
+      excecoes.map((e) => (e.edicao ? "" : null)),
+      excecoes.map((e) => e.edicao?.data ?? null),
+      excecoes.map((e) => e.edicao?.hora ?? null),
+      excecoes.map((e) => e.edicao?.peso ?? null),
+    ],
+  );
+}
+
+type SerieDeCusto = { repeticao: Repeticao; inicio: DataCivil };
+
+/**
+ * As 300 series misturadas do custo do motor (fase 03, tarefa 11), com a
+ * mesma semente: 100 diarias, 100 semanais e 100 mensais, com inicio ate 365
+ * dias antes de `primeiroDia`; terminos 60 % nunca, 20 % em data, 20 % apos N.
+ */
+export function criarSeriesDeCusto(primeiroDia: DataCivil): SerieDeCusto[] {
+  const sorteio = criarPrng(20261006);
+  const inteiro = (a: number, b: number) => a + Math.floor(sorteio() * (b - a + 1));
+  const series: SerieDeCusto[] = [];
+  for (let i = 0; i < 300; i++) {
+    const inicio = somarDias(primeiroDia, -inteiro(0, 365));
+    const s = sorteio();
+    const termino: Repeticao["termino"] =
+      s < 0.6
+        ? { tipo: "nunca" }
+        : s < 0.8
+          ? { tipo: "em", data: somarDias(inicio, inteiro(30, 4000)) }
+          : { tipo: "apos", ocorrencias: inteiro(10, 999) };
+    const tipo = i % 3;
+    let repeticao: Repeticao;
+    if (tipo === 0) {
+      repeticao = { frequencia: "diaria", intervalo: inteiro(1, 3), termino };
+    } else if (tipo === 1) {
+      const dias = [...new Set(Array.from({ length: inteiro(1, 5) }, () => inteiro(0, 6)))];
+      repeticao = { frequencia: "semanal", intervalo: inteiro(1, 2), diasSemana: dias, termino };
+    } else {
+      const ordinais = [1, 2, 3, 4, -1] as const;
+      const mensal =
+        i % 2 === 0
+          ? ({ tipo: "diaDoMes" } as const)
+          : ({ tipo: "diaDaSemana", ordinal: ordinais[i % 5] ?? 1 } as const);
+      repeticao = { frequencia: "mensal", intervalo: inteiro(1, 2), mensal, termino };
+    }
+    series.push({ repeticao, inicio: normalizarInicio(repeticao, inicio) });
+  }
+  return series;
+}

@@ -1,0 +1,214 @@
+import { PERIODO_MAXIMO_DIAS } from "../../../src/config/constantes.js";
+import { type DataCivil, dataCivil } from "../../../src/modulos/data-civil/DataCivil.js";
+import { normalizarInicio } from "../../../src/modulos/repeticao/MotorRepeticao.js";
+import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepeticao.js";
+import { type ExcecaoGerada, type TarefaGerada } from "./massaGerada.js";
+import {
+  type CenarioGravado,
+  expandirIngenuo,
+  indiceDe,
+  textoDe,
+} from "./referenciaIngenua.js";
+
+/**
+ * Cenarios aleatorios do teste de referencia: um usuario com avulsas e series,
+ * e linhas de `ocorrencia` sorteadas (conclusoes, exclusoes, edicoes no lugar,
+ * movidas para dentro e para fora do periodo, e linhas orfas). Tudo e
+ * deterministico a partir do sorteio.
+ */
+
+export type Cenario = CenarioGravado & {
+  usuarioId: number;
+  de: string;
+  ate: string;
+  hoje: string;
+  /** A ultima data original que uma movida pode trazer para o periodo. */
+  limite: string;
+};
+
+/** O quanto uma movida anda, no maximo, para cada lado. */
+const MOVIMENTO_MAXIMO_DIAS = 45;
+
+type Sorteio = {
+  inteiro: (a: number, b: number) => number;
+  chance: (p: number) => boolean;
+};
+
+const d = (indice: number): DataCivil => dataCivil(textoDe(indice));
+
+function criarSorteio(sorteio: () => number): Sorteio {
+  return {
+    inteiro: (a, b) => a + Math.floor(sorteio() * (b - a + 1)),
+    chance: (p) => sorteio() < p,
+  };
+}
+
+/** Diaria, semanal, mensal (no dia do mes ou ordinal) e anual, sem termino. */
+function sortearRegra({ inteiro, chance }: Sorteio): Repeticao {
+  const intervalo = chance(0.7) ? 1 : inteiro(2, 4);
+  const nunca = { tipo: "nunca" } as const;
+  const tipo = inteiro(0, 9);
+  if (tipo <= 2) return { frequencia: "diaria", intervalo, termino: nunca };
+  if (tipo <= 5) {
+    const dias = [0, 1, 2, 3, 4, 5, 6].filter(() => chance(0.3));
+    if (dias.length === 0) dias.push(inteiro(0, 6));
+    return { frequencia: "semanal", intervalo, diasSemana: dias, termino: nunca };
+  }
+  if (tipo === 6) {
+    return { frequencia: "mensal", intervalo, mensal: { tipo: "diaDoMes" }, termino: nunca };
+  }
+  if (tipo <= 8) {
+    const ordinais = [1, 2, 3, 4, -1] as const;
+    const ordinal = ordinais[inteiro(0, 4)] ?? -1;
+    return { frequencia: "mensal", intervalo, mensal: { tipo: "diaDaSemana", ordinal }, termino: nunca };
+  }
+  return { frequencia: "anual", intervalo: 1, termino: nunca };
+}
+
+function sortearTermino({ inteiro, chance }: Sorteio, inicio: DataCivil): Repeticao["termino"] {
+  if (chance(0.4)) return { tipo: "nunca" };
+  if (chance(0.5)) return { tipo: "em", data: d(indiceDe(inicio) + inteiro(0, 600)) };
+  return { tipo: "apos", ocorrencias: inteiro(1, 60) };
+}
+
+function sortearExcecoes(
+  s: Sorteio,
+  tarefa: TarefaGerada,
+  repeticao: Repeticao,
+  iDe: number,
+  iAte: number,
+): ExcecaoGerada[] {
+  const { inteiro, chance } = s;
+  const inicio = indiceDe(tarefa.data);
+  const iLimite = iAte + MOVIMENTO_MAXIMO_DIAS;
+  const perto = expandirIngenuo(
+    repeticao,
+    inicio,
+    Math.max(inicio, iDe - MOVIMENTO_MAXIMO_DIAS),
+    iLimite,
+  );
+  const escolhidas = new Set<string>();
+  const quantas = inteiro(0, Math.min(8, perto.length));
+  while (escolhidas.size < quantas) {
+    escolhidas.add(perto[inteiro(0, perto.length - 1)] ?? "");
+  }
+
+  const excecoes: ExcecaoGerada[] = [];
+  const base = { tarefaId: tarefa.id };
+  for (const texto of escolhidas) {
+    const dataOriginal = dataCivil(texto);
+    const r = s.inteiro(0, 99);
+    if (r < 30) {
+      excecoes.push({ ...base, dataOriginal, excluida: false, concluida: true, edicao: null });
+    } else if (r < 50) {
+      excecoes.push({ ...base, dataOriginal, excluida: true, concluida: chance(0.2), edicao: null });
+    } else if (r < 60) {
+      const edicao = { titulo: "Editada", data: dataOriginal, hora: null, peso: inteiro(1, 10) };
+      excecoes.push({ ...base, dataOriginal, excluida: false, concluida: chance(0.5), edicao });
+    } else {
+      const passo = inteiro(1, MOVIMENTO_MAXIMO_DIAS) * (chance(0.5) ? 1 : -1);
+      const edicao = {
+        titulo: "Movida",
+        data: d(indiceDe(texto) + passo),
+        hora: chance(0.5) ? "09:30" : null,
+        peso: inteiro(1, 10),
+      };
+      excecoes.push({ ...base, dataOriginal, excluida: chance(0.1), concluida: chance(0.5), edicao });
+    }
+  }
+
+  // A linha orfa (data original que nao e da serie) nunca aparece, nem movida.
+  if (chance(0.2)) {
+    const todas = new Set(expandirIngenuo(repeticao, inicio, inicio, iLimite + 60));
+    for (let tentativa = 0; tentativa < 20; tentativa++) {
+      const texto = textoDe(inteiro(iDe - 30, iAte + 30));
+      if (todas.has(texto)) continue;
+      const edicao = chance(0.6)
+        ? { titulo: "Orfa", data: d(inteiro(iDe, iAte)), hora: null, peso: inteiro(1, 10) }
+        : null;
+      excecoes.push({
+        ...base,
+        dataOriginal: dataCivil(texto),
+        excluida: false,
+        concluida: chance(0.5),
+        edicao,
+      });
+      break;
+    }
+  }
+  return excecoes;
+}
+
+/** `primeiroId` e o id da primeira tarefa; o cenario usa no maximo 20 ids. */
+export function gerarCenario(sorteio: () => number, usuarioId: number, primeiroId: number): Cenario {
+  const s = criarSorteio(sorteio);
+  const { inteiro, chance } = s;
+
+  // Periodo: um dia, uma semana, um mes, ate 400 dias ou ate o maximo.
+  const iDe = indiceDe("2026-01-01") + inteiro(0, 365 * 5);
+  const tipoDePeriodo = inteiro(0, 99);
+  const duracao =
+    tipoDePeriodo < 20
+      ? 0
+      : tipoDePeriodo < 45
+        ? 6
+        : tipoDePeriodo < 70
+          ? inteiro(27, 30)
+          : tipoDePeriodo < 92
+            ? inteiro(31, 400)
+            : inteiro(401, PERIODO_MAXIMO_DIAS);
+  const iAte = iDe + duracao;
+  // Hoje: dentro do periodo, antes dele ou depois dele.
+  const tipoDeHoje = inteiro(0, 9);
+  const iHoje =
+    tipoDeHoje < 4
+      ? inteiro(iDe, iAte)
+      : tipoDeHoje < 7
+        ? iDe - inteiro(1, 60)
+        : iAte + inteiro(1, 60);
+
+  const tarefas: TarefaGerada[] = [];
+  const excecoes: ExcecaoGerada[] = [];
+  let id = primeiroId;
+
+  for (let n = inteiro(0, 12); n > 0; n--) {
+    tarefas.push({
+      id: id++,
+      usuarioId,
+      titulo: "Avulsa",
+      data: d(inteiro(iDe - 30, iAte + 30)),
+      hora: null,
+      peso: inteiro(1, 10),
+      repeticao: null,
+      concluida: chance(0.5),
+    });
+  }
+
+  for (let n = inteiro(0, 5); n > 0; n--) {
+    const regra = sortearRegra(s);
+    const inicio = normalizarInicio(regra, d(inteiro(iDe - 400, iAte)));
+    const repeticao = { ...regra, termino: sortearTermino(s, inicio) };
+    const tarefa: TarefaGerada = {
+      id: id++,
+      usuarioId,
+      titulo: "Serie",
+      data: inicio,
+      hora: chance(0.5) ? "07:00" : null,
+      peso: inteiro(1, 10),
+      repeticao,
+      concluida: false,
+    };
+    tarefas.push(tarefa);
+    excecoes.push(...sortearExcecoes(s, tarefa, repeticao, iDe, iAte));
+  }
+
+  return {
+    usuarioId,
+    de: textoDe(iDe),
+    ate: textoDe(iAte),
+    hoje: textoDe(iHoje),
+    limite: textoDe(iAte + MOVIMENTO_MAXIMO_DIAS),
+    tarefas,
+    excecoes,
+  };
+}

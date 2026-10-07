@@ -125,7 +125,7 @@ const exclusaoSchema = z.object(
   { error: "Parametros da exclusao devem formar um objeto" },
 );
 
-const ocorrenciasSchema = z
+export const ocorrenciasSchema = z
   .object(
     {
       de: dataValida("de"),

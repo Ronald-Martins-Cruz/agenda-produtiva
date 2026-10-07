@@ -5,6 +5,7 @@ import {
 } from "../infraestrutura/http.js";
 import { type Instanciador } from "../instanciador/Instanciador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
+import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
 import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
 import { UsuarioControlador } from "../modulos/usuario/UsuarioControlador.js";
 
@@ -25,6 +26,9 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
   );
   const tarefaControlador = new TarefaControlador(
     instanciador.getGestorTarefa(),
+  );
+  const produtividadeControlador = new ProdutividadeControlador(
+    instanciador.getGestorProdutividade(),
   );
 
   // Autenticacao
@@ -112,6 +116,23 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await tarefaControlador.definirConclusao(req, res);
+    },
+  );
+
+  // Produtividade (design 4). Protegidas; o "hoje" vem do navegador na query.
+  app.get(
+    "/produtividade",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await produtividadeControlador.doPeriodo(req, res);
+    },
+  );
+
+  app.get(
+    "/produtividade/dias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await produtividadeControlador.dosDias(req, res);
     },
   );
 

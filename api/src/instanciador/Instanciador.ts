@@ -15,6 +15,8 @@ import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.j
 import { ValidadorAutenticacao } from "../modulos/autenticacao/ValidadorAutenticacao.js";
 import { type VerificadorSenha } from "../modulos/autenticacao/VerificadorSenha.js";
 import { type VerificadorTokenSessao } from "../modulos/autenticacao/VerificadorTokenSessao.js";
+import { GestorProdutividade } from "../modulos/produtividade/GestorProdutividade.js";
+import { ValidadorProdutividade } from "../modulos/produtividade/ValidadorProdutividade.js";
 import { GestorRelogio } from "../modulos/relogio/GestorRelogio.js";
 import { type Relogio } from "../modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../modulos/tarefa/GestorTarefa.js";
@@ -34,12 +36,14 @@ export class Instanciador {
   private gestorAutenticacao?: GestorAutenticacao;
   private gestorCookie?: GestorCookie;
   private gestorExcecaoHttp?: GestorExcecaoHttp;
+  private gestorProdutividade?: GestorProdutividade;
   private gestorTarefa?: GestorTarefa;
   private gestorUsuario?: GestorUsuario;
   private loggerHttp?: LoggerWinston;
   private relogio?: Relogio;
   private repositorioTarefa?: RepositorioTarefa;
   private repositorioUsuario?: RepositorioUsuario;
+  private validadorProdutividade?: ValidadorProdutividade;
   private validadorTarefa?: ValidadorTarefa;
   private validadorAutenticacao?: ValidadorAutenticacao;
   private validadorUsuario?: ValidadorUsuario;
@@ -230,6 +234,26 @@ export class Instanciador {
     }
 
     return this.relogio;
+  }
+
+  // A produtividade le as ocorrencias pelo mesmo repositorio das tarefas.
+  getGestorProdutividade(): GestorProdutividade {
+    if (!this.gestorProdutividade) {
+      this.gestorProdutividade = new GestorProdutividade(
+        this.getRepositorioTarefa(),
+        this.getValidadorProdutividade(),
+      );
+    }
+
+    return this.gestorProdutividade;
+  }
+
+  getValidadorProdutividade(): ValidadorProdutividade {
+    if (!this.validadorProdutividade) {
+      this.validadorProdutividade = new ValidadorProdutividade();
+    }
+
+    return this.validadorProdutividade;
   }
 
   // Adicione aqui gestores, repositórios e outras dependências da aplicação.

@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `07` (vaga 1), `06` (vaga 2), `09` (vaga 3) · **Vagas:** 3 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `5bd588e` (fase 05)
+**Em andamento:** `07` (vaga 1), `06` (vaga 2), `10` (vaga 3) · **Vagas:** 3 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `caf5695` (fase 09)
 
 ---
 
@@ -54,8 +54,8 @@ abre as vagas.
 | 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | 🔄 em andamento | 2 | — | — |
 | 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | 🔄 em andamento | 1 | — | — |
 | 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
-| 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | 🔄 em andamento | 3 | — | — |
-| 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ⬜ a fazer | — | — | — |
+| 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | ✅ concluída | — | `caf5695` | [09](handoffs/09-visoes-dia-semana.md) |
+| 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | 🔄 em andamento | 3 | — | — |
 | 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ⬜ a fazer | — | — | — |
 | 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | ⬜ a fazer | — | — | — |
 | 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | ⬜ a fazer | — | — | — |
@@ -85,7 +85,7 @@ vaga.
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `07` · `fase/07-desfazer-api` |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `06` · `fase/06-produtividade-api` |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `09` · `fase/09-visoes-dia-semana` |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `10` · `fase/10-visao-mes` |
 
 ---
 
@@ -134,3 +134,12 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **Mensagem com o campo errado** (fase 05, revisor): o 422 "a serie ficaria
   sem nenhuma ocorrencia visivel" sai com o prefixo `repeticao:` mesmo quando
   a causa é o deslocamento de um "todas" sem repetição nova. Caso raríssimo.
+- **Falha de carga sem aviso** (fase 09): um 500 ou a rede fora no
+  `GET /ocorrencias` deixa a grade vazia e só marca `falhou`; falta mostrar
+  isso na tela.
+- **Faixa expandida sem limite de altura** (fase 09, revisor): com ~27 ou mais
+  tarefas sem hora num dia ela aperta a grade, e com ~31 a grade some. O
+  Google limita a altura e rola a faixa por dentro.
+- **Virada da meia-noite** (fase 09, revisor): a linha da hora passa para o
+  dia novo, mas o destaque de hoje no cabeçalho e no minicalendário só muda
+  no próximo render da rota.

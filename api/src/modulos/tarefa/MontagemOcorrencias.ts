@@ -8,54 +8,136 @@ import { type Tarefa } from "./Tarefa.js";
 
 /**
  * Monta o que `GET /ocorrencias` devolve (design 3 e 8.3), de forma pura: as
- * avulsas, mais cada serie expandida no intervalo, com as excecoes aplicadas
- * pela data original (a excluida some; a editada usa os proprios campos e so
- * fica se a data nova cair no intervalo), mais as editadas de fora do
- * intervalo cuja data nova cai nele. A ordem sai daqui, de um lugar so.
+ * ocorrencias que `percorrer` visita, inteiras. A ordem sai daqui, de um
+ * lugar so.
  */
 export function montarOcorrencias(
-  { tarefas, excecoes }: DadosDoPeriodo,
+  dados: DadosDoPeriodo,
   de: DataCivil,
   ate: DataCivil,
 ): Ocorrencia[] {
-  const excecoesPorSerie = agruparPorSerie(excecoes);
   const saida: Ocorrencia[] = [];
+  percorrer(dados, de, ate, (tarefa, dataOriginal, excecao) => {
+    saida.push(
+      dataOriginal === null
+        ? ocorrenciaAvulsa(tarefa)
+        : ocorrenciaDaSerie(tarefa, dataOriginal, excecao),
+    );
+  });
+
+  return saida.sort(compararOcorrencias);
+}
+
+/**
+ * As mesmas ocorrencias de `montarOcorrencias`, pelas mesmas regras, so com a
+ * data efetiva, o peso e a conclusao de cada uma: sem montar a ocorrencia
+ * inteira, sem lista e sem ordem. E o que a produtividade (fase 06) soma, sem
+ * pagar a lista e a ordenacao de centenas de milhares de ocorrencias num
+ * periodo de 10 anos.
+ */
+export function percorrerPesos(
+  dados: DadosDoPeriodo,
+  de: DataCivil,
+  ate: DataCivil,
+  pesos: VisitaDePesos,
+): void {
+  percorrer(
+    dados,
+    de,
+    ate,
+    (tarefa, dataOriginal, excecao) => {
+      pesos.uma(
+        dataEfetiva(tarefa, dataOriginal, excecao),
+        excecao?.edicao?.peso ?? tarefa.peso,
+        concluida(tarefa, excecao),
+      );
+    },
+    (tarefa, datas) => {
+      pesos.varias(datas, tarefa.peso, concluida(tarefa, undefined));
+    },
+  );
+}
+
+/**
+ * Quem recebe os pesos: uma ocorrencia por vez, ou as de uma serie que nao tem
+ * linha de `ocorrencia`, todas de uma vez (as datas em ordem crescente, todas
+ * no intervalo, com o mesmo peso e a mesma conclusao).
+ */
+type VisitaDePesos = {
+  uma(data: DataCivil, peso: number, concluida: boolean): void;
+  varias(datas: readonly DataCivil[], peso: number, concluida: boolean): void;
+};
+
+/**
+ * Uma ocorrencia visivel: a avulsa (`dataOriginal` nula) ou a de uma serie,
+ * com a linha de `ocorrencia` dela, se houver.
+ */
+type Visita = (
+  tarefa: Tarefa,
+  dataOriginal: DataCivil | null,
+  excecao: ExcecaoOcorrencia | undefined,
+) => void;
+
+/**
+ * As ocorrencias de uma serie que nao tem linha de `ocorrencia`: as datas da
+ * expansao, em ordem crescente, todas no intervalo, que ficam como a serie.
+ */
+type VisitaDeSerie = (tarefa: Tarefa, datas: readonly DataCivil[]) => void;
+
+/**
+ * As regras de quais ocorrencias aparecem em `[de, ate]`, num lugar so, sem
+ * ordem: as avulsas, mais cada serie expandida no intervalo, com as excecoes
+ * aplicadas pela data original (a excluida some; a editada so fica se a data
+ * nova cair no intervalo), mais as editadas de fora do intervalo cuja data
+ * nova cai nele. Com `visitarSerie`, as ocorrencias sem linha de cada serie
+ * vao juntas, numa visita so, e as outras uma a uma.
+ */
+function percorrer(
+  { tarefas, excecoes }: DadosDoPeriodo,
+  de: DataCivil,
+  ate: DataCivil,
+  visitar: Visita,
+  visitarSerie?: VisitaDeSerie,
+): void {
+  const excecoesPorSerie = agruparPorSerie(excecoes);
 
   for (const tarefa of tarefas) {
     if (tarefa.repeticao === null) {
-      saida.push(ocorrenciaAvulsa(tarefa));
+      visitar(tarefa, null, undefined);
       continue;
     }
 
-    const excecoesDaSerie = excecoesPorSerie.get(tarefa.id) ??
-      new Map<DataCivil, ExcecaoOcorrencia>();
-    const expandidas = new Set<DataCivil>();
-    for (const dataOriginal of expandir(tarefa.repeticao, tarefa.data, de, ate)) {
-      expandidas.add(dataOriginal);
-      const ocorrencia = ocorrenciaDaSerie(
-        tarefa,
-        dataOriginal,
-        excecoesDaSerie.get(dataOriginal),
-      );
-      if (ocorrencia && dentro(ocorrencia.data, de, ate)) {
-        saida.push(ocorrencia);
-      }
+    const excecoesDaSerie = excecoesPorSerie.get(tarefa.id);
+    const datas = expandir(tarefa.repeticao, tarefa.data, de, ate);
+    if (excecoesDaSerie === undefined && visitarSerie !== undefined) {
+      visitarSerie(tarefa, datas);
+      continue;
     }
 
-    for (const excecao of excecoesDaSerie.values()) {
-      if (
-        !expandidas.has(excecao.dataOriginal) &&
-        movidaParaDentro(tarefa.repeticao, tarefa.data, excecao, de, ate)
+    const semLinha: DataCivil[] | undefined = visitarSerie ? [] : undefined;
+    for (const dataOriginal of datas) {
+      const excecao = excecoesDaSerie?.get(dataOriginal);
+      if (excecao === undefined && semLinha !== undefined) {
+        semLinha.push(dataOriginal);
+      } else if (
+        !excecao?.excluida &&
+        dentro(dataEfetiva(tarefa, dataOriginal, excecao), de, ate)
       ) {
-        const ocorrencia = ocorrenciaDaSerie(tarefa, excecao.dataOriginal, excecao);
-        if (ocorrencia) {
-          saida.push(ocorrencia);
-        }
+        visitar(tarefa, dataOriginal, excecao);
+      }
+    }
+    if (semLinha !== undefined) {
+      visitarSerie?.(tarefa, semLinha);
+    }
+
+    // A expansao so visita datas originais do intervalo, e a movida para
+    // dentro tem a data original fora dele: nenhuma e visitada duas vezes.
+    for (const excecao of excecoesDaSerie?.values() ?? []) {
+      if (movidaParaDentro(tarefa.repeticao, tarefa.data, excecao, de, ate)) {
+        visitar(tarefa, excecao.dataOriginal, excecao);
       }
     }
   }
-
-  return saida.sort(compararOcorrencias);
 }
 
 const colador = new Intl.Collator("pt-BR");
@@ -127,21 +209,17 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     titulo: tarefa.titulo,
     descricao: tarefa.descricao,
     peso: tarefa.peso,
-    concluida: tarefa.concluidaEm !== null,
+    concluida: concluida(tarefa, undefined),
     repetida: false,
   });
 }
 
-/** `null` para a excluida. */
+/** A ocorrencia de uma serie que `percorrer` visitou (nunca a excluida). */
 function ocorrenciaDaSerie(
   tarefa: Tarefa,
   dataOriginal: DataCivil,
   excecao: ExcecaoOcorrencia | undefined,
-): Ocorrencia | null {
-  if (excecao?.excluida) {
-    return null;
-  }
-
+): Ocorrencia {
   const campos = excecao?.edicao ?? {
     titulo: tarefa.titulo,
     descricao: tarefa.descricao,
@@ -154,7 +232,24 @@ function ocorrenciaDaSerie(
     tarefaId: tarefa.id,
     dataOriginal,
     ...campos,
-    concluida: (excecao?.concluidaEm ?? null) !== null,
+    concluida: concluida(tarefa, excecao),
     repetida: true,
   });
+}
+
+/** A data onde a ocorrencia esta: a nova, na editada (movida). */
+function dataEfetiva(
+  tarefa: Tarefa,
+  dataOriginal: DataCivil | null,
+  excecao: ExcecaoOcorrencia | undefined,
+): DataCivil {
+  return excecao?.edicao?.data ?? dataOriginal ?? tarefa.data;
+}
+
+/** A avulsa pela tarefa; a ocorrencia de serie pela linha dela. */
+function concluida(tarefa: Tarefa, excecao: ExcecaoOcorrencia | undefined): boolean {
+  if (tarefa.repeticao === null) {
+    return tarefa.concluidaEm !== null;
+  }
+  return (excecao?.concluidaEm ?? null) !== null;
 }

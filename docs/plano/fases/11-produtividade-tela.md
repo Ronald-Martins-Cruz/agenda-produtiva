@@ -47,6 +47,11 @@ calculadora, % por dia), os encaixes nas grades das fases 09 e 10,
 4. **Por dia:** um % discreto no cabeçalho de cada coluna (Dia e Semana) e no
    canto de cada célula (Mês), vindo de `/produtividade/dias`. Dias futuros e
    dias sem nada que conte não mostram nada.
+   *(Emenda depois da fase 06.)* "Cada célula" inclui as dos meses vizinhos,
+   esmaecidas: o % de um dia não depende do período. No Mês, peça
+   `/produtividade/dias` com o intervalo da grade inteira (o mesmo da fase
+   10, por exemplo 27/09 a 07/11) e `/produtividade` com o mês (dia 1 ao
+   último), que é o número do cabeçalho e do painel.
 5. **E2E** com relógio fixo em terça, 06/10/2026, e a massa:
    - semana de 04 a 10/10 → 78% no cabeçalho e "18 de 23 pontos" no painel;
    - dia 06/10 → o % do dia;

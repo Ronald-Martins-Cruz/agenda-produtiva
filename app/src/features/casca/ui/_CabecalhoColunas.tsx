@@ -9,6 +9,8 @@ import {
 } from "@/shared/lib/data-civil";
 import { cn } from "@/shared/lib/tailwind";
 
+import { useIrPara } from "./_useIrPara";
+
 type PropsCabecalhoColunas = {
   visao: Visao;
   data: DataCivil;
@@ -19,9 +21,11 @@ type PropsCabecalhoColunas = {
  * A linha de cabeçalho das colunas. No Dia e na Semana, cada coluna é um dia
  * (dia da semana e número; hoje destacado, com `aria-current="date"`), depois
  * de uma calha à esquerda para as horas. No Mês, as colunas são os dias da
- * semana.
+ * semana. No Dia e na Semana, o número do dia abre a visão Dia.
  */
 export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
+  const irPara = useIrPara();
+
   if (visao === "mes") {
     return (
       <div role="row" className="flex border-b border-linha">
@@ -64,14 +68,21 @@ export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
             >
               {diaDaSemanaAbreviado(dia)}
             </span>
-            <span
+            <button
+              type="button"
+              aria-label={`Abrir o dia ${dataPorExtenso(dia)}`}
+              onClick={() => {
+                irPara("dia", dia);
+              }}
               className={cn(
-                "flex size-11 items-center justify-center rounded-full text-[26px] leading-none",
-                ehHoje && "bg-hoje text-hoje-foreground",
+                "flex size-11 items-center justify-center rounded-full text-[26px] leading-none focus-visible:outline-2",
+                ehHoje
+                  ? "bg-hoje text-hoje-foreground hover:brightness-110"
+                  : "hover:bg-sobreposicao",
               )}
             >
               {numeroDoDia(dia)}
-            </span>
+            </button>
           </div>
         );
       })}

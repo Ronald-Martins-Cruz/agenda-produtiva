@@ -1,0 +1,15 @@
+-- Massa da grade de horarios (fase 09), na semana de 09 a 15/08/2026, longe de
+-- outubro (as listagens da API) e de setembro, novembro e dezembro de 2026 (os
+-- specs da API afirmam o conteudo desses meses).
+--
+-- Ter 11/08: quatro tarefas sem hora, mais do que cabem na faixa "dia inteiro"
+-- recolhida (o "+N mais"). Ordem da API, pelo titulo: Comprar, Ligar, Renovar,
+-- Separar. A ultima tem o titulo longo que a faixa corta com reticencias.
+-- Qua 12/08: uma tarefa com hora e titulo longo, que o bloco corta.
+insert into tarefa (id, usuario_id, titulo, descricao, data, hora, peso)
+values
+  (30, 1, 'Comprar pao', '', '2026-08-11', null, 5),
+  (31, 1, 'Ligar para o banco', '', '2026-08-11', null, 5),
+  (32, 1, 'Renovar a carteira de motorista', '', '2026-08-11', null, 5),
+  (33, 1, 'Separar as roupas para doacao no fim de semana com a familia toda', '', '2026-08-11', null, 5),
+  (34, 1, 'Revisar o contrato de aluguel com a imobiliaria antes da renovacao', '', '2026-08-12', '09:00', 5);

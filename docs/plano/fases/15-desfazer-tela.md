@@ -43,7 +43,19 @@ A feature de desfazer, os encaixes em excluir, concluir, desmarcar e mover,
      grade e a produtividade ao estado anterior;
    - excluir uma série "todas" e desfazer traz a série com as conclusões;
    - o aviso some depois de 8 s (`clock.runFor`), e não antes;
-   - duas ações seguidas: o aviso é o da segunda, e desfazer desfaz só ela.
+   - duas ações seguidas: o aviso é o da segunda, e desfazer desfaz só ela;
+   - **desfazer depois de navegar** *(emenda depois da fase 09)*: excluir
+     uma tarefa, avançar com › para a semana seguinte e, com o aviso ainda
+     na tela, clicar em "Desfazer" → a semana exibida continua com as suas
+     tarefas (o `recarregar` busca o período visível na hora da chamada, não
+     o da exclusão), e voltar com ‹ mostra a tarefa de volta. Afirme pelo
+     pedido, não só pela tela: o `GET /ocorrencias` que vem depois do
+     desfazer pede a semana exibida (`de=2026-10-11`, por `waitForRequest`),
+     e as tarefas dela continuam visíveis depois da resposta. Um
+     `toBeVisible()` logo depois do clique passaria mesmo com o defeito,
+     porque a grade só esvaziava quando a resposta antiga chegava. Nenhum
+     spec cobria isso antes: a fase 09 corrigiu o `recarregar` sem ter quem
+     o chamasse.
 
 ## Critério de aceite
 

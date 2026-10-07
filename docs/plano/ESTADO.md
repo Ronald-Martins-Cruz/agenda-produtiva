@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `05` (vaga 1), `06` (vaga 2), `09` (vaga 3) · **Vagas:** 3 de 3 ocupadas
-**Última atualização:** 06/10/2026 · **Último commit integrado:** `7ec69b5` (fase 04)
+**Em andamento:** `07` (vaga 1), `06` (vaga 2), `09` (vaga 3) · **Vagas:** 3 de 3 ocupadas
+**Última atualização:** 06/10/2026 · **Último commit integrado:** `5bd588e` (fase 05)
 
 ---
 
@@ -50,9 +50,9 @@ abre as vagas.
 | 02 | [Tarefas avulsas na API](fases/02-tarefas-avulsas.md) | 00 | ✅ concluída | — | `f24a76b` | [02](handoffs/02-tarefas-avulsas.md) |
 | 03 | [Motor de repetição](fases/03-motor-repeticao.md) | 01 | ✅ concluída | — | `906af6c` | [03](handoffs/03-motor-repeticao.md) |
 | 04 | [Repetidas: criar, listar, concluir, excluir](fases/04-repetidas-basico.md) | 02, 03 | ✅ concluída | — | `7ec69b5` | [04](handoffs/04-repetidas-basico.md) |
-| 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | 🔄 em andamento | 1 | — | — |
+| 05 | [Repetidas: editar e mover com escopo](fases/05-repetidas-escopos.md) | 04 | ✅ concluída | — | `5bd588e` | [05](handoffs/05-repetidas-escopos.md) |
 | 06 | [Produtividade na API](fases/06-produtividade-api.md) | 04 | 🔄 em andamento | 2 | — | — |
-| 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | ⬜ a fazer | — | — | — |
+| 07 | [Desfazer na API](fases/07-desfazer-api.md) | 05 | 🔄 em andamento | 1 | — | — |
 | 08 | [Login e casca](fases/08-login-casca.md) | 01 | ✅ concluída | — | `9cdfe1a` | [08](handoffs/08-login-casca.md) |
 | 09 | [Visões Dia e Semana](fases/09-visoes-dia-semana.md) | 04, 08 | 🔄 em andamento | 3 | — | — |
 | 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ⬜ a fazer | — | — | — |
@@ -83,7 +83,7 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `05` · `fase/05-repetidas-escopos` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `07` · `fase/07-desfazer-api` |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `06` · `fase/06-produtividade-api` |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | `09` · `fase/09-visoes-dia-semana` |
 
@@ -127,3 +127,10 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **"Sair" com a rede fora** (fase 08, revisor): o `sair()` relança o erro e
   vira promessa rejeitada sem tratamento no menu, e o cookie fica: a tela
   mostra o login, mas um reload devolve a sessão.
+- **O Semgrep só vê arquivos que o git rastreia** (fase 05, revisor): no
+  `check:static`, arquivo novo só é examinado depois do `git add`, então o
+  "0 achados" de um construtor não cobre o que ele criou. Em toda fase, dê
+  `git add` antes de validar.
+- **Mensagem com o campo errado** (fase 05, revisor): o 422 "a serie ficaria
+  sem nenhuma ocorrencia visivel" sai com o prefixo `repeticao:` mesmo quando
+  a causa é o deslocamento de um "todas" sem repetição nova. Caso raríssimo.

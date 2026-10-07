@@ -1,0 +1,1 @@
+export { Ocorrencia } from "./Ocorrencia";

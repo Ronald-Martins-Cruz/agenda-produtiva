@@ -42,7 +42,15 @@ export function AreaPrincipal({
         data-visao={visao}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div role="table" aria-label={`Colunas: ${NOME_DA_VISAO[visao]}`}>
+        <div
+          role="table"
+          aria-label={`Colunas: ${NOME_DA_VISAO[visao]}`}
+          // No Dia e na Semana, a grade abaixo rola e reserva a calha da barra
+          // de rolagem; o cabeçalho reserva a mesma, para as colunas alinharem.
+          className={cn(
+            visao !== "mes" && "overflow-hidden [scrollbar-gutter:stable]",
+          )}
+        >
           <CabecalhoColunas visao={visao} data={data} hoje={hoje} />
         </div>
         <div className="min-h-0 flex-1 overflow-auto">{children}</div>

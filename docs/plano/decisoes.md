@@ -515,3 +515,53 @@ precisar de ajuste para o TS estrito (`exactOptionalPropertyTypes`) e para o
 `eqeqeq`.
 
 **Emendado:** contrato 09 (cenário do 401 em uso).
+
+---
+
+## Fase 09 — Visões Dia e Semana
+
+**O bloco de tarefa vale 30 min, na altura e na sobreposição.** *(Decisão
+do construtor.)*
+A tarefa não tem duração, e o Google a mostra num bloco curto. O mesmo
+intervalo `[hora, hora + 30 min)` decide o lado a lado: 08:00 e 08:15 dividem
+a largura, 08:00 e 08:30 não (encostar não sobrepõe). Atualizados: design
+§5.3 e §9 (`MINUTOS_BLOCO_TAREFA`).
+
+**"+N mais" expande a faixa inteira, sem popover.** *(Decisão do
+construtor.)*
+Como na Semana do Google: a faixa cresce até três linhas; num dia com mais,
+mostra duas tarefas e "+N mais" (o texto do Mês, §5.4, e não só "+N"), que
+expande a faixa de todos os dias, e um botão na calha a recolhe. A faixa
+expandida não tem limite de altura (ver as pendências da fase). Atualizados:
+design §5.3 e §9 (`LINHAS_FAIXA_RECOLHIDA`).
+
+**O `recarregar` busca o período visível na hora da chamada.** *(Decidido
+pelo subcoordenador, a partir da revisão.)*
+Na primeira versão, a função fechava sobre o período do render em que foi
+criada. Chamada depois de navegar (o "Desfazer" da fase 15 vive 8 s; a
+conclusão da 12 pode terminar depois de um ›), ela abortava a carga da
+semana exibida, buscava a antiga e deixava a grade vazia. Agora o período
+vem de um ref, e a função é estável: pode ser guardada num callback. Nenhuma
+tela chama o `recarregar` ainda, então a correção ficou sem E2E; o contrato
+15 ganhou o cenário "desfazer depois de navegar".
+
+**A rolagem inicial roda só ao montar a grade.** *(Decisão do construtor.)*
+Navegar entre semanas preserva a rolagem do usuário, como no Google. Trocar
+de visão remonta a grade e rola de novo, deixando a hora atual uma hora
+abaixo do topo. Atualizados: design §5.3 e §9 (`MINUTOS_ACIMA_NA_ROLAGEM`).
+
+**A linha da hora atual lê o próprio relógio.** *(Decisão do construtor.)*
+O `agora()` do `DataCivil` do app (o único `new Date()` dele; `hoje()` passou
+a ser `agora().data`) é relido a cada 60 s, e a linha passa para a coluna do
+dia seguinte à meia-noite sem esperar um render da rota. O destaque de hoje
+no cabeçalho e no minicalendário ainda espera esse render (pendência).
+
+**A tarefa já é `<button>`, sem ação.** *(Decisão do construtor.)*
+A fase 12 só liga o clique, sem reestruturar a grade.
+
+**Massa nova em agosto de 2026.** *(Construtor.)*
+`api/sql/teste/030-grade-horarios.sql`: ids 30 a 34 do usuário 1, cinco
+tarefas pendentes de peso 5 em 11 e 12/08/2026 (a faixa que transborda e os
+títulos longos). Nenhum spec da API afirma um valor exato em agosto, e a
+sequence não muda. Uma conta exata de produtividade que cubra agosto de 2026
+tem de contar com esses 25 pontos pendentes.

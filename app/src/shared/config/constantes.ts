@@ -40,3 +40,18 @@ export const LARGURA_MINIMA_PX = 1280;
 export const SEMANAS_MINIMAS_MES = 5;
 /** Contrato 08 (só no app): o minicalendário mostra sempre 6 semanas, sem pular de altura. */
 export const SEMANAS_MINICALENDARIO = 6;
+
+/**
+ * Contrato 09 (só no app): a tarefa com hora ocupa na grade um bloco de altura
+ * fixa, como no Google, equivalente a estes minutos. É também o que conta
+ * para pôr tarefas lado a lado: as que se sobrepõem nesse intervalo dividem a
+ * largura.
+ */
+export const MINUTOS_BLOCO_TAREFA = 30;
+/**
+ * Contrato 09 (só no app): a faixa "dia inteiro" recolhida mostra até este
+ * número de linhas por dia. Com mais tarefas, mostra uma a menos e "+N mais".
+ */
+export const LINHAS_FAIXA_RECOLHIDA = 3;
+/** Contrato 09 (só no app): a rolagem inicial deixa a hora atual este tanto abaixo do topo. */
+export const MINUTOS_ACIMA_NA_ROLAGEM = 60;

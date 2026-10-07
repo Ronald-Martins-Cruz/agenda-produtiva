@@ -206,10 +206,15 @@ e, depois de entrar, retorna à tela em que estava.
 
 ### 5.3 Visões Dia e Semana
 
-Faixa "dia inteiro" no topo, para as tarefas sem hora. Grade de 00 h a 24 h.
-Tarefa com hora num bloco curto. Tarefas no mesmo horário lado a lado. Linha
-vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora atual,
-como no Google. Clicar no número do dia abre a visão Dia.
+Faixa "dia inteiro" no topo, para as tarefas sem hora. Ela cresce até
+`LINHAS_FAIXA_RECOLHIDA` linhas; num dia com mais, mostra as primeiras e
+"+N mais", que expande a faixa inteira (e um botão na calha a recolhe), como a
+Semana do Google. Grade de 00 h a 24 h. Tarefa com hora num bloco curto, de
+`MINUTOS_BLOCO_TAREFA`, que também mede a sobreposição: blocos que se
+sobrepõem ficam lado a lado e dividem a largura (encostar não sobrepõe).
+Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
+atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
+número do dia abre a visão Dia.
 
 ### 5.4 Visão Mês
 
@@ -416,6 +421,9 @@ iguais, e a API é a autoridade.
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
 | `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
 | `SEMANAS_MINICALENDARIO` | 6 | §5.2, o minicalendário tem sempre seis linhas, como no Google (só no app; fase 08) |
+| `MINUTOS_BLOCO_TAREFA` | 30 | §5.3, altura do bloco de tarefa com hora e medida da sobreposição no lado a lado (só no app; fase 09) |
+| `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
+| `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |
 
 ## 10. Testes
 

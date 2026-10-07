@@ -1,4 +1,5 @@
 export {
+  agora,
   comparar,
   DATA_MAXIMA,
   DATA_MINIMA,
@@ -19,7 +20,7 @@ export {
   somarMeses,
   ultimoDoMes,
 } from "./DataCivil";
-export type { DataCivil, PartesData } from "./DataCivil";
+export type { Agora, DataCivil, PartesData } from "./DataCivil";
 export {
   dataPorExtenso,
   diaDaSemanaAbreviado,

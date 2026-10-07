@@ -28,4 +28,12 @@ export class AreaPrincipal {
   coluna(nome: string): Locator {
     return this.main.getByRole("columnheader", { name: nome, exact: true });
   }
+
+  /** O número do dia no cabeçalho da coluna (Dia e Semana), que abre o Dia. */
+  numeroDoDia(nome: string): Locator {
+    return this.coluna(nome).getByRole("button", {
+      name: `Abrir o dia ${nome}`,
+      exact: true,
+    });
+  }
 }

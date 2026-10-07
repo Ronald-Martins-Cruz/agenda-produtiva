@@ -220,16 +220,32 @@ export function gradeDoMes(
   );
 }
 
-/** A data civil de hoje pelo relógio (e fuso) do navegador. */
-export function hoje(): DataCivil {
-  const agora = new Date();
+/** O instante atual do navegador como data civil e minuto do dia (0 a 1439). */
+export type Agora = { data: DataCivil; minutos: number };
+
+const MINUTOS_NA_HORA = 60;
+
+/**
+ * A data civil e o minuto do dia pelo relógio (e fuso) do navegador. É o
+ * único `new Date()` do app: "hoje" e a hora atual vêm daqui.
+ */
+export function agora(): Agora {
+  const instante = new Date();
   const data = dePartes({
-    ano: agora.getFullYear(),
-    mes: agora.getMonth() + 1,
-    dia: agora.getDate(),
+    ano: instante.getFullYear(),
+    mes: instante.getMonth() + 1,
+    dia: instante.getDate(),
   });
   if (data === null) {
     throw new RangeError("O relógio do navegador está fora de 0001 a 9999.");
   }
-  return data;
+  return {
+    data,
+    minutos: instante.getHours() * MINUTOS_NA_HORA + instante.getMinutes(),
+  };
+}
+
+/** A data civil de hoje pelo relógio (e fuso) do navegador. */
+export function hoje(): DataCivil {
+  return agora().data;
 }

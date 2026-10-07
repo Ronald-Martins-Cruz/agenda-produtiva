@@ -53,6 +53,12 @@
   --spacing-cabecalho: var(--altura-cabecalho);
   --spacing-barra: var(--largura-barra);
   --spacing-calha: var(--largura-calha);
+  --spacing-hora: var(--altura-hora);
+  --color-tarefa: var(--tarefa);
+  --color-tarefa-foreground: var(--tarefa-foreground);
+  --color-tarefa-concluida: var(--tarefa-concluida);
+  --color-tarefa-concluida-foreground: var(--tarefa-concluida-foreground);
+  --color-agora: var(--agora);
 }
 
 :root {
@@ -64,6 +70,9 @@
   --altura-cabecalho: 4rem;
   --largura-barra: 16rem;
   --largura-calha: 4.5rem;
+  /* Altura de uma hora na grade do Dia e da Semana. A posição e a altura dos
+     blocos e da linha da hora atual derivam dela. */
+  --altura-hora: 3rem;
 
   /* Tema claro. */
   --superficie: #f8fafd;
@@ -94,6 +103,11 @@
   --selecao-foreground: #001d35;
   --criar: #ffffff;
   --criar-foreground: #1f1f1f;
+  --tarefa: #039be5;
+  --tarefa-foreground: #ffffff;
+  --tarefa-concluida: #b3e1f7;
+  --tarefa-concluida-foreground: #3c4043;
+  --agora: #ea4335;
   --sombra-criar: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
   --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
 }
@@ -131,6 +145,10 @@
     --selecao-foreground: #c2e7ff;
     --criar: #37393b;
     --criar-foreground: #e3e3e3;
+    --tarefa: #5ab0e8;
+    --tarefa-foreground: #0a1f2e;
+    --tarefa-concluida: #23465b;
+    --tarefa-concluida-foreground: #a9bccb;
     --sombra-criar: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
     --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.5);
   }

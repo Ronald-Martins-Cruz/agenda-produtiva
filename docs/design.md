@@ -286,6 +286,12 @@ canto inferior esquerdo ("Tarefa excluída · Desfazer") fica 8 s na tela.
 repetida. Uma ação nova substitui o aviso. Só a última alteração pode ser
 desfeita.
 
+Criar e editar não têm desfazer, mas fecham o aviso aberto: a alteração
+deles passa a ser a última, e o desfazer da anterior seria recusado. O mesmo
+canto mostra as falhas ("Não foi possível desfazer", "Não foi possível mover
+a tarefa."), com "×" e pelo mesmo tempo, e há um aviso só por vez: o mais
+novo substitui o anterior.
+
 ## 6. Visual
 
 - **Parecido com o Google** em layout, espaçamentos, cores, tipografia,

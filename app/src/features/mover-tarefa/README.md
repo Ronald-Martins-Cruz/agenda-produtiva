@@ -10,7 +10,8 @@ não calcula o resultado de um escopo, só manda, e a grade recarregada manda.
 - `ArrastarTarefas({ children })`: envolve a grade da visão e chama
   `children(arraste)` com o encaixe. Precisa estar dentro do
   `ProvedorOcorrencias` e do `ProvedorAlteracoes`. Põe na tela o fantasma, o
-  diálogo de escopo ("Mover tarefa recorrente") e o aviso de falha.
+  diálogo de escopo ("Mover tarefa recorrente"). A falha vai para o aviso do
+  canto (`useAlteracoes().avisarFalha`), mostrado pela feature `desfazer-tarefa`.
 - `EncaixeArraste` (o que as grades recebem; elas declaram a mesma forma):
   - `aoPressionar(ocorrencia, evento, aoComecar?)`: o `pointerdown` de uma
     tarefa. `aoComecar` roda quando o arraste começa (o "+N mais" se fecha);
@@ -59,7 +60,7 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
    O `PATCH` leva só o que mudou (`data` só quando o dia muda) e, na série,
    o `escopo` e a `dataOriginal`. Depois do sucesso: `registrar(id,
    "mover")` e `recarregar()`; na falha, a tarefa volta e aparece o aviso
-   "Não foi possível mover a tarefa.".
+   "Não foi possível mover a tarefa." (no canto, no lugar do aviso de desfazer).
 
 ## Segmentos
 
@@ -68,4 +69,4 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 - `ui/`: `ArrastarTarefas`, o motor do ponteiro (`_useArraste`), o fluxo
   depois de soltar (`_useMover`), o fantasma (`_FantasmaArraste`, que lê uma
   loja própria para andar o ponteiro não redesenhar as grades), o alvo sob o
-  ponteiro (`_alvoSob`) e o aviso de falha.
+  ponteiro (`_alvoSob`). O aviso de falha é mostrado por `desfazer-tarefa`.

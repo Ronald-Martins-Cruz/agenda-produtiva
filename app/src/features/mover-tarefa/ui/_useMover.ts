@@ -17,11 +17,8 @@ type EstadoMover = {
   movimento: Movimento | null;
   /** O diálogo de escopo está aberto (a ocorrência é de uma série). */
   perguntando: boolean;
-  /** O aviso da última falha, ou `null`. */
-  erro: string | null;
   soltar: (ocorrencia: Ocorrencia, destino: InicioTarefa) => void;
   responder: (resposta: RespostaEscopo) => void;
-  fecharErro: () => void;
 };
 
 /**
@@ -30,14 +27,14 @@ type EstadoMover = {
  * série pergunta o escopo antes, e "cancelado" a devolve sem chamar a API.
  * Mover é o `PATCH` de data e hora: se a API aceita, guarda o `alteracaoId`
  * e chama o ponto único de recarregar (a grade e a produtividade), e a grade
- * recarregada manda; se falha, a tarefa volta e o aviso aparece.
+ * recarregada manda; se falha, a tarefa volta e o aviso de falha aparece no
+ * canto (`avisarFalha`, que a feature de desfazer mostra).
  */
 export function useMover(): EstadoMover {
   const { recarregar } = useOcorrencias();
-  const { registrar } = useAlteracoes();
+  const { registrar, avisarFalha } = useAlteracoes();
   const [movimento, setMovimento] = useState<Movimento | null>(null);
   const [perguntando, setPerguntando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
 
   const enviar = useCallback(
     async ({ ocorrencia, destino }: Movimento, escopo: Escopo | null) => {
@@ -50,13 +47,13 @@ export function useMover(): EstadoMover {
         registrar(alteracaoId, "mover");
       } catch {
         setMovimento(null);
-        setErro(FALHA_AO_MOVER);
+        avisarFalha(FALHA_AO_MOVER);
         return;
       }
       await recarregar();
       setMovimento(null);
     },
-    [recarregar, registrar],
+    [recarregar, registrar, avisarFalha],
   );
 
   const soltar = useCallback(
@@ -65,7 +62,6 @@ export function useMover(): EstadoMover {
         return;
       }
       const solto = { ocorrencia, destino };
-      setErro(null);
       setMovimento(solto);
       if (ocorrencia.repetida) {
         setPerguntando(true);
@@ -88,11 +84,7 @@ export function useMover(): EstadoMover {
   return {
     movimento,
     perguntando,
-    erro,
     soltar,
     responder,
-    fecharErro: () => {
-      setErro(null);
-    },
   };
 }

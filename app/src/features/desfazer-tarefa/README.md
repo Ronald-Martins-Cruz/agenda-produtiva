@@ -1,0 +1,25 @@
+# desfazer-tarefa
+
+O aviso do canto inferior esquerdo (design §5.9) e o desfazer.
+
+## Interface pública
+
+- `AvisoDoCanto()`: monta o aviso do canto, que lê de `useAlteracoes().aviso`.
+  Precisa estar dentro do `ProvedorOcorrencias` e do `ProvedorAlteracoes`
+  (a rota da agenda o põe ao lado dos popovers).
+
+## Como funciona
+
+- O estado (um aviso só, `AvisoDoCanto` de `entities/alteracao`) mora no
+  `ProvedorAlteracoes`: `registrar(id, acao)` abre o aviso de desfazer para
+  concluir, desmarcar, mover e excluir, e fecha o aviso aberto para criar e
+  editar; `avisarFalha(texto)` põe uma falha no lugar (o mover e o próprio
+  desfazer). Quem mostra é esta feature, e as outras features só chamam o
+  provedor (uma feature não importa outra).
+- Textos: "Tarefa excluída", "Tarefa movida", "Tarefa concluída", "Tarefa
+  marcada como não concluída"; falha: "Não foi possível desfazer".
+- Todo aviso some em `DURACAO_AVISO_DESFAZER_MS`, no "×" (`Fechar`) ou quando
+  outro o substitui; o tempo recomeça a cada aviso (`key` = `chave`).
+- "Desfazer": `POST /alteracoes/:id/desfazer`, depois `recarregar()` (grade e
+  produtividade do período visível na hora) e fecha o aviso. Falhou (409,
+  404, rede): "Não foi possível desfazer" no lugar.

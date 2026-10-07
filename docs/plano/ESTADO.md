@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `13` (vaga 1), `15` (vaga 2) · **Vagas:** 2 de 3 ocupadas
-**Última atualização:** 07/10/2026 · **Último commit integrado:** `02f90bc` (fase 14)
+**Em andamento:** `15` (vaga 2) · **Vagas:** 1 de 3 ocupada
+**Última atualização:** 07/10/2026 · **Último commit integrado:** `c3740d2` (fase 13)
 
 ---
 
@@ -58,7 +58,7 @@ abre as vagas.
 | 10 | [Visão Mês](fases/10-visao-mes.md) | 09 | ✅ concluída | — | `37a57a1` | [10](handoffs/10-visao-mes.md) |
 | 11 | [Produtividade na tela](fases/11-produtividade-tela.md) | 06, 10 | ✅ concluída | — | `3f42876` | [11](handoffs/11-produtividade-tela.md) |
 | 12 | [Criar, ver, concluir e excluir](fases/12-criar-detalhes.md) | 07, 11 | ✅ concluída | — | `3b0745f` | [12](handoffs/12-criar-detalhes.md) |
-| 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | 🔄 em andamento | 1 | — | — |
+| 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | ✅ concluída | — | `c3740d2` | [13](handoffs/13-edicao-repeticao.md) |
 | 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | ✅ concluída | — | `02f90bc` | [14](handoffs/14-arrastar.md) |
 | 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | 🔄 em andamento | 2 | — | — |
 | 16 | [Ponta a ponta e entrega](fases/16-entrega.md) | 13, 15 | ⬜ a fazer | — | — | — |
@@ -83,7 +83,7 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `13` · `fase/13-edicao-repeticao` |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (livre) |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | `15` · `fase/15-desfazer-tela` |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
 
@@ -201,3 +201,27 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **Toque e rolagem automática** (fase 14): no toque, o dedo rola a grade e o
   arraste cancela (sem `touch-action: none`); não há rolagem automática perto
   da borda (a roda do mouse funciona).
+- **Fechar a aba com mudança não salva** (fase 13): fechar a aba ou recarregar
+  a página de edição não pergunta (sem `beforeunload`); só o "×" e o
+  voltar/avançar do navegador perguntam.
+- **Repetição que depende da data, numa série** (fase 13, revisor): a tela
+  calcula os atalhos pela data mostrada, mas com "Todas" a API ancora a regra
+  nova no início da série (numa diária desde 01/10, "Anual em 6 de outubro"
+  na de 06/10 com "Todas" grava "Anual em 1 de outubro"). E a regra da série
+  que não é atalho, depois de mudar a data, mostra um texto que só vale para
+  "Esta tarefa". Lacuna de design e API.
+- **Atalho enganoso numa ocorrência movida** (fase 13, revisor): numa
+  ocorrência movida de série mensal ou anual, o atalho de mesma estrutura e
+  outro sentido tira "Esta tarefa" e não salva nada da regra; e o Personalizar
+  reaberto sobre regra ordinal mostra as opções do mês na data atual.
+- **Ocorrência movida aberta pelo endereço** (fase 13): aberta direto pela
+  URL, a página mostra a série na data original. Salvar continua certo.
+- **Página de edição duplica a criação** (fase 13): `PESOS`, o campo de peso,
+  os de data e hora e o início padrão repetem os de `features/criar-tarefa`.
+- **E2E intermitente sob carga** (fase 13): com outra vaga rodando, já
+  falharam a linha da hora 2 px fora (`grade-horarios.spec.ts:211`) e a página
+  de login em branco no primeiro `goto`; passam sozinhos e na rodada seguinte.
+  Também a corrida do `fixarRelogio` (`Cannot fast-forward to the past`), que
+  a 15 está corrigindo.
+- **README de `entities/tarefa` sem o `mover`** (fase 13): a lista de métodos
+  do `tarefaService` não cita o `mover` da 14.

@@ -990,3 +990,63 @@ os imports depois.
 `pnpm test:e2e -- spec/e2e/<arquivo>` rodava a suíte inteira, porque o `--`
 chega ao Playwright e o filtro não pega. A skill passou a dizer
 `pnpm test:e2e spec/e2e/<arquivo>`.
+
+## Fase 15 — Desfazer na tela
+
+**Um aviso só no canto inferior esquerdo, com o estado em
+`entities/alteracao`.** *(Subcoordenador; construtor escolheu o lugar.)*
+O aviso de desfazer e as falhas (do desfazer e do mover) ocupam o mesmo
+lugar, e o mais novo substitui o anterior; nunca há dois `role="alert"` no
+canto. O estado mora no provedor de `entities/alteracao`, porque uma
+feature não importa outra e o `registrar` já era o ponto único:
+`useAlteracoes()` ganhou `aviso`, `avisarFalha(mensagem)` e
+`fecharAviso(aviso)`, e a entidade ganhou `alteracaoService.desfazer(id)`. O
+componente (`features/desfazer-tarefa`, `AvisoDoCanto`) fica na rota da
+agenda, dentro dos provedores, e recomeça os 8 s a cada aviso novo (`key` =
+a chave do aviso). Atualizado: design §5.9.
+
+**Criar e editar fecham o aviso pelo `registrar`.** *(Subcoordenador.)*
+`registrar(id, "criar" | "editar")` fecha o aviso aberto, sem mostrar
+desfazer. Assim o editar da fase 13 fica coberto sem mexer no código dela,
+desde que a página chame `registrar` (criar pela página nova também). O E2E
+do "editar fecha o aviso" ficou para a fase 16, que ganhou a emenda no passo
+6 da jornada: a página de edição ainda era provisória quando a 15 rodou.
+
+**A falha do mover mudou de comportamento.** *(Construtor, aceito na
+revisão.)*
+Na fase 14 ela ficava até "Fechar" ou até soltar outra tarefa. Agora some em
+8 s, como os outros avisos do canto, e soltar outra tarefa não a fecha: ela
+sai pelo tempo, pelo "×" ou quando outra alteração a substitui.
+
+**Desfazer que falha não apaga um aviso mais novo.** *(Subcoordenador, a
+partir da revisão.)*
+Qualquer recusa do desfazer (409, 404, rede) mostra "Não foi possível
+desfazer" no lugar do aviso, mas só se o aviso no canto ainda for aquele
+cujo "Desfazer" foi clicado (`avisarFalhaSe(aviso, mensagem)`, que compara a
+chave). Se o usuário já fez outra ação no meio, o aviso dela fica, porque
+ainda pode ser desfeito; se o aviso expirou durante o pedido, a falha não
+aparece. Do mesmo jeito, o desfazer que termina só fecha o próprio aviso.
+
+**O relógio falso é instalado 1 s antes do "agora" do spec.** *(Coordenador,
+na integração; construtor corrigiu.)*
+O `fixarRelogio` fazia `install({ time: quando })` e logo `pauseAt(quando)`.
+Depois do `install` o relógio falso anda junto com o real, e sob carga 1 ms
+entre os dois passos bastava para o `pauseAt` lançar "Cannot fast-forward to
+the past" (`produtividade.spec.ts:95` caiu assim na integração). Agora o
+`install` usa `quando - MARGEM_INSTALACAO_MS` (1000) e o `pauseAt(quando)`
+continua. Como toda chamada vem antes do `goto`, a página nunca vê o segundo
+anterior. O vermelho foi provado com um spec temporário que esperava 50 ms
+entre os dois passos (com uma página carregada no meio, porque sem página o
+relógio falso não andou).
+
+**Página em branco por troca de rede: aceita, sem correção.** *(Usuário,
+na integração.)*
+Na integração, 1 de 160 E2E caiu porque o login abriu com o `#root` vazio.
+Causa, reproduzida 1 vez em mais de 1.000 entradas pelo login: o Windows
+avisou troca de rede durante o carregamento, e o Chromium abortou com
+`net::ERR_NETWORK_CHANGED` os módulos do Vite em andamento, até os de
+`localhost`; o React não montou. O usuário confirmou que a rede trocou
+porque ele se deslocou, que isso é raro e que a página em branco depois de
+uma troca é aceitável (recarregar resolve). Nada muda no app nem na
+infraestrutura de testes. Na integração, falha com essa assinatura ganha uma
+nova rodada.

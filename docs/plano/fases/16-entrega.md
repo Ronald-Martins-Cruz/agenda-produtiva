@@ -48,6 +48,12 @@ encontrado, com o bug registrado no handoff e um teste que o pegue
       novo;
    6. editar a diária "esta e as seguintes" a partir de terça (mudando o
       peso) e conferir que as conclusões de segunda continuam;
+      *(emenda depois da fase 15: entre com um aviso de desfazer na tela,
+      de uma conclusão por exemplo, e afirme que salvar a edição o fecha
+      (`registrar(id, "editar")`, design §5.9). Esse E2E ficou para cá
+      porque a página de edição da 13 ainda não existia quando a 15 rodou.
+      O aviso do canto é o `role="alert"` com o botão "Fechar"; use o page
+      object `suporte/AvisoDesfazer.ts`.)*
    7. excluir uma ocorrência e desfazer;
    8. ver o mês e o período personalizado de 01/10 a 06/10;
    9. sair e entrar de novo: tudo continua igual.

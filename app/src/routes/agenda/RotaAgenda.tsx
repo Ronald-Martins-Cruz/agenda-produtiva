@@ -9,6 +9,7 @@ import {
 } from "@/entities/visao";
 import { Casca } from "@/features/casca";
 import { PopoverCriacao, useCriacao } from "@/features/criar-tarefa";
+import { AvisoDoCanto } from "@/features/desfazer-tarefa";
 import { PopoverDetalhes, useDetalhes } from "@/features/detalhes-tarefa";
 import { GradeHorarios } from "@/features/grade-horarios";
 import { GradeMensal, periodoDaGrade } from "@/features/grade-mensal";
@@ -45,7 +46,8 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  *
  * O arraste (fase 14) envolve a grade da visão e lhe passa o encaixe
  * (`ArrastarTarefas`), também dentro dos provedores: mover chama o
- * `recarregar` e guarda o `alteracaoId`.
+ * `recarregar` e guarda o `alteracaoId`. O aviso do canto (fase 15) fica ao
+ * lado dos popovers, dentro dos provedores: "Desfazer" recarrega.
  */
 export function RotaAgenda() {
   const { visao, ...segmentos } = useParams();
@@ -118,6 +120,7 @@ export function RotaAgenda() {
         </Casca>
         <PopoverCriacao criacao={criacao} />
         <PopoverDetalhes detalhes={detalhes} hoje={dataDeHoje} />
+        <AvisoDoCanto />
       </ProvedorProdutividadeDaRota>
     </ProvedorOcorrencias>
   );

@@ -4,7 +4,6 @@ import type { Ocorrencia } from "@/entities/ocorrencia";
 import { DialogoEscopo } from "@/entities/tarefa";
 
 import { comMovimento } from "../model";
-import { AvisoFalha } from "./_AvisoFalha";
 import { FantasmaArraste } from "./_FantasmaArraste";
 import { LojaFantasma } from "./_LojaFantasma";
 import { TITULO_DO_ESCOPO } from "./_textos";
@@ -21,8 +20,9 @@ type PropsArrastarTarefas = {
  * Arrastar e soltar tarefas nas grades (design §5.8), sem abrir formulário.
  * Envolve a grade da visão e lhe dá o encaixe: o `pointerdown` das tarefas,
  * a tarefa sendo arrastada e as ocorrências com a movida já no destino. Põe
- * na tela o fantasma que segue o ponteiro, o diálogo de escopo e o aviso de
- * falha. Precisa estar dentro do `ProvedorOcorrencias` e do
+ * na tela o fantasma que segue o ponteiro, o diálogo de escopo. A falha vai
+ * para o aviso do canto (`useAlteracoes().avisarFalha`). Precisa estar
+ * dentro do `ProvedorOcorrencias` e do
  * `ProvedorAlteracoes`.
  */
 export function ArrastarTarefas({ children }: PropsArrastarTarefas) {
@@ -52,9 +52,6 @@ export function ArrastarTarefas({ children }: PropsArrastarTarefas) {
         titulo={TITULO_DO_ESCOPO}
         aoResponder={mover.responder}
       />
-      {mover.erro === null ? null : (
-        <AvisoFalha mensagem={mover.erro} aoFechar={mover.fecharErro} />
-      )}
     </>
   );
 }

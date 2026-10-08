@@ -5,8 +5,8 @@
 > [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
 > (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
 
-**Em andamento:** `16` (vaga 1) · **Vagas:** 1 de 3 ocupada
-**Última atualização:** 07/10/2026 · **Último commit integrado:** `ab3c826` (fase 15)
+**Em andamento:** — · **Plano concluído** (todas as fases ✅) · **Vagas:** removidas
+**Última atualização:** 07/10/2026 · **Último commit integrado:** `17c3cbb` (fase 16)
 
 ---
 
@@ -61,7 +61,7 @@ abre as vagas.
 | 13 | [Página de edição e repetição](fases/13-edicao-repeticao.md) | 05, 12 | ✅ concluída | — | `c3740d2` | [13](handoffs/13-edicao-repeticao.md) |
 | 14 | [Arrastar e soltar](fases/14-arrastar.md) | 01, 05, 12 | ✅ concluída | — | `02f90bc` | [14](handoffs/14-arrastar.md) |
 | 15 | [Desfazer na tela](fases/15-desfazer-tela.md) | 07, 14 | ✅ concluída | — | `ab3c826` | [15](handoffs/15-desfazer-tela.md) |
-| 16 | [Ponta a ponta e entrega](fases/16-entrega.md) | 13, 15 | 🔄 em andamento | 1 | — | — |
+| 16 | [Ponta a ponta e entrega](fases/16-entrega.md) | 13, 15 | ✅ concluída | — | `17c3cbb` | [16](handoffs/16-entrega.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -83,9 +83,9 @@ vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — (só a 01 e a 01b rodaram aqui) |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | `16` · `fase/16-entrega` |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (livre) |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (livre) |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — (removida) |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — (removida) |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — (removida) |
 
 ---
 
@@ -225,12 +225,22 @@ foi resolvido, a partir do relatório do subcoordenador)*
   (troca de rede no Windows durante o carregamento dos módulos do Vite), aceita
   pelo usuário; falha com essa assinatura ganha nova rodada, sem investigar. A
   corrida do `fixarRelogio` foi corrigida na 15 (`MARGEM_INSTALACAO_MS`).
-- **README de `entities/tarefa` sem o `mover`** (fase 13): a lista de métodos
-  do `tarefaService` não cita o `mover` da 14.
 - **Aviso de desfazer que volta** (fase 15, revisor): o aviso fica guardado
-  acima do roteador; ao voltar para a agenda (da edição sem salvar, ou depois de
-  sair e entrar), o aviso antigo reaparece com mais 8 s.
+  acima do roteador; ao voltar para a agenda da página de edição sem salvar, o
+  aviso antigo reaparece com mais 8 s. (A metade "depois de sair e entrar" foi
+  corrigida na fase 16.)
 - **Respostas fora de ordem** (fase 15, revisor): uma operação lenta que termina
   depois de uma mais nova é a última a registrar; o aviso aponta uma alteração
   que já não é a última, e o Desfazer mostra "Não foi possível desfazer". A
   correção seria o `registrar` ignorar um id menor que o da `ultima`.
+- **Volta depois de criar pela página completa** (fase 13, achada na 16): o
+  retorno usa a data digitada, não a do início da série. Criar "dias úteis"
+  num domingo pela visão Dia volta a um dia em que a tarefa não aparece; o
+  design §5.7 diz "na data da tarefa".
+- **Senha na linha de comando** (fase 16): o `pnpm usuario:criar` deixa a senha
+  no histórico do PowerShell; o README avisa e ensina a apagar. Numa fase
+  futura, o script pode pedir a senha.
+
+**Candidatas a uma fase 17** (detalhe no handoff 16): respostas fora de ordem
+no desfazer, a virada da meia-noite com a página aberta e a repetição que
+depende da data com "Todas".

@@ -56,3 +56,6 @@ desktop.ini
 
 # Prints gerados pelo projeto Playwright "prints"
 app/prints/
+
+# Saida dos servidores subidos pelo atalho (atalho/iniciar.ps1)
+atalho/logs/

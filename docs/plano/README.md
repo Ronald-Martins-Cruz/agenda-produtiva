@@ -149,7 +149,7 @@ tarefas de verdade. Os agentes **só** rodam `pnpm db:migrar` nele, e só o
 coordenador, depois de integrar uma fase, para que o schema acompanhe o
 código da `main`. Testes, seed e qualquer SQL destrutivo rodam apenas nos
 bancos de teste. As portas de teste (4001 e 4173 na worktree principal, e um
-par por vaga) são diferentes das de desenvolvimento (4000 e 5173), então
+par por vaga) são diferentes das de desenvolvimento (4711 e 4710), então
 você pode usar a agenda enquanto o plano roda.
 
 ## Se o contexto de um construtor estourar

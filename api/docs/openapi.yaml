@@ -11,7 +11,7 @@ servers:
   - url: "{baseUrl}"
     variables:
       baseUrl:
-        default: "http://localhost:4000"
+        default: "http://localhost:4711"
         description: URL base da API conforme o ambiente.
 
 tags:

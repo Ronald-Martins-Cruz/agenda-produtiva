@@ -429,7 +429,7 @@ Toda rota que altera responde com o `alteracaoId`.
 
 | Uso | API | App |
 |---|---|---|
-| desenvolvimento (`pnpm dev`) | 4000 | 5173 |
+| desenvolvimento (`pnpm dev`) | 4711 | 4710 |
 | testes (Vitest e Playwright) | 4001 | 4173 |
 | testes numa vaga do plano (1, 2 e 3) | 4011, 4021, 4031 | 4183, 4193, 4203 |
 

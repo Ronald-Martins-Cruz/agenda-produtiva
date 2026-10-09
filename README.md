@@ -21,9 +21,12 @@ duas coisas e crie o seu usuário:
 1. Em `api/.env.development`, para a sessão durar 30 dias sem pedir login de
    novo: `JWT_EXPIRACAO=30d` e `COOKIE_MAX_AGE_MS=2592000000` (vale o mais
    curto dos dois; o modelo `api/.env.development.example` já vem assim). O
-   `ORIGIN` precisa conter `http://localhost:5173`.
-2. Em `app/.env`, a linha `VITE_API_URL=http://localhost:4000` (sem ela, o
-   app não acha a API).
+   `PORT` é `4711` e o `ORIGIN` precisa conter `http://localhost:4710`.
+2. Em `app/.env.development`, as linhas `VITE_API_URL=http://localhost:4711`
+   (sem ela, o app não acha a API) e `PORTA=4710`.
+
+   4710 (app) e 4711 (API) são as portas desta agenda, fora das usuais para
+   não colidir com outros projetos. Para trocar, mude nos dois arquivos.
 3. Aplique o schema e crie o seu usuário, dentro de `api/`:
 
    ```powershell
@@ -39,20 +42,43 @@ duas coisas e crie o seu usuário:
    PowerShell, ele é o arquivo de `(Get-PSReadLineOption).HistorySavePath`:
    abra-o depois e apague a linha do `usuario:criar`.
 
-### No dia a dia
+### Pelo atalho
+
+Uma vez, na raiz do repositório (e de novo se mover o repositório de pasta):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File atalho\criar-atalho.ps1
+```
+
+Isso cria o atalho **Agenda** na Área de Trabalho e no Menu Iniciar. Sem
+janela nenhuma, ele aplica as migrações novas, sobe a API e o app e, em uns
+5 s, abre a agenda no Chrome, no perfil `Default` (para outro, troque
+`$perfilChrome` em `atalho/iniciar.ps1`): numa aba da janela que já estiver
+aberta, ou numa janela nova se o Chrome estiver fechado.
+
+- **Já no ar:** o atalho não sobe nada de novo, só abre a agenda no Chrome.
+  Um segundo clique enquanto ela ainda sobe não faz nada; o primeiro abre o
+  Chrome.
+- **Até quando:** a API e o app ficam no ar em segundo plano até você sair da
+  sessão do Windows ou reiniciar.
+- **Erros e saída:** se algo falhar, uma caixa de mensagem mostra o fim do log.
+  A saída de cada servidor fica em `atalho/logs/` (`api.log`, `app.log`),
+  refeita a cada vez que ele sobe.
+
+### No dia a dia, sem o atalho
 
 Em dois terminais:
 
 ```powershell
 # terminal 1, dentro de api/
 pnpm db:migrar   # aplica as migrações novas, se houver ("Nada a aplicar" se não)
-pnpm dev         # a API, na porta 4000
+pnpm dev         # a API, na porta 4711
 
 # terminal 2, dentro de app/
-pnpm dev         # o app, na porta 5173
+pnpm dev         # o app, na porta 4710
 ```
 
-Abra **http://localhost:5173** e entre com o e-mail e a senha do seu usuário.
+Abra **http://localhost:4710** e entre com o e-mail e a senha do seu usuário.
 A agenda abre na semana de hoje. O endereço acompanha a visão e a data
 (`/semana/2026/10/6`, `/mes/2026/10/6`, `/dia/2026/10/6`), então dá para
 guardar nos favoritos e usar o voltar do navegador.
@@ -173,7 +199,7 @@ Dentro de `api/`:
    ```
 
    Ajuste `DB_NAME`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `ORIGIN` (a origem do
-   front, ex.: `http://localhost:5173`) e `PORT` (4000 em desenvolvimento). Mantenha `ENVIRONMENT=development` para
+   front, `http://localhost:4710`) e `PORT` (4711 em desenvolvimento). Mantenha `ENVIRONMENT=development` para
    desenvolvimento. O comando `pnpm dev` seleciona esse arquivo com
    `ENV_FILE=.env.development`.
 
@@ -209,10 +235,11 @@ Dentro de `app/`:
 pnpm dev
 ```
 
-O app consome a API: defina a URL base criando `app/.env` com:
+O app consome a API e tem porta fixa: crie `app/.env.development` com:
 
 ```bash
-VITE_API_URL=http://localhost:4000
+VITE_API_URL=http://localhost:4711
+PORTA=4710
 ```
 
 (consumida por `src/shared/api/RequisicaoService.ts`). Garanta que essa origem do front

@@ -20,7 +20,7 @@ experimento, com números e com o caminho que as fases seguintes devem seguir.
 ## Leia
 
 - `CLAUDE.md`
-- `docs/plano/handoffs/00-fundacao.md`
+- `docs/plano/v1/handoffs/00-fundacao.md`
 - `docs/design.md` seções **5.3**, **5.4**, **5.8**, **6**, **8.1** e **9**
 
 ## Você possui

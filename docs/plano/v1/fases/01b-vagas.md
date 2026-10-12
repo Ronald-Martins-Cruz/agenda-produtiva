@@ -24,7 +24,7 @@ regra de negócio: é trilho, como a fase 00.
 
 - `CLAUDE.md`, `api/CLAUDE.md`, `app/CLAUDE.md`
 - `docs/plano/README.md`, seção "Fases em paralelo"
-- `docs/plano/handoffs/00-fundacao.md`
+- `docs/plano/v1/handoffs/00-fundacao.md`
 - `api/.agents/skills/testes-automatizados-backend/SKILL.md`
 - `app/playwright.config.ts`, `app/spec/setup/preparar-banco.setup.ts`,
   `api/scripts/migrar.cjs`, `api/scripts/popular-dados-teste.cjs`,

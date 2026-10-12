@@ -91,9 +91,10 @@ A vaga não tem `api/.env.development`. Por isso nada que rode dentro dela
 alcança o seu banco de uso real: `pnpm db:migrar` e `pnpm dev` falham lá,
 de propósito.
 
-As vagas estão na tabela **Vagas** do `ESTADO.md`. A fase 01b é a que as
-torna possíveis, porque as portas do E2E eram fixas no código. Até ela ser
-integrada, as fases rodam uma por vez, na worktree principal.
+As vagas estão na tabela **Vagas** do `ESTADO.md`. Quem as tornou possíveis
+foi a fase 01b, porque as portas do E2E eram fixas no código; até ela, as
+fases da v1 rodaram uma por vez, na worktree principal. As vagas são
+removidas no fim de cada versão e montadas de novo no começo da próxima.
 
 ### Integrar: uma fase por vez
 
@@ -119,17 +120,29 @@ fases simultâneas não escolherem o mesmo.
 
 ## Os arquivos
 
-| Arquivo | Para quê | Quem escreve |
+Cada versão tem o seu plano numa pasta, `docs/plano/vN/`, e o `CLAUDE.md` diz
+qual é a atual. Um arquivo, depois de criado, não muda de pasta: quando a
+versão acaba, a pasta fica como registro. A numeração das fases continua de
+uma versão para a outra (a v1 foi de 00 a 16, a v2 começa na 17), então
+"handoff 05" só existe num lugar.
+
+| Arquivo, em `docs/plano/vN/` | Para quê | Quem escreve |
 |---|---|---|
-| `ESTADO.md` | Onde o plano está agora: fases, dependências, vagas, pendências. Ponto de entrada de toda sessão. | só o coordenador, na worktree principal |
+| `escopo.md` | O que a versão pede e por quê. A v1 não tem: o pedido dela foi o próprio `design.md`, guardado na tag `v1.0`. | o usuário, com quem montar o plano |
+| `ESTADO.md` | Onde o plano da versão está agora: fases, dependências, vagas, pendências. Ponto de entrada de toda sessão. | só o coordenador, na worktree principal |
 | `fases/NN-nome.md` | Contrato de uma fase: objetivo, dependências, o que ler, o que escrever, critério de aceite. | fixo (muda por decisão sua, ou quando uma fase anterior prova que ele está errado) |
 | `handoffs/NN-nome.md` | O que a fase realmente fez, o que ficou pendente, o que a próxima precisa saber. | construtor |
 | `decisoes.md` | Decisões tomadas durante a construção que o design não previa. | subcoordenador, no commit da fase |
 
+Uma versão termina com as vagas removidas e uma tag na `main` (`vN.0`). As
+pendências da versão anterior que ainda valem são copiadas para o
+`ESTADO.md` da nova quando o plano dela é montado.
+
 ## O que depende de você
 
-Só os pré-requisitos listados no topo do `ESTADO.md`, antes da fase 00: os
-bancos e os `.env`. O coordenador os confere e para, avisando, se faltarem.
+Só os pré-requisitos listados no topo do `ESTADO.md`, antes da primeira fase
+da versão (na v1, os bancos e os `.env`). O coordenador os confere e para,
+avisando, se faltarem.
 Os bancos de teste das vagas ele mesmo cria, porque são descartáveis.
 
 ## Sem checkpoints humanos

@@ -18,9 +18,9 @@ exemplos, a fase tem testes de **invariantes** sobre operações aleatórias.
 
 - `CLAUDE.md`, `api/CLAUDE.md`
 - `api/.agents/skills/testes-automatizados-backend/SKILL.md`
-- `docs/plano/handoffs/03-motor-repeticao.md` (`truncarAntes`,
+- `docs/plano/v1/handoffs/03-motor-repeticao.md` (`truncarAntes`,
   `restanteApos`, `deslocar`)
-- `docs/plano/handoffs/04-repetidas-basico.md`
+- `docs/plano/v1/handoffs/04-repetidas-basico.md`
 - `docs/design.md` seção **3** (inteira)
 
 ## Você possui

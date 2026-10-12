@@ -33,17 +33,17 @@ você só edita o `ESTADO.md`. Todo o resto chega por commit de fase.
 
 ### 1. Situar-se
 
-Leia `docs/plano/ESTADO.md` e rode `git worktree list`.
+Cada versão tem o seu plano em `docs/plano/vN/`, e o `CLAUDE.md` diz qual é
+a atual. Leia o `ESTADO.md` dela e rode `git worktree list`. Se a versão
+atual não tem `ESTADO.md`, o plano dela não foi montado: diga isso ao
+usuário e pare.
 
-- **Fase 00 ⬜** → confira os pré-requisitos da seção "Antes de começar":
-  - a seção "O que é esse projeto" do `CLAUDE.md` tem a definição do
-    projeto (não só o aviso);
-  - `api/.env.development` e `api/.env.test` existem, com `ENVIRONMENT`
-    certo, `DB_NAME` diferentes e `PORT` 4000 e 4001 (leia só essas chaves;
-    não exiba segredos).
+- **Nenhuma fase da versão começou** → confira cada item da seção "Antes de
+  começar" (dos `.env`, leia só as chaves que o item cita; não exiba
+  segredos).
 
-  Faltou algo → marque a fase ⛔, registre o que falta em Pendências, diga
-  ao usuário exatamente o que fazer e pare.
+  Faltou algo → marque ⛔ a fase que precisa dele, registre o que falta em
+  Pendências, diga ao usuário exatamente o que fazer e pare.
 - **Fase 🔄 que ninguém está conduzindo** (a sessão anterior caiu, e o
   subcoordenador dela caiu junto) → relance um subcoordenador para ela, na
   mesma vaga, dizendo no prompt que é retomada. Ele decide, pelo disco, de
@@ -52,20 +52,11 @@ Leia `docs/plano/ESTADO.md` e rode `git worktree list`.
   volte-a para ⬜ e trate-a como as outras. Senão, ela e o que depende dela
   ficam parados, e o resto do plano segue.
 
-### 2. Antes das vagas: a 01 e a 01b, uma por vez
+### 2. Montar as vagas (no começo de cada versão)
 
-Enquanto a 01b não está ✅, não há vagas. A fase pronta (a 01, depois a 01b)
-roda na worktree principal, no branch `main`. Marque-a 🔄 com a vaga
-"principal" e spawne o subcoordenador em primeiro plano
-(`run_in_background: false`), modelo `opus`, com o prompt do passo 4 (raiz:
-a worktree principal; branch: `main`). Ele commita direto na `main`, sem o
-`ESTADO.md`. Quando voltar, integre pelo passo 5 só com o que cabe: a
-verificação (na worktree principal), o `amend` com o `ESTADO.md`, o push, a
-migração e o fechamento. Não há rebase, `merge` nem vaga para liberar.
-
-### 3. Montar as vagas (uma vez, depois da 01b)
-
-Monte as três vagas da tabela **Vagas** com a receita do handoff da 01b:
+As vagas são removidas quando uma versão acaba. Se as da tabela **Vagas**
+não aparecem no `git worktree list`, monte as três com a receita do handoff
+da 01b (`docs/plano/v1/handoffs/01b-vagas.md`):
 
 - a worktree, fora do repositório: `git worktree add --detach
   ../agenda-vagas/N main`;
@@ -76,7 +67,7 @@ Monte as três vagas da tabela **Vagas** com a receita do handoff da 01b:
 
 **Nunca** copie o `api/.env.development` para uma vaga.
 
-### 4. Lançar
+### 3. Lançar
 
 Para cada fase pronta, da de menor número para a de maior, enquanto houver
 vaga livre:
@@ -91,9 +82,9 @@ vaga livre:
    true`), modelo `opus`. O prompt é curto, porque a definição do agente faz
    o trabalho pesado:
 
-   > Conduza a fase `docs/plano/fases/NN-nome.md` do plano da Agenda, na
+   > Conduza a fase `docs/plano/vN/fases/NN-nome.md` do plano da Agenda, na
    > vaga N. Raiz: `<caminho absoluto da vaga>`; branch: `fase/NN-nome`;
-   > `ESTADO.md` (só leitura): `<worktree principal>/docs/plano/ESTADO.md`.
+   > `ESTADO.md` (só leitura): `<worktree principal>/docs/plano/vN/ESTADO.md`.
    > Leia primeiro o `CLAUDE.md` da raiz.
    > *(+ pendências abertas que afetem esta fase)*
    > *(+ "é retomada", se for o caso)*
@@ -101,13 +92,13 @@ vaga livre:
 Com as vagas cheias, ou nada mais pronto, espere. A notificação de que um
 subcoordenador terminou chega sozinha: não durma nem fique consultando.
 
-### 5. Integrar
+### 4. Integrar
 
 Um subcoordenador voltou. Integre **uma fase por vez**, do começo ao fim,
 antes de olhar a próxima.
 
 **Voltou ⛔** → marque a fase ⛔, registre o motivo em Pendências e deixe a
-vaga com ela, para nada se perder. Siga para o passo 6.
+vaga com ela, para nada se perder. Siga para o passo 5.
 
 **Voltou pronta** → confira e integre:
 
@@ -141,7 +132,7 @@ vaga com ela, para nada se perder. Siga para o passo 6.
 
    ```powershell
    git merge --ff-only fase/NN-nome
-   git add docs/plano/ESTADO.md
+   git add docs/plano/vN/ESTADO.md
    git commit --amend --no-edit
    git push origin main
    ```
@@ -163,9 +154,9 @@ Se o relatório traz algo que outra fase **em andamento** precisa saber (um
 contrato dela que ficou errado, uma decisão que a afeta), repasse ao
 subcoordenador dela por `SendMessage`.
 
-### 6. Seguir ou parar
+### 5. Seguir ou parar
 
-Volte ao passo 4: a fase integrada pode ter deixado outras prontas. Pare só
+Volte ao passo 3: a fase integrada pode ter deixado outras prontas. Pare só
 quando:
 
 - o plano acabou (todas ✅);
@@ -180,8 +171,16 @@ coordenador. Se a conversa for resumida no meio do caminho, releia
 `ESTADO.md`, rode `git worktree list` e siga do passo 1, porque o estado real
 está no disco.
 
-Quando o plano acabar, remova as vagas (`git worktree remove`). Os bancos de
-teste delas podem ficar.
+Quando o plano acabar, feche a versão:
+
+1. remova as vagas (`git worktree remove`); os bancos de teste delas podem
+   ficar;
+2. marque a `main` com a tag da versão e mande a tag para o `origin`:
+   `git tag -a vN.0 -m "vN.0: <o que a versão trouxe>"` e
+   `git push origin vN.0`.
+
+O `ESTADO.md` e os demais arquivos da pasta da versão ficam onde estão, como
+registro.
 
 Ao parar, relate em até cinco linhas:
 

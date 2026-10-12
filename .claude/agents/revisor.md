@@ -23,7 +23,8 @@ vagas: não olhe para elas.
 ## O que fazer
 
 1. Leia o `CLAUDE.md` da raiz e o contrato da fase que foi executada.
-2. Leia `docs/plano/handoffs/NN-*.md`, que é o que o construtor diz que fez.
+2. Leia `docs/plano/vN/handoffs/NN-*.md` (`vN` é a pasta da versão do
+   contrato), que é o que o construtor diz que fez.
 3. Rode `git status` e `git diff` na raiz, e leia os arquivos novos. É o que
    ele realmente fez.
 4. Rode a verificação você mesmo, na raiz, sem acreditar no relatório (nunca

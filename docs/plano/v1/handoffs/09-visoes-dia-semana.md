@@ -236,7 +236,7 @@ Antes do código, os 10 cenários falharam esperando a grade (`waiting for getBy
   do `await` (resolvido com `.then`, onde o `setState` fica num callback), e `react-hooks/immutability`
   acusou `elemento.scrollTop = …` sobre um ref recebido como argumento do hook (resolvido com `scrollTo`).
 - O gancho do ambiente recusa comandos de shell acima de 7500 bytes (usei Write para os arquivos).
-- **O contrato estava incompleto na seção "Leia".** Além dela, li: `docs/plano/decisoes.md` (fases 01, 04
+- **O contrato estava incompleto na seção "Leia".** Além dela, li: `docs/plano/v1/decisoes.md` (fases 01, 04
   e 08, pelo aviso do coordenador); o código da casca (`RotaAgenda`, `Casca`, `_AreaPrincipal`,
   `_CabecalhoColunas`, `_useIrPara`), `RequisicaoService`, `entities/visao`, `data-civil`, `constantes.ts`,
   `index.css`, `eslint.config.js`, `playwright.config.ts`, o setup do banco, os page objects e o

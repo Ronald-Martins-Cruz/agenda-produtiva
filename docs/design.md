@@ -5,7 +5,8 @@
 
 Documento gerado a partir da sessão de grill de 06/10/2026. É a fonte da
 verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
-ficam em [plano/decisoes.md](plano/decisoes.md); se uma delas mudar este
+ficam no `decisoes.md` de cada versão do plano (`docs/plano/vN/`, como
+[plano/v1/decisoes.md](plano/v1/decisoes.md)); se uma delas mudar este
 documento de forma permanente, este documento é atualizado junto.
 
 **Stack:** monorepo TypeScript — `api/` (Node + Express + PostgreSQL) e `app/`
@@ -504,7 +505,7 @@ iguais, e a API é a autoridade.
 | 18 | Orquestração do Nudge, com um commit por fase na `main` e push. |
 
 As decisões técnicas da montagem do plano, que não foram perguntadas, estão
-em [plano/decisoes.md](plano/decisoes.md).
+em [plano/v1/decisoes.md](plano/v1/decisoes.md).
 
 ## 12. Backlog
 

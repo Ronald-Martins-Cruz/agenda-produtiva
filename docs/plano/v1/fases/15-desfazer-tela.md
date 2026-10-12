@@ -16,10 +16,10 @@ alteração e chama `POST /alteracoes/:id/desfazer`.
 - `CLAUDE.md`, `app/CLAUDE.md`
 - `app/.agents/skills/fsd/SKILL.md`, `testes-automatizados-frontend/SKILL.md`,
   `shadcn/SKILL.md` (toast ou sonner)
-- `docs/plano/handoffs/01-riscos.md` seção **B** (temporizador com
+- `docs/plano/v1/handoffs/01-riscos.md` seção **B** (temporizador com
   `clock.runFor`)
-- `docs/plano/handoffs/07-desfazer-api.md`
-- `docs/plano/handoffs/12-criar-detalhes.md` e `14-arrastar.md` (onde o
+- `docs/plano/v1/handoffs/07-desfazer-api.md`
+- `docs/plano/v1/handoffs/12-criar-detalhes.md` e `14-arrastar.md` (onde o
   `alteracaoId` é guardado)
 - `docs/design.md` seção **5.9**
 

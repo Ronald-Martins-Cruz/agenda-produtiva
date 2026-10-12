@@ -1,12 +1,20 @@
-# Estado do plano
+# Estado do plano — v1
 
-> Ponto de entrada de toda sessão. Só o coordenador escreve aqui; os
-> subcoordenadores, cada um na sua vaga, só leem. Protocolos em
-> [.claude/commands/continuar.md](../../.claude/commands/continuar.md)
-> (coordenador) e [.claude/agents/subcoordenador.md](../../.claude/agents/subcoordenador.md).
+> **Versão fechada** (tag `v1.0`). Fica como registro e não muda mais. Só o
+> coordenador escrevia aqui; os subcoordenadores, cada um na sua vaga, só
+> liam. Protocolos em
+> [.claude/commands/continuar.md](../../../.claude/commands/continuar.md)
+> (coordenador) e [.claude/agents/subcoordenador.md](../../../.claude/agents/subcoordenador.md).
 
 **Em andamento:** — · **Plano concluído** (todas as fases ✅) · **Vagas:** removidas
-**Última atualização:** 07/10/2026 · **Último commit integrado:** `17c3cbb` (fase 16)
+**Última atualização:** 12/10/2026 · **Último commit integrado:** `17c3cbb` (fase 16)
+
+> **Próximo:** montar o plano da v2 (categorias, término e
+> Análise), decidida em 12/10/2026 e descrita em
+> [v2/escopo.md](../v2/escopo.md). Ainda não há contratos. A
+> ordem está no §8 de lá: primeiro uma fase de correções (virada da
+> meia-noite e repetição com "Todas"), depois as fases da versão. O que
+> muda no `design.md` está no §11 de lá.
 
 ---
 
@@ -243,4 +251,7 @@ foi resolvido, a partir do relatório do subcoordenador)*
 
 **Candidatas a uma fase 17** (detalhe no handoff 16): respostas fora de ordem
 no desfazer, a virada da meia-noite com a página aberta e a repetição que
-depende da data com "Todas".
+depende da data com "Todas". *(12/10/2026: o usuário decidiu que a virada da
+meia-noite e a repetição com "Todas" viram uma fase de correções antes da
+próxima versão, `docs/plano/v2/escopo.md` §8. As respostas fora de ordem ficam aqui, sem
+fase.)*

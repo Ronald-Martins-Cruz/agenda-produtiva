@@ -22,7 +22,7 @@ e 10.
   `separacao-dominio-ui/SKILL.md`, `testes-automatizados-frontend/SKILL.md`,
   `playwright-page-object-model/SKILL.md`, `tailwind-design-system/SKILL.md`
   e, quando for adicionar componente, `shadcn/SKILL.md`
-- `docs/plano/handoffs/00-fundacao.md` e `01-riscos.md` (relógio)
+- `docs/plano/v1/handoffs/00-fundacao.md` e `01-riscos.md` (relógio)
 - `docs/design.md` seções **5.1**, **5.2**, **6**, **7** e **9**
 
 ## Você possui

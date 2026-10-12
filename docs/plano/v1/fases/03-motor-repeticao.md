@@ -20,8 +20,8 @@ Tudo aqui é **puro**: sem banco, sem relógio, sem HTTP.
 ## Leia
 
 - `CLAUDE.md`
-- `docs/plano/handoffs/00-fundacao.md` (API do `DataCivil`)
-- `docs/plano/handoffs/01-riscos.md` seção **D** (custo e período máximo)
+- `docs/plano/v1/handoffs/00-fundacao.md` (API do `DataCivil`)
+- `docs/plano/v1/handoffs/01-riscos.md` seção **D** (custo e período máximo)
 - `docs/design.md` seções **3** e **8.3**
 
 ## Você possui

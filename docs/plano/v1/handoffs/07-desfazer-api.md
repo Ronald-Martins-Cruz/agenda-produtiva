@@ -277,7 +277,7 @@ contra o código da fase 05. Foram **54 falhas, todas por comportamento**:
     `describe("GestorAlteracao") > describe("desfazer")`;
   - `AlteracaoControlador.spec.ts`.
 - **Contrato incompleto na seção "Leia".** Além do que ela lista, li:
-  - `docs/plano/decisoes.md` (fases 02, 04 e 05, que o prompt apontou) e o design §3.1 e §9;
+  - `docs/plano/v1/decisoes.md` (fases 02, 04 e 05, que o prompt apontou) e o design §3.1 e §9;
   - o código e os specs do módulo `tarefa`, as rotas e o `Instanciador`;
   - as migrações 002 e 003, a massa e o seu README, o seed (só a linha da migração);
   - as exceções, `entrada.ts`, o `Relogio`, a configuração do dependency-cruiser, as regras do

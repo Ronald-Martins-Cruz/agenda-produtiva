@@ -17,7 +17,7 @@ vivo, e aqui também.
 - `CLAUDE.md`, `app/CLAUDE.md`
 - `app/.agents/skills/fsd/SKILL.md`, `separacao-dominio-ui/SKILL.md`,
   `testes-automatizados-frontend/SKILL.md`
-- `docs/plano/handoffs/08-login-casca.md` e `09-visoes-dia-semana.md`
+- `docs/plano/v1/handoffs/08-login-casca.md` e `09-visoes-dia-semana.md`
 - `docs/design.md` seções **5.4** e **6**
 
 ## Você possui

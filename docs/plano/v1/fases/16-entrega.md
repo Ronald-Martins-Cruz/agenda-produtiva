@@ -19,8 +19,8 @@ inclusive o que decidir não consertar.
 
 - `CLAUDE.md`, `app/CLAUDE.md`, `api/CLAUDE.md`
 - `docs/design.md` (inteiro: é contra ele que o sistema é conferido)
-- `docs/plano/decisoes.md`
-- `docs/plano/handoffs/01-riscos.md` (relógio e helper de arraste) e os
+- `docs/plano/v1/decisoes.md`
+- `docs/plano/v1/handoffs/01-riscos.md` (relógio e helper de arraste) e os
   handoffs 08 a 15 (seção "Contratos")
 
 ## Você possui

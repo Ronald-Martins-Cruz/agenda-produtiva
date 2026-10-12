@@ -335,7 +335,7 @@ nenhum por erro de compilação ou de infraestrutura:
 - **`api/spec/modulos/tarefa/MigracaoOcorrencia.spec.ts`**: arquivo de spec novo, dentro de
   `spec/modulos/tarefa/**`.
 - **`ValidadorTarefa.STATUS_ENTRADA_INVALIDA`** passou a ser exportado, sem mudar de valor.
-- **Contrato incompleto na seção "Leia":** além do que ela lista, li `docs/plano/decisoes.md` (o
+- **Contrato incompleto na seção "Leia":** além do que ela lista, li `docs/plano/v1/decisoes.md` (o
   prompt apontou para ele) e o código que a fase altera ou usa: o módulo `tarefa`, o
   `ValidadorRepeticao`, o `Rrule`, o `MotorRepeticao`, `entrada.ts`, as exceções, o
   `GestorConexao`, o README da massa, o seed, os nomes das regras do dependency-cruiser e o

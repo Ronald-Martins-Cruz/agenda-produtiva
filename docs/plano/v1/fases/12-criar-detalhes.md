@@ -18,9 +18,9 @@ tem. Ele precisa caber no layout sem parecer remendo.
 - `app/.agents/skills/fsd/SKILL.md`, `convencoes-implementacao/SKILL.md`,
   `separacao-dominio-ui/SKILL.md`, `testes-automatizados-frontend/SKILL.md`,
   `shadcn/SKILL.md` (popover e dialog)
-- `docs/plano/handoffs/02-tarefas-avulsas.md`, `04-repetidas-basico.md` e
+- `docs/plano/v1/handoffs/02-tarefas-avulsas.md`, `04-repetidas-basico.md` e
   `07-desfazer-api.md` (rotas e respostas)
-- `docs/plano/handoffs/09-visoes-dia-semana.md`, `10-visao-mes.md` e
+- `docs/plano/v1/handoffs/09-visoes-dia-semana.md`, `10-visao-mes.md` e
   `11-produtividade-tela.md` (ponto único de recarregar)
 - `docs/design.md` seções **2**, **3.1**, **5.5** e **5.6**
 

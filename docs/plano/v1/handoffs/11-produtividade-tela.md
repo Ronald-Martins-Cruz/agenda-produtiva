@@ -135,7 +135,7 @@ Os 17 cenários da primeira versão (escritos antes do código; 16 falharam, 1 p
 - `app/src/entities/ocorrencia/ui/ProvedorOcorrencias.tsx` e `ValorOcorrencias.ts` (fase 09): `versao` e a divisão
   `carregar`/`recarregar`. Assinatura e comportamento do `recarregar` não mudaram.
 - `app/src/routes/agenda/RotaAgenda.tsx`: a composição (o contrato fala em "encaixes").
-- READMEs novos das duas pastas. `docs/plano/ESTADO.md` não foi tocado. Tudo o que é da fase está no índice do git (`git add`), sem commit.
+- READMEs novos das duas pastas. `docs/plano/v1/ESTADO.md` não foi tocado. Tudo o que é da fase está no índice do git (`git add`), sem commit.
 - Revisão: `_Cabecalho.tsx` (casca), `features/casca/README.md` e `features/grade-mensal/README.md` (agora exigem o `ProvedorProdutividade`).
 
 ## Pendente

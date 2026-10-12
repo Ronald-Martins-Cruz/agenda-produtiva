@@ -18,8 +18,8 @@ bloco, o lado a lado e a rolagem são o que faz parecer Google.
 - `CLAUDE.md`, `app/CLAUDE.md`
 - `app/.agents/skills/fsd/SKILL.md`, `convencoes-implementacao/SKILL.md`,
   `separacao-dominio-ui/SKILL.md`, `testes-automatizados-frontend/SKILL.md`
-- `docs/plano/handoffs/08-login-casca.md`
-- `docs/plano/handoffs/02-tarefas-avulsas.md` e `04-repetidas-basico.md`
+- `docs/plano/v1/handoffs/08-login-casca.md`
+- `docs/plano/v1/handoffs/02-tarefas-avulsas.md` e `04-repetidas-basico.md`
   (forma da ocorrência e massa)
 - `docs/design.md` seções **5.3** e **6**
 

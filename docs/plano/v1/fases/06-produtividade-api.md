@@ -18,8 +18,8 @@ expansão. Ela é comparada com uma implementação ingênua em dados aleatório
 - `CLAUDE.md`, `api/CLAUDE.md`
 - `api/.agents/skills/testes-automatizados-backend/SKILL.md`
 - `api/.agents/skills/atualizar-contrato-openapi/SKILL.md`
-- `docs/plano/handoffs/02-tarefas-avulsas.md` (massa do §4.1)
-- `docs/plano/handoffs/04-repetidas-basico.md` (consulta de ocorrências)
+- `docs/plano/v1/handoffs/02-tarefas-avulsas.md` (massa do §4.1)
+- `docs/plano/v1/handoffs/04-repetidas-basico.md` (consulta de ocorrências)
 - `docs/design.md` seção **4**
 
 ## Você possui

@@ -18,9 +18,9 @@ só manda.
 - `CLAUDE.md`, `app/CLAUDE.md`
 - `app/.agents/skills/fsd/SKILL.md`, `separacao-dominio-ui/SKILL.md`,
   `testes-automatizados-frontend/SKILL.md`
-- `docs/plano/handoffs/01-riscos.md` seção **A** (abordagem, limiar, helper)
-- `docs/plano/handoffs/05-repetidas-escopos.md` (mover)
-- `docs/plano/handoffs/09-visoes-dia-semana.md`, `10-visao-mes.md` e
+- `docs/plano/v1/handoffs/01-riscos.md` seção **A** (abordagem, limiar, helper)
+- `docs/plano/v1/handoffs/05-repetidas-escopos.md` (mover)
+- `docs/plano/v1/handoffs/09-visoes-dia-semana.md`, `10-visao-mes.md` e
   `12-criar-detalhes.md`
 - `docs/design.md` seção **5.8**
 

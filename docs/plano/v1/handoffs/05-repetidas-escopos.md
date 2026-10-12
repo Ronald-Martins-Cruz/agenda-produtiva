@@ -311,7 +311,7 @@ violações (até 5 de cada tipo) e a sequência inteira em JSON.
 - Nenhum arquivo fora de `api/src/modulos/tarefa/**`, `api/spec/modulos/tarefa/**` e
   `api/docs/openapi.yaml` foi alterado. Não mexi na massa, no `Instanciador` nem nas rotas.
 - **Contrato incompleto na seção "Leia":**
-  - li as seções 03 e 04 de `docs/plano/decisoes.md`, que o prompt apontou;
+  - li as seções 03 e 04 de `docs/plano/v1/decisoes.md`, que o prompt apontou;
   - li o design §8.3 e §8.4 (o `PATCH` "exige `escopo` e `dataOriginal`");
   - li o código e os specs do módulo `tarefa`, as funções públicas do `MotorRepeticao`, e o
     `somarDias` e o `dataCivil` do `DataCivil`;

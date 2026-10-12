@@ -360,4 +360,4 @@ desfeitas e conferidas:
   objects e specs da 12, a massa (`api/sql/teste/010` e `020`), o esquema do `POST`/`PATCH` em
   `api/src/modulos/tarefa/ValidadorTarefa.ts`, o `TarefaDto.ts` (o `alteracaoId` do `PATCH`), as rotas em
   `api/src/rotas/registrarRotas.ts` (para ver que não há rota de ocorrência) e as seções 05 e 12 de
-  `docs/plano/decisoes.md` (o prompt apontou).
+  `docs/plano/v1/decisoes.md` (o prompt apontou).

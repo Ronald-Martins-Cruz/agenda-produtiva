@@ -21,8 +21,8 @@ Editar e mover com escopo ficam para a fase 05.
 - `CLAUDE.md`, `api/CLAUDE.md`
 - `api/.agents/skills/testes-automatizados-backend/SKILL.md`
 - `api/.agents/skills/atualizar-contrato-openapi/SKILL.md`
-- `docs/plano/handoffs/02-tarefas-avulsas.md`
-- `docs/plano/handoffs/03-motor-repeticao.md`
+- `docs/plano/v1/handoffs/02-tarefas-avulsas.md`
+- `docs/plano/v1/handoffs/03-motor-repeticao.md`
 - `docs/design.md` seções **3** e **8.3** a **8.4**
 
 ## Você possui

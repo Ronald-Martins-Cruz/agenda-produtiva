@@ -18,8 +18,8 @@ de ser um caso especial.
 - `CLAUDE.md`, `api/CLAUDE.md`
 - `api/.agents/skills/testes-automatizados-backend/SKILL.md`
 - `api/.agents/skills/atualizar-contrato-openapi/SKILL.md`
-- `docs/plano/handoffs/04-repetidas-basico.md`
-- `docs/plano/handoffs/05-repetidas-escopos.md`
+- `docs/plano/v1/handoffs/04-repetidas-basico.md`
+- `docs/plano/v1/handoffs/05-repetidas-escopos.md`
 - `docs/design.md` seções **5.9** e **8.3**
 
 ## Você possui

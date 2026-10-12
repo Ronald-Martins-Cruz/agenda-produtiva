@@ -269,7 +269,7 @@ Duas mudanças pedidas pelo subcoordenador:
 - **O Esc não depende da supressão do clique** (M1): soltar noutra coluna manda o `click` ao ancestral comum,
   que não tem ação. Quem prova a supressão são os cenários da mesma coluna e do limiar.
 - **O contrato estava incompleto na seção "Leia".** Além dela, li:
-  - `docs/plano/decisoes.md`, as seções das fases 01 e 05, pelo aviso do coordenador;
+  - `docs/plano/v1/decisoes.md`, as seções das fases 01 e 05, pelo aviso do coordenador;
   - o spike `Ponteiro.tsx` e `modelo.ts`;
   - o código das duas grades, de `entities/tarefa`, `entities/ocorrencia`, `entities/alteracao`, da rota e
     das ações dos detalhes;

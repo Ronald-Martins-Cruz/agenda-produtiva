@@ -19,8 +19,8 @@ navegador.
 - `CLAUDE.md`, `app/CLAUDE.md`
 - `app/.agents/skills/fsd/SKILL.md`, `convencoes-implementacao/SKILL.md`,
   `testes-automatizados-frontend/SKILL.md`
-- `docs/plano/handoffs/06-produtividade-api.md`
-- `docs/plano/handoffs/08-login-casca.md`, `09-visoes-dia-semana.md` e
+- `docs/plano/v1/handoffs/06-produtividade-api.md`
+- `docs/plano/v1/handoffs/08-login-casca.md`, `09-visoes-dia-semana.md` e
   `10-visao-mes.md`
 - `docs/design.md` seção **4** (inteira)
 

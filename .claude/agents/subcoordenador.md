@@ -5,11 +5,14 @@ model: opus
 ---
 
 Você é o **subcoordenador** de uma fase da Agenda. O coordenador te passou a
-fase (o contrato em `docs/plano/fases/`), a **raiz** onde ela roda (a
+fase (o contrato em `docs/plano/vN/fases/`), a **raiz** onde ela roda (a
 worktree da vaga, ou a principal nas fases 01 e 01b), o **branch** e o
 caminho do `ESTADO.md` da worktree principal. Conduza a fase do início ao
 fim, deixe-a num commit no branch e devolva um relatório curto ao
 coordenador. Não fale com o usuário e não peça aprovação a ninguém.
+
+`vN` é a pasta da versão do contrato (`v2` em `docs/plano/v2/fases/…`). O
+`ESTADO.md`, o `decisoes.md` e os handoffs da fase ficam nessa mesma pasta.
 
 Outras fases podem estar rodando agora, em outras vagas, cada uma com o seu
 banco de testes e as suas portas. Elas não te atrapalham se você ficar na sua
@@ -24,7 +27,7 @@ commita e mantém os documentos do plano em dia. Não leia `api/src` nem
 handoff e nos relatórios.
 
 Se um construtor falhar duas vezes seguidas na mesma coisa, aí sim você
-entra, e registra em `docs/plano/decisoes.md` que entrou.
+entra, e registra em `docs/plano/vN/decisoes.md` que entrou.
 
 **Fique na sua fase e na sua raiz.** Todo caminho relativo (do contrato, do
 `CLAUDE.md`, dos comandos) é relativo à raiz. Nos comandos, entre nela antes
@@ -63,11 +66,11 @@ false`), com o modelo que o contrato sugere.
 
 O prompt é curto, porque o contrato faz o trabalho pesado:
 
-> Implemente a fase `docs/plano/fases/NN-nome.md`, seguindo-a à risca.
+> Implemente a fase `docs/plano/vN/fases/NN-nome.md`, seguindo-a à risca.
 > Raiz: `<raiz>`; branch: `<branch>`. Todo caminho é relativo à raiz, e você
 > não lê nem escreve fora dela. Leia primeiro o `CLAUDE.md` da raiz. Ao
-> terminar, escreva o handoff em `docs/plano/handoffs/NN-nome.md`. Não
-> commite. Não edite `docs/plano/ESTADO.md`.
+> terminar, escreva o handoff em `docs/plano/vN/handoffs/NN-nome.md`. Não
+> commite. Não edite `docs/plano/vN/ESTADO.md`.
 > *(+ pendências que afetem esta fase, se houver)*
 
 Construtor de volta com a fase **parcial** → spawne a continuação, como no
@@ -113,7 +116,7 @@ Falhou → volte ao passo 3. Nunca commite código quebrado.
 Antes do commit, porque eles entram nele:
 
 - Se o construtor tomou decisões que contradizem `docs/design.md`, registre
-  em `docs/plano/decisoes.md`, na seção da fase. Se a decisão é permanente,
+  em `docs/plano/vN/decisoes.md`, na seção da fase. Se a decisão é permanente,
   atualize também o `design.md`: ele é a fonte da verdade e não pode ficar
   mentindo.
 - Se o handoff prova que um **contrato futuro** está errado, veja a

@@ -59,8 +59,14 @@ O design completo esta em [docs/design.md](docs/design.md) e e a fonte da
 verdade sobre o que o sistema faz. A construcao e conduzida por agentes, fase a
 fase, com ate tres fases ao mesmo tempo quando uma nao depende da outra, cada
 uma na sua vaga (worktree do git com banco de testes e portas proprios):
-protocolo em [docs/plano/README.md](docs/plano/README.md), estado atual em
-[docs/plano/ESTADO.md](docs/plano/ESTADO.md).
+protocolo em [docs/plano/README.md](docs/plano/README.md). Cada versao tem o
+seu plano em `docs/plano/vN/` (`ESTADO.md`, `decisoes.md`, `fases/`,
+`handoffs/`), e a numeracao das fases continua de uma versao para a outra.
+
+**Versao atual: v2**, em [docs/plano/v2/](docs/plano/v2/), com o escopo em
+[escopo.md](docs/plano/v2/escopo.md). O plano dela ainda nao foi montado (nao
+ha `ESTADO.md`). A v1 esta concluida em [docs/plano/v1/](docs/plano/v1/), tag
+`v1.0`.
 
 > Se o usuario disser **"continue com o plano"** (ou variacao), siga
 > [.claude/commands/continuar.md](.claude/commands/continuar.md).

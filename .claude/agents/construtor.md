@@ -1,6 +1,6 @@
 ---
 name: construtor
-description: Implementa uma fase do plano de construção da Agenda. Recebe o caminho de um contrato em docs/plano/fases/ e o executa do início ao fim, com TDD, testes e handoff. Use quando o subcoordenador precisar executar uma fase.
+description: Implementa uma fase do plano de construção da Agenda. Recebe o caminho de um contrato em docs/plano/vN/fases/ e o executa do início ao fim, com TDD, testes e handoff. Use quando o subcoordenador precisar executar uma fase.
 tools: Read, Write, Edit, Bash, PowerShell, Glob, Grep
 ---
 
@@ -107,7 +107,8 @@ fase completa mal feita.
 
 ## Ao terminar
 
-Escreva `docs/plano/handoffs/NN-nome.md` com:
+Escreva `docs/plano/vN/handoffs/NN-nome.md` (`vN` é a pasta da versão do
+contrato) com:
 
 - **O que ficou pronto:** duas ou três linhas, não uma lista de arquivos.
 - **Contratos para a próxima fase:** rotas e formas de resposta, assinaturas

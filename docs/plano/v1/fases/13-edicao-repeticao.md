@@ -19,9 +19,9 @@ significa é da API.
 - `app/.agents/skills/fsd/SKILL.md`, `convencoes-implementacao/SKILL.md`,
   `separacao-dominio-ui/SKILL.md`, `testes-automatizados-frontend/SKILL.md`,
   `shadcn/SKILL.md` (select, dialog, forms)
-- `docs/plano/handoffs/03-motor-repeticao.md` (formato da repetição) e
+- `docs/plano/v1/handoffs/03-motor-repeticao.md` (formato da repetição) e
   `05-repetidas-escopos.md` (corpo do `PATCH` em cada caso)
-- `docs/plano/handoffs/12-criar-detalhes.md`
+- `docs/plano/v1/handoffs/12-criar-detalhes.md`
 - `docs/design.md` seções **3** e **5.7**
 
 ## Você possui

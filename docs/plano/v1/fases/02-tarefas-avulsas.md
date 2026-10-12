@@ -18,7 +18,7 @@ nula.
 - `api/.agents/skills/arquitetura-api-node-express/SKILL.md` (inteira)
 - `api/.agents/skills/testes-automatizados-backend/SKILL.md`
 - `api/.agents/skills/atualizar-contrato-openapi/SKILL.md`
-- `docs/plano/handoffs/00-fundacao.md`
+- `docs/plano/v1/handoffs/00-fundacao.md`
 - `docs/design.md` seções **2**, **7**, **8.2** a **8.4** e **9**
 
 ## Você possui

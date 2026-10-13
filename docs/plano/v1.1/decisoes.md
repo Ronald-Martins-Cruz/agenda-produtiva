@@ -1,0 +1,72 @@
+# Decisões tomadas durante a construção — v1.1
+
+Decisões que o `docs/design.md` não previa, ou que o contradizem. O design
+continua sendo a fonte da verdade sobre **o que o sistema faz**. Este arquivo
+registra o que mudou **ao construí-lo**, e por quê. As da v1 estão em
+[../v1/decisoes.md](../v1/decisoes.md).
+
+Uma entrada por decisão, com a fase em que foi tomada. Se uma decisão mudar o
+design de forma permanente, atualize também o `design.md` e anote aqui que
+fez isso.
+
+---
+
+## Antes da fase 17 — decisões da montagem do plano
+
+As decisões do usuário estão no [escopo.md](escopo.md) §5. Estas são as
+técnicas, tomadas ao detalhar as fases, sem pergunta.
+
+**Três fases, e não uma.**
+O escopo da v2 falava em "uma fase de correções". As duas correções não
+tocam nos mesmos arquivos. A da meia-noite é só do app (rota, casca,
+produtividade). A da repetição muda o `editarTodas` da API e o modelo da
+página de edição. Juntas passariam do orçamento de contexto de uma fase.
+Então a meia-noite é a 17, e a repetição se divide como na v1, com a regra
+na API (18) e a tela (19) depois dela. A 17 e a 18 rodam em paralelo.
+
+**A visão exibida não muda sozinha na virada do dia.**
+A URL é a verdade sobre o que está na tela (design §5.2). Pular de semana
+sozinho à meia-noite tiraria do lugar quem está olhando outra coisa. Muda o
+"hoje": o destaque, a produtividade, o "Hoje" e a raiz.
+
+**Um relógio só para "hoje" e para a linha da hora.**
+A linha da hora já relê o relógio a cada minuto (fase 09). O "hoje" da rota
+passa a vir da mesma fonte, para que os dois mudem juntos. Ao voltar a
+ficar visível, a página relê o relógio na hora, porque o navegador atrasa
+os timers de uma aba escondida.
+
+**A âncora é a data original mais o deslocamento pedido.**
+A API mede o deslocamento a partir da `dataOriginal` (handoff 05), e a
+página só manda `data` quando o usuário a muda (emenda da fase 05). Então a
+âncora de "Todas" é `dataOriginal + d`. Numa ocorrência que já tinha sido
+movida com "Esta tarefa", ela não é a data mostrada. Esse caso continua nas
+pendências da fase 13 (escopo §3).
+
+**A série nova continua desde o começo: o início é a primeira ocorrência da
+regra ancorada que não fica antes do início antigo andado *d* dias.**
+É o que faz "Todas" valer para a série toda, e não só dali em diante, que é
+o "Esta e as seguintes". Na primeira ocorrência, e nas regras em que andar
+*d* dias é exato (a diária e a semanal de intervalo 1), o resultado é o
+mesmo de antes.
+
+**A migração das conclusões e exclusões não muda.**
+Elas continuam andando *d* dias e ficando onde a data existe na regra nova
+(handoff 05). Mapear "a *k*-ésima continua *k*-ésima" seria mais fiel na
+mensal e na anual, mas é outra mudança, e o usuário pediu só as correções.
+
+**A repetição enviada com a data mudada vale como veio.**
+Hoje a API trata uma `repeticao` igual à da série como não enviada, e aí a
+anda junto com a data. Com *d* ≠ 0, ela passa a valer como veio, ancorada na
+ocorrência. Assim o "Todos os dias úteis" que a página mostra é o que fica.
+Com *d* = 0, igual à da série continua sendo "não enviada".
+
+**A tela anda a regra própria da série como a API a anda.**
+A página não manda a regra própria quando só a data mudou: a API a anda com
+o `deslocar` a partir da ocorrência. A tela mostra o mesmo cálculo, como já
+faz com o atalho que acompanha a data. Isso é apresentação, como os atalhos,
+e não expansão de repetição. Quem prova que o texto mostrado é o gravado é o
+E2E, que confere o texto dos detalhes depois de salvar. A alternativa, uma
+rota de prévia na API, pediria uma consulta a cada data digitada.
+
+**A tag da versão é `v1.1`.**
+A v1 fechou com `v1.0`. A pasta já tem o ponto, então a tag é o nome dela.

@@ -175,9 +175,10 @@ Quando o plano acabar, feche a versão:
 
 1. remova as vagas (`git worktree remove`); os bancos de teste delas podem
    ficar;
-2. marque a `main` com a tag da versão e mande a tag para o `origin`:
-   `git tag -a vN.0 -m "vN.0: <o que a versão trouxe>"` e
-   `git push origin vN.0`.
+2. marque a `main` com a tag da versão e mande a tag para o `origin`. A tag
+   é o nome da pasta, com `.0` quando ele não tem ponto (`v1.0`, `v1.1`,
+   `v2.0`): `git tag -a <tag> -m "<tag>: <o que a versão trouxe>"` e
+   `git push origin <tag>`.
 
 O `ESTADO.md` e os demais arquivos da pasta da versão ficam onde estão, como
 registro.

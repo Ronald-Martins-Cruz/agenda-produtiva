@@ -123,7 +123,8 @@ fases simultâneas não escolherem o mesmo.
 Cada versão tem o seu plano numa pasta, `docs/plano/vN/`, e o `CLAUDE.md` diz
 qual é a atual. Um arquivo, depois de criado, não muda de pasta: quando a
 versão acaba, a pasta fica como registro. A numeração das fases continua de
-uma versão para a outra (a v1 foi de 00 a 16, a v2 começa na 17), então
+uma versão para a outra (a v1 foi de 00 a 16, a v1.1 vai de 17 a 19 e a v2
+começa na 20), então
 "handoff 05" só existe num lugar.
 
 | Arquivo, em `docs/plano/vN/` | Para quê | Quem escreve |
@@ -134,7 +135,8 @@ uma versão para a outra (a v1 foi de 00 a 16, a v2 começa na 17), então
 | `handoffs/NN-nome.md` | O que a fase realmente fez, o que ficou pendente, o que a próxima precisa saber. | construtor |
 | `decisoes.md` | Decisões tomadas durante a construção que o design não previa. | subcoordenador, no commit da fase |
 
-Uma versão termina com as vagas removidas e uma tag na `main` (`vN.0`). As
+Uma versão termina com as vagas removidas e uma tag na `main`: o nome da
+pasta, com `.0` quando ele não tem ponto (`v1.0`, `v1.1`, `v2.0`). As
 pendências da versão anterior que ainda valem são copiadas para o
 `ESTADO.md` da nova quando o plano dela é montado.
 

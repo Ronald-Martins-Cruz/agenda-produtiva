@@ -2,7 +2,7 @@
 
 > **Decidida, ainda não construída** (sessão de grill de 12/10/2026). O
 > [design.md](../../design.md) continua descrevendo o sistema como está; este
-> arquivo descreve o que vem. Antes desta versão vem uma fase de correções
+> arquivo descreve o que vem. Antes desta versão vem a v1.1, só de correções
 > (§8). Quando as fases desta versão terminarem, o conteúdo daqui entra no
 > design.md, nas seções que o §11 lista, e este arquivo fica como o registro
 > do que a v2 pediu e por quê.
@@ -194,7 +194,11 @@ ocorrencia                  + categoria_id, + hora_fim nos campos da editada
      tem que ser a que a tela mostrou. Isso pede uma decisão de design
      antes do código: **quem montar o plano pergunta ao usuário** antes de
      escrever o contrato dessa fase.
-2. **Depois,** as fases desta versão.
+
+   *(13/10/2026: virou a [v1.1](../v1.1/escopo.md), com as fases 17 a 19.
+   A decisão de design foi "Todas" ancorar na ocorrência, inclusive no
+   arraste. Ela muda o design §3.1 e §5.7 antes da v2.)*
+2. **Depois,** as fases desta versão, a partir da 20.
 3. **Sem fase, nas pendências:** as respostas fora de ordem no desfazer. O
    desfazer é uma funcionalidade extra e não é prioridade agora.
 
@@ -276,7 +280,8 @@ arquivo fica, sem ser mais atualizado.
   inclui a massa SQL de `api/sql/teste/` (`010-tarefas.sql`,
   `020-series.sql`, `030-grade-horarios.sql`), os specs da API que inserem
   tarefas (`massaGerada.ts`, `MigracaoOcorrencia.spec.ts`) e os
-  repositórios em BDR de `tarefa` e `alteracao`.
+  repositórios em BDR de `tarefa` e `alteracao`. Confira também o que a
+  v1.1 acrescentou (os handoffs 17 a 19 dizem que specs e que massa).
 - **O botão Criar sai:** `barra-lateral`, `criar-tarefa`, `desfazer` e
   `jornada` (`.spec.ts`), mais o page object `BarraLateral.ts`.
 - **O minicalendário sai:** `barra-lateral` e `navegacao`, mais

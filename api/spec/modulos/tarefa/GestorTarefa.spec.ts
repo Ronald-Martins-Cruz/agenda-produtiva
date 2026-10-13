@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { promisify } from "node:util";
 import { type Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { carregarEnv } from "../../../src/config/env.js";
 import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
 import { EntradaInvalidaException } from "../../../src/excecoes/EntradaInvalidaException.js";
@@ -143,6 +143,15 @@ describe("GestorTarefa", () => {
     await pool?.end();
   });
 
+  // Os testes da fase 18 usam datas de 2026 com o usuario 3, que nao tem
+  // tarefa na massa. Apagar as tarefas dele depois de cada teste deixa essas
+  // datas livres para o teste seguinte que listar o usuario 3.
+  afterEach(async () => {
+    await exigirPool().query("delete from tarefa where usuario_id = $1", [
+      usuarioSemTarefas,
+    ]);
+  });
+
   function exigirPool(): Pool {
     if (!pool) {
       throw new Error("Pool PostgreSQL nao inicializado");
@@ -279,6 +288,46 @@ describe("GestorTarefa", () => {
         { escopo: "esta", dataOriginal },
       );
     }
+  }
+
+  /**
+   * Fase 18: uma serie do usuario 3 em 2026, com as ocorrencias `concluir`
+   * concluidas, editada pelo `corpo` (com o escopo). Devolve a tarefa da
+   * resposta.
+   */
+  async function editarSerieDe2026(
+    repeticao: unknown,
+    data: string,
+    concluir: string[],
+    corpo: Record<string, unknown>,
+  ): Promise<TarefaDto> {
+    const serie = await criarSerie(repeticao, data, usuarioSemTarefas);
+    for (const dataOriginal of concluir) {
+      await criarGestor().definirConclusao(
+        usuarioSemTarefas,
+        { id: String(serie.id) },
+        { concluida: true, dataOriginal },
+      );
+    }
+    const resultado = await criarGestor().editar(
+      usuarioSemTarefas,
+      { id: String(serie.id) },
+      corpo,
+    );
+
+    return resultado.tarefa;
+  }
+
+  /** `[dataOriginal, concluida]` das ocorrencias da tarefa do usuario 3 em `[de, ate]`. */
+  async function ocorrenciasDe2026(
+    id: number,
+    de: string,
+    ate: string,
+  ): Promise<(string | boolean | null)[][]> {
+    return daTarefa(await listar(de, ate, usuarioSemTarefas), id).map((o) => [
+      o.dataOriginal,
+      o.concluida,
+    ]);
   }
 
   function daTarefa(ocorrencias: Ocorrencia[], id: number): Ocorrencia[] {
@@ -1068,6 +1117,24 @@ describe("GestorTarefa", () => {
       ]);
     });
 
+    it("esta: aceita a mesma repeticao com a data mudada, e so a ocorrencia anda (fase 18)", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2028-02-07");
+
+      await editarSerie(serie.id, {
+        escopo: "esta",
+        dataOriginal: "2028-02-08",
+        data: "2028-02-11",
+        repeticao: diariaVezes(3),
+      });
+
+      expect(await regraGravada(serie.id)).toBe("FREQ=DAILY;INTERVAL=1;COUNT=3;WKST=SU");
+      expect(resumo(await listar("2028-02-07", "2028-02-11"), serie.id)).toEqual([
+        ["2028-02-07", "2028-02-07", "Serie de teste", "09:00", 4, false],
+        ["2028-02-09", "2028-02-09", "Serie de teste", "09:00", 4, false],
+        ["2028-02-08", "2028-02-11", "Serie de teste", "09:00", 4, false],
+      ]);
+    });
+
     // --- seguintes ---
 
     it("seguintes: editar o titulo a partir de 20/09 numa diaria com conclusoes em 20, 21 e 25/09 leva as tres para a serie nova", async () => {
@@ -1173,7 +1240,10 @@ describe("GestorTarefa", () => {
       ]);
     });
 
-    it("seguintes com a mesma repeticao no corpo e o mesmo que sem ela: a nova conta so as que faltam", async () => {
+    it("seguintes com a mesma repeticao no corpo e a data mudada vale como veio: a nova recomeca a contagem", async () => {
+      // Fase 18: com a data mudada, a repeticao igual a da serie vale como
+      // veio, ancorada na data nova. Antes, contava como nao enviada, e a nova
+      // ficava com as 7 que faltavam (diariaVezes(7)).
       const serie = await criarSerie(diariaVezes(10), "2028-11-13");
 
       const resultado = await editarSerie(serie.id, {
@@ -1184,8 +1254,51 @@ describe("GestorTarefa", () => {
       });
 
       expect(resultado.tarefa).toEqual(
-        expect.objectContaining({ data: "2028-11-17", repeticao: diariaVezes(7) }),
+        expect.objectContaining({ data: "2028-11-17", repeticao: diariaVezes(10) }),
       );
+    });
+
+    it("seguintes com a mesma repeticao no corpo, sem mudar a data, e o mesmo que sem ela: a nova conta so as que faltam", async () => {
+      const serie = await criarSerie(diariaVezes(10), "2028-11-27");
+
+      const resultado = await editarSerie(serie.id, {
+        escopo: "seguintes",
+        dataOriginal: "2028-11-30",
+        repeticao: diariaVezes(10),
+      });
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ data: "2028-11-30", repeticao: diariaVezes(7) }),
+      );
+    });
+
+    it("seguintes: os dias uteis enviados com a data mudada valem como vieram, e nao andam com a data (fase 18)", async () => {
+      const diasUteis = {
+        frequencia: "semanal",
+        intervalo: 1,
+        diasSemana: [1, 2, 3, 4, 5],
+        termino: { tipo: "nunca" },
+      };
+
+      // Seg 05/10/2026; a de qua 07/10 vai para sex 09/10.
+      const nova = await editarSerieDe2026(diasUteis, "2026-10-05", ["2026-10-06", "2026-10-07"], {
+        escopo: "seguintes",
+        dataOriginal: "2026-10-07",
+        data: "2026-10-09",
+        repeticao: diasUteis,
+      });
+
+      expect(nova).toEqual(expect.objectContaining({ data: "2026-10-09", repeticao: diasUteis }));
+      expect(await regraGravada(nova.id)).toBe("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR;WKST=SU");
+      // A conclusao de 07/10 anda 2 dias, com a ocorrencia.
+      expect(await ocorrenciasDe2026(nova.id, "2026-10-05", "2026-10-16")).toEqual([
+        ["2026-10-09", true],
+        ["2026-10-12", false],
+        ["2026-10-13", false],
+        ["2026-10-14", false],
+        ["2026-10-15", false],
+        ["2026-10-16", false],
+      ]);
     });
 
     it("seguintes descarta as edicoes individuais da data em diante e mantem as de antes", async () => {
@@ -1462,6 +1575,200 @@ describe("GestorTarefa", () => {
       );
 
       expect(await regraGravada(serie.id)).toBe("FREQ=DAILY;INTERVAL=1;UNTIL=99991230;WKST=SU");
+    });
+
+    // --- todas ancorado na ocorrencia (fase 18): os exemplos do contrato ---
+    // Uma conclusao antes e outra depois da ocorrencia editada. Elas andam d
+    // dias e ficam so onde a data existe na regra nova, desde o inicio novo.
+
+    const nuncaTermina = { tipo: "nunca" };
+    const mensalOrdinal = (ordinal: number) => ({
+      frequencia: "mensal",
+      intervalo: 1,
+      mensal: { tipo: "diaDaSemana", ordinal },
+      termino: nuncaTermina,
+    });
+
+    it("todas: anual pedida na de 06/10 de uma diaria desde 01/10 fica em 6 de outubro, desde 06/10", async () => {
+      const tarefa = await editarSerieDe2026(diariaSemFim, "2026-10-01", ["2026-10-03", "2027-10-06"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: { frequencia: "anual", intervalo: 1, termino: nuncaTermina },
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=YEARLY;INTERVAL=1;WKST=SU");
+      expect(tarefa.data).toBe("2026-10-06");
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2027-10-31")).toEqual([
+        ["2026-10-06", false],
+        ["2027-10-06", true],
+      ]);
+    });
+
+    it("todas: mensal na primeira terca pedida na de 06/10 (ter) de uma diaria desde 01/10 fica na primeira terca, desde 06/10", async () => {
+      const tarefa = await editarSerieDe2026(diariaSemFim, "2026-10-01", ["2026-10-03", "2026-11-03"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: mensalOrdinal(1),
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=MONTHLY;INTERVAL=1;BYDAY=1TU;WKST=SU");
+      expect(tarefa.data).toBe("2026-10-06");
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2026-12-31")).toEqual([
+        ["2026-10-06", false],
+        ["2026-11-03", true],
+        ["2026-12-01", false],
+      ]);
+    });
+
+    it("todas: mensal no dia do mes pedida na de 06/10 de uma diaria desde 01/10 fica no dia 6, desde 06/10", async () => {
+      const tarefa = await editarSerieDe2026(diariaSemFim, "2026-10-01", ["2026-10-03", "2026-11-06"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: { frequencia: "mensal", intervalo: 1, mensal: { tipo: "diaDoMes" }, termino: nuncaTermina },
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=6;WKST=SU");
+      expect(tarefa.data).toBe("2026-10-06");
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2026-12-31")).toEqual([
+        ["2026-10-06", false],
+        ["2026-11-06", true],
+        ["2026-12-06", false],
+      ]);
+    });
+
+    it("todas: diaria a cada 2 pedida na de 06/10 de uma diaria desde 01/10 comeca em 02/10, e a de 06/10 continua", async () => {
+      const tarefa = await editarSerieDe2026(diariaSemFim, "2026-10-01", ["2026-10-04", "2026-10-09"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: { frequencia: "diaria", intervalo: 2, termino: nuncaTermina },
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=DAILY;INTERVAL=2;WKST=SU");
+      expect(tarefa.data).toBe("2026-10-02");
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2026-10-10")).toEqual([
+        ["2026-10-02", false],
+        ["2026-10-04", true],
+        ["2026-10-06", false],
+        ["2026-10-08", false],
+        ["2026-10-10", false],
+      ]);
+    });
+
+    it("todas: mensal na primeira terca pedida na de 06/10 de uma diaria desde 01/01 comeca em 06/01, e as conclusoes das primeiras tercas ficam", async () => {
+      const tarefa = await editarSerieDe2026(diariaSemFim, "2026-01-01", ["2026-02-03", "2026-11-03"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: mensalOrdinal(1),
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=MONTHLY;INTERVAL=1;BYDAY=1TU;WKST=SU");
+      expect(tarefa.data).toBe("2026-01-06");
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-01-01", "2026-03-31")).toEqual([
+        ["2026-01-06", false],
+        ["2026-02-03", true],
+        ["2026-03-03", false],
+      ]);
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2026-11-30")).toEqual([
+        ["2026-10-06", false],
+        ["2026-11-03", true],
+      ]);
+    });
+
+    it("todas: arrastar a de 15/11 de uma mensal no dia 15 para 05/12 poe a serie no dia 5, desde 05/11, e a de 05/12 existe", async () => {
+      const tarefa = await editarSerieDe2026(
+        { frequencia: "mensal", intervalo: 1, mensal: { tipo: "diaDoMes" }, termino: nuncaTermina },
+        "2026-10-15",
+        ["2026-10-15", "2026-11-15", "2026-12-15"],
+        { escopo: "todas", dataOriginal: "2026-11-15", data: "2026-12-05" },
+      );
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=5;WKST=SU");
+      expect(tarefa.data).toBe("2026-11-05");
+      // 15/11 anda 20 dias e fica em 05/12; 15/10 iria a 04/11 e 15/12 a
+      // 04/01, que nao existem na regra nova.
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2027-01-31")).toEqual([
+        ["2026-11-05", false],
+        ["2026-12-05", true],
+        ["2027-01-05", false],
+      ]);
+    });
+
+    it("todas: arrastar a de 10/11 de uma mensal na segunda terca para 12/11 (qui) poe a serie na segunda quinta, desde 12/11", async () => {
+      const tarefa = await editarSerieDe2026(mensalOrdinal(2), "2026-10-13", ["2026-10-13", "2026-12-08"], {
+        escopo: "todas",
+        dataOriginal: "2026-11-10",
+        data: "2026-11-12",
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=MONTHLY;INTERVAL=1;BYDAY=2TH;WKST=SU");
+      // A segunda quinta de outubro (08/10) fica antes de 15/10, o inicio
+      // andado 2 dias, e a conclusao de 13/10 iria a 15/10, que nao existe.
+      expect(tarefa.data).toBe("2026-11-12");
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-01", "2027-01-31")).toEqual([
+        ["2026-11-12", false],
+        ["2026-12-10", true],
+        ["2027-01-14", false],
+      ]);
+    });
+
+    it("todas: os dias uteis enviados com a data mudada valem como vieram, desde 07/10, e nao andam com a data", async () => {
+      const diasUteis = {
+        frequencia: "semanal",
+        intervalo: 1,
+        diasSemana: [1, 2, 3, 4, 5],
+        termino: nuncaTermina,
+      };
+
+      const tarefa = await editarSerieDe2026(diasUteis, "2026-10-05", ["2026-10-06", "2026-10-08"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-07",
+        data: "2026-10-09",
+        repeticao: diasUteis,
+      });
+
+      expect(await regraGravada(tarefa.id)).toBe("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,TU,WE,TH,FR;WKST=SU");
+      expect(tarefa.data).toBe("2026-10-07");
+      // 06/10 vai a qui 08/10 e fica; 08/10 iria ao sabado 10/10.
+      expect(await ocorrenciasDe2026(tarefa.id, "2026-10-05", "2026-10-16")).toEqual([
+        ["2026-10-07", false],
+        ["2026-10-08", true],
+        ["2026-10-09", false],
+        ["2026-10-12", false],
+        ["2026-10-13", false],
+        ["2026-10-14", false],
+        ["2026-10-15", false],
+        ["2026-10-16", false],
+      ]);
+    });
+
+    it("todas na primeira ocorrencia fica como antes da fase 18: o arraste anda o inicio, e a regra nova normaliza a partir da data", async () => {
+      const mensal = await editarSerieDe2026(
+        { frequencia: "mensal", intervalo: 1, mensal: { tipo: "diaDoMes" }, termino: nuncaTermina },
+        "2026-10-15",
+        ["2026-10-15", "2026-11-15"],
+        { escopo: "todas", dataOriginal: "2026-10-15", data: "2026-11-05" },
+      );
+      expect(await regraGravada(mensal.id)).toBe("FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=5;WKST=SU");
+      expect(mensal.data).toBe("2026-11-05");
+      expect(await ocorrenciasDe2026(mensal.id, "2026-10-01", "2026-12-31")).toEqual([
+        ["2026-11-05", true],
+        ["2026-12-05", false],
+      ]);
+
+      // Ter 06/10 com "seg e qua": o inicio passa para qua 07/10.
+      const segQua = { frequencia: "semanal", intervalo: 1, diasSemana: [1, 3], termino: nuncaTermina };
+      const semanal = await editarSerieDe2026(diariaSemFim, "2026-10-06", ["2026-10-06", "2026-10-07"], {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: segQua,
+      });
+      expect(await regraGravada(semanal.id)).toBe("FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE;WKST=SU");
+      expect(semanal.data).toBe("2026-10-07");
+      expect(await ocorrenciasDe2026(semanal.id, "2026-10-05", "2026-10-14")).toEqual([
+        ["2026-10-07", true],
+        ["2026-10-12", false],
+        ["2026-10-14", false],
+      ]);
     });
 
     // --- converter ---

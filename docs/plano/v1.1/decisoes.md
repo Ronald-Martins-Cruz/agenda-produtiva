@@ -70,3 +70,42 @@ rota de prévia na API, pediria uma consulta a cada data digitada.
 
 **A tag da versão é `v1.1`.**
 A v1 fechou com `v1.0`. A pasta já tem o ponto, então a tag é o nome dela.
+
+---
+
+## Fase 18 — "Todas" ancorado na ocorrência, na API
+
+**O design §3.1 foi reescrito** com a regra ancorada ("Todas as tarefas" e
+"Mover com 'Todas'"), pela sugestão do contrato e mais três ressalvas que a
+revisão achou: a semanal a cada *N* semanas também não anda exatamente *d*
+dias (a contagem das semanas parte da semana da data nova); o "após *N*"
+conta do início novo e pode terminar a série antes da ocorrência editada ou
+arrastada; e a regra igual à da série enviada com a data mudada vale como
+veio também em "Esta e as seguintes".
+
+**A ocorrência editada ou arrastada com "Todas" pode sumir, sem 422.**
+É o item 4 do contrato: o "após *N*" conta a partir do início novo, e a
+`repeticao` enviada vale inteira, com o `em` dela. Quando o término corta a
+âncora e a série ainda tem outras ocorrências, ela fica sem a editada. Não é
+defeito (no arraste da mensal no dia 31, o código antigo gravava a mesma
+série): fica como pendência, para o usuário decidir. Acontece no arraste
+sem regra nova nos dias 29 a 31, no 29/02 e na semanal a cada *N* semanas,
+e com mais frequência com uma regra nova com "após *N*" (handoff 18, "A
+ocorrência pode sumir depois de salvar").
+
+**Em "Esta e as seguintes", a regra igual à da série enviada com a data
+mudada recomeça o "após *N*".** É consequência da decisão da montagem
+("vale como veio"). Sem `repeticao`, a série nova continua levando só as
+ocorrências que faltavam (fase 05). Por isso a fase 19 não manda a regra
+própria quando o usuário só mudou a data.
+
+**O 422 "a serie ficaria sem nenhuma ocorrencia visivel" com o prefixo
+`repeticao:` ficou certo.** Com a âncora, sem `repeticao` no corpo a
+ocorrência andada sempre casa com a regra andada, e o "após *N*" não deixa
+a série sem nenhuma visível. Esse 422 só sai quando vem uma `repeticao`. A
+pendência "Mensagem com o campo errado" (fase 05) se resolve sem mudar o
+código.
+
+**Contrato da 19 emendado:** a frase do §5.7 ganhou a ressalva do "após
+*N*" em "Esta e as seguintes", e entrou o aviso de que a ocorrência pode
+sumir ao salvar.

@@ -15,9 +15,11 @@ import {
 } from "../../../src/modulos/data-civil/DataCivil.js";
 import {
   expandir,
+  normalizarInicio,
   ocorrenciaExiste,
 } from "../../../src/modulos/repeticao/MotorRepeticao.js";
 import { deRrule } from "../../../src/modulos/repeticao/Rrule.js";
+import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepeticao.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { type Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
@@ -440,6 +442,13 @@ describe("GestorTarefa", () => {
       if (doResultado.some((l) => l.editada)) {
         violacoes.push(`${escopo} manteve uma edicao individual`);
       }
+      violacoes.push(
+        ...conferirAncora(
+          { ...resultado, regra: resultado.regra },
+          somarDias(dataOriginal, dias),
+          depois,
+        ),
+      );
     } else if (resultado) {
       // Virou avulsa: concluida se a ocorrencia de origem estava.
       const origem = dividiu
@@ -455,6 +464,49 @@ describe("GestorTarefa", () => {
     }
 
     return violacoes;
+  }
+
+  // Ancoras conferidas na tela (fora do termino e dentro da janela).
+  let ancorasVisiveis = 0;
+
+  /**
+   * Fase 18: "todas" (e "seguintes", que ja ancorava) ancora a regra na
+   * ocorrencia. A ancora efetiva, a data nova dela ou a primeira data
+   * seguinte que casa com a regra gravada, e uma ocorrencia da serie e, se o
+   * termino nao a corta, aparece. So uma exclusao que andou *d* dias ate ela
+   * (quando a ancora nao casava com a regra) pode esconde-la.
+   */
+  function conferirAncora(
+    serie: TarefaLida & { regra: string },
+    ancora: DataCivil,
+    depois: Estado,
+  ): string[] {
+    const regra = deRrule(serie.regra);
+    const semTermino: Repeticao = { ...regra, termino: { tipo: "nunca" } };
+    const efetiva = normalizarInicio(semTermino, ancora);
+    const contexto = `ancora ${ancora} (efetiva ${efetiva}), regra ${serie.regra}, inicio ${serie.data}`;
+    if (!ocorrenciaExiste(semTermino, serie.data, efetiva)) {
+      return [`a ancora nao e ocorrencia da serie: ${contexto}`];
+    }
+    const termino = regra.termino;
+    const cortada =
+      termino.tipo === "em"
+        ? comparar(termino.data, efetiva) < 0
+        : termino.tipo === "apos" &&
+          expandir(semTermino, serie.data, serie.data, efetiva).length > termino.ocorrencias;
+    if (cortada || comparar(efetiva, janela.ate) > 0) {
+      return [];
+    }
+    ancorasVisiveis++;
+    const aparece = depois.ocorrencias.some(
+      (o) => o.tarefaId === serie.id && o.dataOriginal === efetiva,
+    );
+    const excluidaAli =
+      efetiva !== ancora &&
+      depois.linhas.some(
+        (l) => l.tarefaId === serie.id && l.dataOriginal === efetiva && l.excluida,
+      );
+    return aparece || excluidaAli ? [] : [`a ancora nao aparece: ${contexto}`];
   }
 
   function sortearOperacao(s: Sorteio, estado: Estado): Operacao {
@@ -648,8 +700,10 @@ describe("GestorTarefa", () => {
         }
       }
 
-      console.log(`invariantes: ${JSON.stringify(contagem)}`);
+      console.log(`invariantes: ${JSON.stringify({ ...contagem, ancorasVisiveis })}`);
       expect(falhas.join("\n\n")).toBe("");
+      // A ancora (fase 18) precisa ser conferida de fato.
+      expect(ancorasVisiveis).toBeGreaterThan(40);
       // O gerador precisa exercitar de fato os tres escopos e as bordas.
       expect(contagem.seguintes).toBeGreaterThan(40);
       expect(contagem.todas).toBeGreaterThan(40);

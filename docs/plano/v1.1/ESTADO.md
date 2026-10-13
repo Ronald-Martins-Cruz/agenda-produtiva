@@ -6,11 +6,10 @@
 > (coordenador) e [.claude/agents/subcoordenador.md](../../../.claude/agents/subcoordenador.md).
 > O que a versão pede está no [escopo.md](escopo.md).
 
-**Em andamento:** — · **Vagas:** a montar (removidas no fim da v1)
+**Em andamento:** 17 (vaga 1), 18 (vaga 2) · **Vagas:** montadas em 13/10/2026
 **Última atualização:** 13/10/2026 · **Último commit integrado:** — (nenhuma fase da v1.1 ainda; a v1 fechou em `v1.0`)
 
-> **Próximo:** montar as três vagas (passo 2 do `continuar`) e lançar a 17 e a
-> 18 juntas. A 19 espera a 18. Ao fim, a tag é `v1.1`, e depois vem a v2
+> **Próximo:** integrar a 17 e a 18 quando voltarem. A 19 espera a 18. Ao fim, a tag é `v1.1`, e depois vem a v2
 > ([v2/escopo.md](../v2/escopo.md)), a partir da fase 20.
 
 ---
@@ -33,8 +32,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
-| 17 | [Virada do dia com a agenda aberta](fases/17-virada-do-dia.md) | — | ⬜ a fazer | — | — | — |
-| 18 | ["Todas" ancorado na ocorrência, na API](fases/18-todas-ancora-api.md) | — | ⬜ a fazer | — | — | — |
+| 17 | [Virada do dia com a agenda aberta](fases/17-virada-do-dia.md) | — | 🔄 em andamento | 1 | — | — |
+| 18 | ["Todas" ancorado na ocorrência, na API](fases/18-todas-ancora-api.md) | — | 🔄 em andamento | 2 | — | — |
 | 19 | [A página de edição mostra a regra que grava](fases/19-todas-ancora-tela.md) | 18 | ⬜ a fazer | — | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -56,8 +55,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 17 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 18 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---

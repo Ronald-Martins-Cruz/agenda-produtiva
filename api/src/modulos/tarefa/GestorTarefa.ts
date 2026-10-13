@@ -9,6 +9,7 @@ import {
 } from "../data-civil/DataCivil.js";
 import {
   deslocar,
+  inicioAncorado,
   normalizarInicio,
   ocorrenciaExiste,
   restanteApos,
@@ -160,7 +161,11 @@ export class GestorTarefa {
             ...this.faltando({ escopo, dataOriginal }),
           );
         }
-        const repeticaoNova = this.repeticaoPedida(atual, repeticao);
+        const dias = diasEntre(dataOriginal, mudancas.data ?? dataOriginal);
+        const repeticaoNova = this.repeticaoPedida(atual, repeticao, {
+          escopo,
+          dias,
+        });
         if (escopo === "esta" && repeticaoNova !== undefined) {
           // Design 3.1: mudar a repeticao nao oferece "esta".
           throw this.entradaInvalida(
@@ -194,7 +199,7 @@ export class GestorTarefa {
 
         const pedido: PedidoNaSerie = {
           dataOriginal,
-          dias: diasEntre(dataOriginal, mudancas.data ?? dataOriginal),
+          dias,
           campos: this.comMudancas(atual, mudancas),
           repeticao: repeticaoNova,
         };
@@ -570,11 +575,11 @@ export class GestorTarefa {
   }
 
   /**
-   * "Todas": muda a serie. Se a ocorrencia andou *d* dias, o inicio anda *d*
-   * e a regra passa por `deslocar` (ou vale a regra nova, se mudou). As
-   * edicoes sao descartadas; as conclusoes e exclusoes andam *d* e ficam so
-   * onde a data continua existindo. Sem repeticao, a serie vira avulsa na
-   * data de inicio dela, com a conclusao da primeira ocorrencia.
+   * "Todas": muda a serie, com a regra ancorada na ocorrencia, na data nova
+   * dela (`serieAncorada`). As edicoes sao descartadas; as conclusoes e
+   * exclusoes andam *d* e ficam so onde a data continua existindo. Sem
+   * repeticao, a serie vira avulsa na data de inicio dela andada *d*, com a
+   * conclusao da primeira ocorrencia.
    */
   private async editarTodas(
     repositorio: RepositorioTarefa,
@@ -610,12 +615,7 @@ export class GestorTarefa {
 
     const repeticaoPedida = pedido.repeticao;
     const nova = this.serieNova(pedido, excecoes, () =>
-      repeticaoPedida === undefined
-        ? this.deslocarSerie(serie.repeticao, serie.data, pedido.dias)
-        : {
-            repeticao: repeticaoPedida,
-            inicio: this.inicioDaSerie(repeticaoPedida, inicio),
-          },
+      this.serieAncorada(serie, pedido, repeticaoPedida, inicio),
     );
     await repositorio.substituirExcecoes(usuarioId, serie.id, nova.estados);
     return this.exigirTarefa(
@@ -626,6 +626,56 @@ export class GestorTarefa {
         agora,
       ),
     );
+  }
+
+  /**
+   * A regra *R'* e o inicio *S'* de "todas" (design 3.1, fase 18), ancorados
+   * na ocorrencia: a ancora e a data nova dela, `dataOriginal` + *d*. A
+   * repeticao pedida vale como veio; sem ela, *R'* e a regra da serie andando
+   * a partir da ocorrencia (`deslocar(R, dataOriginal, d)`, como em
+   * "seguintes"). *S'* e a primeira data de *R'* que passa pela ancora (ou
+   * pela primeira data seguinte que casa) e nao fica antes de `limite`, o
+   * inicio antigo andado *d*. Sem regra nova e com *d* = 0, a serie fica
+   * como esta.
+   */
+  private serieAncorada(
+    serie: SerieComRepeticao,
+    pedido: PedidoNaSerie,
+    repeticao: Repeticao | undefined,
+    limite: DataCivil,
+  ): { repeticao: Repeticao; inicio: DataCivil } {
+    if (repeticao === undefined && pedido.dias === 0) {
+      return { repeticao: serie.repeticao, inicio: serie.data };
+    }
+
+    const ancora = this.dentroDasDatas(() =>
+      somarDias(pedido.dataOriginal, pedido.dias),
+    );
+    const regra =
+      repeticao ??
+      this.deslocarSerie(serie.repeticao, pedido.dataOriginal, pedido.dias)
+        .repeticao;
+    let ancorada: { repeticao: Repeticao; inicio: DataCivil } | undefined;
+    try {
+      ancorada = inicioAncorado(regra, ancora, limite);
+    } catch (error) {
+      // Sem ocorrencia representavel a partir da ancora (perto de 9999-12-31).
+      if (!(error instanceof RangeError)) {
+        throw error;
+      }
+    }
+    // O termino vale a partir de *S'*: o COUNT conta dele, e o `em` pode vir
+    // antes dele.
+    if (
+      ancorada === undefined ||
+      !ocorrenciaExiste(ancorada.repeticao, ancorada.inicio, ancorada.inicio)
+    ) {
+      throw this.entradaInvalida(
+        "repeticao: a repeticao termina antes da primeira ocorrencia",
+      );
+    }
+
+    return { repeticao: ancorada.repeticao, inicio: ancorada.inicio };
   }
 
   /**
@@ -670,12 +720,16 @@ export class GestorTarefa {
   }
 
   /**
-   * A repeticao que o pedido muda: `undefined` quando ela nao veio ou veio
-   * igual a da serie (comparada pela RRULE canonica, a partir do inicio).
+   * A repeticao que o pedido muda: `undefined` quando ela nao veio, ou veio
+   * igual a da serie (comparada pela RRULE canonica, a partir do inicio) sem
+   * a data mudar. Com a data mudada (*d* != 0), a igual vale como veio em
+   * "seguintes" e "todas", ancorada na data nova, e nao anda com ela (fase
+   * 18). Em "esta", a igual nunca conta: a regra nao muda nesse escopo.
    */
   private repeticaoPedida(
     serie: SerieComRepeticao,
     repeticao: Repeticao | null | undefined,
+    { escopo, dias }: { escopo: "esta" | "seguintes" | "todas"; dias: number },
   ): Repeticao | null | undefined {
     if (repeticao === undefined || repeticao === null) {
       return repeticao;
@@ -683,7 +737,10 @@ export class GestorTarefa {
 
     const mesma =
       paraRrule(repeticao, serie.data) === paraRrule(serie.repeticao, serie.data);
-    return mesma ? undefined : repeticao;
+    if (!mesma) {
+      return repeticao;
+    }
+    return escopo !== "esta" && dias !== 0 ? repeticao : undefined;
   }
 
   /** A regra das ocorrencias a partir de `dataOriginal`, uma ocorrencia da serie. */

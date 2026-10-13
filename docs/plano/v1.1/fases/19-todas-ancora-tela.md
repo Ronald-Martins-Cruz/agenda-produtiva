@@ -112,6 +112,15 @@ detalhes e as ocorrências na grade são os que a página mostrou.
    passa a andar com a data, como a API a anda. E entra a frase que
    amarra tudo: "A repetição mostrada é a que 'Esta e as seguintes' e
    'Todas as tarefas' gravam; com 'Esta tarefa', só a ocorrência muda".
+   Com uma ressalva: em "Esta e as seguintes", o "após *N*" da regra
+   própria conta as ocorrências que faltavam (fase 05), e não *N* de novo.
+   *(Emenda depois da fase 18.)*
+
+**A ocorrência pode sumir ao salvar.** O handoff 18 mostra casos em que a
+ocorrência editada ou arrastada com "Todas" some, porque o "após *N*" ou o
+`em` termina a série antes dela (seção "A ocorrência pode sumir depois de
+salvar"). A tela não supõe que ela continua existindo depois de salvar.
+*(Emenda depois da fase 18.)*
 
 ## Critério de aceite
 

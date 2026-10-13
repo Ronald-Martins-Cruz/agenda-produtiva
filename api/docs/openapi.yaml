@@ -316,8 +316,12 @@ paths:
         eles), e `dataOriginal` precisa ser uma ocorrencia da serie que nao
         foi excluida (404 `Ocorrencia nao encontrada`). A `data` do corpo e a
         nova data **dessa ocorrencia**; em `seguintes` e `todas`, a serie anda
-        os mesmos dias (`data` menos `dataOriginal`). Uma `repeticao` igual a
-        da serie conta como nao enviada.
+        os mesmos dias (*d* = `data` menos `dataOriginal`), e a regra fica
+        ancorada nessa data nova. Uma `repeticao` igual a da serie conta como
+        nao enviada quando a `data` nao muda. Com a `data` mudada, em
+        `seguintes` e `todas`, ela vale como veio, ancorada na data nova, e
+        nao anda com ela: os dias uteis enviados continuam de segunda a
+        sexta.
 
         - `esta`: so a ocorrencia muda, com os campos dela (os da serie, ou os
           da edicao anterior) mais as mudancas. A conclusao fica. Responde com a
@@ -334,13 +338,23 @@ paths:
           `repeticao: null`, a ocorrencia vira uma avulsa (concluida, se
           estava). Responde com a serie nova (ou a avulsa).
 
-        - `todas`: muda a serie; o inicio anda os mesmos dias da ocorrencia, e
-          os dias da semana da regra andam junto. As edicoes individuais sao
-          descartadas; as conclusoes e exclusoes andam os mesmos dias e so
-          ficam onde a data continua existindo na regra. Com
-          `repeticao: null`, a serie vira uma avulsa na data de inicio dela,
-          concluida se a primeira ocorrencia estava. Responde com a serie (ou
-          a avulsa).
+        - `todas`: muda a serie, com a regra ancorada na ocorrencia, na data
+          nova dela (`dataOriginal` mais *d*). Sem `repeticao`, a regra e a da
+          serie andando *d* dias a partir da ocorrencia: os dias da semana
+          andam junto, e o dia do mes, o dia da semana e o ordinal da mensal e
+          o dia e o mes da anual passam a ser os da data nova. Com
+          `repeticao`, ela vale como veio, e o que ela nao guarda (o dia do
+          mes, o dia da semana da mensal, o dia e o mes da anual) e a contagem
+          do "a cada N" saem da data nova, ou da primeira data seguinte que
+          casa com a regra. A serie continua desde o comeco: o inicio passa a
+          ser a primeira data dessa regra que passa pela data nova e nao fica
+          antes do inicio antigo andado *d* dias, e o COUNT conta a partir
+          dele. Sem `repeticao` e sem mudar a `data`, a regra e o inicio ficam
+          como estao. As edicoes individuais sao descartadas; as conclusoes e
+          exclusoes andam os mesmos dias e so ficam onde a data continua
+          existindo na regra. Com `repeticao: null`, a serie vira uma avulsa
+          na data de inicio dela (andada *d* dias), concluida se a primeira
+          ocorrencia estava. Responde com a serie (ou a avulsa).
 
 
         Uma `repeticao` que termina antes da primeira ocorrencia, uma serie
@@ -369,6 +383,14 @@ paths:
                   escopo: seguintes
                   dataOriginal: "2026-10-14"
                   data: "2026-10-15"
+              moverTodas:
+                summary: >-
+                  Arrasta a de 15/11 de uma mensal no dia 15 para 05/12 com
+                  todas; a serie passa para o dia 5, desde 05/11
+                value:
+                  escopo: todas
+                  dataOriginal: "2026-11-15"
+                  data: "2026-12-05"
               tirarRepeticao:
                 summary: Tira a repeticao da serie inteira
                 value:

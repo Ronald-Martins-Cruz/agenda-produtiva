@@ -154,6 +154,81 @@ export function normalizarInicio(repeticao: Repeticao, data: DataCivil): DataCiv
   return dataDoDiaAbsoluto(primeira);
 }
 
+/**
+ * A primeira data >= `limite` da serie que passa por `ancora` (uma data que
+ * casa com a regra contada a partir dela), estendida para tras: os mesmos dias
+ * da semana, dia do mes ou dia e mes, e a mesma fase do "a cada N". Como
+ * `ancora` serve, o resultado nunca passa dela.
+ */
+function primeiraDesde(repeticao: Repeticao, ancora: number, limite: number): number {
+  if (limite >= ancora) return ancora;
+  const base = partesDoDiaAbsoluto(ancora);
+  switch (repeticao.frequencia) {
+    case "diaria":
+      return ancora - repeticao.intervalo * Math.floor((ancora - limite) / repeticao.intervalo);
+    case "semanal": {
+      const comecoDaSemana = (dia: number) =>
+        dia - posicaoNaSemana(partesDoDiaAbsoluto(dia).diaDaSemana);
+      const posicoes = repeticao.diasSemana.map(posicaoNaSemana).sort((a, b) => a - b);
+      const passo = DIAS_POR_SEMANA * repeticao.intervalo;
+      const semanaDaAncora = comecoDaSemana(ancora);
+      const semanas = Math.floor((semanaDaAncora - comecoDaSemana(limite)) / passo);
+      for (let semana = semanaDaAncora - semanas * passo; ; semana += passo) {
+        const dia = posicoes.map((posicao) => semana + posicao).find((d) => d >= limite);
+        if (dia !== undefined) return dia;
+      }
+    }
+    case "mensal": {
+      const mensal = repeticao.mensal;
+      const mesDaAncora = base.ano * MESES_POR_ANO + base.mes - 1;
+      const doLimite = partesDoDiaAbsoluto(limite);
+      const mesDoLimite = doLimite.ano * MESES_POR_ANO + doLimite.mes - 1;
+      const passos = Math.floor((mesDaAncora - mesDoLimite) / repeticao.intervalo);
+      for (let meses = mesDaAncora - passos * repeticao.intervalo; ; meses += repeticao.intervalo) {
+        const ano = Math.floor(meses / MESES_POR_ANO);
+        const mes = meses - ano * MESES_POR_ANO + 1;
+        const dia =
+          mensal.tipo === "diaDoMes"
+            ? diaAbsolutoDe(ano, mes, base.diaDoMes)
+            : diaPorOrdinal(primeiroDoMes(ano, mes), base.diaDaSemana, mensal.ordinal);
+        if (dia !== null && dia >= limite) return dia;
+      }
+    }
+    case "anual": {
+      const anoDoLimite = partesDoDiaAbsoluto(limite).ano;
+      const passos = Math.floor((base.ano - anoDoLimite) / repeticao.intervalo);
+      for (let ano = base.ano - passos * repeticao.intervalo; ; ano += repeticao.intervalo) {
+        const dia = diaAbsolutoDe(ano, base.mes, base.diaDoMes);
+        if (dia !== null && dia >= limite) return dia;
+      }
+    }
+  }
+}
+
+/**
+ * A serie de "todas" ancorada numa ocorrencia (design 3.1, fase 18). A
+ * `ancora` e a data nova da ocorrencia; se ela nao casa com a regra, vale a
+ * primeira data seguinte que casa (como no `normalizarInicio`): e a ancora
+ * efetiva. Dela saem o que a regra nao guarda (o dia do mes, o dia da semana
+ * da mensal ordinal, o dia e o mes da anual) e a fase do "a cada N". O inicio
+ * e a primeira data dessa serie, estendida para tras, que nao fica antes de
+ * `limite` (o inicio antigo andado d dias). A regra volta igual: o inicio tem
+ * o mesmo dia do mes, dia da semana, dia e mes e fase que a ancora efetiva,
+ * entao, gravada com ele, ela ja fixa o que vem da data. O termino e
+ * ignorado: quem grava confere se sobra ocorrencia desde o inicio (o COUNT
+ * conta a partir dele). Espera `limite` <= `ancora`; com o limite depois, o
+ * inicio e a ancora efetiva.
+ */
+export function inicioAncorado(
+  repeticao: Repeticao,
+  ancora: DataCivil,
+  limite: DataCivil,
+): { repeticao: Repeticao; inicio: DataCivil; ancora: DataCivil } {
+  const efetiva = normalizarInicio(repeticao, ancora);
+  const inicio = primeiraDesde(repeticao, diaAbsoluto(efetiva), diaAbsoluto(limite));
+  return { repeticao: { ...repeticao }, inicio: dataDoDiaAbsoluto(inicio), ancora: efetiva };
+}
+
 /** As ocorrencias da serie que comeca em `inicio`, em ordem, dentro de `[de, ate]`. */
 export function expandir(
   repeticao: Repeticao,

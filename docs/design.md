@@ -94,11 +94,27 @@ tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
   exclusões da série original, dessa data em diante, passam para a série nova
   sempre que a data correspondente existir nela. Se a data andou *d* dias, a
   data correspondente também anda *d*. As edições individuais dessas
-  ocorrências são descartadas. Na primeira ocorrência, este escopo é o mesmo
-  que "Todas".
-- **Todas as tarefas:** muda a série. As edições individuais são
-  descartadas. As conclusões e exclusões ficam onde a data correspondente
-  continua existindo na regra. Se o início andou *d* dias, elas andam *d*.
+  ocorrências são descartadas. Sem repetição nova, a regra anda junto com a
+  ocorrência; uma repetição escolhida vale como veio, a partir da data nova,
+  mesmo igual à da série quando a data muda. Na primeira ocorrência, este
+  escopo é o mesmo que "Todas".
+- **Todas as tarefas:** muda a série. A regra fica ancorada na ocorrência
+  que você editou ou arrastou, na data nova dela. O dia do mês, o dia da
+  semana da mensal, o dia e o mês da anual e a contagem do "a cada *N*" saem
+  dela (ou da primeira data seguinte que casa com a regra, como no início de
+  uma série). Uma repetição escolhida vale como veio, mesmo igual à da série
+  quando a data muda: "Todos os dias úteis" continua de segunda a sexta. Sem
+  repetição nova, a regra da série anda junto com a ocorrência. A série
+  continua desde o começo, na primeira data dessa regra a partir do início
+  (andado *d* dias, se a ocorrência andou *d*), e o "após *N* ocorrências"
+  conta dali. Por isso, um "após *N*" pode terminar a série antes da
+  ocorrência editada, e ela some. Numa diária desde 01/10, "Anual em 6 de
+  outubro" pedida na de 06/10 começa em 06/10, e as de 01 a 05/10 somem, com
+  as conclusões delas.
+  As edições individuais são descartadas. As conclusões e exclusões andam *d*
+  e ficam onde a data continua existindo na regra. Mudar só o título, a
+  hora, o peso ou a descrição, sem mudar a data nem a repetição, deixa a
+  regra e o início como estão.
 - **Excluir:** "Esta" faz a ocorrência sumir; "Esta e as seguintes" termina
   a série na véspera; "Todas" apaga a série.
 - **Série sem ocorrência visível é apagada.** Se uma operação deixa a série
@@ -107,12 +123,17 @@ tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
   ocorrência movida ou editada conta como visível. Uma **edição** que
   deixaria assim a série que continua (a de "Todas" ou a nova de "Esta e as
   seguintes") é recusada, sem mudar nada: editar não faz a tarefa sumir.
-- **Mover com "Todas":** a série inteira anda o mesmo número de dias, e os
-  dias da semana da regra andam junto. A hora nova vale para todas. A regra
-  anda a partir do início da série: na diária e na semanal, isso é andar
-  cada data; na mensal, na anual e na semanal a cada *N* semanas que cruza o
-  sábado, não, e a ocorrência arrastada pode não ficar no destino (mensal no
-  dia 15, arrastar 15/11 para 05/12 põe a série no dia 4).
+- **Mover com "Todas":** a regra anda junto com a ocorrência: os dias da
+  semana da regra andam *d* dias, e o dia do mês, o dia e o mês da anual e
+  a contagem do "a cada *N*" saem da data nova. A hora nova vale para
+  todas. A ocorrência arrastada fica onde foi solta, a menos que o "após
+  *N*" termine a série antes dela: na mensal no dia 15, arrastar 15/11 para
+  05/12 põe a série no dia 5. Na diária e na semanal de toda semana, as
+  outras andam exatamente *d* dias. Na mensal, na anual e na semanal a cada
+  *N* semanas, podem não andar: na semanal, a contagem das semanas passa a
+  partir da semana da data nova, e um dia da regra que, andado *d* dias,
+  passa do sábado muda de semana. Uma conclusão cuja data andada não existe
+  na regra nova some.
 - **Tirar a repetição** ("Não se repete"): com "Esta e as seguintes", a série
   termina na véspera e a ocorrência vira tarefa avulsa. Com "Todas", a série
   vira uma tarefa avulsa na data de início dela.

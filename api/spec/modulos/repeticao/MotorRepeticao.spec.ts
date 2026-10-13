@@ -4,11 +4,13 @@ import { type DataCivil, dataCivil, somarDias } from "../../../src/modulos/data-
 import {
   deslocar,
   expandir,
+  inicioAncorado,
   normalizarInicio,
   ocorrenciaExiste,
   restanteApos,
   truncarAntes,
 } from "../../../src/modulos/repeticao/MotorRepeticao.js";
+import { paraRrule } from "../../../src/modulos/repeticao/Rrule.js";
 import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepeticao.js";
 
 const d = (texto: string): DataCivil => dataCivil(texto);
@@ -281,6 +283,62 @@ function primeiraDiferenca(esperado: string[], obtido: string[]): string {
 
 const REGRAS_ALEATORIAS = 300;
 const SEMENTE = 20261006;
+
+// ---------------------------------------------------------------------------
+// Referencia ingenua do inicio ancorado ("todas", fase 18), so no spec.
+
+/**
+ * A* e a primeira data desde a ancora que casa com a regra contada a partir
+ * dela. S' e a menor data X entre o limite e A* cuja serie, comecando em X,
+ * tem a mesma RRULE da que comeca em A*, tem X como ocorrencia e passa por A*.
+ * O termino nao conta.
+ */
+function inicioAncoradoIngenuo(
+  repeticao: Repeticao,
+  ancora: number,
+  limite: number,
+): { inicio: string; ancora: string } | null {
+  const r: Repeticao = { ...repeticao, termino: nunca };
+  let efetiva = ancora;
+  while (!casaIngenuo(r, diaIngenuo(ancora), diaIngenuo(efetiva))) efetiva += 1;
+  const fim = diaIngenuo(efetiva);
+  const rrule = paraRrule(r, d(fim.texto));
+  for (let x = limite; x <= efetiva; x++) {
+    const dia = diaIngenuo(x);
+    if (
+      casaIngenuo(r, dia, dia) &&
+      casaIngenuo(r, dia, fim) &&
+      paraRrule(r, d(dia.texto)) === rrule
+    ) {
+      return { inicio: dia.texto, ancora: fim.texto };
+    }
+  }
+  return null;
+}
+
+/** Regras das quatro frequencias com intervalo de 1 a 4 e termino qualquer. */
+function sortearRegraAncorada(sorteio: () => number, ancora: number): Repeticao {
+  const inteiro = (a: number, b: number) => a + Math.floor(sorteio() * (b - a + 1));
+  const intervalo = inteiro(1, 4);
+  const tipo = inteiro(0, 9);
+  let regra: Repeticao;
+  if (tipo <= 1) {
+    regra = { frequencia: "diaria", intervalo, termino: nunca };
+  } else if (tipo <= 3) {
+    const dias = [0, 1, 2, 3, 4, 5, 6].filter(() => sorteio() < 0.3);
+    if (dias.length === 0) dias.push(inteiro(0, 6));
+    regra = { frequencia: "semanal", intervalo, diasSemana: dias, termino: nunca };
+  } else if (tipo <= 4) {
+    regra = { frequencia: "mensal", intervalo, mensal: { tipo: "diaDoMes" }, termino: nunca };
+  } else if (tipo <= 7) {
+    const ordinais = [1, 2, 3, 4, -1] as const;
+    const ordinal = ordinais[inteiro(0, 4)] ?? 1;
+    regra = { frequencia: "mensal", intervalo, mensal: { tipo: "diaDaSemana", ordinal }, termino: nunca };
+  } else {
+    regra = { frequencia: "anual", intervalo, termino: nunca };
+  }
+  return { ...regra, termino: sortearTermino(sorteio, regra, ancora) };
+}
 
 // ---------------------------------------------------------------------------
 // Custo: ~300 series misturadas, como em spikes/expansao/medir.mts.
@@ -791,6 +849,162 @@ describe("MotorRepeticao", () => {
         repeticao: { ...tercaAte27, diasSemana: [4], termino: { tipo: "em", data: "2026-10-29" } },
         inicio: "2026-10-08",
       });
+    });
+  });
+
+  // Fase 18: "todas" ancora a regra na ocorrencia (a ancora) e volta ate o
+  // limite (o inicio antigo andado d dias).
+  describe("inicioAncorado", () => {
+    const ancorado = (r: Repeticao, ancora: string, limite: string) =>
+      inicioAncorado(r, d(ancora), d(limite));
+
+    it("anual, mensal no dia e mensal ordinal pedidas na de 06/10 de uma diaria desde 01/10 comecam em 06/10", () => {
+      for (const r of [anual, noDiaDoMes, primeiraTerca]) {
+        expect(ancorado(r, "2026-10-06", "2026-10-01")).toEqual({
+          repeticao: r,
+          inicio: "2026-10-06",
+          ancora: "2026-10-06",
+        });
+      }
+    });
+
+    it("diaria a cada 2 na de 06/10 volta ate 02/10, a primeira desde 01/10 que passa por 06/10", () => {
+      const cada2: Repeticao = { ...diaria, intervalo: 2 };
+      expect(ancorado(cada2, "2026-10-06", "2026-10-01")).toEqual({
+        repeticao: cada2,
+        inicio: "2026-10-02",
+        ancora: "2026-10-06",
+      });
+    });
+
+    it("primeira terca na de 06/10 com limite 01/01 volta ate a primeira terca de janeiro", () => {
+      expect(ancorado(primeiraTerca, "2026-10-06", "2026-01-01").inicio).toBe("2026-01-06");
+    });
+
+    it("mensal no dia 5 ancorada em 05/12 com limite 04/11 comeca em 05/11", () => {
+      expect(ancorado(noDiaDoMes, "2026-12-05", "2026-11-04")).toEqual({
+        repeticao: noDiaDoMes,
+        inicio: "2026-11-05",
+        ancora: "2026-12-05",
+      });
+    });
+
+    it("segunda quinta em 12/11 com limite 15/10 comeca em 12/11: a de outubro (08/10) fica antes", () => {
+      const segunda: Repeticao = { ...primeiraTerca, mensal: { tipo: "diaDaSemana", ordinal: 2 } };
+      expect(ancorado(segunda, "2026-11-12", "2026-10-15").inicio).toBe("2026-11-12");
+      expect(ancorado(segunda, "2026-11-12", "2026-10-08").inicio).toBe("2026-10-08");
+    });
+
+    it("dias uteis em 09/10 com limite 07/10 comecam em 07/10", () => {
+      expect(ancorado(diasUteis, "2026-10-09", "2026-10-07")).toEqual({
+        repeticao: diasUteis,
+        inicio: "2026-10-07",
+        ancora: "2026-10-09",
+      });
+    });
+
+    it("a ancora que nao casa passa para a primeira data seguinte que casa: segunda e quarta pedida numa terca", () => {
+      expect(ancorado(segundaEQuarta, "2026-10-06", "2026-09-29")).toEqual({
+        repeticao: segundaEQuarta,
+        inicio: "2026-09-30",
+        ancora: "2026-10-07",
+      });
+      // Na primeira terca, a 2a terca passa para a primeira do mes seguinte.
+      expect(ancorado(primeiraTerca, "2026-10-13", "2026-10-13")).toEqual({
+        repeticao: primeiraTerca,
+        inicio: "2026-11-03",
+        ancora: "2026-11-03",
+      });
+    });
+
+    it("no dia 31, os meses sem dia 31 ficam de fora", () => {
+      expect(ancorado(noDiaDoMes, "2026-05-31", "2026-02-01").inicio).toBe("2026-03-31");
+      expect(ancorado(noDiaDoMes, "2026-05-31", "2026-04-01").inicio).toBe("2026-05-31");
+    });
+
+    it("em 29/02, so os anos bissextos contam, e 2100 nao e bissexto", () => {
+      expect(ancorado(anual, "2028-02-29", "2025-01-01").inicio).toBe("2028-02-29");
+      expect(ancorado(anual, "2028-02-29", "2023-06-01").inicio).toBe("2024-02-29");
+      expect(ancorado(anual, "2104-02-29", "2097-01-01").inicio).toBe("2104-02-29");
+      expect(ancorado(anual, "2104-02-29", "2095-06-01").inicio).toBe("2096-02-29");
+    });
+
+    it("o a cada N de cada frequencia conta a partir da ancora", () => {
+      const diariaCada3: Repeticao = { ...diaria, intervalo: 3 };
+      expect(ancorado(diariaCada3, "2026-10-10", "2026-10-01").inicio).toBe("2026-10-01");
+      expect(ancorado(diariaCada3, "2026-10-10", "2026-10-02").inicio).toBe("2026-10-04");
+      // Quarta 21/10, semana de 18/10: as semanas que contam sao 04/10 e 18/10.
+      expect(ancorado(segundaEQuartaCada2, "2026-10-21", "2026-10-06").inicio).toBe("2026-10-07");
+      expect(ancorado(segundaEQuartaCada2, "2026-10-21", "2026-10-08").inicio).toBe("2026-10-19");
+      const noDiaCada2: Repeticao = { ...noDiaDoMes, intervalo: 2 };
+      expect(ancorado(noDiaCada2, "2026-10-06", "2026-07-01").inicio).toBe("2026-08-06");
+      // Ultima terca a cada 3 meses: outubro, julho, abril e janeiro.
+      const ultimaCada3: Repeticao = { ...ultimaDoMes, intervalo: 3 };
+      expect(ancorado(ultimaCada3, "2026-10-27", "2026-01-01").inicio).toBe("2026-01-27");
+      const anualCada2: Repeticao = { ...anual, intervalo: 2 };
+      expect(ancorado(anualCada2, "2026-10-06", "2023-01-01").inicio).toBe("2024-10-06");
+      const anualCada4: Repeticao = { ...anual, intervalo: 4 };
+      expect(ancorado(anualCada4, "2032-02-29", "2023-06-01").inicio).toBe("2024-02-29");
+    });
+
+    it("com o limite na ancora, o inicio e a ancora (a primeira ocorrencia)", () => {
+      expect(ancorado(segundaEQuartaCada2, "2026-10-21", "2026-10-21").inicio).toBe("2026-10-21");
+      expect(ancorado(anual, "2026-10-06", "2026-10-06").inicio).toBe("2026-10-06");
+    });
+
+    it("ignora o termino", () => {
+      const ate13: Repeticao = { ...cadaTerca, termino: { tipo: "em", data: d("2026-10-13") } };
+      expect(ancorado(ate13, "2026-10-27", "2026-10-01")).toEqual({
+        repeticao: ate13,
+        inicio: "2026-10-06",
+        ancora: "2026-10-27",
+      });
+      expect(ancorado(tercaCincoVezes, "2027-03-02", "2026-10-01").inicio).toBe("2026-10-06");
+    });
+
+    it(`confere com a referencia ingenua em ${REGRAS_ALEATORIAS} regras aleatorias, nas quatro frequencias`, () => {
+      const semente = SEMENTE + 3;
+      const sorteio = criarPrng(semente);
+      const inteiro = (a: number, b: number) => a + Math.floor(sorteio() * (b - a + 1));
+      const divergencias: string[] = [];
+      const frequencias = new Set<string>();
+      let antesDaAncora = 0;
+
+      for (let n = 0; n < REGRAS_ALEATORIAS; n++) {
+        const ancora = sortearInicio(sorteio);
+        const repeticao = sortearRegraAncorada(sorteio, ancora);
+        const limite = sorteio() < 0.15 ? ancora : Math.max(0, ancora - inteiro(0, 1500));
+        const contexto = JSON.stringify({
+          repeticao,
+          ancora: diaIngenuo(ancora).texto,
+          limite: diaIngenuo(limite).texto,
+        });
+        const esperado = inicioAncoradoIngenuo(repeticao, ancora, limite);
+        const obtido = inicioAncorado(
+          repeticao,
+          d(diaIngenuo(ancora).texto),
+          d(diaIngenuo(limite).texto),
+        );
+        const real = { inicio: obtido.inicio, ancora: obtido.ancora };
+        if (JSON.stringify(real) !== JSON.stringify(esperado)) {
+          divergencias.push(
+            `${contexto}: esperado ${JSON.stringify(esperado)}, obtido ${JSON.stringify(real)}`,
+          );
+        }
+        if (JSON.stringify(obtido.repeticao) !== JSON.stringify(repeticao)) {
+          divergencias.push(`${contexto}: a regra mudou para ${JSON.stringify(obtido.repeticao)}`);
+        }
+        frequencias.add(repeticao.frequencia);
+        if (esperado !== null && esperado.inicio < esperado.ancora) antesDaAncora += 1;
+      }
+
+      expect(
+        divergencias.slice(0, 5),
+        `semente ${semente}: ${divergencias.length} de ${REGRAS_ALEATORIAS} casos divergem da referencia`,
+      ).toEqual([]);
+      expect([...frequencias].sort()).toEqual(["anual", "diaria", "mensal", "semanal"]);
+      // Sem casos em que o inicio volta antes da ancora, a comparacao nao provaria nada.
+      expect(antesDaAncora).toBeGreaterThan(REGRAS_ALEATORIAS / 2);
     });
   });
 });

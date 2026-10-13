@@ -34,7 +34,10 @@ export const MARGEM_INSTALACAO_MS = 1000;
  *   com animação normalmente (medido na fase 08).
  *
  * Para mudar a hora no meio do spec: `await page.clock.pauseAt(novaData)` e,
- * se a página precisar recalcular "hoje", `await page.reload()`.
+ * se a página precisar recalcular "hoje", `await page.reload()`. Sem
+ * recarregar, a tela relê o relógio a cada minuto (`CADENCIA_RELOGIO_MS`,
+ * fase 17): `await page.clock.runFor(60_000)` passa a virada do dia para a
+ * tela (ver `virada-do-dia.spec.ts`).
  */
 export async function fixarRelogio(
   page: Page,

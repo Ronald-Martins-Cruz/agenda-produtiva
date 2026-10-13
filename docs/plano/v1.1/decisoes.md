@@ -73,6 +73,36 @@ A v1 fechou com `v1.0`. A pasta já tem o ponto, então a tag é o nome dela.
 
 ---
 
+## Fase 17 — virada do dia
+
+**O relógio da tela é um store de módulo, em `shared/hooks`.**
+`useHoje()` e `useAgora()` (`@/shared/hooks`) leem a mesma fonte, um store
+lido com `useSyncExternalStore`, com **um** `setInterval` de
+`CADENCIA_RELOGIO_MS` e **um** ouvinte de `visibilitychange` para a tela
+inteira, ligados pelo primeiro assinante e desligados pelo último. Com um
+estado por componente, a rota e a grade teriam um timer cada, e a linha da
+hora e o destaque poderiam mudar com até um minuto de distância. Quem monta
+entre a virada e o tique seguinte pega o valor guardado: até um minuto de
+atraso, dentro do "em até um minuto".
+
+**`useHoje` separado do `useAgora`.**
+A rota só precisa da data. O `useHoje` devolve uma string, e a `RotaAgenda`
+só desenha de novo quando a data muda; só a grade de horários desenha a cada
+minuto, como antes. A Análise da v2 usa o `useHoje`.
+
+**A cadência é constante do design.**
+`CADENCIA_RELOGIO_MS = 60_000` foi para `shared/config/constantes.ts` e para
+o design §9 (restrição 6). O design §4.3 passou a dizer que o hoje muda
+sozinho na virada do dia e que a visão exibida fica onde está.
+
+**`hoje()` saiu de `shared/lib/data-civil`.** *(Decisão do subcoordenador.)*
+Ficou sem chamador, e era uma armadilha: quem a chamasse no render ficaria no
+dia de ontem depois da meia-noite. Na tela, o hoje vem de `useHoje()`; o
+`agora()` continua sendo o único `new Date()` do app, para as leituras de
+momento (a próxima hora cheia, a rolagem inicial, o início padrão).
+
+---
+
 ## Fase 18 — "Todas" ancorado na ocorrência, na API
 
 **O design §3.1 foi reescrito** com a regra ancorada ("Todas as tarefas" e

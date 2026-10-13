@@ -61,3 +61,10 @@ export const MINUTOS_ACIMA_NA_ROLAGEM = 60;
  * Google (clicar às 15:40 cria às 15:30).
  */
 export const MINUTOS_TRECHO_CLIQUE = 30;
+/**
+ * Contrato 17 (só no app): de quanto em quanto tempo a tela relê o relógio do
+ * navegador. A linha da hora anda e o "hoje" muda (à meia-noite, ou quando a
+ * máquina volta da suspensão num dia novo) em até este tempo. Ao voltar a
+ * ficar visível, a página relê na hora, sem esperar.
+ */
+export const CADENCIA_RELOGIO_MS = 60_000;

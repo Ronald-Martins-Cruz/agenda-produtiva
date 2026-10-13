@@ -54,5 +54,5 @@ regra.
 - `model/`: puro, sem React. `disporLadoALado` (o algoritmo de colunas),
   `divisaoDaFaixa` e `faixaTransborda` (o "+N mais"), `separarPorDia`,
   `intervaloDoBloco` e `rolagemInicial`.
-- `ui/`: os componentes, `useAgora` (relê a hora a cada minuto, por
-  `setInterval`) e `useRolagemInicial`.
+- `ui/`: os componentes e `useRolagemInicial`. A hora da linha vem do
+  `useAgora` de `@/shared/hooks` (fase 17), o mesmo relógio do "hoje" da rota.

@@ -68,6 +68,11 @@ export class Produtividade {
     return this.page.getByRole("dialog", { name: /^Escolher a data/ });
   }
 
+  /** O dia de hoje no seletor de data aberto (o botão com `aria-current="date"`). */
+  hojeNoSeletor(): Locator {
+    return this.seletor().locator('[aria-current="date"]');
+  }
+
   /** Abre o seletor de data ao lado do campo "De" (ou "Até"). */
   async abrirSeletor(campo: "De" | "Até"): Promise<void> {
     await this.calculadora

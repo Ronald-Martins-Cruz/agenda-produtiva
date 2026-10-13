@@ -19,7 +19,8 @@ import {
   PainelProdutividade,
 } from "@/features/produtividade";
 import { MenuUsuario } from "@/features/sessao";
-import { hoje, semanaDe } from "@/shared/lib/data-civil";
+import { useHoje } from "@/shared/hooks";
+import { semanaDe } from "@/shared/lib/data-civil";
 
 import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
 
@@ -48,13 +49,19 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * (`ArrastarTarefas`), também dentro dos provedores: mover chama o
  * `recarregar` e guarda o `alteracaoId`. O aviso do canto (fase 15) fica ao
  * lado dos popovers, dentro dos provedores: "Desfazer" recarrega.
+ *
+ * O "hoje" vem do relógio da tela (`useHoje`, fase 17), o mesmo da linha da
+ * hora: com a agenda aberta, ele muda sozinho na virada do dia, e o destaque,
+ * a produtividade (consultada de novo com o hoje novo), o "Hoje" e os
+ * detalhes acompanham. A visão exibida fica onde está: a URL não muda, e as
+ * ocorrências não são buscadas de novo.
  */
 export function RotaAgenda() {
   const { visao, ...segmentos } = useParams();
   const { pathname } = useLocation();
   const criacao = useCriacao();
   const detalhes = useDetalhes();
-  const dataDeHoje = hoje();
+  const dataDeHoje = useHoje();
 
   if (!ehVisao(visao)) {
     return <Navigate to="/" replace />;

@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 
 import { useOcorrencias } from "@/entities/ocorrencia";
 import type { Rascunho } from "@/entities/tarefa";
+import { useAgora } from "@/shared/hooks";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { MINUTOS_NO_DIA, separarPorDia, type Bloco } from "../model";
@@ -15,7 +16,6 @@ import type {
 } from "./_interacoes";
 import { LinhasDasHoras } from "./_LinhasDasHoras";
 import { alturaDosMinutos } from "./_medidas";
-import { useAgora } from "./_useAgora";
 import { useRolagemInicial } from "./_useRolagemInicial";
 
 type PropsGradeHorarios = {

@@ -7,7 +7,9 @@ import {
  * Data civil `AAAA-MM-DD`, sem hora nem fuso (design §8.2). Mesma semântica do
  * `DataCivil` da API: anos de 0001 a 9999, domingo = 0. A aritmética roda
  * sobre o número do dia (dias desde 1970-01-01), sem `Date`; o único `Date`
- * daqui é o de `hoje()`, que lê o relógio do navegador.
+ * daqui é o de `agora()`, que lê o relógio do navegador. Na tela, o hoje vem
+ * de `useHoje()` (`@/shared/hooks`), que muda sozinho na virada do dia, e não
+ * de `agora().data` lido no render.
  */
 export type DataCivil = string & { readonly __marca: "DataCivil" };
 
@@ -243,9 +245,4 @@ export function agora(): Agora {
     data,
     minutos: instante.getHours() * MINUTOS_NA_HORA + instante.getMinutes(),
   };
-}
-
-/** A data civil de hoje pelo relógio (e fuso) do navegador. */
-export function hoje(): DataCivil {
-  return agora().data;
 }

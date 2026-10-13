@@ -206,7 +206,12 @@ exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
   tarefa que conta. Dias futuros não mostram.
 
 Tudo atualiza na hora, depois de criar, concluir, editar, mover, excluir e
-desfazer.
+desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
+a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
+`CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
+o destaque de hoje, a produtividade, o % por dia, o resultado da calculadora
+e o destino do "Hoje". A visão exibida fica onde está: quem olha a semana que
+acabou continua nela, e o "Hoje" leva à nova.
 
 ## 5. Telas
 
@@ -488,6 +493,7 @@ iguais, e a API é a autoridade.
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |
 | `MINUTOS_TRECHO_CLIQUE` | 30 | §5.5, o clique num horário vazio cria no começo do trecho de meia hora clicado, como no Google (só no app; fase 12) |
+| `CADENCIA_RELOGIO_MS` | 60000 (um minuto) | §4.3 e §5.3, a tela relê o relógio do navegador: o hoje muda na virada do dia e a linha da hora anda (só no app; fase 17) |
 
 ## 10. Testes
 

@@ -88,6 +88,11 @@ export class GradeHorarios {
     });
   }
 
+  /** A linha da hora atual dentro da coluna de um dia. */
+  linhaDaHoraEm(dia: string): Locator {
+    return this.coluna(dia).getByRole("img", { name: /^Hora atual/ });
+  }
+
   /** O rótulo de uma hora na calha ("10:00"). */
   rotuloDaHora(hora: string): Locator {
     return this.horas.getByText(hora, { exact: true });

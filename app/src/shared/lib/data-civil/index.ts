@@ -10,7 +10,6 @@ export {
   ehBissexto,
   ehDataCivil,
   gradeDoMes,
-  hoje,
   inicioDaSemana,
   mesmoMes,
   partesDe,

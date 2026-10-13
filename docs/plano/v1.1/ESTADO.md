@@ -6,10 +6,10 @@
 > (coordenador) e [.claude/agents/subcoordenador.md](../../../.claude/agents/subcoordenador.md).
 > O que a versão pede está no [escopo.md](escopo.md).
 
-**Em andamento:** 17 (vaga 1), 18 (vaga 2) · **Vagas:** montadas em 13/10/2026
-**Última atualização:** 13/10/2026 · **Último commit integrado:** — (nenhuma fase da v1.1 ainda; a v1 fechou em `v1.0`)
+**Em andamento:** 17 (vaga 1), 19 (vaga 2) · **Vagas:** montadas em 13/10/2026
+**Última atualização:** 13/10/2026 · **Último commit integrado:** `e032a9e` (fase 18)
 
-> **Próximo:** integrar a 17 e a 18 quando voltarem. A 19 espera a 18. Ao fim, a tag é `v1.1`, e depois vem a v2
+> **Próximo:** integrar a 17 e a 19 quando voltarem. Ao fim, a tag é `v1.1`, e depois vem a v2
 > ([v2/escopo.md](../v2/escopo.md)), a partir da fase 20.
 
 ---
@@ -33,8 +33,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
 | 17 | [Virada do dia com a agenda aberta](fases/17-virada-do-dia.md) | — | 🔄 em andamento | 1 | — | — |
-| 18 | ["Todas" ancorado na ocorrência, na API](fases/18-todas-ancora-api.md) | — | 🔄 em andamento | 2 | — | — |
-| 19 | [A página de edição mostra a regra que grava](fases/19-todas-ancora-tela.md) | 18 | ⬜ a fazer | — | — | — |
+| 18 | ["Todas" ancorado na ocorrência, na API](fases/18-todas-ancora-api.md) | — | ✅ concluída | — | `e032a9e` | [18](handoffs/18-todas-ancora-api.md) |
+| 19 | [A página de edição mostra a regra que grava](fases/19-todas-ancora-tela.md) | 18 | 🔄 em andamento | 2 | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -56,7 +56,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 17 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 18 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 19 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
@@ -104,9 +104,6 @@ As que vêm da v1 e continuam valendo, copiadas na montagem do plano:
   `check:static`, arquivo novo só é examinado depois do `git add`, então o
   "0 achados" de um construtor não cobre o que ele criou. Em toda fase, dê
   `git add` antes de validar.
-- **Mensagem com o campo errado** (fase 05, revisor): o 422 "a serie ficaria
-  sem nenhuma ocorrencia visivel" sai com o prefixo `repeticao:` mesmo quando
-  a causa é o deslocamento de um "todas" sem repetição nova. Caso raríssimo.
 - **Falha de carga sem aviso** (fase 09): um 500 ou a rede fora no
   `GET /ocorrencias` deixa a grade vazia e só marca `falhou`; falta mostrar
   isso na tela. Na falha, o painel de produtividade mostra "—", igual ao de
@@ -201,6 +198,13 @@ As que vêm da v1 e continuam valendo, copiadas na montagem do plano:
   retorno usa a data digitada, não a do início da série. Criar "dias úteis"
   num domingo pela visão Dia volta a um dia em que a tarefa não aparece; o
   design §5.7 diz "na data da tarefa".
+- **Ocorrência que some com "Todas"** (fase 18): quando o "após N" ou o `em`
+  termina a série antes da ocorrência editada ou arrastada, ela some sem 422.
+  Acontece no arraste sem regra nova (dias 29 a 31, 29/02, semanal a cada N
+  semanas) e, mais vezes, com uma regra nova com "após N": diária desde
+  01/01, "Todas" na de 06/10 com "primeira terça, 5 vezes" faz a série ir de
+  06/01 a 05/05. É o que o contrato manda; o usuário decide se aceita.
+  Detalhe no handoff 18, seção "A ocorrência pode sumir depois de salvar".
 - **Senha na linha de comando** (fase 16): o `pnpm usuario:criar` deixa a senha
   no histórico do PowerShell; o README avisa e ensina a apagar. Numa fase
   futura, o script pode pedir a senha.

@@ -188,3 +188,51 @@ categoria pinta as tarefas gravadas (fase 28); o fantasma não espera a
 escolha.
 
 **A tag da versão é `v2.0`.** A pasta não tem ponto (README do plano).
+
+---
+
+## Fase 21 — Término na API
+
+**`horaFim: null` quer dizer "sem término", e não "use o padrão".**
+*(Construtor da fase 21, aceito pelo subcoordenador e pelo revisor.)*
+O "sem `horaFim`" do contrato é o campo ausente. `null` só vale quando o
+resultado não tem hora (`{ hora: null, horaFim: null }`); com hora, 422
+`horaFim e obrigatorio quando ha hora`. Bate com o escopo §3 (obrigatório
+quando há hora, nulo no dia inteiro).
+
+**A tarefa que termina à 00:00 em ponto não atravessa a meia-noite.**
+*(Construtor da fase 21.)* 23:00 – 00:00 dura 1 h e não tem parte no dia
+seguinte: a véspera do `GET /ocorrencias` não a traz, e a grade (fase 24) a
+desenha inteira na coluna do início.
+
+**Em "Esta e as seguintes" e "Todas", a hora e o término que não vieram são
+os da série; a duração mantida é a da ocorrência pedida.** *(Construtor da
+fase 21; o revisor achou a consequência para a tela.)* É a regra de todos os
+campos desde a fase 05: o que não vem no corpo sai da série. A hora nova sem
+término mantém a duração do bloco que o usuário arrastou (a edição "Esta
+tarefa" dele, se houver). Consequência: mandar **só** o término numa
+ocorrência cuja hora "Esta tarefa" mudou combina a hora da série com o
+término novo (série 09:00 – 10:00, ocorrência 14:00 – 15:00, término 16:00
+com "Todas" → série 09:00 – 16:00), e numa série de dia inteiro dá 422. Por
+isso o `PATCH` da tela leva `hora` e `horaFim` juntos quando qualquer um dos
+dois mudou, como o contrato da 25 já pede. Caso de borda aceito: só o término
+com "Todas", numa ocorrência que "Esta tarefa" deixou de dia inteiro, vale se
+a série tem hora (a edição da ocorrência é descartada, como sempre em
+"Todas").
+
+**A véspera mora só na rota.** *(Construtor da fase 21.)*
+`GestorTarefa.listarOcorrencias` lê `[de − 1, ate]` e guarda, do dia
+`de − 1`, só as ocorrências que atravessam a meia-noite. O
+`ocorrenciasDoPeriodo` continua exato (`[de, ate]`), e a produtividade lê
+pelo `listarDoPeriodo` e pelo `percorrerPesos`, que não mudaram. A fase 29
+soma pelo período exato, sem a véspera. Com `de = 0001-01-01`, não há
+véspera (em vez de um 500).
+
+**A 006 não reescreve a `ocorrencia_campos_so_editada` da 003.**
+*(Revisor da fase 21.)* A garantia de que a linha não editada não tem término
+já vem das restrições: a da 003 obriga `hora` nula nela, e
+`ocorrencia_hora_fim_com_hora` obriga então `hora_fim` nulo. Recriar a
+restrição com o mesmo nome colidiria com a 005 (fase 20), se ela também a
+reescrever para a `categoria_id`: num banco novo (005 → 006) a versão da 006
+apagaria a da 005 sem aviso, e a ordem de chegada à `main` deixaria os
+bancos com restrições diferentes sob o mesmo nome.

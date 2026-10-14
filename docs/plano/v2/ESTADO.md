@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** — · **Vagas:** a montar
-**Última atualização:** 13/10/2026 · **Último commit integrado:** `ad16308` (fim da v1.1)
+**Em andamento:** 20 (vaga 1), 21 (vaga 2), 23 (vaga 3) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `ad16308` (fim da v1.1)
 
 ---
 
@@ -35,10 +35,10 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
-| 20 | [Categorias na API](fases/20-categorias-api.md) | — | ⬜ a fazer | — | — | — |
-| 21 | [Término na API](fases/21-termino-api.md) | — | ⬜ a fazer | — | — | — |
+| 20 | [Categorias na API](fases/20-categorias-api.md) | — | 🔄 em andamento | 1 | — | — |
+| 21 | [Término na API](fases/21-termino-api.md) | — | 🔄 em andamento | 2 | — | — |
 | 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | ⬜ a fazer | — | — | — |
-| 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | ⬜ a fazer | — | — | — |
+| 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | 🔄 em andamento | 3 | — | — |
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ⬜ a fazer | — | — | — |
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ⬜ a fazer | — | — | — |
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ⬜ a fazer | — | — | — |
@@ -73,9 +73,9 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 20 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 21 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 23 |
 
 ---
 

@@ -6,7 +6,9 @@
 -- (ids 1 a 6, 18 de 23 -> 78%) continua exato. Nenhuma cai em 05/10 nem em
 -- dezembro de 2026, e em 30/09 e 01/10 nenhuma aparece (a movida e a excluida).
 --
--- A `regra` esta na forma canonica de `paraRrule(repeticao, data)`.
+-- A `regra` esta na forma canonica de `paraRrule(repeticao, data)`. Toda
+-- serie e editada com hora termina 30 min depois (`hora_fim`, fase 21), a
+-- altura fixa do bloco na grade de antes da fase 24.
 
 -- Serie 20 "Caminhada": diaria, 4 vezes, de qua 30/09 a sab 03/10, 07:00, peso 3.
 --   30/09: editada, movida para 02/10 (mesma hora, descricao propria);
@@ -23,18 +25,18 @@
 --
 -- Serie 22 "Revisar as financas": mensal na ultima sexta, 2 vezes (sex 30/10 e
 -- sex 27/11), dia inteiro, peso 7.
-insert into tarefa (id, usuario_id, titulo, descricao, data, hora, peso, regra)
+insert into tarefa (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra)
 values
-  (20, 1, 'Caminhada', 'Volta no quarteirao', '2026-09-30', '07:00', 3,
+  (20, 1, 'Caminhada', 'Volta no quarteirao', '2026-09-30', '07:00', '07:30', 3,
     'FREQ=DAILY;INTERVAL=1;COUNT=4;WKST=SU'),
-  (21, 1, 'Água nas plantas', '', '2026-10-12', '08:00', 2,
+  (21, 1, 'Água nas plantas', '', '2026-10-12', '08:00', '08:30', 2,
     'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR;UNTIL=20261030;WKST=SU'),
-  (22, 1, 'Revisar as financas', '', '2026-10-30', null, 7,
+  (22, 1, 'Revisar as financas', '', '2026-10-30', null, null, 7,
     'FREQ=MONTHLY;INTERVAL=1;BYDAY=-1FR;COUNT=2;WKST=SU');
 
 insert into ocorrencia
-  (tarefa_id, data_original, excluida, concluida_em, editada, titulo, descricao, data, hora, peso)
+  (tarefa_id, data_original, excluida, concluida_em, editada, titulo, descricao, data, hora, hora_fim, peso)
 values
-  (20, '2026-09-30', false, null, true, 'Caminhada', 'Movida de 30/09', '2026-10-02', '07:00', 3),
-  (20, '2026-10-01', true, null, false, null, null, null, null, null),
-  (20, '2026-10-02', false, '2026-10-02 10:30:00+00', false, null, null, null, null, null);
+  (20, '2026-09-30', false, null, true, 'Caminhada', 'Movida de 30/09', '2026-10-02', '07:00', '07:30', 3),
+  (20, '2026-10-01', true, null, false, null, null, null, null, null, null),
+  (20, '2026-10-02', false, '2026-10-02 10:30:00+00', false, null, null, null, null, null, null);

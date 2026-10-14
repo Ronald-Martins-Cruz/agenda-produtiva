@@ -6,6 +6,7 @@ export type EdicaoOcorrencia = {
   descricao: string;
   data: DataCivil;
   hora: string | null;
+  horaFim: string | null;
   peso: number;
 };
 

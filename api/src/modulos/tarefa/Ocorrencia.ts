@@ -5,6 +5,7 @@ type DadosOcorrencia = {
   dataOriginal: DataCivil | null;
   data: DataCivil;
   hora: string | null;
+  horaFim: string | null;
   titulo: string;
   descricao: string;
   peso: number;
@@ -22,6 +23,8 @@ export class Ocorrencia {
   readonly dataOriginal: DataCivil | null;
   readonly data: DataCivil;
   readonly hora: string | null;
+  /** O termino (fase 21): nulo no dia inteiro; menor que `hora` = no dia seguinte. */
+  readonly horaFim: string | null;
   readonly titulo: string;
   readonly descricao: string;
   readonly peso: number;
@@ -33,6 +36,7 @@ export class Ocorrencia {
     this.dataOriginal = dados.dataOriginal;
     this.data = dados.data;
     this.hora = dados.hora;
+    this.horaFim = dados.horaFim;
     this.titulo = dados.titulo;
     this.descricao = dados.descricao;
     this.peso = dados.peso;

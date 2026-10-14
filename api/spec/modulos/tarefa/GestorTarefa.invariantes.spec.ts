@@ -3,6 +3,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { type Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DURACAO_PADRAO_MINUTOS } from "../../../src/config/constantes.js";
 import { carregarEnv } from "../../../src/config/env.js";
 import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
 import { EntradaInvalidaException } from "../../../src/excecoes/EntradaInvalidaException.js";
@@ -134,6 +135,48 @@ type Operacao =
       dataOriginal: DataCivil;
       corpo: Record<string, unknown>;
     };
+
+const MINUTOS_NO_DIA = 24 * 60;
+
+function emMinutos(hora: string): number {
+  const [horas = 0, minutos = 0] = hora.split(":").map(Number);
+  return horas * 60 + minutos;
+}
+
+function deMinutos(total: number): string {
+  const minutos = ((total % MINUTOS_NO_DIA) + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
+  return `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Fase 21: o termino que a ocorrencia editada com "esta" deve ter. Sem
+ * `horaFim`, a hora nova mantem a duracao de antes (ou o padrao, se era de
+ * dia inteiro), e a hora nula leva o termino junto.
+ */
+function terminoEsperado(
+  anterior: Ocorrencia | undefined,
+  mudancas: Record<string, unknown>,
+): string | null | undefined {
+  if ("horaFim" in mudancas) {
+    return mudancas.horaFim as string | null;
+  }
+  if (!("hora" in mudancas)) {
+    return anterior?.horaFim;
+  }
+  const hora = mudancas.hora as string | null;
+  if (hora === null) {
+    return null;
+  }
+  const duracao =
+    anterior?.hora != null && anterior.horaFim != null
+      ? emMinutos(anterior.horaFim) - emMinutos(anterior.hora)
+      : DURACAO_PADRAO_MINUTOS;
+  return deMinutos(emMinutos(hora) + duracao);
+}
+
+function horaSorteada(s: Sorteio): string {
+  return `${String(s.inteiro(0, 23)).padStart(2, "0")}:${s.escolher(["00", "15", "30", "45"])}`;
+}
 
 function chave(tarefaId: number, dataOriginal: string | null): string {
   return `${String(tarefaId)}|${String(dataOriginal)}`;
@@ -280,6 +323,13 @@ describe("GestorTarefa", () => {
     const violacoes: string[] = [];
     const tarefas = new Map(depois.tarefas.map((t) => [t.id, t]));
 
+    // Fase 21: o termino existe se e so se a hora existe, e e diferente dela.
+    for (const o of depois.ocorrencias) {
+      if ((o.hora === null) !== (o.horaFim === null) || (o.hora !== null && o.hora === o.horaFim)) {
+        violacoes.push(`horario invalido: ${JSON.stringify(o)}`);
+      }
+    }
+
     const vistas = new Set<string>();
     for (const o of depois.ocorrencias.filter((x) => x.repetida)) {
       const k = chave(o.tarefaId, o.dataOriginal);
@@ -363,7 +413,11 @@ describe("GestorTarefa", () => {
         (o) => chave(o.tarefaId, o.dataOriginal) === alvo,
       );
       const { escopo: _e, dataOriginal: _d, ...mudancas } = corpo;
-      const esperada = JSON.stringify({ ...anterior, ...mudancas });
+      const esperada = JSON.stringify({
+        ...anterior,
+        ...mudancas,
+        horaFim: terminoEsperado(anterior, mudancas),
+      });
       if (ocorrenciasDepois.get(alvo) !== esperada) {
         violacoes.push(
           `esta nao mudou a ocorrencia como pedido: esperada ${esperada}, obtida ${String(ocorrenciasDepois.get(alvo))}`,
@@ -564,9 +618,12 @@ describe("GestorTarefa", () => {
       corpo.peso = s.inteiro(1, 10);
     }
     if (s.chance(0.3)) {
-      corpo.hora = s.chance(0.3)
-        ? null
-        : `${String(s.inteiro(0, 23)).padStart(2, "0")}:${s.escolher(["00", "15", "30", "45"])}`;
+      corpo.hora = s.chance(0.3) ? null : horaSorteada(s);
+    }
+    // Fase 21: o termino junto com a hora nova, ou sozinho (sobre a ocorrencia
+    // de dia inteiro, ou igual a hora, e recusado).
+    if (corpo.hora !== null && s.chance(0.25)) {
+      corpo.horaFim = horaSorteada(s);
     }
     if (s.chance(0.4)) {
       corpo.data = somarDias(dataOriginal, s.inteiro(-4, 4));
@@ -638,6 +695,8 @@ describe("GestorTarefa", () => {
         originalApagada: 0,
         // Conclusoes e exclusoes conferidas depois de "seguintes" e "todas".
         migradas: 0,
+        // Fase 21: edicoes aplicadas com `horaFim` no corpo.
+        comTermino: 0,
       };
 
       for (let sequencia = 0; sequencia < SEQUENCIAS; sequencia++) {
@@ -673,6 +732,9 @@ describe("GestorTarefa", () => {
             contagem.aplicadas++;
             if (operacao.tipo === "editar") {
               contagem[operacao.escopo]++;
+              if ("horaFim" in operacao.corpo) {
+                contagem.comTermino++;
+              }
               if (operacao.escopo !== "esta") {
                 contagem.migradas += depois.linhas.filter(
                   (l) => l.tarefaId === resultadoId,
@@ -711,6 +773,7 @@ describe("GestorTarefa", () => {
       expect(contagem.recusadas).toBeGreaterThan(0);
       expect(contagem.originalApagada).toBeGreaterThan(0);
       expect(contagem.migradas).toBeGreaterThan(50);
+      expect(contagem.comTermino).toBeGreaterThan(20);
     }, 120_000);
   });
 });

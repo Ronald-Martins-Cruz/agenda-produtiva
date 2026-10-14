@@ -5,11 +5,12 @@
 -- Ter 11/08: quatro tarefas sem hora, mais do que cabem na faixa "dia inteiro"
 -- recolhida (o "+N mais"). Ordem da API, pelo titulo: Comprar, Ligar, Renovar,
 -- Separar. A ultima tem o titulo longo que a faixa corta com reticencias.
--- Qua 12/08: uma tarefa com hora e titulo longo, que o bloco corta.
-insert into tarefa (id, usuario_id, titulo, descricao, data, hora, peso)
+-- Qua 12/08: uma tarefa com hora e titulo longo, que o bloco corta. Ela termina
+-- 30 min depois (`hora_fim`, fase 21), a altura fixa do bloco de antes da fase 24.
+insert into tarefa (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso)
 values
-  (30, 1, 'Comprar pao', '', '2026-08-11', null, 5),
-  (31, 1, 'Ligar para o banco', '', '2026-08-11', null, 5),
-  (32, 1, 'Renovar a carteira de motorista', '', '2026-08-11', null, 5),
-  (33, 1, 'Separar as roupas para doacao no fim de semana com a familia toda', '', '2026-08-11', null, 5),
-  (34, 1, 'Revisar o contrato de aluguel com a imobiliaria antes da renovacao', '', '2026-08-12', '09:00', 5);
+  (30, 1, 'Comprar pao', '', '2026-08-11', null, null, 5),
+  (31, 1, 'Ligar para o banco', '', '2026-08-11', null, null, 5),
+  (32, 1, 'Renovar a carteira de motorista', '', '2026-08-11', null, null, 5),
+  (33, 1, 'Separar as roupas para doacao no fim de semana com a familia toda', '', '2026-08-11', null, null, 5),
+  (34, 1, 'Revisar o contrato de aluguel com a imobiliaria antes da renovacao', '', '2026-08-12', '09:00', '09:30', 5);

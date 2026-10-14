@@ -260,6 +260,31 @@ describe("GestorAlteracao", () => {
     };
   }
 
+  /** Fase 21: `[hora, hora_fim]` da linha de `tarefa`, em HH:mm. */
+  async function horarioDaTarefa(tarefaId: number): Promise<(string | null)[]> {
+    const { rows } = await exigirPool().query<{ hora: string | null; hora_fim: string | null }>(
+      `select to_char(hora, 'HH24:MI') as hora, to_char(hora_fim, 'HH24:MI') as hora_fim
+       from tarefa where id = $1`,
+      [tarefaId],
+    );
+
+    return [rows[0]?.hora ?? null, rows[0]?.hora_fim ?? null];
+  }
+
+  /** Fase 21: `[hora, hora_fim]` da linha de `ocorrencia` editada, em HH:mm. */
+  async function horarioDaOcorrencia(
+    tarefaId: number,
+    dataOriginal: string,
+  ): Promise<(string | null)[]> {
+    const { rows } = await exigirPool().query<{ hora: string | null; hora_fim: string | null }>(
+      `select to_char(hora, 'HH24:MI') as hora, to_char(hora_fim, 'HH24:MI') as hora_fim
+       from ocorrencia where tarefa_id = $1 and data_original = $2`,
+      [tarefaId, dataOriginal],
+    );
+
+    return [rows[0]?.hora ?? null, rows[0]?.hora_fim ?? null];
+  }
+
   /**
    * Espera, com prazo, ate outra conexao do banco de testes estar parada
    * esperando uma trava (o desfazer, no teste de concorrencia).
@@ -629,6 +654,73 @@ describe("GestorAlteracao", () => {
       nome: "tirar a repetição de todas (vira avulsa)",
       preparar: naSerie("2029-10-12", ({ id, d }) => ({
         operar: () => editar(id, { escopo: "todas", dataOriginal: d[1], repeticao: null }),
+      })),
+    },
+    // Fase 21: o termino volta com o desfazer.
+    {
+      nome: "criar uma avulsa com término no dia seguinte",
+      preparar: () =>
+        Promise.resolve({
+          operar: () =>
+            operar().criar(usuario, {
+              titulo: "Noite",
+              data: "2030-03-05",
+              hora: "23:00",
+              horaFim: "07:00",
+            }),
+          conferir: async (resultado) => {
+            expect(await horarioDaTarefa(idDaTarefaDe(resultado))).toEqual(["23:00", "07:00"]);
+          },
+        }),
+    },
+    {
+      nome: "editar o término de uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-03-15");
+        return {
+          operar: () => editar(id, { horaFim: "12:45" }),
+          conferir: async () => {
+            expect(await horarioDaTarefa(id)).toEqual(["10:00", "12:45"]);
+          },
+        };
+      },
+    },
+    {
+      nome: "mover uma avulsa com término, que mantém a duração",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-03-25");
+        await gestorTarefa().editar(usuario, { id: String(id) }, { horaFim: "12:30" });
+        return {
+          operar: () => editar(id, { data: "2030-03-27", hora: "22:00" }),
+          conferir: async () => {
+            expect(await horarioDaTarefa(id)).toEqual(["22:00", "00:30"]);
+          },
+        };
+      },
+    },
+    {
+      nome: "editar o término de esta",
+      preparar: naSerie("2030-04-04", ({ id, d }) => ({
+        operar: () => editar(id, { escopo: "esta", dataOriginal: d[0], horaFim: "11:15" }),
+        conferir: async () => {
+          expect(await horarioDaOcorrencia(id, d[0] ?? "")).toEqual(["09:00", "11:15"]);
+        },
+      })),
+    },
+    {
+      nome: "mover todas com hora e término novos",
+      preparar: naSerie("2030-04-14", ({ id, d }) => ({
+        operar: () =>
+          editar(id, {
+            escopo: "todas",
+            dataOriginal: d[1],
+            data: d[2],
+            hora: "21:00",
+            horaFim: "02:00",
+          }),
+        conferir: async () => {
+          expect(await horarioDaTarefa(id)).toEqual(["21:00", "02:00"]);
+        },
       })),
     },
   ];

@@ -17,6 +17,8 @@ export type DadosTarefa = {
   descricao: string;
   data: DataCivil;
   hora: string | null;
+  /** Existe se e so se `hora` existe (o banco garante). */
+  horaFim: string | null;
   peso: number;
   repeticao: Repeticao | null;
 };

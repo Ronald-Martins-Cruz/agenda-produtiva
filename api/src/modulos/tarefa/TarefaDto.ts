@@ -13,6 +13,8 @@ export class TarefaDto {
   readonly descricao: string;
   readonly data: DataCivil;
   readonly hora: string | null;
+  /** O termino (fase 21): nulo no dia inteiro; menor que `hora` = no dia seguinte. */
+  readonly horaFim: string | null;
   readonly peso: number;
   readonly concluida: boolean;
   readonly concluidaEm: string | null;
@@ -25,6 +27,7 @@ export class TarefaDto {
     this.descricao = tarefa.descricao;
     this.data = tarefa.data;
     this.hora = tarefa.hora;
+    this.horaFim = tarefa.horaFim;
     this.peso = tarefa.peso;
     this.concluida = tarefa.concluidaEm !== null;
     this.concluidaEm = tarefa.concluidaEm?.toISOString() ?? null;

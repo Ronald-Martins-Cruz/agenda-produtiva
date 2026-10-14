@@ -15,6 +15,12 @@ export const TITULO_MAXIMO = 200;
 /** Design 2: tamanho maximo da descricao. */
 export const DESCRICAO_MAXIMA = 8000;
 
+/**
+ * Design 2: o termino de uma tarefa com hora que nao o informa (criar, ou
+ * mover do dia inteiro para a grade) e a hora mais 1 h.
+ */
+export const DURACAO_PADRAO_MINUTOS = 60;
+
 /** Design 3, Personalizar: "a cada N" vai de 1 a 99. */
 export const INTERVALO_REPETICAO_MAXIMO = 99;
 /** Design 3, termino "apos N ocorrencias". */

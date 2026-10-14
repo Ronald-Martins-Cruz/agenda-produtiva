@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.5.0
+  version: 0.6.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
-    (avulsas e repetidas), as ocorrencias, a produtividade e o desfazer da
-    ultima alteracao. Datas civis viajam como AAAA-MM-DD e horas como HH:mm.
+    (avulsas e repetidas, com hora e termino), as ocorrencias, a produtividade
+    e o desfazer da ultima alteracao. Datas civis viajam como AAAA-MM-DD e
+    horas como HH:mm.
 
 servers:
   - url: "{baseUrl}"
@@ -210,7 +211,11 @@ paths:
       description: >
         Cria uma tarefa do usuario da sessao. `descricao` assume `""`, `hora`
         assume `null` (dia inteiro), `peso` assume 5 e `repeticao` assume
-        `null` (avulsa). Com `repeticao`, a tarefa e uma serie e a `data` e a
+        `null` (avulsa). Com `hora` e sem `horaFim`, o termino e a hora mais
+        1 h, dando a volta na meia-noite (23:30 termina 00:30). `horaFim` sem
+        `hora`, igual a ela ou nulo com ela responde 422. Um `horaFim` menor
+        que a `hora` e no dia seguinte (23:00 - 07:00). Com `repeticao`, a
+        tarefa e uma serie e a `data` e a
         primeira ocorrencia: se a regra nao casa com ela, a serie passa a
         comecar na primeira data posterior que casa, e a resposta traz essa
         data. Se o termino deixa a serie sem nenhuma ocorrencia (um termino
@@ -233,6 +238,7 @@ paths:
                   titulo: Comprar pao
                   data: "2026-10-06"
                   hora: "08:30"
+                  horaFim: "09:00"
                   peso: 3
               repetida:
                 summary: Segunda e quarta, salva numa terca (comeca em 07/10)
@@ -300,8 +306,29 @@ paths:
       summary: Edita ou move uma tarefa ou ocorrencias de uma serie
       description: >
         Parcial: qualquer subconjunto de `titulo`, `descricao`, `data`, `hora`,
-        `peso` e `repeticao`. `hora: null` torna a tarefa de dia inteiro.
-        Mover e o mesmo PATCH, so com `data` e/ou `hora`.
+        `horaFim`, `peso` e `repeticao`. `hora: null` torna a tarefa de dia
+        inteiro. Mover e o mesmo PATCH, so com `data` e/ou `hora`.
+
+
+        **Termino (`horaFim`)**, sobre a ocorrencia pedida (ou a avulsa):
+
+        - `hora` nova sem `horaFim`: o termino mantem a duracao que a
+          ocorrencia tinha (de 14:00 - 16:30 para 09:15 da 09:15 - 11:45); se
+          ela era de dia inteiro, o termino e a hora mais 1 h. E o mover: o
+          arraste manda so a hora;
+
+        - `hora: null`: o termino sai junto;
+
+        - `horaFim` sem `hora`: muda so o termino; numa ocorrencia de dia
+          inteiro, 422;
+
+        - os dois: valem como vieram.
+
+        O termino segue os escopos como a hora: em `esta` e um campo da
+        ocorrencia, e em `seguintes` e `todas` vale para a serie (os campos
+        que nao vieram sao os da serie; a duracao mantida e a da ocorrencia
+        pedida). `horaFim` igual a hora, nulo com hora ou presente sem hora
+        responde 422, sem alterar nada.
 
 
         **Avulsa:** `escopo` e `dataOriginal` sao recusados (422). Corpo vazio
@@ -552,6 +579,15 @@ paths:
         ordem alfabetica do portugues, sem distinguir acento na primeira
         comparacao), `tarefaId` e `dataOriginal` (nula primeiro). O
         intervalo tem no maximo 3660 dias de distancia entre `de` e `ate`.
+
+
+        **A vespera que atravessa a meia-noite.** A lista traz tambem, antes
+        das outras, as ocorrencias da vespera de `de` (com a `data` da
+        vespera) que terminam no dia seguinte depois da meia-noite (`horaFim`
+        menor que `hora` e diferente de `00:00`): a parte da manha delas cai
+        em `de`. Nenhuma outra ocorrencia fora do intervalo vem. A tarefa
+        pertence ao dia do inicio: a produtividade (`/produtividade` e
+        `/produtividade/dias`) nao conta a vespera no periodo.
       security:
         - SessaoCookie: []
       parameters:
@@ -873,7 +909,8 @@ components:
         vazio ou acima de 200 caracteres, descricao acima de 8000, data
         inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso fora
         de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias,
-        `repeticao` invalida (o campo vem no caminho, como
+        `horaFim` fora de `HH:mm`, presente sem hora, nulo com hora ou igual a
+        ela, `repeticao` invalida (o campo vem no caminho, como
         `repeticao.intervalo`) ou sem ocorrencia, `escopo` ou `dataOriginal`
         ausentes numa repetida ou presentes numa avulsa, `repeticao` mudada
         com `escopo: esta`, serie que ficaria sem ocorrencia visivel e
@@ -1038,6 +1075,7 @@ components:
         - descricao
         - data
         - hora
+        - horaFim
         - peso
         - concluida
         - concluidaEm
@@ -1063,6 +1101,14 @@ components:
             - "null"
           description: "`HH:mm`; nula = dia inteiro."
           example: "14:00"
+        horaFim:
+          type:
+            - string
+            - "null"
+          description: >
+            O termino, `HH:mm`: existe se e so se `hora` existe e e diferente
+            dela. Menor que `hora` = no dia seguinte (23:00 - 07:00).
+          example: "16:30"
         peso:
           type: integer
           minimum: 1
@@ -1155,6 +1201,13 @@ components:
             - "null"
           description: "`HH:mm`."
           default: null
+        horaFim:
+          type:
+            - string
+            - "null"
+          description: >
+            `HH:mm`, so com `hora` e diferente dela; menor que ela = no dia
+            seguinte. Ausente com `hora` = a hora mais 1 h.
         peso:
           type: integer
           minimum: 1
@@ -1188,6 +1241,13 @@ components:
           type:
             - string
             - "null"
+        horaFim:
+          type:
+            - string
+            - "null"
+          description: >
+            Ausente = nao muda, ou, com `hora` nova, mantem a duracao (1 h, se
+            a ocorrencia era de dia inteiro). So com hora e diferente dela.
         peso:
           type: integer
           minimum: 1
@@ -1218,6 +1278,7 @@ components:
         - dataOriginal
         - data
         - hora
+        - horaFim
         - titulo
         - descricao
         - peso
@@ -1244,6 +1305,14 @@ components:
           type:
             - string
             - "null"
+          example: null
+        horaFim:
+          type:
+            - string
+            - "null"
+          description: >
+            Nulo no dia inteiro. Menor que `hora` = no dia seguinte: a ocorrencia
+            pertence ao dia da `data`, e a parte da manha cai no dia seguinte.
           example: null
         titulo:
           type: string

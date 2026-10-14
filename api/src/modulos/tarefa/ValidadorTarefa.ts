@@ -50,6 +50,14 @@ const hora = z
   .refine(ehHoraValida, { error: "hora deve estar no formato HH:mm" })
   .nullable();
 
+// O termino (design 2). Ausente = o padrao na criacao e a duracao de antes na
+// edicao; as regras que dependem da hora (existir com ela, ser diferente dela)
+// ficam com o gestor, que conhece a tarefa (`resolverHorario`).
+const horaFim = z
+  .string({ error: "horaFim deve ser um texto no formato HH:mm" })
+  .refine(ehHoraValida, { error: "horaFim deve estar no formato HH:mm" })
+  .nullable();
+
 const peso = z
   .number({ error: "peso deve ser um numero" })
   .int({ error: "peso deve ser um numero inteiro" })
@@ -72,6 +80,7 @@ const criarTarefaSchema = z.object(
     descricao: descricao.default(""),
     data: dataValida("data"),
     hora: hora.default(null),
+    horaFim: horaFim.optional(),
     peso: peso.default(PESO_PADRAO),
     repeticao: esquemaRepeticao.nullable().default(null),
   },
@@ -84,6 +93,7 @@ const editarTarefaSchema = z.object(
     descricao: descricao.optional(),
     data: dataValida("data").optional(),
     hora: hora.optional(),
+    horaFim: horaFim.optional(),
     peso: peso.optional(),
     // Ausente = nao muda; nula = tira a repeticao; objeto = a repeticao nova.
     repeticao: esquemaRepeticao.nullable().optional(),

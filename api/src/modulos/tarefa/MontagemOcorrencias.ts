@@ -206,6 +206,7 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     dataOriginal: null,
     data: tarefa.data,
     hora: tarefa.hora,
+    horaFim: tarefa.horaFim,
     titulo: tarefa.titulo,
     descricao: tarefa.descricao,
     peso: tarefa.peso,
@@ -225,6 +226,7 @@ function ocorrenciaDaSerie(
     descricao: tarefa.descricao,
     data: dataOriginal,
     hora: tarefa.hora,
+    horaFim: tarefa.horaFim,
     peso: tarefa.peso,
   };
 

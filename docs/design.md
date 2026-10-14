@@ -34,13 +34,16 @@ configurações e celular. O que pode voltar um dia está no backlog (§12).
 | descrição | opcional, até 8000 caracteres |
 | data | obrigatória, data civil (sem fuso) |
 | hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
+| término | `HH:mm`; **existe se e só se há hora**, e diferente dela. Menor que a hora quer dizer **no dia seguinte** (23:00 – 07:00). Sem informar, a hora + `DURACAO_PADRAO_MINUTOS` (23:30 → 00:30) |
 | peso | inteiro de **1 a 10**, padrão **5** |
 | repetição | opcional (§3) |
 | concluída | sim ou não; guarda o instante da conclusão |
 
-- **Sem duração.** Na grade de horários, a tarefa com hora aparece como um
-  bloco curto a partir da hora, com uma altura fixa, como no Google. A
-  tarefa sem hora fica na faixa "dia inteiro".
+- **Duração** = término − hora, dando a volta na meia-noite: de 1 min a
+  23 h 59. A tarefa que atravessa a meia-noite **pertence ao dia do início**,
+  inteira: é nele que ela conta na produtividade (§4.1). A tarefa sem hora
+  fica na faixa "dia inteiro", sem término. Como a grade desenha a tarefa
+  com hora está no §5.3.
 - **Atrasada** (data antes de hoje e não concluída) continua no dia dela.
   Nunca rola para hoje.
 - **Concluída** continua visível, riscada.
@@ -87,6 +90,12 @@ concluída sozinha, e pode ser editada, movida ou excluída sozinha.
 Editar, mover ou excluir uma ocorrência pergunta, como no Google: **"Esta
 tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
 
+Os campos que os escopos carregam são o título, a descrição, a data, a hora,
+o **término** e o peso. O término segue os escopos como a hora: em "Esta
+tarefa" ele é um campo da ocorrência; em "Esta e as seguintes" e "Todas", da
+série. Mudar a hora sem mudar o término mantém a duração da ocorrência que
+você editou ou arrastou (§5.8).
+
 - **Esta tarefa:** muda só essa ocorrência. Mudar a repetição não oferece
   este escopo.
 - **Esta e as seguintes:** a série original termina na véspera, e nasce uma
@@ -113,7 +122,8 @@ tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
   as conclusões delas.
   As edições individuais são descartadas. As conclusões e exclusões andam *d*
   e ficam onde a data continua existindo na regra. Mudar só o título, a
-  hora, o peso ou a descrição, sem mudar a data nem a repetição, deixa a
+  hora, o término, o peso ou a descrição, sem mudar a data nem a
+  repetição, deixa a
   regra e o início como estão.
 - **Excluir:** "Esta" faz a ocorrência sumir; "Esta e as seguintes" termina
   a série na véspera; "Todas" apaga a série.
@@ -125,8 +135,8 @@ tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
   seguintes") é recusada, sem mudar nada: editar não faz a tarefa sumir.
 - **Mover com "Todas":** a regra anda junto com a ocorrência: os dias da
   semana da regra andam *d* dias, e o dia do mês, o dia e o mês da anual e
-  a contagem do "a cada *N*" saem da data nova. A hora nova vale para
-  todas. A ocorrência arrastada fica onde foi solta, a menos que o "após
+  a contagem do "a cada *N*" saem da data nova. A hora e o término
+  novos valem para todas. A ocorrência arrastada fica onde foi solta, a menos que o "após
   *N*" termine a série antes dela: na mensal no dia 15, arrastar 15/11 para
   05/12 põe a série no dia 5. Na diária e na semanal de toda semana, as
   outras andam exatamente *d* dias. Na mensal, na anual e na semanal a cada
@@ -304,8 +314,11 @@ repetida pergunta o escopo (§3.1).
 - **Dia e Semana:** muda dia e hora, em passos de 15 min. A hora de destino
   é o passo de 15 min mais próximo do topo do bloco arrastado (a hora que o
   bloco mostra enquanto anda), então uma tarefa fora da grade (10:07) cai
-  nela ao ser movida (10:00, 10:15…). Arrastar para a faixa "dia inteiro"
-  tira a hora; da faixa para a grade, põe a hora do trecho sob o ponteiro.
+  nela ao ser movida (10:00, 10:15…). **Mover mantém a duração:** o término
+  anda junto com a hora. Arrastar para a faixa "dia inteiro" tira a hora e o
+  término; da faixa para a grade, põe a hora do trecho sob o ponteiro e 1 h
+  de duração (`DURACAO_PADRAO_MINUTOS`). A API completa o término: o arraste
+  manda só a hora.
 - **Mês:** muda o dia e mantém a hora.
 - Soltar com o mesmo dia e a mesma hora de origem não altera nada. Soltar
   fora da grade, da faixa ou de uma célula do mês, ou apertar Esc durante o
@@ -395,6 +408,8 @@ tarefa                      uma tarefa avulsa ou uma série
   titulo, descricao
   data            date      avulsa: a data; série: a primeira ocorrência
   hora            time      nula = dia inteiro
+  hora_fim        time      o término; nulo se e só se a hora é nula, e
+                            diferente dela; menor que ela = dia seguinte
   peso            smallint  1..10
   regra           text      RRULE (subconjunto, §3); nula = avulsa
   concluida_em    timestamptz  só avulsa
@@ -405,7 +420,8 @@ ocorrencia                  o que difere da série, por ocorrência
   excluida        boolean
   concluida_em    timestamptz
   editada         boolean   true = os campos abaixo valem no lugar da série
-  titulo, descricao, data, hora, peso
+  titulo, descricao, data, hora, hora_fim, peso
+                            (hora_fim com as mesmas regras da tarefa)
 
 alteracao                   diário do desfazer (fase 07)
   id, usuario_id, criada_em, desfeita_em
@@ -439,10 +455,10 @@ repeticao: {
 
 | Rota | Faz |
 |---|---|
-| `GET /ocorrencias?de&ate` | ocorrências do intervalo, já expandidas e com as exceções aplicadas |
+| `GET /ocorrencias?de&ate` | ocorrências do intervalo, já expandidas e com as exceções aplicadas; antes delas, as da véspera de `de` que atravessam a meia-noite para dentro dele, com a data da véspera (a grade desenha a parte da manhã; nenhuma soma as conta no período) |
 | `GET /tarefas/:id` | a tarefa, com a repetição estruturada |
 | `POST /tarefas` | cria (avulsa ou repetida) |
-| `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal` |
+| `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal`; a hora nova sem `horaFim` mantém a duração (§5.8) |
 | `DELETE /tarefas/:id` | exclui; numa repetida exige `escopo` e `dataOriginal` |
 | `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida) |
 | `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
@@ -486,6 +502,7 @@ iguais, e a API é a autoridade.
 | Nome | Valor | De onde vem |
 |---|---|---|
 | `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
+| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade) |
 | `TITULO_MAXIMO` | 200 | §2 |
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |

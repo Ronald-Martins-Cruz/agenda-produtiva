@@ -113,6 +113,8 @@ type CamposEditados = {
   descricao: string;
   data: string;
   hora: string | null;
+  /** Fase 21: existe se e so se `hora` existe. */
+  horaFim?: string | null;
   peso: number;
 };
 
@@ -204,8 +206,8 @@ describe("GestorTarefa", () => {
   ): Promise<void> {
     await exigirPool().query(
       `insert into ocorrencia
-         (tarefa_id, data_original, editada, titulo, descricao, data, hora, peso)
-       values ($1, $2, true, $3, $4, $5, $6, $7)`,
+         (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso)
+       values ($1, $2, true, $3, $4, $5, $6, $7, $8)`,
       [
         tarefaId,
         dataOriginal,
@@ -213,6 +215,7 @@ describe("GestorTarefa", () => {
         campos.descricao,
         campos.data,
         campos.hora,
+        campos.horaFim ?? null,
         campos.peso,
       ],
     );
@@ -249,6 +252,25 @@ describe("GestorTarefa", () => {
     return rows[0]?.regra;
   }
 
+  /** `[hora, hora_fim]` gravados na linha de `tarefa`, em HH:mm. */
+  async function horarioGravado(id: number): Promise<(string | null)[] | undefined> {
+    const { rows } = await exigirPool().query<{ hora: string | null; hora_fim: string | null }>(
+      `select to_char(hora, 'HH24:MI') as hora, to_char(hora_fim, 'HH24:MI') as hora_fim
+       from tarefa where id = $1`,
+      [id],
+    );
+
+    return rows[0] ? [rows[0].hora, rows[0].hora_fim] : undefined;
+  }
+
+  async function totalDeTarefas(): Promise<number> {
+    const { rows } = await exigirPool().query<{ total: string }>(
+      "select count(*) as total from tarefa",
+    );
+
+    return Number(rows[0]?.total);
+  }
+
   async function listar(
     de: string,
     ate: string,
@@ -268,6 +290,71 @@ describe("GestorTarefa", () => {
     agora = agoraDoTeste,
   ): Promise<ResultadoTarefa> {
     return criarGestor(agora).editar(usuario, { id: String(id) }, corpo);
+  }
+
+  /** Fase 21: uma avulsa do usuario 1 com o horario pedido (sem `horaFim`, o padrao). */
+  async function criarAvulsaComHorario(
+    data: string,
+    hora: string | null,
+    horaFim?: string,
+  ): Promise<number> {
+    const { tarefa } = await criarGestor().criar(usuario, {
+      titulo: "Avulsa com termino",
+      data,
+      hora,
+      ...(horaFim === undefined ? {} : { horaFim }),
+    });
+
+    return tarefa.id;
+  }
+
+  /** Fase 21: uma avulsa do usuario 3 (sem tarefa na massa) com hora. */
+  async function criarAvulsaDoUsuario3(
+    titulo: string,
+    data: string,
+    hora: string,
+    horaFim?: string,
+  ): Promise<number> {
+    const { tarefa } = await criarGestor().criar(usuarioSemTarefas, {
+      titulo,
+      data,
+      hora,
+      ...(horaFim === undefined ? {} : { horaFim }),
+    });
+
+    return tarefa.id;
+  }
+
+  /** Fase 21: diaria de 03 a 07/10/2026, das 23:30 as 00:45, do usuario 3. */
+  async function criarPlantao(): Promise<number> {
+    const { tarefa } = await criarGestor().criar(usuarioSemTarefas, {
+      titulo: "Plantao",
+      data: "2026-10-03",
+      hora: "23:30",
+      horaFim: "00:45",
+      repeticao: diariaVezes(5),
+    });
+
+    return tarefa.id;
+  }
+
+  function editarPlantao(id: number, corpo: Record<string, unknown>): Promise<ResultadoTarefa> {
+    return criarGestor().editar(usuarioSemTarefas, { id: String(id) }, corpo);
+  }
+
+  async function editarTarefa(
+    id: number,
+    corpo: Record<string, unknown>,
+  ): Promise<ResultadoTarefa> {
+    return criarGestor(agoraDepois).editar(usuario, { id: String(id) }, corpo);
+  }
+
+  /** `[dataOriginal, hora, horaFim]` de cada ocorrencia da tarefa, na ordem da lista. */
+  function horarios(
+    ocorrencias: Ocorrencia[],
+    id: number,
+  ): (string | null)[][] {
+    return daTarefa(ocorrencias, id).map((o) => [o.dataOriginal, o.hora, o.horaFim]);
   }
 
   async function concluirOcorrencias(id: number, ...datas: string[]): Promise<void> {
@@ -661,6 +748,108 @@ describe("GestorTarefa", () => {
         "repeticao",
       );
     });
+
+    // --- termino (fase 21) ---
+
+    it("com hora e sem horaFim, o termino e a hora mais DURACAO_PADRAO_MINUTOS", async () => {
+      const resultado = await criarGestor().criar(usuario, {
+        titulo: "Termino padrao",
+        data: dataDeTeste,
+        hora: "09:30",
+      });
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ hora: "09:30", horaFim: "10:30" }),
+      );
+      expect(await horarioGravado(resultado.tarefa.id)).toEqual(["09:30", "10:30"]);
+    });
+
+    it("o termino padrao da a volta na meia-noite: 23:30 termina 00:30", async () => {
+      const resultado = await criarGestor().criar(usuario, {
+        titulo: "Tarde da noite",
+        data: dataDeTeste,
+        hora: "23:30",
+      });
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ hora: "23:30", horaFim: "00:30" }),
+      );
+    });
+
+    it("grava o termino informado, inclusive o do dia seguinte (23:00 - 07:00)", async () => {
+      const tarde = await criarGestor().criar(usuario, {
+        titulo: "Tarde",
+        data: dataDeTeste,
+        hora: "14:00",
+        horaFim: "16:30",
+      });
+      const noite = await criarGestor().criar(usuario, {
+        titulo: "Noite de sono",
+        data: dataDeTeste,
+        hora: "23:00",
+        horaFim: "07:00",
+      });
+
+      expect(tarde.tarefa).toEqual(expect.objectContaining({ hora: "14:00", horaFim: "16:30" }));
+      expect(noite.tarefa).toEqual(expect.objectContaining({ hora: "23:00", horaFim: "07:00" }));
+      expect(await horarioGravado(noite.tarefa.id)).toEqual(["23:00", "07:00"]);
+    });
+
+    it("sem hora, o termino e nulo, mesmo com os dois nulos no corpo", async () => {
+      const semHora = await criarGestor().criar(usuario, {
+        titulo: "Dia inteiro",
+        data: dataDeTeste,
+      });
+      const comNulos = await criarGestor().criar(usuario, {
+        titulo: "Dia inteiro explicito",
+        data: dataDeTeste,
+        hora: null,
+        horaFim: null,
+      });
+
+      expect(semHora.tarefa).toEqual(expect.objectContaining({ hora: null, horaFim: null }));
+      expect(comNulos.tarefa).toEqual(expect.objectContaining({ hora: null, horaFim: null }));
+    });
+
+    it("a serie leva o termino a todas as ocorrencias", async () => {
+      const { tarefa } = await criarGestor().criar(usuario, {
+        titulo: "Plantao",
+        data: "2027-04-12",
+        hora: "22:00",
+        horaFim: "01:00",
+        repeticao: diariaVezes(2),
+      });
+
+      expect(tarefa).toEqual(expect.objectContaining({ hora: "22:00", horaFim: "01:00" }));
+      expect(
+        daTarefa(await listar("2027-04-12", "2027-04-13"), tarefa.id).map((o) => [
+          o.dataOriginal,
+          o.hora,
+          o.horaFim,
+        ]),
+      ).toEqual([
+        ["2027-04-12", "22:00", "01:00"],
+        ["2027-04-13", "22:00", "01:00"],
+      ]);
+    });
+
+    it.each<[string, Record<string, unknown>, string]>([
+      ["horaFim sem hora", { horaFim: "10:00" }, "horaFim: horaFim so existe com hora"],
+      ["horaFim com a hora nula", { hora: null, horaFim: "10:00" }, "horaFim: horaFim so existe com hora"],
+      ["horaFim igual a hora", { hora: "09:00", horaFim: "09:00" }, "horaFim: horaFim deve ser diferente de hora"],
+      ["horaFim nulo com hora", { hora: "09:00", horaFim: null }, "horaFim: horaFim e obrigatorio quando ha hora"],
+      ["horaFim 24:00", { hora: "09:00", horaFim: "24:00" }, "horaFim: horaFim deve estar no formato HH:mm"],
+      ["horaFim sem zero a esquerda", { hora: "09:00", horaFim: "9:30" }, "horaFim: horaFim deve estar no formato HH:mm"],
+      ["horaFim em numero", { hora: "09:00", horaFim: 930 }, "horaFim: horaFim deve ser um texto no formato HH:mm"],
+    ])("responde 422 para %s, sem criar nada", async (_nome, horario, mensagem) => {
+      const antes = await totalDeTarefas();
+
+      await esperarEntradaInvalida(
+        criarGestor().criar(usuario, { titulo: "Termino invalido", data: dataDeTeste, ...horario }),
+        mensagem,
+      );
+      expect(await totalDeTarefas()).toBe(antes);
+    });
   });
 
   describe("buscarPorId", () => {
@@ -726,6 +915,7 @@ describe("GestorTarefa", () => {
         descricao: "",
         data: "2026-10-12",
         hora: "08:00",
+        horaFim: "08:30",
         peso: 2,
         concluida: false,
         concluidaEm: null,
@@ -1887,6 +2077,215 @@ describe("GestorTarefa", () => {
         [serie.id, null],
       ]);
     });
+
+    // --- termino (fase 21) ---
+
+    it("mover uma tarefa de 2 h 30 mantem 2 h 30", async () => {
+      const id = await criarAvulsaComHorario("2030-01-07", "14:00", "16:30");
+
+      const resultado = await editarTarefa(id, { data: "2030-01-08", hora: "09:15" });
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ data: "2030-01-08", hora: "09:15", horaFim: "11:45" }),
+      );
+      expect(await horarioGravado(id)).toEqual(["09:15", "11:45"]);
+    });
+
+    it("mover para perto da meia-noite mantem a duracao, e o termino passa para o dia seguinte", async () => {
+      const id = await criarAvulsaComHorario("2030-01-09", "22:00", "23:30");
+
+      const resultado = await editarTarefa(id, { hora: "23:00" });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: "23:00", horaFim: "00:30" }));
+    });
+
+    it("mover uma de dia inteiro para a grade da DURACAO_PADRAO_MINUTOS", async () => {
+      const id = await criarAvulsaComHorario("2030-01-10", null);
+
+      const resultado = await editarTarefa(id, { hora: "10:00" });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: "10:00", horaFim: "11:00" }));
+    });
+
+    it("levar para o dia inteiro tira a hora e o termino", async () => {
+      const id = await criarAvulsaComHorario("2030-01-11", "14:00", "16:30");
+
+      const resultado = await editarTarefa(id, { hora: null });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: null, horaFim: null }));
+      expect(await horarioGravado(id)).toEqual([null, null]);
+    });
+
+    it("horaFim sem hora muda so o termino", async () => {
+      const id = await criarAvulsaComHorario("2030-01-12", "14:00");
+
+      const resultado = await editarTarefa(id, { horaFim: "18:00" });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: "14:00", horaFim: "18:00" }));
+    });
+
+    it("hora e horaFim juntos valem como vieram, inclusive no dia seguinte", async () => {
+      const id = await criarAvulsaComHorario("2030-01-13", "14:00");
+
+      const resultado = await editarTarefa(id, { hora: "20:00", horaFim: "06:00" });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: "20:00", horaFim: "06:00" }));
+    });
+
+    it("editar outro campo nao mexe no horario", async () => {
+      const id = await criarAvulsaComHorario("2030-01-14", "14:00", "16:30");
+
+      const resultado = await editarTarefa(id, { titulo: "So o titulo", data: "2030-01-15" });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: "14:00", horaFim: "16:30" }));
+    });
+
+    it.each<[string, string | null, Record<string, unknown>, string]>([
+      ["horaFim numa tarefa de dia inteiro", null, { horaFim: "10:00" }, "horaFim: horaFim so existe com hora"],
+      ["horaFim com a hora nula", "14:00", { hora: null, horaFim: "10:00" }, "horaFim: horaFim so existe com hora"],
+      ["horaFim igual a hora de agora", "14:00", { horaFim: "14:00" }, "horaFim: horaFim deve ser diferente de hora"],
+      ["horaFim igual a hora nova", "14:00", { hora: "16:00", horaFim: "16:00" }, "horaFim: horaFim deve ser diferente de hora"],
+      ["horaFim nulo numa tarefa com hora", "14:00", { horaFim: null }, "horaFim: horaFim e obrigatorio quando ha hora"],
+      ["horaFim nulo com a hora nova", null, { hora: "08:00", horaFim: null }, "horaFim: horaFim e obrigatorio quando ha hora"],
+      ["horaFim fora do formato", "14:00", { horaFim: "25:00" }, "horaFim: horaFim deve estar no formato HH:mm"],
+    ])("responde 422 para %s, sem alterar", async (_nome, hora, corpo, mensagem) => {
+      const id = await criarAvulsaComHorario("2030-01-16", hora);
+      const antes = await criarGestor().buscarPorId(usuario, { id: String(id) });
+
+      await esperarEntradaInvalida(editarTarefa(id, corpo), mensagem);
+
+      expect(await criarGestor().buscarPorId(usuario, { id: String(id) })).toEqual(antes);
+    });
+
+    it("a avulsa que vira serie e a serie que vira avulsa levam o termino", async () => {
+      const id = await criarAvulsaComHorario("2030-01-21", "20:00", "21:15");
+
+      const serie = await editarTarefa(id, { repeticao: diariaVezes(3) });
+      const avulsa = await editarSerie(id, {
+        escopo: "todas",
+        dataOriginal: "2030-01-22",
+        repeticao: null,
+      });
+
+      expect(serie.tarefa).toEqual(expect.objectContaining({ hora: "20:00", horaFim: "21:15" }));
+      expect(avulsa.tarefa).toEqual(
+        expect.objectContaining({ repeticao: null, hora: "20:00", horaFim: "21:15" }),
+      );
+    });
+
+    it("esta tarefa muda so o termino daquela ocorrencia", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2030-02-04");
+
+      const resultado = await editarSerie(serie.id, {
+        escopo: "esta",
+        dataOriginal: "2030-02-05",
+        horaFim: "11:30",
+      });
+
+      expect(resultado.tarefa).toEqual(serie);
+      expect(horarios(await listar("2030-02-04", "2030-02-06"), serie.id)).toEqual([
+        ["2030-02-04", "09:00", "10:00"],
+        ["2030-02-05", "09:00", "11:30"],
+        ["2030-02-06", "09:00", "10:00"],
+      ]);
+    });
+
+    it("esta: hora nova sem termino mantem a duracao da ocorrencia, ja editada", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2030-02-11");
+      await editarSerie(serie.id, { escopo: "esta", dataOriginal: "2030-02-12", horaFim: "11:30" });
+
+      await editarSerie(serie.id, { escopo: "esta", dataOriginal: "2030-02-12", hora: "13:00" });
+
+      expect(horarios(await listar("2030-02-12", "2030-02-12"), serie.id)).toEqual([
+        ["2030-02-12", "13:00", "15:30"],
+      ]);
+    });
+
+    it("esta: horaFim numa ocorrencia levada para o dia inteiro responde 422, sem alterar", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2030-02-18");
+      await editarSerie(serie.id, { escopo: "esta", dataOriginal: "2030-02-19", hora: null });
+      const antes = await listar("2030-02-18", "2030-02-20");
+
+      await esperarEntradaInvalida(
+        editarSerie(serie.id, { escopo: "esta", dataOriginal: "2030-02-19", horaFim: "10:00" }),
+        "horaFim: horaFim so existe com hora",
+      );
+
+      expect(horarios(antes, serie.id)).toEqual([
+        ["2030-02-18", "09:00", "10:00"],
+        ["2030-02-19", null, null],
+        ["2030-02-20", "09:00", "10:00"],
+      ]);
+      expect(await listar("2030-02-18", "2030-02-20")).toEqual(antes);
+    });
+
+    it("todas com hora e termino novos valem para todas", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2030-02-25");
+
+      const resultado = await editarSerie(serie.id, {
+        escopo: "todas",
+        dataOriginal: "2030-02-26",
+        hora: "18:00",
+        horaFim: "19:45",
+      });
+
+      expect(resultado.tarefa).toEqual({ ...serie, hora: "18:00", horaFim: "19:45" });
+      expect(horarios(await listar("2030-02-25", "2030-02-27"), serie.id)).toEqual([
+        ["2030-02-25", "18:00", "19:45"],
+        ["2030-02-26", "18:00", "19:45"],
+        ["2030-02-27", "18:00", "19:45"],
+      ]);
+    });
+
+    it("todas: hora nova sem termino mantem a duracao da ocorrencia arrastada", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2030-03-04");
+      // A de 05/03 passa a durar 3 h (09:00 - 12:00); as outras, 1 h.
+      await editarSerie(serie.id, { escopo: "esta", dataOriginal: "2030-03-05", horaFim: "12:00" });
+
+      const resultado = await editarSerie(serie.id, {
+        escopo: "todas",
+        dataOriginal: "2030-03-05",
+        hora: "14:00",
+      });
+
+      expect(resultado.tarefa).toEqual(expect.objectContaining({ hora: "14:00", horaFim: "17:00" }));
+      expect(horarios(await listar("2030-03-04", "2030-03-06"), serie.id)).toEqual([
+        ["2030-03-04", "14:00", "17:00"],
+        ["2030-03-05", "14:00", "17:00"],
+        ["2030-03-06", "14:00", "17:00"],
+      ]);
+    });
+
+    it("seguintes numa serie que atravessa a meia-noite: a nova mantem a duracao, e a original fica como estava", async () => {
+      const { tarefa: serie } = await criarGestor().criar(usuario, {
+        titulo: "Plantao noturno",
+        data: "2030-04-01",
+        hora: "23:00",
+        horaFim: "07:00",
+        repeticao: diariaVezes(4),
+      });
+
+      const resultado = await editarSerie(serie.id, {
+        escopo: "seguintes",
+        dataOriginal: "2030-04-03",
+        hora: "22:00",
+      });
+
+      const nova = resultado.tarefa;
+      expect(nova.id).not.toBe(serie.id);
+      expect(nova).toEqual(
+        expect.objectContaining({ data: "2030-04-03", hora: "22:00", horaFim: "06:00" }),
+      );
+      const abril = await listar("2030-04-01", "2030-04-04");
+      expect(horarios(abril, serie.id)).toEqual([
+        ["2030-04-01", "23:00", "07:00"],
+        ["2030-04-02", "23:00", "07:00"],
+      ]);
+      expect(horarios(abril, nova.id)).toEqual([
+        ["2030-04-03", "22:00", "06:00"],
+        ["2030-04-04", "22:00", "06:00"],
+      ]);
+    });
   });
 
   describe("definirConclusao", () => {
@@ -2559,6 +2958,7 @@ describe("GestorTarefa", () => {
           dataOriginal: null,
           data: "2026-10-06",
           hora: null,
+          horaFim: null,
           titulo: "C",
           descricao: "ter 06, concluida",
           peso: 8,
@@ -2570,6 +2970,7 @@ describe("GestorTarefa", () => {
           dataOriginal: null,
           data: "2026-10-06",
           hora: "14:00",
+          horaFim: "14:30",
           titulo: "D",
           descricao: "ter 06, pendente",
           peso: 2,
@@ -2666,6 +3067,7 @@ describe("GestorTarefa", () => {
           dataOriginal: null,
           data: "2026-10-01",
           hora: null,
+          horaFim: null,
           titulo: "Pagar a conta de luz",
           descricao: "",
           peso: 4,
@@ -2677,6 +3079,7 @@ describe("GestorTarefa", () => {
           dataOriginal: "2026-09-30",
           data: "2026-10-02",
           hora: "07:00",
+          horaFim: "07:30",
           titulo: "Caminhada",
           descricao: "Movida de 30/09",
           peso: 3,
@@ -2688,6 +3091,7 @@ describe("GestorTarefa", () => {
           dataOriginal: "2026-10-02",
           data: "2026-10-02",
           hora: "07:00",
+          horaFim: "07:30",
           titulo: "Caminhada",
           descricao: "Volta no quarteirao",
           peso: 3,
@@ -2699,6 +3103,7 @@ describe("GestorTarefa", () => {
           dataOriginal: null,
           data: "2026-10-02",
           hora: "10:00",
+          horaFim: "10:30",
           titulo: "Reuniao com a equipe",
           descricao: "Pauta: planejamento do trimestre",
           peso: 6,
@@ -2710,6 +3115,7 @@ describe("GestorTarefa", () => {
           dataOriginal: "2026-10-03",
           data: "2026-10-03",
           hora: "07:00",
+          horaFim: "07:30",
           titulo: "Caminhada",
           descricao: "Volta no quarteirao",
           peso: 3,
@@ -2753,6 +3159,7 @@ describe("GestorTarefa", () => {
         descricao: "Movida para agosto",
         data: "2027-08-20",
         hora: "06:15",
+        horaFim: "06:45",
         peso: 9,
       });
 
@@ -2767,6 +3174,7 @@ describe("GestorTarefa", () => {
           dataOriginal: "2027-09-07",
           data: "2027-08-20",
           hora: "06:15",
+          horaFim: "06:45",
           titulo: "Adiantada",
           descricao: "Movida para agosto",
           peso: 9,
@@ -2846,6 +3254,100 @@ describe("GestorTarefa", () => {
         [serieDoOutro.id, "2027-11-02"],
       ]);
       expect(doOutro[1]?.data).toBe("2027-12-15");
+    });
+
+    // --- a vespera que atravessa a meia-noite (fase 21) ---
+
+    it("traz a tarefa da vespera que atravessa a meia-noite, com a data dela e antes das do intervalo", async () => {
+      const noite = await criarAvulsaDoUsuario3("Noite de sono", "2026-10-05", "23:00", "07:00");
+      await criarAvulsaDoUsuario3("Antes da meia-noite", "2026-10-05", "22:00", "23:30");
+      await criarAvulsaDoUsuario3("Ate a meia-noite", "2026-10-05", "23:00", "00:00");
+      await criarAvulsaDoUsuario3("Antevespera", "2026-10-04", "23:00", "07:00");
+      const doDia = await criarAvulsaDoUsuario3("Do dia", "2026-10-06", "06:00");
+
+      const ocorrencias = await listar("2026-10-06", "2026-10-06", usuarioSemTarefas);
+
+      expect(chaves(ocorrencias)).toEqual([
+        [noite, null],
+        [doDia, null],
+      ]);
+      expect(ocorrencias[0]).toBeInstanceOf(Ocorrencia);
+      expect(JSON.parse(JSON.stringify(ocorrencias[0]))).toEqual({
+        tarefaId: noite,
+        dataOriginal: null,
+        data: "2026-10-05",
+        hora: "23:00",
+        horaFim: "07:00",
+        titulo: "Noite de sono",
+        descricao: "",
+        peso: 5,
+        concluida: false,
+        repetida: false,
+      });
+    });
+
+    it("traz a ocorrencia da vespera de uma serie, inclusive a movida para a vespera", async () => {
+      const { tarefa: serie } = await criarGestor().criar(usuarioSemTarefas, {
+        titulo: "Plantao",
+        data: "2026-10-03",
+        hora: "23:30",
+        horaFim: "00:45",
+        repeticao: diariaVezes(5),
+      });
+      // A de 07/10 vai para a vespera de 06/10, das 21:00 as 02:00.
+      await criarGestor().editar(
+        usuarioSemTarefas,
+        { id: String(serie.id) },
+        { escopo: "esta", dataOriginal: "2026-10-07", data: "2026-10-05", hora: "21:00", horaFim: "02:00" },
+      );
+
+      const ocorrencias = await listar("2026-10-06", "2026-10-06", usuarioSemTarefas);
+
+      expect(
+        ocorrencias.map((o) => [o.dataOriginal, o.data, o.hora, o.horaFim]),
+      ).toEqual([
+        ["2026-10-07", "2026-10-05", "21:00", "02:00"],
+        ["2026-10-05", "2026-10-05", "23:30", "00:45"],
+        ["2026-10-06", "2026-10-06", "23:30", "00:45"],
+      ]);
+    });
+
+    it("nao traz a ocorrencia da vespera que atravessa a meia-noite e foi excluida com esta", async () => {
+      const id = await criarPlantao();
+      await criarGestor().excluir(
+        usuarioSemTarefas,
+        { id: String(id) },
+        { escopo: "esta", dataOriginal: "2026-10-05" },
+      );
+
+      const ocorrencias = await listar("2026-10-06", "2026-10-06", usuarioSemTarefas);
+
+      expect(chaves(ocorrencias)).toEqual([[id, "2026-10-06"]]);
+    });
+
+    it("nao traz a ocorrencia da vespera que atravessa a meia-noite e foi movida com esta para fora do intervalo", async () => {
+      const id = await criarPlantao();
+      await editarPlantao(id, { escopo: "esta", dataOriginal: "2026-10-05", data: "2026-10-09" });
+
+      const ocorrencias = await listar("2026-10-06", "2026-10-06", usuarioSemTarefas);
+
+      expect(chaves(ocorrencias)).toEqual([[id, "2026-10-06"]]);
+    });
+
+    it("a ocorrencia da vespera movida com esta para dentro do intervalo vem com a data nova", async () => {
+      const id = await criarPlantao();
+      await editarPlantao(id, { escopo: "esta", dataOriginal: "2026-10-05", data: "2026-10-06" });
+
+      const ocorrencias = await listar("2026-10-06", "2026-10-06", usuarioSemTarefas);
+
+      expect(ocorrencias.map((o) => [o.dataOriginal, o.data, o.hora, o.horaFim])).toEqual([
+        ["2026-10-05", "2026-10-06", "23:30", "00:45"],
+        ["2026-10-06", "2026-10-06", "23:30", "00:45"],
+      ]);
+    });
+
+    it("com o intervalo a partir de 0001-01-01, nao procura vespera", async () => {
+      expect(await listar("0001-01-01", "0001-01-02")).toEqual([]);
     });
   });
 });

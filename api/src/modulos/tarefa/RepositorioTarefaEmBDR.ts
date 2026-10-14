@@ -28,6 +28,7 @@ type LinhaTarefa = {
   descricao: string;
   data: string;
   hora: string | null;
+  horaFim: string | null;
   peso: number;
   regra: string | null;
   concluidaEm: Date | null;
@@ -43,10 +44,11 @@ type LinhaExcecao = {
   descricao: string | null;
   data: string | null;
   hora: string | null;
+  horaFim: string | null;
   peso: number | null;
 };
 
-// `hora` volta como HH:mm (o `time` do pg traria HH:mm:ss).
+// `hora` e `hora_fim` voltam como HH:mm (o `time` do pg traria HH:mm:ss).
 const COLUNAS_TAREFA = `
   id,
   usuario_id as "usuarioId",
@@ -54,6 +56,7 @@ const COLUNAS_TAREFA = `
   descricao,
   data,
   to_char(hora, 'HH24:MI') as hora,
+  to_char(hora_fim, 'HH24:MI') as "horaFim",
   peso,
   regra,
   concluida_em as "concluidaEm"
@@ -69,6 +72,7 @@ const COLUNAS_EXCECAO = `
   o.descricao,
   o.data,
   to_char(o.hora, 'HH24:MI') as hora,
+  to_char(o.hora_fim, 'HH24:MI') as "horaFim",
   o.peso
 `;
 
@@ -135,8 +139,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       const { rows } = await this.consultar<LinhaTarefa>(
         `
           insert into tarefa
-            (usuario_id, titulo, descricao, data, hora, peso, regra, criado_em, atualizado_em)
-          values ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+            (usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, criado_em, atualizado_em)
+          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
           returning ${COLUNAS_TAREFA}
         `,
         [
@@ -145,6 +149,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.descricao,
           dados.data,
           dados.hora,
+          dados.horaFim,
           dados.peso,
           this.regraDe(dados),
           agora,
@@ -191,9 +196,10 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
               descricao = $4,
               data = $5,
               hora = $6,
-              peso = $7,
-              regra = $8,
-              atualizado_em = $9
+              hora_fim = $7,
+              peso = $8,
+              regra = $9,
+              atualizado_em = $10
           where id = $1 and usuario_id = $2
           returning ${COLUNAS_TAREFA}
         `,
@@ -204,6 +210,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.descricao,
           dados.data,
           dados.hora,
+          dados.horaFim,
           dados.peso,
           this.regraDe(dados),
           agora,
@@ -402,8 +409,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       await this.consultar(
         `
           insert into ocorrencia
-            (tarefa_id, data_original, editada, titulo, descricao, data, hora, peso)
-          select t.id, $3, true, $4, $5, $6, $7, $8 from tarefa t
+            (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso)
+          select t.id, $3, true, $4, $5, $6, $7, $8, $9 from tarefa t
           where t.id = $2 and t.usuario_id = $1
           on conflict (tarefa_id, data_original) do update
             set editada = true,
@@ -411,6 +418,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
                 descricao = excluded.descricao,
                 data = excluded.data,
                 hora = excluded.hora,
+                hora_fim = excluded.hora_fim,
                 peso = excluded.peso
         `,
         [
@@ -421,6 +429,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           edicao.descricao,
           edicao.data,
           edicao.hora,
+          edicao.horaFim,
           edicao.peso,
         ],
       );
@@ -588,6 +597,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       descricao: linha.descricao,
       data: dataCivil(linha.data),
       hora: linha.hora,
+      horaFim: linha.horaFim,
       peso: linha.peso,
       concluidaEm: linha.concluidaEm,
       repeticao: linha.regra === null ? null : deRrule(linha.regra),
@@ -603,7 +613,14 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       descricao !== null &&
       data !== null &&
       peso !== null
-        ? { titulo, descricao, data: dataCivil(data), hora: linha.hora, peso }
+        ? {
+            titulo,
+            descricao,
+            data: dataCivil(data),
+            hora: linha.hora,
+            horaFim: linha.horaFim,
+            peso,
+          }
         : null;
 
     return new ExcecaoOcorrencia({

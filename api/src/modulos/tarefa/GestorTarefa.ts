@@ -19,6 +19,7 @@ import { paraRrule } from "../repeticao/Rrule.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import { type Relogio } from "../relogio/Relogio.js";
 import { type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
+import { atravessaMeiaNoite, type Horario, resolverHorario } from "./Horario.js";
 import { migrarExcecoes } from "./MigracaoExcecoes.js";
 import { montarOcorrencias } from "./MontagemOcorrencias.js";
 import { temOcorrenciaVisivel } from "./OcorrenciaVisivel.js";
@@ -45,7 +46,13 @@ type SerieComRepeticao = Tarefa & { repeticao: Repeticao };
 type Mudancas = Omit<DadosEditarTarefa, "escopo" | "dataOriginal" | "repeticao">;
 
 /** Os campos de uma tarefa que nao sao data nem repeticao. */
-type CamposTarefa = Pick<DadosTarefa, "titulo" | "descricao" | "hora" | "peso">;
+type CamposTarefa = Pick<
+  DadosTarefa,
+  "titulo" | "descricao" | "hora" | "horaFim" | "peso"
+>;
+
+/** O horario de quem ainda nao existe: a criacao parte dele. */
+const SEM_HORARIO: Horario = { hora: null, horaFim: null };
 
 /** Um pedido de "seguintes" ou "todas" sobre a ocorrencia `dataOriginal`. */
 type PedidoNaSerie = {
@@ -73,6 +80,8 @@ export class GestorTarefa {
 
   async criar(usuarioId: number, corpoBruto: unknown): Promise<ResultadoTarefa> {
     const dados = this.validadorTarefa.criar(corpoBruto);
+    // Design 2: sem `horaFim`, o termino e a hora mais o padrao.
+    const { hora, horaFim } = resolverHorario(SEM_HORARIO, SEM_HORARIO, dados);
     // Design 3: a data da serie e a primeira ocorrencia, ajustada a regra.
     const data = dados.repeticao
       ? this.inicioDaSerie(dados.repeticao, dados.data)
@@ -94,7 +103,8 @@ export class GestorTarefa {
                 titulo: dados.titulo,
                 descricao: dados.descricao,
                 data,
-                hora: dados.hora,
+                hora,
+                horaFim,
                 peso: dados.peso,
                 repeticao: dados.repeticao,
               },
@@ -200,7 +210,9 @@ export class GestorTarefa {
         const pedido: PedidoNaSerie = {
           dataOriginal,
           dias,
-          campos: this.comMudancas(atual, mudancas),
+          // Os campos que nao vieram sao os da serie; a hora nova sem termino
+          // mantem a duracao da ocorrencia pedida (a que foi arrastada).
+          campos: this.comMudancas(atual, mudancas, excecao?.edicao ?? atual),
           repeticao: repeticaoNova,
         };
         return this.comDiario(
@@ -395,19 +407,30 @@ export class GestorTarefa {
     return { resultado, alteracaoId };
   }
 
+  /**
+   * `GET /ocorrencias`: as ocorrencias de `[de, ate]` e, antes delas, as da
+   * vespera de `de` que atravessam a meia-noite para dentro dele (fase 21),
+   * com a data delas, para a grade desenhar a parte da manha. A tarefa
+   * pertence ao dia do inicio: nenhuma soma conta a vespera no periodo.
+   */
   async listarOcorrencias(
     usuarioId: number,
     consultaBruta: unknown,
   ): Promise<Ocorrencia[]> {
     const { de, ate } = this.validadorTarefa.ocorrencias(consultaBruta);
+    const vespera = this.vesperaDe(de);
+    if (vespera === null) {
+      return this.ocorrenciasDoPeriodo(usuarioId, de, ate);
+    }
 
-    return this.ocorrenciasDoPeriodo(usuarioId, de, ate);
+    const ocorrencias = await this.ocorrenciasDoPeriodo(usuarioId, vespera, ate);
+    return ocorrencias.filter((o) => o.data !== vespera || atravessaMeiaNoite(o));
   }
 
   /**
    * As ocorrencias de `[de, ate]` ja expandidas, com as excecoes aplicadas e
-   * em ordem, sem validar o periodo: o caminho unico de `GET /ocorrencias`,
-   * para quem mais precisar dele (a produtividade, fase 06).
+   * em ordem, sem validar o periodo e sem a vespera: o caminho de
+   * `GET /ocorrencias`, para quem mais precisar dele.
    */
   async ocorrenciasDoPeriodo(
     usuarioId: number,
@@ -778,13 +801,23 @@ export class GestorTarefa {
     }
   }
 
-  private comMudancas(base: CamposTarefa, mudancas: Mudancas): CamposTarefa {
+  /**
+   * Os campos de `base` com as mudancas. A hora e o termino seguem
+   * `resolverHorario` (`hora: null` e uma alteracao valida, o dia inteiro; so
+   * `undefined` significa "nao enviado"), e a hora nova sem termino mantem a
+   * duracao de `duracaoDe`. Responde 422 para um horario que nao vale.
+   */
+  private comMudancas(
+    base: CamposTarefa,
+    mudancas: Mudancas,
+    duracaoDe: Horario = base,
+  ): CamposTarefa {
+    const { hora, horaFim } = resolverHorario(base, duracaoDe, mudancas);
     return {
       titulo: mudancas.titulo ?? base.titulo,
       descricao: mudancas.descricao ?? base.descricao,
-      // `hora: null` e uma alteracao valida (dia inteiro); so `undefined`
-      // significa "nao enviado".
-      hora: mudancas.hora === undefined ? base.hora : mudancas.hora,
+      hora,
+      horaFim,
       peso: mudancas.peso ?? base.peso,
     };
   }
@@ -794,8 +827,21 @@ export class GestorTarefa {
       titulo: tarefa.titulo,
       descricao: tarefa.descricao,
       hora: tarefa.hora,
+      horaFim: tarefa.horaFim,
       peso: tarefa.peso,
     };
+  }
+
+  /** A vespera de `data`, ou `null` em 0001-01-01 (nao ha dia antes). */
+  private vesperaDe(data: DataCivil): DataCivil | null {
+    try {
+      return somarDias(data, -1);
+    } catch (error) {
+      if (error instanceof RangeError) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   /**
@@ -878,6 +924,7 @@ export class GestorTarefa {
       descricao: tarefa.descricao,
       data: tarefa.data,
       hora: tarefa.hora,
+      horaFim: tarefa.horaFim,
       peso: tarefa.peso,
       repeticao: tarefa.repeticao,
     };

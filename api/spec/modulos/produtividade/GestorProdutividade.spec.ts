@@ -76,6 +76,46 @@ describe("GestorProdutividade", () => {
     return new GestorTarefa(new RepositorioTarefaEmBDR(pool), new ValidadorTarefa(), relogio);
   }
 
+  /**
+   * Fase 21, usuario 3: "Noite de sono" de 23:00 a 07:00 em 05/10 (peso 7,
+   * concluida), que atravessa a meia-noite para 06/10, e "Do dia" em 06/10
+   * (peso 2, pendente). `GET /ocorrencias` de 06/10 traz as duas; a
+   * produtividade conta a noite so no dia do inicio.
+   */
+  async function criarNoiteQueAtravessa(): Promise<void> {
+    const gestorTarefa = criarGestorTarefa("2026-10-06T08:00:00.000Z");
+    const { tarefa } = await gestorTarefa.criar(usuarioSemTarefas, {
+      titulo: "Noite de sono",
+      data: "2026-10-05",
+      hora: "23:00",
+      horaFim: "07:00",
+      peso: 7,
+    });
+    await gestorTarefa.definirConclusao(
+      usuarioSemTarefas,
+      { id: String(tarefa.id) },
+      { concluida: true },
+    );
+    await gestorTarefa.criar(usuarioSemTarefas, {
+      titulo: "Do dia",
+      data: "2026-10-06",
+      hora: "10:00",
+      peso: 2,
+    });
+    const lista = await gestorTarefa.listarOcorrencias(usuarioSemTarefas, {
+      de: "2026-10-06",
+      ate: "2026-10-06",
+    });
+    expect(lista.map((o) => [o.titulo, o.data])).toEqual([
+      ["Noite de sono", "2026-10-05"],
+      ["Do dia", "2026-10-06"],
+    ]);
+  }
+
+  async function apagarTarefasDoUsuario3(): Promise<void> {
+    await pool?.query("delete from tarefa where usuario_id = $1", [usuarioSemTarefas]);
+  }
+
   async function mensagensDe(promessa: Promise<unknown>): Promise<string[]> {
     const erro: unknown = await promessa.then(
       () => undefined,
@@ -162,6 +202,20 @@ describe("GestorProdutividade", () => {
       expect(
         await gestor.doPeriodo(usuario, { de: "2026-10-02", ate: "2026-10-02", hoje }),
       ).toEqual({ pontosConcluidos: 3, pontosTotais: 12, percentual: 25 });
+    });
+
+    it("a tarefa que atravessa a meia-noite conta so no dia do inicio, nao no dia seguinte", async () => {
+      await criarNoiteQueAtravessa();
+      try {
+        expect(
+          await criarGestor().doPeriodo(usuarioSemTarefas, { de: "2026-10-06", ate: "2026-10-06", hoje }),
+        ).toEqual({ pontosConcluidos: 0, pontosTotais: 2, percentual: 0 });
+        expect(
+          await criarGestor().doPeriodo(usuarioSemTarefas, { de: "2026-10-05", ate: "2026-10-05", hoje }),
+        ).toEqual({ pontosConcluidos: 7, pontosTotais: 7, percentual: 100 });
+      } finally {
+        await apagarTarefasDoUsuario3();
+      }
     });
 
     it("o mes de outubro conta as futuras concluidas e nao as pendentes", async () => {
@@ -296,6 +350,23 @@ describe("GestorProdutividade", () => {
         "2026-10-05",
         "2026-10-06",
       ]);
+    });
+
+    it("a tarefa que atravessa a meia-noite conta so no dia do inicio, nao no dia seguinte", async () => {
+      await criarNoiteQueAtravessa();
+      try {
+        expect(
+          await criarGestor().dosDias(usuarioSemTarefas, { de: "2026-10-05", ate: "2026-10-06", hoje }),
+        ).toEqual([
+          { data: "2026-10-05", pontosConcluidos: 7, pontosTotais: 7, percentual: 100 },
+          { data: "2026-10-06", pontosConcluidos: 0, pontosTotais: 2, percentual: 0 },
+        ]);
+        expect(
+          await criarGestor().dosDias(usuarioSemTarefas, { de: "2026-10-06", ate: "2026-10-06", hoje }),
+        ).toEqual([{ data: "2026-10-06", pontosConcluidos: 0, pontosTotais: 2, percentual: 0 }]);
+      } finally {
+        await apagarTarefasDoUsuario3();
+      }
     });
 
     it("da lista vazia com hoje antes do periodo", async () => {

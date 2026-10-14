@@ -8,7 +8,8 @@ import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepetica
  * Massa gerada pelos specs da produtividade e gravada direto no banco de
  * testes: as 300 series do custo e os cenarios aleatorios do teste de
  * referencia. As linhas de `ocorrencia` editadas (movidas) entram por SQL,
- * porque mover uma ocorrencia pela API so chega na fase 05.
+ * porque mover uma ocorrencia pela API so chega na fase 05. Toda hora gravada
+ * aqui vem com o termino 30 min depois (`hora_fim`, fase 21), como na massa SQL.
  */
 
 /** mulberry32, o mesmo gerador do spec do motor (fase 03). */
@@ -68,11 +69,13 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
   await pool.query(
     `
       insert into tarefa
-        (id, usuario_id, titulo, descricao, data, hora, peso, regra, concluida_em)
-      select * from unnest(
+        (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, concluida_em)
+      select id, usuario_id, titulo, descricao, data, hora, hora + interval '30 minutes',
+             peso, regra, concluida_em
+      from unnest(
         $1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::date[],
         $6::time[], $7::smallint[], $8::text[], $9::timestamptz[]
-      )
+      ) as u(id, usuario_id, titulo, descricao, data, hora, peso, regra, concluida_em)
     `,
     [
       tarefas.map((t) => t.id),
@@ -88,17 +91,23 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
   );
 }
 
-/** Respeita os checks da migracao 003: a editada leva todos os campos. */
+/**
+ * Respeita os checks das migracoes 003 e 006: a editada leva todos os campos,
+ * e a hora vem com o termino (30 min depois, como na massa SQL).
+ */
 export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Promise<void> {
   await pool.query(
     `
       insert into ocorrencia
         (tarefa_id, data_original, excluida, concluida_em, editada,
-         titulo, descricao, data, hora, peso)
-      select * from unnest(
+         titulo, descricao, data, hora, hora_fim, peso)
+      select tarefa_id, data_original, excluida, concluida_em, editada,
+             titulo, descricao, data, hora, hora + interval '30 minutes', peso
+      from unnest(
         $1::bigint[], $2::date[], $3::boolean[], $4::timestamptz[], $5::boolean[],
         $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[]
-      )
+      ) as u(tarefa_id, data_original, excluida, concluida_em, editada,
+             titulo, descricao, data, hora, peso)
     `,
     [
       excecoes.map((e) => e.tarefaId),

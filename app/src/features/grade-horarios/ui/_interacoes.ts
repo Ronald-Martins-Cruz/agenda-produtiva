@@ -31,6 +31,12 @@ export type EncaixeArraste = {
     evento: PointerEvent<HTMLElement>,
     aoComecar?: () => void,
   ) => void;
+  /**
+   * O `pointerdown` da manhã de uma tarefa que atravessa a meia-noite, que
+   * não se arrasta: andar e soltar não move nada nem abre a criação; o
+   * clique sem andar abre os detalhes.
+   */
+  aoPressionarSemArrastar: (evento: PointerEvent<HTMLElement>) => void;
   /** A chave da ocorrência sendo arrastada (o original fica esmaecido), ou `null`. */
   arrastada: string | null;
   /** As ocorrências como a grade mostra: a solta, já no destino, enquanto a API responde. */

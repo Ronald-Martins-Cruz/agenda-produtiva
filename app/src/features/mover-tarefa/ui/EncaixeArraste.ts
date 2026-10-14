@@ -17,6 +17,12 @@ export type EncaixeArraste = {
     evento: EventoPonteiro<HTMLElement>,
     aoComecar?: () => void,
   ) => void;
+  /**
+   * O `pointerdown` de uma tarefa que não se arrasta (a manhã da que
+   * atravessa a meia-noite): andar e soltar não move nada nem abre a criação;
+   * o clique sem andar abre os detalhes. A grade do Mês não usa.
+   */
+  aoPressionarSemArrastar: (evento: EventoPonteiro<HTMLElement>) => void;
   /** A chave da ocorrência sendo arrastada (o original fica esmaecido), ou `null`. */
   arrastada: string | null;
   /**

@@ -272,9 +272,26 @@ remonta.
 Faixa "dia inteiro" no topo, para as tarefas sem hora. Ela cresce até
 `LINHAS_FAIXA_RECOLHIDA` linhas; num dia com mais, mostra as primeiras e
 "+N mais", que expande a faixa inteira (e um botão na calha a recolhe), como a
-Semana do Google. Grade de 00 h a 24 h. Tarefa com hora num bloco curto, de
-`MINUTOS_BLOCO_TAREFA`, que também mede a sobreposição: blocos que se
-sobrepõem ficam lado a lado e dividem a largura (encostar não sobrepõe).
+Semana do Google. Grade de 00 h a 24 h. A tarefa com hora é um bloco do
+início ao término, como no Google; abaixo de `MINUTOS_MINIMOS_BLOCO`, o bloco
+fica com essa altura, para caber o título (a tarefa de 10 min ocupa 30 na
+grade). O bloco nunca passa de 24:00: perto da meia-noite, a altura mínima
+não atravessa para o dia seguinte (a noite de 23:50 – 00:20 é desenhada com
+10 min, e a manhã, de 00:00 às 00:30, com 30). O texto do bloco também segue o Google: o título e o intervalo
+("14:00 – 16:30") quando cabem em duas linhas; no bloco curto, o título e o
+início numa linha só. Blocos **desenhados** que se cruzam ficam lado a lado e
+dividem a largura; encostar não sobrepõe (14:00 – 15:00 e 15:00 – 16:00 ficam
+cada um com a largura toda, e 14:00 – 14:10 fica ao lado da das 14:15, porque
+é desenhada até 14:30). A tarefa que atravessa a meia-noite (23:00 – 07:00)
+aparece nas duas colunas, quando as duas estão na tela: de 23:00 a 24:00 na
+do dia do início e de 00:00 a 07:00 na do dia seguinte, as duas com o
+intervalo inteiro e cada uma no lado a lado da sua coluna. A manhã do
+primeiro dia da tela vem da véspera, que `GET /ocorrencias` traz (a semana de
+11 a 17/10 mostra, no domingo 11, a manhã da tarefa de sábado 10/10 às
+23:00). Clicar em qualquer das partes abre os detalhes; a manhã não se
+arrasta (§5.8). A que termina à
+00:00 em ponto fica inteira no dia do início. Isso revoga o bloco de altura
+fixa da v1.
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
 número do dia abre a visão Dia.
@@ -282,7 +299,10 @@ número do dia abre a visão Dia.
 ### 5.4 Visão Mês
 
 Cinco ou seis semanas, com os dias dos meses vizinhos esmaecidos. Em cada dia,
-primeiro as tarefas sem hora, depois por hora. Quando não cabem, "+N mais"
+primeiro as tarefas sem hora, depois por hora. A tarefa com hora mostra só a
+hora de início, e só no dia do início: a que atravessa a meia-noite não
+aparece no dia seguinte, e a véspera que a API traz não aparece em célula
+nenhuma. Quando não cabem, "+N mais"
 abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
 
 ### 5.5 Criar
@@ -339,7 +359,13 @@ repetida pergunta o escopo (§3.1).
   anda junto com a hora. Arrastar para a faixa "dia inteiro" tira a hora e o
   término; da faixa para a grade, põe a hora do trecho sob o ponteiro e 1 h
   de duração (`DURACAO_PADRAO_MINUTOS`). A API completa o término: o arraste
-  manda só a hora.
+  manda só a hora. O bloco que anda tem a altura da duração (da faixa, a de
+  `DURACAO_PADRAO_MINUTOS`), e o solto fica no destino com ela enquanto a API
+  responde: a tarefa de 22:00 a 01:00 arrastada para 23:00 vai até 02:00, nas
+  duas colunas. Na tarefa que atravessa a meia-noite, o arraste começa pela
+  parte do dia do início; a manhã, no dia seguinte, não se arrasta (o ponteiro
+  sobre ela é o de clique): pressioná-la, andar e soltar, em qualquer lugar,
+  não move nada nem abre a criação, e o clique abre os detalhes.
 - **Mês:** muda o dia e mantém a hora.
 - Soltar com o mesmo dia e a mesma hora de origem não altera nada. Soltar
   fora da grade, da faixa ou de uma célula do mês, ou apertar Esc durante o
@@ -602,7 +628,7 @@ iguais, e a API é a autoridade.
 | Nome | Valor | De onde vem |
 |---|---|---|
 | `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
-| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade) |
+| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade); o app o usa só para desenhar o fantasma da criação (do trecho clicado até 1 h depois, 15:40 → 15:30 – 16:30) e o do arraste vindo da faixa (§5.8) |
 | `TITULO_MAXIMO` | 200 | §2 |
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |
@@ -616,7 +642,7 @@ iguais, e a API é a autoridade.
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
 | `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
 | `SEMANAS_SELETOR_DATA` | 6 | §4.3, o seletor de data tem sempre seis linhas, como no Google (só no app; fase 08) |
-| `MINUTOS_BLOCO_TAREFA` | 30 | §5.3, altura do bloco de tarefa com hora e medida da sobreposição no lado a lado (só no app; fase 09) |
+| `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado (só no app; fase 09, renomeada na fase 24) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |
 | `MINUTOS_TRECHO_CLIQUE` | 30 | §5.5, o clique num horário vazio cria no começo do trecho de meia hora clicado, como no Google (só no app; fase 12) |

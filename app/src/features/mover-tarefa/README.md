@@ -4,6 +4,8 @@ Arrastar e soltar uma tarefa para outro dia ou horário, sem abrir formulário
 (design §5.8). Pointer Events próprios, sem biblioteca (handoff 01, seção A).
 Mover é o `PATCH /tarefas/:id` de data e hora (`tarefaService.mover`): o app
 não calcula o resultado de um escopo, só manda, e a grade recarregada manda.
+O arraste manda só a hora: a API mantém a duração (handoff 21), e o app só a
+usa para desenhar.
 
 ## Interface pública
 
@@ -15,6 +17,11 @@ não calcula o resultado de um escopo, só manda, e a grade recarregada manda.
 - `EncaixeArraste` (o que as grades recebem; elas declaram a mesma forma):
   - `aoPressionar(ocorrencia, evento, aoComecar?)`: o `pointerdown` de uma
     tarefa. `aoComecar` roda quando o arraste começa (o "+N mais" se fecha);
+  - `aoPressionarSemArrastar(evento)`: o `pointerdown` de uma tarefa que não
+    se arrasta (a manhã da que atravessa a meia-noite, no Dia e na Semana):
+    nada anda, mas, se o ponteiro andar `LIMIAR_ARRASTE_PX` antes de soltar,
+    o clique seguinte é engolido (não abre a criação na coluna nem os
+    detalhes); sem andar, o clique passa;
   - `arrastada`: a chave da ocorrência sendo arrastada, ou `null` (o original
     fica esmaecido);
   - `exibir(ocorrencias)`: as ocorrências com a solta já no destino
@@ -38,7 +45,11 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 2. O arraste só começa depois de `LIMIAR_ARRASTE_PX` (5 px): antes disso,
    soltar é um clique e abre os detalhes. Começado, um fantasma
    `position: fixed` num portal segue o ponteiro, com `pointer-events: none`
-   e o nome "Movendo: título[, hora de destino]".
+   e o nome "Movendo: título[, hora de destino]". Sobre uma coluna de
+   horários, ele tem a altura da duração da tarefa (`alturaNaColuna`: a
+   inteira, também a da que atravessa a meia-noite, pega pela noite; vinda
+   da faixa, `DURACAO_PADRAO_MINUTOS`; no mínimo `MINUTOS_MINIMOS_BLOCO`);
+   fora dela, a altura da tarefa pega.
 3. O alvo sai de `document.elementsFromPoint(x, y)`: a primeira zona marcada
    na pilha do ponto. A hora de destino (`destinoDoArraste`, em `model/`):
    - vinda da grade: `round((clientY − pega − topoDaColuna) / pxPorPasso) ×
@@ -56,7 +67,10 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
    (captura na janela), nunca por `setTimeout`; o próximo `pointerdown`
    desarma.
 5. Ao soltar: no mesmo dia e na mesma hora, nada. Senão a tarefa aparece no
-   destino; a de série pergunta o escopo ("cancelado" a devolve, sem API).
+   destino, com a duração que a API vai manter (`comMovimento` desenha o
+   término: a hora nova mais a duração, ou `DURACAO_PADRAO_MINUTOS` vinda da
+   faixa; na faixa, nenhum); a de série pergunta o escopo ("cancelado" a
+   devolve, sem API).
    O `PATCH` leva só o que mudou (`data` só quando o dia muda) e, na série,
    o `escopo` e a `dataOriginal`. Depois do sucesso: `registrar(id,
    "mover")` e `recarregar()`; na falha, a tarefa volta e aparece o aviso
@@ -64,9 +78,11 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 
 ## Segmentos
 
-- `model/`: puro. `destinoDoArraste`, `mesmoLugar`, `mudancasDoMovimento` e
-  `comMovimento`.
+- `model/`: puro. `destinoDoArraste`, `mesmoLugar`, `mudancasDoMovimento`,
+  `comMovimento` e `alturaNaColuna`.
 - `ui/`: `ArrastarTarefas`, o motor do ponteiro (`_useArraste`), o fluxo
   depois de soltar (`_useMover`), o fantasma (`_FantasmaArraste`, que lê uma
   loja própria para andar o ponteiro não redesenhar as grades), o alvo sob o
-  ponteiro (`_alvoSob`). O aviso de falha é mostrado por `desfazer-tarefa`.
+  ponteiro (`_alvoSob`), a tarefa que não se arrasta
+  (`_usePressionarSemArrastar`). O aviso de falha é mostrado por
+  `desfazer-tarefa`.

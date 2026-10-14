@@ -311,6 +311,42 @@ do planejado entra na gaveta pelo `NaGaveta` da `RotaAgenda`, que fica em
 
 ---
 
+## Fase 24 — A grade desenha a duração
+
+**O texto do bloco passa a duas linhas a partir de 45 minutos desenhados.**
+*(Construtor, aceito pelo revisor.)* O limiar mora em
+`grade-horarios/ui/_medidas.ts`, e não no design §9: é medida do texto (duas
+linhas de `text-xs`, o respiro e a borda na hora de 48 px), como o
+`ALTURA_DA_LINHA_PX` do Mês.
+
+**O fantasma do arraste tem a duração inteira sobre a grade.** *(Construtor.)*
+Também na tarefa que atravessa a meia-noite, pega pela noite: ela anda com a
+duração toda. Fora de uma coluna de horários, o fantasma tem a altura do bloco
+pego, como na fase 14.
+
+**O fantasma da criação que passa da meia-noite continua na manhã seguinte.**
+*(Construtor.)* Pela mesma conta dos blocos, porque a API grava a tarefa
+atravessando. A duração dele mora só em `trechoDoFantasma`, onde a fase 25
+liga o término digitado.
+
+**A atualização otimista do arraste desenha o término no destino.**
+*(Construtor, aceito pelo revisor.)* A hora nova mais a duração, só para o
+bloco não encolher até a recarga. O `PATCH` continua só com a data e a hora.
+
+**A massa da duração usa subcategorias que o E2E de Categorias não exclui.**
+*(Decisão do subcoordenador.)* O `categorias.spec.ts` (fase 26) exclui
+"Carreira" e "Sono" esperando sucesso; com tarefa nelas, a API recusa. A
+massa `040-grade-duracao.sql` fica nas subcategorias de FAR e de Saúde que
+nenhum cenário exclui. Quem puser tarefa da massa em categoria (fases 22, 27
+e 28) precisa do mesmo cuidado.
+
+**Pressionar a parte da manhã e soltar num vazio não abre a criação.**
+*(Decisão do subcoordenador, achado do revisor.)* A manhã não se arrasta e,
+sem isso, o clique que o navegador manda ao soltar caía na coluna e abria a
+criação ali, fácil de acontecer na visão Dia.
+
+---
+
 ## Fase 26 — Tela de Categorias
 
 **O cenário "excluir uma categoria com tarefa" responde o 409 por

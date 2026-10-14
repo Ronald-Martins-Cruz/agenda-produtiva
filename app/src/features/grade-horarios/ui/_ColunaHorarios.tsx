@@ -1,9 +1,8 @@
 import type { Rascunho } from "@/entities/tarefa";
 import { cliqueNoEspacoLivre } from "@/shared/lib/clique";
 import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
-import { minutosDaHora } from "@/shared/lib/hora";
 
-import type { Bloco } from "../model";
+import type { Bloco, Intervalo } from "../model";
 import { BlocoFantasma } from "./_BlocoFantasma";
 import { BlocoTarefa } from "./_BlocoTarefa";
 import { cliqueNaColuna } from "./_cliqueNaColuna";
@@ -19,8 +18,11 @@ type PropsColunaHorarios = {
   blocos: readonly Bloco[];
   /** O minuto de agora, só na coluna de hoje (`null` nas outras). */
   minutosAgora: number | null;
-  /** A tarefa com hora sendo criada neste dia (o bloco fantasma), ou `null`. */
-  fantasma: (Rascunho & { hora: string }) | null;
+  /**
+   * A tarefa com hora sendo criada (o bloco fantasma) e o trecho dela nesta
+   * coluna, ou `null` se ela não cai aqui.
+   */
+  fantasma: { rascunho: Rascunho & { hora: string }; trecho: Intervalo } | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
   arraste?: EncaixeArraste | undefined;
@@ -67,10 +69,7 @@ export function ColunaHorarios({
           />
         ))}
         {fantasma === null ? null : (
-          <BlocoFantasma
-            rascunho={fantasma}
-            minutos={minutosDaHora(fantasma.hora)}
-          />
+          <BlocoFantasma rascunho={fantasma.rascunho} trecho={fantasma.trecho} />
         )}
       </div>
       {minutosAgora === null ? null : <LinhaHoraAtual minutos={minutosAgora} />}

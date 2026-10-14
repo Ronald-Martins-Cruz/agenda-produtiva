@@ -5,5 +5,5 @@ export type {
   MudancasDoMovimento,
   TipoAlvo,
 } from "./destino";
-export { comMovimento } from "./movimento";
+export { alturaNaColuna, comMovimento } from "./movimento";
 export type { Movimento } from "./movimento";

@@ -1,11 +1,31 @@
 # grade-horarios
 
 O corpo das visões Dia e Semana (design §5.3): a faixa "dia inteiro" com as
-tarefas sem hora e a grade de 00:00 a 24:00 com as tarefas com hora, lado a
-lado quando se sobrepõem, a linha da hora atual e a rolagem inicial perto
-dela. A grade só desenha o que vem de `GET /ocorrencias` (pelo
-`useOcorrencias` de `@/entities/ocorrencia`): não expande repetição nem decide
-regra.
+tarefas sem hora e a grade de 00:00 a 24:00 com as tarefas com hora, cada uma
+do início ao término, lado a lado quando os blocos se cruzam, a linha da hora
+atual e a rolagem inicial perto dela. A grade só desenha o que vem de
+`GET /ocorrencias` (pelo `useOcorrencias` de `@/entities/ocorrencia`): não
+expande repetição nem decide regra, e não calcula término para gravar.
+
+## O bloco e a duração (fase 24)
+
+- O bloco vai da hora ao término (`hora` e `horaFim` da ocorrência), no
+  mínimo `MINUTOS_MINIMOS_BLOCO` (30 min), para caber o título, e cortado à
+  meia-noite: a altura mínima não atravessa (a noite de 23:50 – 00:20 tem
+  10 min desenhados). O lado a lado conta esse trecho desenhado: 14:00 – 14:10 é
+  desenhada até 14:30 e fica ao lado da das 14:15.
+- O texto: com pelo menos `MINUTOS_PARA_DUAS_LINHAS` (45 min, `ui/_medidas.ts`)
+  desenhados, o título e o intervalo ("14:00 – 16:30") em duas linhas; abaixo,
+  "título, 14:00" numa linha. O nome acessível continua "título[, hora][,
+  concluída]".
+- A que atravessa a meia-noite (o término menor que a hora, e diferente de
+  00:00) vira dois blocos: a noite, da hora às 24:00, na coluna do dia dela, e
+  a manhã, de 00:00 ao término, na coluna do dia seguinte, cada um se a
+  coluna está na tela. A manhã do primeiro dia da tela vem da ocorrência da
+  véspera, que a API traz antes das outras (handoff 21). As duas mostram o
+  intervalo inteiro ("23:00 – 07:00") e entram no lado a lado da coluna
+  delas. A manhã não se arrasta (o ponteiro é o de clique); o clique, nas
+  duas, abre os detalhes.
 
 ## Interface pública
 
@@ -18,12 +38,17 @@ regra.
   - `aoClicarHorario({ data, hora }, ancora)`: o clique num horário vazio da
     coluna, com `hora` no começo do trecho de `MINUTOS_TRECHO_CLIQUE` (30 min)
     clicado (`minutoNaColuna` + `inicioDoTrecho`, em `model/horario.ts`) e
-    `ancora` = esse trecho na tela; ou no espaço livre da célula da faixa, com
+    `ancora` = esse trecho na tela (de `MINUTOS_TRECHO_CLIQUE`; o popover se
+    ancora pelo topo); ou no espaço livre da célula da faixa, com
     `hora: null` e `ancora` = a célula;
   - `rascunho` (`Rascunho` de `@/entities/tarefa`): a tarefa sendo criada. Com
     hora, o bloco fantasma na coluna do dia, por cima das tarefas e na largura
-    toda; sem hora, uma linha na célula da faixa. Os dois são `img` "Nova
-    tarefa: <título ou (Sem título)>[, hora]" e não recebem clique.
+    toda, da hora até `DURACAO_PADRAO_MINUTOS` depois (o que a API grava sem
+    término), continuando na manhã do dia seguinte se passa da meia-noite
+    (`trechoDoFantasma`, em `model/fantasma.ts`: é ali que a fase 25 liga o
+    término digitado); sem hora, uma linha na célula da faixa. Os dois são
+    `img` "Nova tarefa: <título ou (Sem título)>[, hora]" e não recebem
+    clique.
 
 ## Arraste (fase 14)
 
@@ -40,19 +65,25 @@ regra.
     `data-alvo-arraste="faixa"`, `data-data="AAAA-MM-DD"`.
 - Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre
   os detalhes (fase 12); depois de um arraste, o clique é engolido pela
-  feature de mover.
+  feature de mover. A manhã de uma tarefa que atravessa a meia-noite chama
+  `arraste.aoPressionarSemArrastar` no lugar de `arraste.aoPressionar`: não
+  arrasta, e andar e soltar não abre a criação (o clique é engolido). Enquanto a tarefa é arrastada, as duas partes ficam
+  esmaecidas (mesma chave).
 
 ## Medidas
 
 - `--altura-hora` (3rem, em `index.css`): tudo o que é vertical deriva dela,
   por `alturaDosMinutos` (`ui/_medidas.ts`).
-- `MINUTOS_BLOCO_TAREFA`, `LINHAS_FAIXA_RECOLHIDA` e
-  `MINUTOS_ACIMA_NA_ROLAGEM` em `@/shared/config/constantes`.
+- `MINUTOS_MINIMOS_BLOCO`, `DURACAO_PADRAO_MINUTOS`, `LINHAS_FAIXA_RECOLHIDA`
+  e `MINUTOS_ACIMA_NA_ROLAGEM` em `@/shared/config/constantes`;
+  `MINUTOS_PARA_DUAS_LINHAS` em `ui/_medidas.ts` (é medida do texto, não
+  regra).
 
 ## Segmentos
 
 - `model/`: puro, sem React. `disporLadoALado` (o algoritmo de colunas),
   `divisaoDaFaixa` e `faixaTransborda` (o "+N mais"), `separarPorDia`,
-  `intervaloDoBloco` e `rolagemInicial`.
+  `partesDoHorario` (a noite e a manhã), `intervaloDesenhado` (a altura
+  mínima), `trechoDoFantasma` e `rolagemInicial`.
 - `ui/`: os componentes e `useRolagemInicial`. A hora da linha vem do
   `useAgora` de `@/shared/hooks` (fase 17), o mesmo relógio do "hoje" da rota.

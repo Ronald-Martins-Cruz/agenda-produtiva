@@ -545,3 +545,187 @@ test.describe("depois de soltar", () => {
     await expect(grade.tarefa(grade.coluna(QUI_08), "D")).toHaveCount(0);
   });
 });
+
+// A massa da duração (api/sql/teste/040, fase 24), na semana de 21 a
+// 27/06/2026: "Escrever o relatorio" (id 40), seg 22/06, 14:00 – 16:30;
+// "Plantao", qua 24/06, 23:00 – 07:00 (a manhã na quinta); "Revisar as
+// provas", sex 26/06, 22:00 – 01:00 (a manhã no sábado); "Viagem de onibus",
+// sáb 27/06, 23:00 – 07:00 (a manhã no domingo 28/06, a véspera no Dia dele).
+const SEG_22_JUN = "segunda-feira, 22 de junho de 2026";
+const QUI_25_JUN = "quinta-feira, 25 de junho de 2026";
+const SEX_26_JUN = "sexta-feira, 26 de junho de 2026";
+const SAB_27_JUN = "sábado, 27 de junho de 2026";
+const DOM_28_JUN = "domingo, 28 de junho de 2026";
+
+test.describe("duração", () => {
+  test("o bloco que anda, o solto e o gravado têm a duração da tarefa: arrastar a mantém", async ({
+    page,
+  }) => {
+    await entrar(page, "/semana/2026/6/21");
+    const grade = new GradeHorarios(page);
+    const relatorio = grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio");
+    const { pedido, liberar } = await segurarResposta(page, "**/tarefas/40", "PATCH");
+
+    await arrastar(page, grade.pega(relatorio), await grade.noHorario(SEG_22_JUN, minutos(10)), {
+      antesDeSoltar: async () => {
+        await expect(grade.fantasmaDoArraste).toHaveAccessibleName(
+          "Movendo: Escrever o relatorio, 10:00",
+        );
+        expect(
+          await grade.minutosDaAltura(grade.fantasmaDoArraste, SEG_22_JUN),
+        ).toBeCloseTo(150, 0);
+      },
+    });
+    await pedido;
+
+    // Enquanto a API responde, o bloco já está no destino, com a duração.
+    await expect(relatorio).toHaveAccessibleName("Escrever o relatorio, 10:00");
+    expect(await grade.minutosDaAltura(relatorio, SEG_22_JUN)).toBeCloseTo(150, 0);
+    const resposta = page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && r.url().endsWith("/tarefas/40"),
+    );
+    liberar();
+    expect((await resposta).ok()).toBe(true);
+
+    await page.reload();
+    await expect(relatorio).toHaveAccessibleName("Escrever o relatorio, 10:00");
+    expect(await grade.minutoDoTopo(relatorio, SEG_22_JUN)).toBeCloseTo(minutos(10), 0);
+    expect(await grade.minutosDaAltura(relatorio, SEG_22_JUN)).toBeCloseTo(150, 0);
+    expect(await grade.linhasDoTexto(relatorio)).toEqual([
+      "Escrever o relatorio",
+      "10:00 – 12:30",
+    ]);
+  });
+});
+
+test.describe("duração: faixa \"dia inteiro\"", () => {
+  test("da grade para a faixa tira a hora e o término, e da faixa para a grade a tarefa ganha 1 h", async ({
+    page,
+  }) => {
+    await entrar(page, "/semana/2026/6/21");
+    const grade = new GradeHorarios(page);
+
+    await arrastar(
+      page,
+      grade.pega(grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio")),
+      grade.diaInteiro(SEG_22_JUN),
+    );
+    const naFaixa = grade.tarefa(grade.diaInteiro(SEG_22_JUN), "Escrever o relatorio");
+    await expect(naFaixa).toHaveAccessibleName("Escrever o relatorio");
+    await expect(grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio")).toHaveCount(0);
+
+    // O ponteiro cai no trecho das 11:00 (4 px abaixo das 11:05).
+    await arrastar(page, grade.pega(naFaixa), await grade.noHorario(SEG_22_JUN, minutos(11, 5)), {
+      antesDeSoltar: async () => {
+        await expect(grade.fantasmaDoArraste).toHaveAccessibleName(
+          "Movendo: Escrever o relatorio, 11:00",
+        );
+        expect(
+          await grade.minutosDaAltura(grade.fantasmaDoArraste, SEG_22_JUN),
+        ).toBeCloseTo(60, 0);
+      },
+    });
+    const deVolta = grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio");
+    await expect(deVolta).toHaveAccessibleName("Escrever o relatorio, 11:00");
+
+    await page.reload();
+    await expect(deVolta).toHaveAccessibleName("Escrever o relatorio, 11:00");
+    expect(await grade.minutosDaAltura(deVolta, SEG_22_JUN)).toBeCloseTo(60, 0);
+    expect(await grade.linhasDoTexto(deVolta)).toEqual([
+      "Escrever o relatorio",
+      "11:00 – 12:00",
+    ]);
+  });
+});
+
+test.describe("duração: meia-noite", () => {
+  test("a tarefa das 22:00 à 01:00 arrastada para as 23:00 passa a ir até as 02:00, nas duas colunas", async ({
+    page,
+  }) => {
+    await entrar(page, "/semana/2026/6/21");
+    const grade = new GradeHorarios(page);
+    await grade.rolarAte("16:00");
+    const noite = grade.tarefa(grade.coluna(SEX_26_JUN), "Revisar as provas");
+
+    await arrastar(page, grade.pega(noite), await grade.noHorario(SEX_26_JUN, minutos(23)), {
+      antesDeSoltar: async () => {
+        // O bloco que anda tem as 3 h da tarefa, e não só a parte da noite.
+        expect(
+          await grade.minutosDaAltura(grade.fantasmaDoArraste, SEX_26_JUN),
+        ).toBeCloseTo(180, 0);
+      },
+    });
+    await expect(noite).toHaveAccessibleName("Revisar as provas, 23:00");
+
+    await page.reload();
+    await expect(noite).toHaveAccessibleName("Revisar as provas, 23:00");
+    expect(await grade.minutoDoTopo(noite, SEX_26_JUN)).toBeCloseTo(minutos(23), 0);
+    expect(await grade.minutosDaAltura(noite, SEX_26_JUN)).toBeCloseTo(60, 0);
+    expect(await grade.linhasDoTexto(noite)).toEqual(["Revisar as provas", "23:00 – 02:00"]);
+    const manha = grade.tarefa(grade.coluna(SAB_27_JUN), "Revisar as provas");
+    expect(await grade.minutoDoTopo(manha, SAB_27_JUN)).toBeCloseTo(0, 0);
+    expect(await grade.minutosDaAltura(manha, SAB_27_JUN)).toBeCloseTo(120, 0);
+  });
+
+  test("a parte da manhã não se arrasta: o ponteiro sobre ela é o de clique, e arrastá-la não move a tarefa", async ({
+    page,
+  }) => {
+    await entrar(page, "/semana/2026/6/21");
+    const grade = new GradeHorarios(page);
+    const pedidos = pedidosDeMover(page);
+    await grade.rolarAte("01:00");
+    const manha = grade.tarefa(grade.coluna(QUI_25_JUN), "Plantao");
+
+    expect(await grade.cursor(manha)).toBe("pointer");
+    // Pega a manhã perto das 04:00 (a meia-noite ficou acima da rolagem).
+    await arrastar(
+      page,
+      { locator: manha, posicao: { x: 20, y: 200 } },
+      await grade.noHorario(SEX_26_JUN, minutos(3)),
+      {
+        antesDeSoltar: async () => {
+          await expect(grade.fantasmaDoArraste).toHaveCount(0);
+        },
+      },
+    );
+
+    await expect(manha).toHaveAccessibleName("Plantao, 23:00");
+    expect(await grade.minutoDoTopo(manha, QUI_25_JUN)).toBeCloseTo(0, 0);
+    await expect(grade.tarefa(grade.coluna(SEX_26_JUN), "Plantao")).toHaveCount(0);
+    await expect(new PopoverCriacao(page).dialogo).toHaveCount(0);
+    expect(pedidos).toEqual([]);
+  });
+});
+
+test.describe("duração: a manhã no Dia", () => {
+  test("pressionar a manhã, andar e soltar num vazio da mesma coluna não abre a criação nem move; o clique abre os detalhes", async ({
+    page,
+  }) => {
+    await entrar(page, "/dia/2026/6/28");
+    const grade = new GradeHorarios(page);
+    const pedidos = pedidosDeMover(page);
+    await grade.rolarAte("01:00");
+    const manha = grade.tarefa(grade.coluna(DOM_28_JUN), "Viagem de onibus");
+
+    // Pega a manhã perto das 04:00 e solta às 10:00, num vazio da coluna.
+    await arrastar(
+      page,
+      { locator: manha, posicao: { x: 20, y: 200 } },
+      await grade.noHorario(DOM_28_JUN, minutos(10)),
+    );
+
+    // O clique da soltura cai na coluna, e a criação abriria nele mesmo. A
+    // volta pela página garante que ele já foi tratado antes de conferir.
+    await page.evaluate(() => undefined);
+    const criacao = new PopoverCriacao(page);
+    await expect(criacao.dialogo).toHaveCount(0);
+    await expect(grade.fantasma(grade.coluna(DOM_28_JUN))).toHaveCount(0);
+    expect(await grade.minutoDoTopo(manha, DOM_28_JUN)).toBeCloseTo(0, 0);
+    expect(pedidos).toEqual([]);
+
+    // O clique sem andar continua abrindo os detalhes.
+    await manha.click();
+    await expect(new PopoverDetalhes(page).titulo).toHaveText("Viagem de onibus");
+    await expect(criacao.dialogo).toHaveCount(0);
+  });
+});

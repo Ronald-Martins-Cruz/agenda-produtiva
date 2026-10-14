@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 22 (vaga 1), 24 (vaga 2), 26 (vaga 3) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `f64cefc` (fase 23)
+**Em andamento:** 22 (vaga 1, pronta, falta integrar: ver Pendências), 24 (vaga 2) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `948010a` (fase 26)
 
 ---
 
@@ -41,7 +41,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | ✅ concluída | — | `f64cefc` | [23](handoffs/23-gaveta.md) |
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | 🔄 em andamento | 2 | — | — |
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ⬜ a fazer | — | — | — |
-| 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | 🔄 em andamento | 3 | — | — |
+| 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ⬜ a fazer | — | — | — |
@@ -75,7 +75,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 22 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 24 |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 26 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
 
@@ -99,6 +99,26 @@ máximo três fases ao mesmo tempo, uma por vaga.
 
 *(o coordenador registra aqui o que uma fase deixou para trás e ainda não
 foi resolvido, a partir do relatório do subcoordenador)*
+
+- **Fase 22 pronta, falta integrar** (14/10/2026): o commit `decc30b` do
+  branch `fase/22-categoria-na-tarefa-api`, na vaga 1, passou na verificação
+  completa do construtor (741 testes da API, 178 do E2E) e na revisão. O
+  rebase sobre a `main` `948010a` conflita só em `docs/plano/v2/decisoes.md`
+  (as seções novas das fases 22 e 26 no fim). Parado a pedido do usuário,
+  para poupar tokens. Ao retomar: devolver ao subcoordenador da 22 (ou a um
+  novo, na vaga 1) para resolver e revalidar, e integrar. Sem migração. Ao
+  integrar, mover para baixo as três pendências marcadas "(fase 22)".
+- **Categoria conferida fora da transação** (fase 22, revisor): o
+  `GestorTarefa` lê a categoria pelo repositório da fase 20, fora da
+  transação da tarefa. Numa corrida, uma categoria excluída entre a
+  conferência e a escrita dá 500, e cada `PATCH` segura dois clientes do pool.
+  O conserto é ler pela conexão da transação.
+- **Frase do 409 da arquivada duplicada** (fase 22): igual em `GestorTarefa`
+  e em `GestorCategoria`. Quem mudar uma muda a outra, ou exporta uma comum.
+- **Excluir com "Esta tarefa" limpa a edição** (fase 22, muda a fase 05):
+  antes, a ocorrência excluída prendia a categoria e a exclusão da categoria
+  era recusada. O design §8.3 já descreve isso. `PATCH` com
+  `categoriaId: null` já responde 422; a 27 só torna obrigatório no `POST`.
 
 Vêm da v1 e da v1.1 e continuam valendo, copiadas na montagem do plano. As
 que uma fase da v2 resolve dizem qual.
@@ -192,6 +212,15 @@ que uma fase da v2 resolve dizem qual.
   data mudada** (fase 19, revisor): o comportamento decidido no design §3.1
   pode fazer a ocorrência editada ou arrastada sumir, e conclusões de semanas
   passadas sumirem. O usuário decide se aceita. Detalhe nos handoffs 18 e 19.
+- **Tela de Categorias com a carga falhando** (fase 26, revisor): se a primeira
+  carga falha, aparecem juntos "Não foi possível carregar as categorias." e
+  "Nenhuma categoria ativa.". Se a ação passa e a recarga depois dela falha,
+  a árvore antiga fica na tela sem aviso (`TelaCategorias.tsx`,
+  `_useExecutar.ts`).
+- **Lacunas de teste das categorias no app** (fase 26, revisor): nenhum E2E
+  cobre a troca de usuário nem o sair e entrar, que busca de novo; o código
+  está certo. O teste de contraste não confere se o `-foreground` existe, e um
+  texto herdado do body poderia passar.
 - **Corridas nas categorias** (fase 20, revisor): as checagens do
   `GestorCategoria` rodam fora da transação. Mover uma subcategoria para A
   enquanto A é arquivada pode deixá-la ativa sob a arquivada; nome repetido

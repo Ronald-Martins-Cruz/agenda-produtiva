@@ -1,13 +1,20 @@
 import { dataCivil, type DataCivil } from "@/shared/lib/data-civil";
+import { minutosDaHora } from "@/shared/lib/hora";
 
 const MINUTOS_NA_HORA = 60;
+const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
 
 /**
  * Uma tarefa num dia, como `GET /ocorrencias` a devolve: a avulsa, ou uma
  * ocorrência de série já expandida pela API (o app não expande nada).
  * `dataOriginal` identifica a ocorrência de série (mesmo depois de movida) e
  * é `null` na avulsa; `data` é o dia em que ela está; `hora` é "HH:mm" ou
- * `null` (dia inteiro).
+ * `null` (dia inteiro); `horaFim` é o término "HH:mm", que existe só com a
+ * hora, e menor que ela quer dizer no dia seguinte (23:00 – 07:00).
+ *
+ * `GET /ocorrencias` traz também, antes das outras, as da véspera de `de` que
+ * atravessam a meia-noite (handoff 21): só a grade do Dia e da Semana as usa,
+ * para desenhar a manhã delas.
  */
 export class Ocorrencia {
   constructor(
@@ -15,6 +22,7 @@ export class Ocorrencia {
     public readonly dataOriginal: DataCivil | null,
     public readonly data: DataCivil,
     public readonly hora: string | null,
+    public readonly horaFim: string | null,
     public readonly titulo: string,
     public readonly descricao: string,
     public readonly peso: number,
@@ -36,12 +44,26 @@ export class Ocorrencia {
     return horas * MINUTOS_NA_HORA + minutos;
   }
 
+  /**
+   * Quantos minutos vão do início ao término (de 1 a 1439; a que atravessa a
+   * meia-noite conta até o término do dia seguinte), ou `null` sem hora ou
+   * sem término. Só para desenhar: quem grava o término é a API.
+   */
+  get duracao(): number | null {
+    const inicio = this.minutos;
+    if (inicio === null || this.horaFim === null) {
+      return null;
+    }
+    return (minutosDaHora(this.horaFim) - inicio + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
+  }
+
   /* eslint-disable @typescript-eslint/no-explicit-any */
   static deObjeto({
     tarefaId,
     dataOriginal,
     data,
     hora,
+    horaFim,
     titulo,
     descricao,
     peso,
@@ -50,11 +72,13 @@ export class Ocorrencia {
   }: any): Ocorrencia {
     const original: unknown = dataOriginal ?? null;
     const horario: unknown = hora ?? null;
+    const termino: unknown = horaFim ?? null;
     return new Ocorrencia(
       Number(tarefaId),
       original === null ? null : dataCivil(String(original)),
       dataCivil(String(data)),
       horario === null ? null : String(horario),
+      termino === null ? null : String(termino),
       String(titulo),
       String(descricao ?? ""),
       Number(peso),

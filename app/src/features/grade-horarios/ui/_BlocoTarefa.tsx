@@ -4,8 +4,9 @@ import { cn } from "@/shared/lib/tailwind";
 
 import type { Bloco } from "../model";
 import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
-import { alturaDosMinutos } from "./_medidas";
+import { alturaDosMinutos, MINUTOS_PARA_DUAS_LINHAS } from "./_medidas";
 import { nomeDaTarefa } from "./_textos";
+import { TextoDoBloco } from "./_TextoDoBloco";
 
 const CEM_POR_CENTO = 100;
 
@@ -16,15 +17,20 @@ type PropsBlocoTarefa = {
 };
 
 /**
- * Uma tarefa com hora: bloco de altura fixa (`MINUTOS_BLOCO_TAREFA`) no
- * horário dela, com o ícone, o título e a hora numa linha cortada com
- * reticências. A largura é a da coluna dividida pelas tarefas que se
- * sobrepõem (`disporLadoALado`). Pressionar e arrastar move a tarefa; o
- * original fica esmaecido enquanto o fantasma segue o ponteiro.
+ * Uma tarefa com hora: o bloco vai do início ao término (no mínimo
+ * `MINUTOS_MINIMOS_BLOCO`), com o ícone e o texto (`TextoDoBloco`). A
+ * largura é a da coluna dividida pelas tarefas cujos blocos se cruzam
+ * (`disporLadoALado`). Pressionar e arrastar move a tarefa; o original fica
+ * esmaecido enquanto o fantasma segue o ponteiro. A manhã de uma tarefa que
+ * atravessa a meia-noite não se arrasta (o arraste começa pela noite, no dia
+ * do início): o ponteiro sobre ela é o de clique, o clique abre os detalhes,
+ * como em qualquer bloco, e andar e soltar não faz nada (o clique que viria
+ * é engolido, para não abrir a criação na coluna).
  */
 export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
   const { ocorrencia } = bloco;
   const largura = CEM_POR_CENTO / bloco.colunas;
+  const arrastavel = bloco.parte !== "manha";
   return (
     <button
       type="button"
@@ -33,13 +39,18 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
         aoAbrir?.(ocorrencia, evento.currentTarget.getBoundingClientRect());
       }}
       onPointerDown={(evento) => {
-        arraste?.aoPressionar(ocorrencia, evento);
+        if (arrastavel) {
+          arraste?.aoPressionar(ocorrencia, evento);
+        } else {
+          arraste?.aoPressionarSemArrastar(evento);
+        }
       }}
       className={cn(
         "absolute flex min-w-0 items-start gap-1 overflow-hidden rounded border border-background px-1 py-0.5 text-left text-xs select-none",
         ocorrencia.concluida
           ? "bg-tarefa-concluida text-tarefa-concluida-foreground line-through"
           : "bg-tarefa text-tarefa-foreground",
+        !arrastavel && "cursor-pointer",
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
       style={{
@@ -50,10 +61,10 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
       }}
     >
       <CircleCheck aria-hidden className="mt-px size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">
-        <span className="font-medium">{ocorrencia.titulo}</span>
-        {ocorrencia.hora === null ? null : `, ${ocorrencia.hora}`}
-      </span>
+      <TextoDoBloco
+        ocorrencia={ocorrencia}
+        duasLinhas={bloco.fim - bloco.inicio >= MINUTOS_PARA_DUAS_LINHAS}
+      />
     </button>
   );
 }

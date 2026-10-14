@@ -19,3 +19,15 @@ export function nomeDaTarefa(ocorrencia: Ocorrencia): string {
     .filter((parte): parte is string => parte !== null)
     .join(", ");
 }
+
+/**
+ * O intervalo da tarefa no bloco alto: "14:00 – 16:30", ou "23:00 – 07:00"
+ * na que atravessa a meia-noite (nas duas partes). Sem término, só a hora.
+ */
+export function textoDoIntervalo(ocorrencia: Ocorrencia): string {
+  const { hora, horaFim } = ocorrencia;
+  if (hora === null || horaFim === null) {
+    return hora ?? "";
+  }
+  return `${hora} – ${horaFim}`;
+}

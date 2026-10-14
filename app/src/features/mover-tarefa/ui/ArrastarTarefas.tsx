@@ -29,7 +29,7 @@ export function ArrastarTarefas({ children }: PropsArrastarTarefas) {
   const [loja] = useState(() => new LojaFantasma());
   const mover = useMover();
   const { movimento } = mover;
-  const { pressionar, arrastada } = useArraste(
+  const { pressionar, pressionarSemArrastar, arrastada } = useArraste(
     loja,
     mover.soltar,
     movimento !== null,
@@ -39,8 +39,13 @@ export function ArrastarTarefas({ children }: PropsArrastarTarefas) {
     [movimento],
   );
   const encaixe = useMemo<EncaixeArraste>(
-    () => ({ aoPressionar: pressionar, arrastada, exibir }),
-    [pressionar, arrastada, exibir],
+    () => ({
+      aoPressionar: pressionar,
+      aoPressionarSemArrastar: pressionarSemArrastar,
+      arrastada,
+      exibir,
+    }),
+    [pressionar, pressionarSemArrastar, arrastada, exibir],
   );
 
   return (

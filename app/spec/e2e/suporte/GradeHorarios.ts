@@ -139,6 +139,36 @@ export class GradeHorarios {
   }
 
   /**
+   * Quantos minutos da grade cabem na altura de um elemento (um bloco, o
+   * fantasma), pela escala da coluna do dia (a altura dela vale 24 horas).
+   */
+  async minutosDaAltura(elemento: Locator, dia: string): Promise<number> {
+    const [caixa, caixaColuna] = await Promise.all([
+      this.caixa(elemento),
+      this.caixa(this.coluna(dia)),
+    ]);
+    return (caixa.height / caixaColuna.height) * MINUTOS_NO_DIA;
+  }
+
+  /**
+   * O texto visível de uma tarefa, linha por linha (o `innerText`): o bloco
+   * longo tem o título e o intervalo ("14:00 – 16:30"); o curto, uma linha
+   * só ("título, 14:00").
+   */
+  async linhasDoTexto(elemento: Locator): Promise<string[]> {
+    const texto = await elemento.innerText();
+    return texto
+      .split("\n")
+      .map((linha) => linha.trim())
+      .filter((linha) => linha !== "");
+  }
+
+  /** O ponteiro do mouse (`cursor` computado) sobre o elemento. */
+  async cursor(elemento: Locator): Promise<string> {
+    return elemento.evaluate((el) => getComputedStyle(el).cursor);
+  }
+
+  /**
    * Rola a grade até a hora ficar no topo (a rolagem inicial deixa 09:00 lá):
    * o arraste só alcança o que está na janela.
    */

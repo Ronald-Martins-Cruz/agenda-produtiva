@@ -10,9 +10,10 @@ import type { Ocorrencia } from "@/entities/ocorrencia";
 import type { InicioTarefa } from "@/entities/tarefa";
 import { LIMIAR_ARRASTE_PX } from "@/shared/config/constantes";
 
-import { destinoDoArraste } from "../model";
-import { alvoSob } from "./_alvoSob";
-import type { LojaFantasma } from "./_LojaFantasma";
+import { alturaNaColuna, destinoDoArraste } from "../model";
+import { alvoSob, type AlvoNaTela } from "./_alvoSob";
+import type { Fantasma, LojaFantasma } from "./_LojaFantasma";
+import { usePressionarSemArrastar } from "./_usePressionarSemArrastar";
 
 /** A tarefa pressionada: onde o ponteiro desceu e em que ponto dela. */
 type Pega = {
@@ -42,6 +43,12 @@ export type ControleArraste = {
     evento: EventoPonteiro<HTMLElement>,
     aoComecar?: () => void,
   ) => void;
+  /**
+   * O `pointerdown` numa tarefa que não se arrasta (a manhã da que atravessa
+   * a meia-noite): não começa arraste, mas engole o clique se o ponteiro
+   * andar o limiar antes de soltar (`usePressionarSemArrastar`).
+   */
+  pressionarSemArrastar: (evento: EventoPonteiro<HTMLElement>) => void;
   /** A chave da ocorrência sendo arrastada (o original fica esmaecido), ou `null`. */
   arrastada: string | null;
 };
@@ -59,18 +66,47 @@ function pegaDe(ocorrencia: Ocorrencia, evento: EventoPonteiro<HTMLElement>): Pe
   };
 }
 
-/** Para onde a tarefa iria solta com o ponteiro em (x, y), ou `null` fora de um alvo. */
-function destinoSob(pega: Pega, x: number, y: number): InicioTarefa | null {
-  const sob = alvoSob(x, y);
-  if (sob === null) {
-    return null;
-  }
+/** Para onde a tarefa iria solta sobre `sob` com o ponteiro na altura `y`. */
+function destinoEm(pega: Pega, sob: AlvoNaTela, y: number): InicioTarefa {
   return destinoDoArraste(pega.ocorrencia, sob.alvo, {
     ponteiroY: y,
     pega: pega.pegaY,
     topoDoAlvo: sob.caixa.top,
     alturaDoAlvo: sob.caixa.height,
   });
+}
+
+/** Para onde a tarefa iria solta com o ponteiro em (x, y), ou `null` fora de um alvo. */
+function destinoSob(pega: Pega, x: number, y: number): InicioTarefa | null {
+  const sob = alvoSob(x, y);
+  return sob === null ? null : destinoEm(pega, sob, y);
+}
+
+/**
+ * A altura do bloco que anda: sobre uma coluna de horários, a da duração
+ * (vinda da faixa, `DURACAO_PADRAO_MINUTOS`, o que a API grava); fora
+ * dela, a da tarefa pega.
+ */
+function alturaSob(pega: Pega, sob: AlvoNaTela | null): number {
+  return sob?.alvo.tipo === "grade"
+    ? alturaNaColuna(pega.ocorrencia, sob.caixa.height)
+    : pega.altura;
+}
+
+/**
+ * O bloco que anda com o ponteiro em (x, y): preso pelo ponto da pega, com o
+ * destino e a altura do que está sob ele.
+ */
+function fantasmaEm(pega: Pega, x: number, y: number): Fantasma {
+  const sob = alvoSob(x, y);
+  return {
+    ocorrencia: pega.ocorrencia,
+    destino: sob === null ? pega.ocorrencia : destinoEm(pega, sob, y),
+    esquerda: x - pega.pegaX,
+    topo: y - pega.pegaY,
+    largura: pega.largura,
+    altura: alturaSob(pega, sob),
+  };
 }
 
 /**
@@ -135,14 +171,7 @@ export function useArraste(
       const ouvintes = new AbortController();
 
       const desenhar = (): void => {
-        loja.definir({
-          ocorrencia,
-          destino: destinoSob(pega, ponteiro.x, ponteiro.y) ?? ocorrencia,
-          esquerda: ponteiro.x - pega.pegaX,
-          topo: ponteiro.y - pega.pegaY,
-          largura: pega.largura,
-          altura: pega.altura,
-        });
+        loja.definir(fantasmaEm(pega, ponteiro.x, ponteiro.y));
       };
       const mover = (ev: PointerEvent): void => {
         if ((ev.buttons & BOTAO_PRINCIPAL) === 0) {
@@ -195,6 +224,7 @@ export function useArraste(
     },
     [loja, aoSoltar, bloqueado, engolirClique],
   );
+  const pressionarSemArrastar = usePressionarSemArrastar(engolirClique);
 
-  return { pressionar, arrastada };
+  return { pressionar, pressionarSemArrastar, arrastada };
 }

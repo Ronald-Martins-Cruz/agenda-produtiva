@@ -1,12 +1,12 @@
 import { nomeDoFantasma, tituloDoRascunho, type Rascunho } from "@/entities/tarefa";
 
-import { intervaloDoBloco } from "../model";
+import type { Intervalo } from "../model";
 import { alturaDosMinutos } from "./_medidas";
 
 type PropsBlocoFantasma = {
   rascunho: Rascunho & { hora: string };
-  /** O minuto do dia da hora do rascunho. */
-  minutos: number;
+  /** O trecho que ele ocupa nesta coluna (`trechoDoFantasma`). */
+  trecho: Intervalo;
 };
 
 /**
@@ -14,14 +14,16 @@ type PropsBlocoFantasma = {
  * popover de criação está aberto (como no Google). Ocupa a largura toda,
  * por cima das tarefas, e não recebe cliques.
  */
-export function BlocoFantasma({ rascunho, minutos }: PropsBlocoFantasma) {
-  const { inicio, fim } = intervaloDoBloco(minutos);
+export function BlocoFantasma({ rascunho, trecho }: PropsBlocoFantasma) {
   return (
     <div
       role="img"
       aria-label={nomeDoFantasma(rascunho)}
       className="pointer-events-none absolute inset-x-0 z-10 flex min-w-0 items-start overflow-hidden rounded border border-background bg-tarefa px-1 py-0.5 text-xs text-tarefa-foreground shadow-popover"
-      style={{ top: alturaDosMinutos(inicio), height: alturaDosMinutos(fim - inicio) }}
+      style={{
+        top: alturaDosMinutos(trecho.inicio),
+        height: alturaDosMinutos(trecho.fim - trecho.inicio),
+      }}
     >
       <span className="min-w-0 truncate">
         <span className="font-medium">{tituloDoRascunho(rascunho)}</span>

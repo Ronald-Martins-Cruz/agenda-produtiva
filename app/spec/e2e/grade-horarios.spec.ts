@@ -1,7 +1,10 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 import { GradeHorarios, type Caixa } from "./suporte/GradeHorarios";
+import { GradeMensal } from "./suporte/GradeMensal";
 import { PaginaLogin } from "./suporte/PaginaLogin";
+import { PopoverCriacao } from "./suporte/PopoverCriacao";
+import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { fixarRelogio } from "./suporte/relogio";
 import { entrar, USUARIO_ATIVO } from "./suporte/sessao";
 
@@ -332,4 +335,234 @@ test("com a sessão perdida em uso, a próxima carga leva ao login, que volta à
   await new PaginaLogin(page).entrar(USUARIO_ATIVO.email, USUARIO_ATIVO.senha);
   await casca.esperarCaminho("/semana/2026/10/13");
   await expect(grade.tarefa(grade.diaInteiro(SEG_12), "Zeta")).toBeVisible();
+});
+
+// A massa da duração (api/sql/teste/040, fase 24), na semana de 21 a
+// 27/06/2026, todas pendentes:
+// - seg 22/06: "Escrever o relatorio", 14:00 – 16:30 (a longa);
+// - ter 23/06: "Aula de ingles", 14:00 – 16:00, e "Cafe com a Ana", 15:00 –
+//   15:30 (sobrepostas pela duração);
+// - qua 24/06: "Consulta", 14:00 – 15:00, e "Academia", 15:00 – 16:00 (só
+//   encostam); "Plantao", 23:00 – 07:00 (atravessa para a quinta);
+// - qui 25/06: "Tomar o remedio", 14:00 – 14:10 (a curta), "Leitura", 14:15 –
+//   15:00, e "Alongamento", 06:00 – 06:30 (na manhã do Plantao);
+// - sex 26/06: "Revisar as provas", 22:00 – 01:00;
+// - sáb 27/06: "Viagem de onibus", 23:00 – 07:00 (atravessa para o domingo
+//   28/06, da semana seguinte);
+// - dom 28/06: "Desfazer a mala", sem hora.
+const SEG_22_JUN = "segunda-feira, 22 de junho de 2026";
+const TER_23_JUN = "terça-feira, 23 de junho de 2026";
+const QUA_24_JUN = "quarta-feira, 24 de junho de 2026";
+const QUI_25_JUN = "quinta-feira, 25 de junho de 2026";
+const SEX_26_JUN = "sexta-feira, 26 de junho de 2026";
+const SAB_27_JUN = "sábado, 27 de junho de 2026";
+const DOM_28_JUN = "domingo, 28 de junho de 2026";
+
+/** Minuto do dia de uma hora: `minutos(16, 30)` = 990. */
+function minutos(hora: number, minuto = 0): number {
+  return hora * 60 + minuto;
+}
+
+/** Confere que `a` fica à esquerda de `b`, sem se cruzarem, cada um com cerca de metade da coluna. */
+function esperarLadoALadoNaColuna(a: Caixa, b: Caixa, coluna: Caixa): void {
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x + 0.5);
+  expect(a.width).toBeLessThan(coluna.width * 0.6);
+  expect(b.width).toBeLessThan(coluna.width * 0.6);
+}
+
+test("duração: cada bloco vai do início ao término, e o de menos de 30 min ocupa 30 min", async ({
+  page,
+}) => {
+  await entrar(page, "/semana/2026/6/21");
+  const grade = new GradeHorarios(page);
+
+  // [dia, título, minuto do topo, minutos da altura]
+  const casos: [string, string, number, number][] = [
+    [SEG_22_JUN, "Escrever o relatorio", minutos(14), 150],
+    [TER_23_JUN, "Aula de ingles", minutos(14), 120],
+    [TER_23_JUN, "Cafe com a Ana", minutos(15), 30],
+    [QUA_24_JUN, "Consulta", minutos(14), 60],
+    [QUA_24_JUN, "Academia", minutos(15), 60],
+    // 14:00 – 14:10: a altura mínima, para caber o título.
+    [QUI_25_JUN, "Tomar o remedio", minutos(14), 30],
+    [QUI_25_JUN, "Leitura", minutos(14, 15), 45],
+    [QUI_25_JUN, "Alongamento", minutos(6), 30],
+    // As que atravessam a meia-noite: a noite vai até 24:00, e a manhã,
+    // de 00:00 ao término, fica na coluna do dia seguinte.
+    [QUA_24_JUN, "Plantao", minutos(23), 60],
+    [QUI_25_JUN, "Plantao", 0, minutos(7)],
+    [SEX_26_JUN, "Revisar as provas", minutos(22), 120],
+    [SAB_27_JUN, "Revisar as provas", 0, 60],
+    [SAB_27_JUN, "Viagem de onibus", minutos(23), 60],
+  ];
+  for (const [dia, titulo, topo, altura] of casos) {
+    const bloco = grade.tarefa(grade.coluna(dia), titulo);
+    await expect(bloco, `${titulo} em ${dia}`).toHaveCount(1);
+    expect(await grade.minutoDoTopo(bloco, dia), `topo de ${titulo} em ${dia}`).toBeCloseTo(
+      topo,
+      0,
+    );
+    expect(
+      await grade.minutosDaAltura(bloco, dia),
+      `altura de ${titulo} em ${dia}`,
+    ).toBeCloseTo(altura, 0);
+  }
+  await expect(grade.tarefasEm(grade.colunas)).toHaveCount(casos.length);
+});
+
+test("duração: o bloco longo mostra o título e o intervalo em duas linhas, e o curto, o título e o início numa linha", async ({
+  page,
+}) => {
+  await entrar(page, "/semana/2026/6/21");
+  const grade = new GradeHorarios(page);
+
+  const longa = grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio");
+  await expect(longa).toHaveAccessibleName("Escrever o relatorio, 14:00");
+  expect(await grade.linhasDoTexto(longa)).toEqual([
+    "Escrever o relatorio",
+    "14:00 – 16:30",
+  ]);
+
+  const curta = grade.tarefa(grade.coluna(QUI_25_JUN), "Tomar o remedio");
+  await expect(curta).toHaveAccessibleName("Tomar o remedio, 14:00");
+  expect(await grade.linhasDoTexto(curta)).toEqual(["Tomar o remedio, 14:00"]);
+
+  // As duas partes da que atravessa a meia-noite mostram o intervalo inteiro.
+  for (const dia of [QUA_24_JUN, QUI_25_JUN]) {
+    expect(
+      await grade.linhasDoTexto(grade.tarefa(grade.coluna(dia), "Plantao")),
+      dia,
+    ).toEqual(["Plantao", "23:00 – 07:00"]);
+  }
+});
+
+test("duração: ficam lado a lado os blocos desenhados que se cruzam, e os que só encostam ficam com a largura toda", async ({
+  page,
+}) => {
+  await entrar(page, "/semana/2026/6/21");
+  const grade = new GradeHorarios(page);
+  const blocoEm = async (dia: string, titulo: string): Promise<Caixa> =>
+    grade.caixa(grade.tarefa(grade.coluna(dia), titulo));
+
+  // 14:00 – 16:00 e 15:00 – 15:30: a duração se cruza.
+  esperarLadoALadoNaColuna(
+    await blocoEm(TER_23_JUN, "Aula de ingles"),
+    await blocoEm(TER_23_JUN, "Cafe com a Ana"),
+    await grade.caixa(grade.coluna(TER_23_JUN)),
+  );
+
+  // 14:00 – 15:00 e 15:00 – 16:00: encostar não sobrepõe.
+  const quarta = await grade.caixa(grade.coluna(QUA_24_JUN));
+  for (const titulo of ["Consulta", "Academia"]) {
+    expect((await blocoEm(QUA_24_JUN, titulo)).width, titulo).toBeGreaterThan(
+      quarta.width * 0.8,
+    );
+  }
+
+  // 14:00 – 14:10 é desenhada até 14:30 e cruza a das 14:15.
+  esperarLadoALadoNaColuna(
+    await blocoEm(QUI_25_JUN, "Tomar o remedio"),
+    await blocoEm(QUI_25_JUN, "Leitura"),
+    await grade.caixa(grade.coluna(QUI_25_JUN)),
+  );
+});
+
+test("duração: a tarefa que atravessa a meia-noite aparece na noite do dia do início e na manhã do dia seguinte, e a manhã abre os detalhes", async ({
+  page,
+}) => {
+  await entrar(page, "/semana/2026/6/21");
+  const grade = new GradeHorarios(page);
+
+  const noite = grade.tarefa(grade.coluna(QUA_24_JUN), "Plantao");
+  const manha = grade.tarefa(grade.coluna(QUI_25_JUN), "Plantao");
+  await expect(noite).toHaveAccessibleName("Plantao, 23:00");
+  await expect(manha).toHaveAccessibleName("Plantao, 23:00");
+
+  // A manhã entra no lado a lado da quinta: o Alongamento (06:00 – 06:30)
+  // fica ao lado dela.
+  esperarLadoALadoNaColuna(
+    await grade.caixa(manha),
+    await grade.caixa(grade.tarefa(grade.coluna(QUI_25_JUN), "Alongamento")),
+    await grade.caixa(grade.coluna(QUI_25_JUN)),
+  );
+
+  await manha.click();
+  await expect(new PopoverDetalhes(page).titulo).toHaveText("Plantao");
+});
+
+test("duração: a de sábado que atravessa a meia-noite aparece na manhã do domingo da semana seguinte e no Dia do domingo", async ({
+  page,
+}) => {
+  const casca = await entrar(page, "/semana/2026/6/21");
+  const grade = new GradeHorarios(page);
+  await expect(
+    grade.tarefa(grade.coluna(SAB_27_JUN), "Viagem de onibus"),
+  ).toHaveAccessibleName("Viagem de onibus, 23:00");
+
+  await casca.cabecalho.proximo.click();
+  await casca.esperarCaminho("/semana/2026/6/28");
+  const domingo = grade.tarefa(grade.coluna(DOM_28_JUN), "Viagem de onibus");
+  await expect(domingo).toHaveAccessibleName("Viagem de onibus, 23:00");
+  expect(await grade.minutoDoTopo(domingo, DOM_28_JUN)).toBeCloseTo(0, 0);
+  expect(await grade.minutosDaAltura(domingo, DOM_28_JUN)).toBeCloseTo(minutos(7), 0);
+  await expect(grade.tarefasEm(grade.colunas)).toHaveCount(1);
+
+  await casca.abrir("/dia/2026/6/28");
+  const noDia = grade.tarefa(grade.coluna(DOM_28_JUN), "Viagem de onibus");
+  await expect(noDia).toHaveAccessibleName("Viagem de onibus, 23:00");
+  expect(await grade.minutoDoTopo(noDia, DOM_28_JUN)).toBeCloseTo(0, 0);
+  expect(await grade.minutosDaAltura(noDia, DOM_28_JUN)).toBeCloseTo(minutos(7), 0);
+  await noDia.click();
+  await expect(new PopoverDetalhes(page).titulo).toHaveText("Viagem de onibus");
+});
+
+test("duração: o fantasma da criação vai do trecho clicado até 1 h depois, e o das 23:30 continua na manhã do dia seguinte", async ({
+  page,
+}) => {
+  await entrar(page, "/semana/2026/10/6");
+  const grade = new GradeHorarios(page);
+  const criacao = new PopoverCriacao(page);
+
+  await grade.clicarNoHorario(QUA_07, minutos(15, 40));
+  const fantasma = grade.fantasma(grade.coluna(QUA_07));
+  await expect(fantasma).toHaveAccessibleName("Nova tarefa: (Sem título), 15:30");
+  expect(await grade.minutoDoTopo(fantasma, QUA_07)).toBeCloseTo(minutos(15, 30), 0);
+  expect(await grade.minutosDaAltura(fantasma, QUA_07)).toBeCloseTo(60, 0);
+  await page.keyboard.press("Escape");
+  await expect(criacao.dialogo).toHaveCount(0);
+
+  await grade.rolarAte("20:00");
+  await grade.clicarNoHorario(QUA_07, minutos(23, 40));
+  const daNoite = grade.fantasma(grade.coluna(QUA_07));
+  await expect(daNoite).toHaveAccessibleName("Nova tarefa: (Sem título), 23:30");
+  expect(await grade.minutoDoTopo(daNoite, QUA_07)).toBeCloseTo(minutos(23, 30), 0);
+  expect(await grade.minutosDaAltura(daNoite, QUA_07)).toBeCloseTo(30, 0);
+  const daManha = grade.fantasma(grade.coluna(QUI_08));
+  await expect(daManha).toHaveAccessibleName("Nova tarefa: (Sem título), 23:30");
+  expect(await grade.minutoDoTopo(daManha, QUI_08)).toBeCloseTo(0, 0);
+  expect(await grade.minutosDaAltura(daManha, QUI_08)).toBeCloseTo(30, 0);
+});
+
+test("duração: no Mês, a tarefa que atravessa a meia-noite aparece só no dia do início, com a hora de início", async ({
+  page,
+}) => {
+  const casca = await entrar(page, "/mes/2026/6/21");
+  const mes = new GradeMensal(page);
+
+  const plantao = mes.tarefa(mes.celula(QUA_24_JUN), "Plantao");
+  await expect(plantao).toHaveAccessibleName("Plantao, 23:00");
+  await expect(plantao).toHaveText("23:00 Plantao");
+  await expect(mes.tarefa(mes.celula(QUI_25_JUN), "Plantao")).toHaveCount(0);
+  await expect(
+    mes.tarefa(mes.celula(SAB_27_JUN), "Viagem de onibus"),
+  ).toHaveAccessibleName("Viagem de onibus, 23:00");
+  // O domingo 28/06 está na grade de junho (a última semana): sem a manhã.
+  await expect(mes.tarefa(mes.celula(DOM_28_JUN), "Viagem de onibus")).toHaveCount(0);
+
+  // A grade de julho começa no domingo 28/06: a API traz a véspera (o
+  // sábado 27/06, que atravessa a meia-noite), e ela não aparece em célula
+  // nenhuma.
+  await casca.abrir("/mes/2026/7/1");
+  await expect(mes.tarefa(mes.celula(DOM_28_JUN), "Desfazer a mala")).toBeVisible();
+  await expect(mes.tarefa(mes.grade, "Viagem de onibus")).toHaveCount(0);
 });

@@ -5,7 +5,13 @@ import type { Rascunho } from "@/entities/tarefa";
 import { useAgora } from "@/shared/hooks";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
-import { MINUTOS_NO_DIA, separarPorDia, type Bloco } from "../model";
+import {
+  MINUTOS_NO_DIA,
+  separarPorDia,
+  trechoDoFantasma,
+  type Bloco,
+  type Intervalo,
+} from "../model";
 import { CalhaHoras } from "./_CalhaHoras";
 import { ColunaHorarios } from "./_ColunaHorarios";
 import { FaixaDiaInteiro } from "./_FaixaDiaInteiro";
@@ -34,15 +40,21 @@ type PropsGradeHorarios = {
   arraste?: EncaixeArraste;
 };
 
-/** O rascunho com hora, se ele cai em `dia`. */
+/**
+ * O rascunho com hora e o trecho dele na coluna de `dia`, se ele cai nela:
+ * no dia dele ou, passando da meia-noite, na manhã do dia seguinte.
+ */
 function fantasmaDaColuna(
   rascunho: Rascunho | null,
   dia: DataCivil,
-): (Rascunho & { hora: string }) | null {
-  if (rascunho?.data !== dia || rascunho.hora === null) {
+): { rascunho: Rascunho & { hora: string }; trecho: Intervalo } | null {
+  if (rascunho === null || rascunho.hora === null) {
     return null;
   }
-  return { ...rascunho, hora: rascunho.hora };
+  const trecho = trechoDoFantasma(rascunho, dia);
+  return trecho === null
+    ? null
+    : { rascunho: { ...rascunho, hora: rascunho.hora }, trecho };
 }
 
 const NENHUM: readonly Bloco[] = [];

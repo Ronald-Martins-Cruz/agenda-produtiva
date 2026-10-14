@@ -1,6 +1,6 @@
 import {
   MINUTOS_ACIMA_NA_ROLAGEM,
-  MINUTOS_BLOCO_TAREFA,
+  MINUTOS_MINIMOS_BLOCO,
   MINUTOS_TRECHO_CLIQUE,
 } from "@/shared/config/constantes";
 
@@ -12,14 +12,34 @@ export const MINUTOS_NO_DIA = HORAS_NO_DIA * MINUTOS_NA_HORA;
 export type Intervalo = { inicio: number; fim: number };
 
 /**
- * O trecho que o bloco de uma tarefa ocupa na grade: altura fixa a partir da
- * hora dela, cortada à meia-noite (a tarefa das 23:45 fica com um bloco mais
- * curto, mas no lugar certo).
+ * Onde um horário cai na grade: a parte no dia do início e, se ele atravessa
+ * a meia-noite, a manhã do dia seguinte (de 00:00 ao término), como no
+ * Google. O que termina à meia-noite em ponto fica inteiro no dia do início.
  */
-export function intervaloDoBloco(minutos: number): Intervalo {
+export type PartesDoHorario = { noDia: Intervalo; naManha: Intervalo | null };
+
+/** As partes de um horário que começa no minuto `inicio` e dura `duracao` minutos. */
+export function partesDoHorario(inicio: number, duracao: number): PartesDoHorario {
+  const fim = inicio + duracao;
+  if (fim <= MINUTOS_NO_DIA) {
+    return { noDia: { inicio, fim }, naManha: null };
+  }
   return {
-    inicio: minutos,
-    fim: Math.min(minutos + MINUTOS_BLOCO_TAREFA, MINUTOS_NO_DIA),
+    noDia: { inicio, fim: MINUTOS_NO_DIA },
+    naManha: { inicio: 0, fim: fim - MINUTOS_NO_DIA },
+  };
+}
+
+/**
+ * O trecho que o bloco ocupa na grade: o do horário, mas nunca mais baixo
+ * que `MINUTOS_MINIMOS_BLOCO`, para caber o título; e cortado à meia-noite
+ * (a tarefa das 23:45 fica com um bloco mais curto, mas no lugar certo). É
+ * também o que conta no lado a lado (`disporLadoALado`).
+ */
+export function intervaloDesenhado({ inicio, fim }: Intervalo): Intervalo {
+  return {
+    inicio,
+    fim: Math.min(Math.max(fim, inicio + MINUTOS_MINIMOS_BLOCO), MINUTOS_NO_DIA),
   };
 }
 

@@ -46,12 +46,19 @@ export const SEMANAS_MINIMAS_MES = 5;
 export const SEMANAS_SELETOR_DATA = 6;
 
 /**
- * Contrato 09 (só no app): a tarefa com hora ocupa na grade um bloco de altura
- * fixa, como no Google, equivalente a estes minutos. É também o que conta
- * para pôr tarefas lado a lado: as que se sobrepõem nesse intervalo dividem a
- * largura.
+ * Design §2 e §5.8: o término de uma tarefa com hora que não o informa
+ * (criar, ou mover da faixa "dia inteiro" para a grade), em minutos depois
+ * do início. A API o grava; o app só o desenha (o fantasma da criação e o do
+ * arraste vindo da faixa).
  */
-export const MINUTOS_BLOCO_TAREFA = 30;
+export const DURACAO_PADRAO_MINUTOS = 60;
+/**
+ * Contrato 09, renomeada na fase 24 (só no app): o bloco da tarefa com hora
+ * vai do início ao término, mas nunca é mais baixo que estes minutos, para
+ * caber o título (a tarefa de 10 min ocupa 30 na grade). O lado a lado conta
+ * o bloco desenhado: os que se cruzam nessa altura dividem a largura.
+ */
+export const MINUTOS_MINIMOS_BLOCO = 30;
 /**
  * Contrato 09 (só no app): a faixa "dia inteiro" recolhida mostra até este
  * número de linhas por dia. Com mais tarefas, mostra uma a menos e "+N mais".

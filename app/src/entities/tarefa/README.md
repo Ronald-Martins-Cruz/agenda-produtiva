@@ -7,13 +7,15 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
 
 - `Tarefa` e `Repeticao` (classes com `deObjeto`): a resposta de
   `GET /tarefas/:id`. Numa série, `data` é o início e `concluida` é sempre
-  `false`. `Repeticao` achata a união da API: `frequencia`, `intervalo`,
+  `false`. `horaFim` (fase 25) é o término, `null` sem hora. `Repeticao` achata a união da API: `frequencia`, `intervalo`,
   `diasSemana` (só na semanal), `mensal` (só na mensal) e `termino`.
 - Tipos: `Escopo` (`"esta" | "seguintes" | "todas"`) e `ESCOPOS`,
   `RespostaEscopo` (`Escopo | "cancelado"`), `InicioTarefa` (`{ data, hora }`,
-  `hora` nula = dia inteiro), `Rascunho` (`InicioTarefa & { titulo }`, o
-  fantasma que as grades desenham), `DadosNovaTarefa` (o corpo do
-  `POST /tarefas`) e `AlvoOcorrencia` (`{ tarefaId, dataOriginal }`).
+  `hora` nula = dia inteiro), `Rascunho` (`InicioTarefa & { horaFim,
+  titulo }`, o fantasma que as grades desenham; `horaFim` nulo sem hora ou
+  com o término incompleto), `DadosNovaTarefa` (o corpo do `POST /tarefas`,
+  com o `horaFim` sempre que há hora) e `AlvoOcorrencia` (`{ tarefaId,
+  dataOriginal }`).
 - `tarefaService` (`TarefaService`): `criar(dados)`, `editar(alvo,
   mudancas, escopo)` (fase 13), `buscar(id, signal?)`,
   `definirConclusao(alvo, concluida)`, `mover(alvo, mudancas, escopo)`
@@ -22,8 +24,8 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   `Error`. Na avulsa (`dataOriginal` nula), a conclusão, a edição e a
   exclusão não mandam `dataOriginal` nem `escopo`.
 - `MudancasTarefa` (fase 13): o corpo do `PATCH`, só com os campos que o
-  usuário mudou (`titulo`, `descricao`, `data`, `hora`, `peso`,
-  `repeticao`). `DadosNovaTarefa` aceita a `repeticao` (uma série nova).
+  usuário mudou (`titulo`, `descricao`, `data`, `hora`, `horaFim`, `peso`,
+  `repeticao`). A `hora` e o `horaFim` vão juntos quando um dos dois mudou. `DadosNovaTarefa` aceita a `repeticao` (uma série nova).
 - `Repeticao.toJSON()` (fase 13): a repetição na forma que a API recebe (a
   união por frequência, sem `diasSemana`/`mensal` de outra frequência); o
   `JSON.stringify` dos corpos de `criar` e `editar` a usa.
@@ -40,4 +42,24 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   do escopo é da API.
 - `nomeDoFantasma(rascunho)`, `tituloDoRascunho(rascunho)` e
   `TEXTO_DO_ESCOPO`: textos de tela compartilhados pelas grades e pelo
-  diálogo.
+  diálogo. `textoDoHorario(hora, horaFim)` (fase 25): o horário dos
+  detalhes, "14:00 – 16:30", "23:00 – 07:00 (dia seguinte)" quando atravessa
+  a meia-noite, só a hora sem término.
+
+### O par Início e Término (fase 25)
+
+- `CamposHorario({ horario, aoMudar })`: os dois campos `type="time"`,
+  "Início" e "Término", lado a lado, como no Google. O popover rápido e a
+  página de edição o usam (é o único lugar do par); quem o usa o esconde com
+  "Dia inteiro". Mudar o início chama `aoMudar` com o término andado junto
+  (`comInicio`, mantendo a duração); mudar o término muda só ele. Ao lado do
+  término, "(dia seguinte)" quando ele atravessa a meia-noite; embaixo, o
+  aviso "O término precisa ser diferente do início." quando são iguais. Quem
+  usa desabilita o Salvar por `horarioValido`.
+- Model (`model/horario.ts`, puro): `HorarioDigitado` (`{ hora, horaFim }`,
+  o texto dos campos), `terminoPadrao(hora)` (`DURACAO_PADRAO_MINUTOS`
+  depois, dando a volta: 23:30 → 00:30), `duracaoDoHorario(hora, horaFim)`
+  (minutos, 0 a 1439, ou `null` com um campo incompleto), `comInicio`,
+  `atravessaMeiaNoite(hora, horaFim)` (menor que o início e diferente de
+  00:00, como a API), `terminoIgualAoInicio` e `horarioValido` (as duas horas
+  completas e diferentes). Nada disso grava: quem decide é a API.

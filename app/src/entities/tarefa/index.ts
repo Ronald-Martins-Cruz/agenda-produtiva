@@ -1,9 +1,17 @@
-export { ESCOPOS, Repeticao, Tarefa } from "./model";
+export {
+  duracaoDoHorario,
+  ESCOPOS,
+  horarioValido,
+  Repeticao,
+  Tarefa,
+  terminoPadrao,
+} from "./model";
 export type {
   AlvoOcorrencia,
   DadosNovaTarefa,
   Escopo,
   FrequenciaRepeticao,
+  HorarioDigitado,
   InicioTarefa,
   MensalRepeticao,
   MudancasTarefa,
@@ -13,9 +21,11 @@ export type {
 } from "./model";
 export { TarefaService, tarefaService } from "./api";
 export {
+  CamposHorario,
   descreverRepeticao,
   DialogoEscopo,
   nomeDoFantasma,
   TEXTO_DO_ESCOPO,
+  textoDoHorario,
   tituloDoRascunho,
 } from "./ui";

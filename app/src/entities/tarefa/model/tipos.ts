@@ -20,15 +20,19 @@ export type InicioTarefa = { data: DataCivil; hora: string | null };
 
 /**
  * A tarefa que está sendo criada, como as grades a desenham (o bloco
- * fantasma, design §5.5): onde ela vai ficar e o título digitado até agora.
+ * fantasma, design §5.5): onde ela vai ficar, até quando (`horaFim`, o
+ * término digitado, ou `null` sem hora ou enquanto ele está incompleto) e o
+ * título digitado até agora.
  */
-export type Rascunho = InicioTarefa & { titulo: string };
+export type Rascunho = InicioTarefa & { horaFim: string | null; titulo: string };
 
 /**
  * O corpo de `POST /tarefas`: uma avulsa, ou uma série com a `repeticao`
- * (fase 13, a página completa).
+ * (fase 13, a página completa). `horaFim` é o término, que vai sempre que há
+ * hora (fase 25); sem hora, `null`.
  */
 export type DadosNovaTarefa = InicioTarefa & {
+  horaFim: string | null;
   titulo: string;
   descricao: string;
   peso: number;

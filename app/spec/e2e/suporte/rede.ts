@@ -46,3 +46,14 @@ export function proximoPatch(page: Page): Promise<Request> {
       pedido.method() === "PATCH" && /\/tarefas\/\d+$/.test(pedido.url()),
   );
 }
+
+/**
+ * O próximo `POST /tarefas` que sair do navegador, para conferir o corpo
+ * (`postDataJSON()`): o término vai junto com a hora. Crie a promessa antes
+ * do clique.
+ */
+export function proximoPost(page: Page): Promise<Request> {
+  return page.waitForRequest(
+    (pedido) => pedido.method() === "POST" && /\/tarefas$/.test(pedido.url()),
+  );
+}

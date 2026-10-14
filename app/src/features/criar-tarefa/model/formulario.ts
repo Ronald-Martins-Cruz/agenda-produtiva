@@ -1,7 +1,9 @@
-import type {
-  DadosNovaTarefa,
-  InicioTarefa,
-  Rascunho,
+import {
+  horarioValido,
+  terminoPadrao,
+  type DadosNovaTarefa,
+  type InicioTarefa,
+  type Rascunho,
 } from "@/entities/tarefa";
 import {
   PESO_MAXIMO,
@@ -19,14 +21,16 @@ const MINUTOS_NA_HORA = 60;
 const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
 
 /**
- * Os campos do popover rápido de criação, como estão na tela: a data e a
- * hora são o texto dos campos (podem estar vazios ou incompletos enquanto o
- * usuário digita). Com `diaInteiro`, a hora é ignorada.
+ * Os campos do popover rápido de criação, como estão na tela: a data, a hora
+ * (o "Início") e o término (`horaFim`) são o texto dos campos (podem estar
+ * vazios ou incompletos enquanto o usuário digita). Com `diaInteiro`, a hora
+ * e o término são ignorados.
  */
 export type FormularioCriacao = {
   titulo: string;
   data: string;
   hora: string;
+  horaFim: string;
   diaInteiro: boolean;
   peso: number;
   descricao: string;
@@ -54,18 +58,21 @@ export function proximaHoraCheia(agora: Agora): InicioTarefa {
 }
 
 /**
- * O formulário de quem acabou de abrir a criação em `inicio`. Sem hora (o
- * clique num dia do Mês ou na faixa), ele vem com "Dia inteiro" marcado, e o
- * campo de hora guarda `horaSugerida` para quando o usuário desmarcar.
+ * O formulário de quem acabou de abrir a criação em `inicio`, com o término
+ * 1 h depois (`terminoPadrao`; 15:30 → 16:30). Sem hora (o clique num dia do
+ * Mês ou na faixa), ele vem com "Dia inteiro" marcado, e os campos guardam
+ * `horaSugerida` e o término dela para quando o usuário desmarcar.
  */
 export function formularioInicial(
   inicio: InicioTarefa,
   horaSugerida: string,
 ): FormularioCriacao {
+  const hora = inicio.hora ?? horaSugerida;
   return {
     titulo: "",
     data: inicio.data,
-    hora: inicio.hora ?? horaSugerida,
+    hora,
+    horaFim: terminoPadrao(hora),
     diaInteiro: inicio.hora === null,
     peso: PESO_PADRAO,
     descricao: "",
@@ -73,23 +80,28 @@ export function formularioInicial(
 }
 
 /**
- * Onde a tarefa vai ficar e o título até agora (o bloco fantasma), ou
- * `null` enquanto a data, ou a hora sem "Dia inteiro", não é válida.
+ * Onde a tarefa vai ficar, até quando e o título até agora (o bloco
+ * fantasma), ou `null` enquanto a data, ou a hora sem "Dia inteiro", não é
+ * válida. O término incompleto fica `null` (o fantasma usa o padrão).
  */
 export function rascunhoDo(formulario: FormularioCriacao): Rascunho | null {
-  const { data, hora, diaInteiro, titulo } = formulario;
+  const { data, hora, horaFim, diaInteiro, titulo } = formulario;
   if (!ehDataCivil(data)) {
     return null;
   }
   if (diaInteiro) {
-    return { data, hora: null, titulo };
+    return { data, hora: null, horaFim: null, titulo };
   }
-  return ehHora(hora) ? { data, hora, titulo } : null;
+  if (!ehHora(hora)) {
+    return null;
+  }
+  return { data, hora, horaFim: ehHora(horaFim) ? horaFim : null, titulo };
 }
 
 /**
- * O corpo de `POST /tarefas`, ou `null` se ainda não dá para salvar: o
- * título vazio (ou só com espaços), a data ou a hora inválidas.
+ * O corpo de `POST /tarefas`, com o término sempre que há hora, ou `null` se
+ * ainda não dá para salvar: o título vazio (ou só com espaços), a data
+ * inválida, ou, sem "Dia inteiro", o início e o término incompletos ou iguais.
  */
 export function dadosDaTarefa(
   formulario: FormularioCriacao,
@@ -99,11 +111,15 @@ export function dadosDaTarefa(
   if (titulo === "" || rascunho === null) {
     return null;
   }
+  if (!formulario.diaInteiro && !horarioValido(formulario)) {
+    return null;
+  }
   return {
     titulo,
     descricao: formulario.descricao,
     data: rascunho.data,
     hora: rascunho.hora,
+    horaFim: rascunho.horaFim,
     peso: formulario.peso,
   };
 }

@@ -91,7 +91,7 @@ test.describe("a página de edição", () => {
     await expect(edicao.pagina).toHaveAccessibleName("Editar tarefa");
     await expect(edicao.titulo).toHaveValue("D");
     await expect(edicao.data).toHaveValue("2026-10-06");
-    await expect(edicao.hora).toHaveValue("14:00");
+    await expect(edicao.inicio).toHaveValue("14:00");
     await expect(edicao.diaInteiro).not.toBeChecked();
     await expect(edicao.repeticao).toHaveValue(NAO_SE_REPETE);
     await expect(edicao.peso).toHaveValue("2");
@@ -169,7 +169,7 @@ test.describe("salvar uma ocorrência de série com cada escopo", () => {
 
     const edicao = await editarDaColuna(page, QUA_14, AGUA);
     await expect(edicao.data).toHaveValue("2026-10-14");
-    await expect(edicao.hora).toHaveValue("08:00");
+    await expect(edicao.inicio).toHaveValue("08:00");
     await expect(edicao.repeticao).toHaveValue(TEXTO_AGUA);
     await edicao.titulo.fill("Regar");
     const patch = proximoPatch(page);
@@ -390,7 +390,7 @@ test.describe('o "Mais opções" do popover rápido', () => {
     await expect(edicao.pagina).toHaveAccessibleName("Nova tarefa");
     await expect(edicao.titulo).toHaveValue("Dentista");
     await expect(edicao.data).toHaveValue("2026-10-07");
-    await expect(edicao.hora).toHaveValue("15:30");
+    await expect(edicao.inicio).toHaveValue("15:30");
     await expect(edicao.peso).toHaveValue("7");
     await expect(edicao.descricao).toHaveValue("Remarcar");
     await expect(edicao.repeticao).toHaveValue(NAO_SE_REPETE);

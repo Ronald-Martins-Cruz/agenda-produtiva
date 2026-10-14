@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 22 (vaga 1, resolvendo o rebase), 25 (vaga 2) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `104fd35` (fase 24)
+**Em andamento:** 25 (vaga 2), 29 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `d8a43a5` (fase 22)
 
 ---
 
@@ -37,14 +37,14 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 |---|---|---|---|---|---|---|
 | 20 | [Categorias na API](fases/20-categorias-api.md) | — | ✅ concluída | — | `3159efe` | [20](handoffs/20-categorias-api.md) |
 | 21 | [Término na API](fases/21-termino-api.md) | — | ✅ concluída | — | `0888b73` | [21](handoffs/21-termino-api.md) |
-| 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | 🔄 em andamento | 1 | — | — |
+| 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | ✅ concluída | — | `d8a43a5` | [22](handoffs/22-categoria-na-tarefa-api.md) |
 | 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | ✅ concluída | — | `f64cefc` | [23](handoffs/23-gaveta.md) |
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ✅ concluída | — | `104fd35` | [24](handoffs/24-grade-duracao.md) |
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | 🔄 em andamento | 2 | — | — |
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
-| 29 | [Análise na API](fases/29-analise-api.md) | 22 | ⬜ a fazer | — | — | — |
+| 29 | [Análise na API](fases/29-analise-api.md) | 22 | 🔄 em andamento | 1 | — | — |
 | 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ⬜ a fazer | — | — | — |
 | 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ⬜ a fazer | — | — | — |
 | 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | ⬜ a fazer | — | — | — |
@@ -73,7 +73,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 22 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 29 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 25 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -100,19 +100,6 @@ máximo três fases ao mesmo tempo, uma por vaga.
 *(o coordenador registra aqui o que uma fase deixou para trás e ainda não
 foi resolvido, a partir do relatório do subcoordenador)*
 
-- **Fase 22 pronta, falta integrar** (14/10/2026): o commit `decc30b` do
-  branch `fase/22-categoria-na-tarefa-api`, na vaga 1, passou na verificação
-  completa do construtor (741 testes da API, 178 do E2E) e na revisão. O
-  rebase sobre a `main` `948010a` conflita só em `docs/plano/v2/decisoes.md`
-  (as seções novas das fases 22 e 26 no fim; a `main` agora tem também a 24,
-  `104fd35`). **Atenção ao revalidar:** o `categorias.spec.ts` da 26 exclui
-  "Carreira" (com Concursos, Faculdade e Trabalho) e "Sono" esperando
-  sucesso; se a massa da 22 puser tarefa numa delas, o E2E quebra (aviso da
-  fase 24). A massa `040` da 24 usa só Habilidades sociais, Aparência,
-  Tratamento da dor, Atividade física e Alimentação. Parado a pedido do usuário,
-  para poupar tokens. Ao retomar: devolver ao subcoordenador da 22 (ou a um
-  novo, na vaga 1) para resolver e revalidar, e integrar. Sem migração. Ao
-  integrar, mover para baixo as três pendências marcadas "(fase 22)".
 - **Vigia da manhã sem o guarda do botão** (fase 24, revisor): o `pointermove`
   de `mover-tarefa/ui/_usePressionarSemArrastar.ts` não confere `ev.buttons`.
   Se o `pointerup` se perder, o próximo clique de verdade é engolido uma vez.
@@ -128,6 +115,12 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **As duas partes da meia-noite têm o mesmo nome acessível** (fase 24): os
   E2E das fases 25, 28 e 32 procuram o bloco dentro da coluna. As fases 27,
   28 e 30 não excluem as cinco subcategorias da massa `040` nem FAR e Saúde.
+- **Regra da massa do usuário 1** (fases 22 e 24): o `categorias.spec.ts` da
+  26 exclui Carreira (com Concursos, Faculdade e Trabalho) e Sono esperando
+  sucesso. Tarefa do usuário 1 na massa só em Saúde, FAR, Alimentação,
+  Atividade física, Tratamento da dor, Aparência e Habilidades sociais. Vale
+  para as fases 25, 27 e 28; a 27 troca o `page.route` da 26 por uma tarefa
+  real numa delas.
 - **Categoria conferida fora da transação** (fase 22, revisor): o
   `GestorTarefa` lê a categoria pelo repositório da fase 20, fora da
   transação da tarefa. Numa corrida, uma categoria excluída entre a

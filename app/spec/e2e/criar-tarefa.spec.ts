@@ -47,7 +47,7 @@ test.describe("criar pelo clique num horário vazio", () => {
     await expect(criacao.dialogo).toBeVisible();
     await expect(criacao.titulo).toBeFocused();
     await expect(criacao.data).toHaveValue("2026-10-07");
-    await expect(criacao.hora).toHaveValue("15:30");
+    await expect(criacao.inicio).toHaveValue("15:30");
     await expect(criacao.diaInteiro).not.toBeChecked();
     await expect(criacao.peso).toHaveValue("5");
 
@@ -63,7 +63,7 @@ test.describe("criar pelo clique num horário vazio", () => {
     await tarefa.click();
     const detalhes = new PopoverDetalhes(page);
     await expect(detalhes.titulo).toHaveText("Ligar para o dentista");
-    await expect(detalhes.texto("quarta-feira, 7 de outubro · 15:30")).toBeVisible();
+    await expect(detalhes.texto("quarta-feira, 7 de outubro · 15:30 – 16:30")).toBeVisible();
     await expect(detalhes.texto("Peso 7")).toBeVisible();
     await expect(detalhes.texto("Remarcar a consulta")).toBeVisible();
   });
@@ -78,14 +78,14 @@ test.describe("criar pelo clique num horário vazio", () => {
     await grade.clicarNoHorario(TER_06, minutos("16:10"));
 
     await expect(criacao.data).toHaveValue("2026-10-06");
-    await expect(criacao.hora).toHaveValue("16:00");
+    await expect(criacao.inicio).toHaveValue("16:00");
     await criacao.criar("Revisar a apresentacao");
 
     const tarefa = grade.tarefa(grade.coluna(TER_06), "Revisar a apresentacao");
     await expect(tarefa).toHaveAccessibleName("Revisar a apresentacao, 16:00");
     await tarefa.click();
     const detalhes = new PopoverDetalhes(page);
-    await expect(detalhes.texto("terça-feira, 6 de outubro · 16:00")).toBeVisible();
+    await expect(detalhes.texto("terça-feira, 6 de outubro · 16:00 – 17:00")).toBeVisible();
     await expect(detalhes.texto("Peso 5")).toBeVisible();
   });
 
@@ -112,7 +112,7 @@ test.describe("criar pelo clique num horário vazio", () => {
 
     await criacao.titulo.fill("Rascunho");
     await expect(fantasma).toHaveAccessibleName("Nova tarefa: Rascunho, 15:30");
-    await criacao.hora.fill("17:00");
+    await criacao.inicio.fill("17:00");
     await expect(fantasma).toHaveAccessibleName("Nova tarefa: Rascunho, 17:00");
     await criacao.diaInteiro.check();
     await expect(grade.fantasma(coluna)).toHaveCount(0);
@@ -138,7 +138,7 @@ test.describe("criar sem hora no Dia e na Semana", () => {
 
     await grade.clicarNoHorario(QUI_08, minutos("09:00"));
     await criacao.diaInteiro.check();
-    await expect(criacao.hora).toBeHidden();
+    await expect(criacao.inicio).toBeHidden();
     await criacao.criar("Comprar o presente");
 
     const naFaixa = grade.tarefa(grade.diaInteiro(QUI_08), "Comprar o presente");
@@ -198,7 +198,7 @@ test("a data e a hora digitadas no popover valem, e o detalhe mostra o ano quand
 
   await new GradeHorarios(page).clicarNoHorario(QUA_07, minutos("15:40"));
   await criacao.data.fill("2027-01-05");
-  await criacao.hora.fill("08:15");
+  await criacao.inicio.fill("08:15");
   await criacao.criar("Renovar o seguro");
   await expect(criacao.dialogo).toHaveCount(0);
 
@@ -208,7 +208,7 @@ test("a data e a hora digitadas no popover valem, e o detalhe mostra o ano quand
   await expect(tarefa).toHaveAccessibleName("Renovar o seguro, 08:15");
   await tarefa.click();
   await expect(
-    new PopoverDetalhes(page).texto("terça-feira, 5 de janeiro de 2027 · 08:15"),
+    new PopoverDetalhes(page).texto("terça-feira, 5 de janeiro de 2027 · 08:15 – 09:15"),
   ).toBeVisible();
 });
 

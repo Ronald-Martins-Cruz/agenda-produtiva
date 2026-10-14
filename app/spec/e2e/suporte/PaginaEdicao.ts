@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { AVISO_DO_TERMINO, TEXTO_DIA_SEGUINTE } from "./PopoverCriacao";
+
 /** O texto da opção do seletor de repetição que abre o diálogo "Repetição personalizada". */
 export const PERSONALIZAR = "Personalizar…";
 /** O texto da opção do seletor de repetição de uma tarefa avulsa. */
@@ -11,8 +13,9 @@ export const NAO_SE_REPETE = "Não se repete";
  * popover rápido), no molde da página "Mais opções" do Google. É o
  * `main` da página, com o nome "Editar tarefa" ou "Nova tarefa":
  * - no topo, "Fechar" (o ×), o "Título" e "Salvar";
- * - "Data" (`AAAA-MM-DD`), "Hora" (`HH:mm`; some com "Dia inteiro") e a
- *   caixa "Dia inteiro";
+ * - "Data" (`AAAA-MM-DD`), "Início" e "Término" (`HH:mm`; somem com "Dia
+ *   inteiro", com "(dia seguinte)" e o aviso do término igual ao início, como
+ *   no popover rápido) e a caixa "Dia inteiro";
  * - "Repetição": um seletor cujas opções são os textos dos atalhos, na ordem
  *   do design §3 ("Não se repete", "Diariamente", "Semanal: cada
  *   terça-feira"… "Personalizar…"); o valor de cada opção é o próprio texto,
@@ -29,7 +32,10 @@ export class PaginaEdicao {
   readonly titulo: Locator;
   readonly salvar: Locator;
   readonly data: Locator;
-  readonly hora: Locator;
+  readonly inicio: Locator;
+  readonly termino: Locator;
+  readonly diaSeguinte: Locator;
+  readonly avisoDoTermino: Locator;
   readonly diaInteiro: Locator;
   readonly repeticao: Locator;
   readonly peso: Locator;
@@ -45,7 +51,10 @@ export class PaginaEdicao {
     this.titulo = this.pagina.getByRole("textbox", { name: "Título", exact: true });
     this.salvar = this.pagina.getByRole("button", { name: "Salvar", exact: true });
     this.data = this.pagina.getByLabel("Data", { exact: true });
-    this.hora = this.pagina.getByLabel("Hora", { exact: true });
+    this.inicio = this.pagina.getByLabel("Início", { exact: true });
+    this.termino = this.pagina.getByLabel("Término", { exact: true });
+    this.diaSeguinte = this.pagina.getByText(TEXTO_DIA_SEGUINTE, { exact: true });
+    this.avisoDoTermino = this.pagina.getByText(AVISO_DO_TERMINO, { exact: true });
     this.diaInteiro = this.pagina.getByRole("checkbox", {
       name: "Dia inteiro",
       exact: true,

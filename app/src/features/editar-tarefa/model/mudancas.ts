@@ -31,8 +31,11 @@ function repeticaoVai(
 
 /**
  * O corpo do `PATCH`: só os campos que mudaram de `inicial` para `atual`
- * (emenda da fase 05). `data` só quando a data mudou, e a `repeticao` como
- * diz `repeticaoVai`; vazio quando nada mudou, e aí não há o que salvar.
+ * (emenda da fase 05). `data` só quando a data mudou; a `hora` e o
+ * `horaFim` juntos quando qualquer um dos dois mudou (handoff 21: só o
+ * término, com "seguintes" ou "todas", juntaria a hora da série ao término
+ * novo; no dia inteiro, os dois nulos); e a `repeticao` como diz
+ * `repeticaoVai`. Vazio quando nada mudou, e aí não há o que salvar.
  * `regraDaSerie`: a repetição mostrada é a regra da série, que a API anda
  * sozinha com a data (a escolha fixa com que a página abriu).
  */
@@ -51,8 +54,9 @@ export function mudancasEntre(
   if (atual.data !== inicial.data) {
     mudancas.data = atual.data;
   }
-  if (atual.hora !== inicial.hora) {
+  if (atual.hora !== inicial.hora || atual.horaFim !== inicial.horaFim) {
     mudancas.hora = atual.hora;
+    mudancas.horaFim = atual.horaFim;
   }
   if (atual.peso !== inicial.peso) {
     mudancas.peso = atual.peso;

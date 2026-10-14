@@ -198,7 +198,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   // Pela grade de hoje (são 08:00), às 09:10: cria no começo do trecho, 09:00.
   await grade.clicarNoHorario(DOM_04, minutos(9, 10));
   await expect(criacao.data).toHaveValue("2026-10-04");
-  await expect(criacao.hora).toHaveValue("09:00");
+  await expect(criacao.inicio).toHaveValue("09:00");
   await criacao.titulo.fill(ORCAMENTO);
   await criacao.peso.selectOption("3");
   await criacao.salvar.click();
@@ -220,7 +220,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   // Pela grade da segunda, às 14:10: cria no começo do trecho, 14:00.
   await grade.clicarNoHorario(SEG_05, minutos(14, 10));
   await expect(criacao.data).toHaveValue("2026-10-05");
-  await expect(criacao.hora).toHaveValue("14:00");
+  await expect(criacao.inicio).toHaveValue("14:00");
   await criacao.titulo.fill(RELATORIO);
   await criacao.peso.selectOption("6");
   await criacao.salvar.click();
@@ -237,7 +237,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   await expect(edicao.pagina).toHaveAccessibleName("Nova tarefa");
   await expect(edicao.titulo).toHaveValue(EXERCICIOS);
   await expect(edicao.data).toHaveValue("2026-10-04");
-  await expect(edicao.hora).toHaveValue("07:00");
+  await expect(edicao.inicio).toHaveValue("07:00");
   await expect(edicao.peso).toHaveValue("4");
   await edicao.escolherRepeticao(TODOS_OS_DIAS_UTEIS);
   await edicao.salvar.click();

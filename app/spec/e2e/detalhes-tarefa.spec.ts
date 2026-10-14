@@ -49,7 +49,7 @@ test.describe("o popover de detalhes", () => {
 
     await tarefa.click();
     await expect(detalhes.titulo).toHaveText("D");
-    await expect(detalhes.texto("terça-feira, 6 de outubro · 14:00")).toBeVisible();
+    await expect(detalhes.texto("terça-feira, 6 de outubro · 14:00 – 14:30")).toBeVisible();
     await expect(detalhes.texto("Peso 2")).toBeVisible();
     await expect(detalhes.texto("ter 06, pendente")).toBeVisible();
     await expect(detalhes.concluir).toBeVisible();
@@ -71,7 +71,7 @@ test.describe("o popover de detalhes", () => {
     const detalhes = new PopoverDetalhes(page);
 
     await grade.tarefa(grade.coluna(SAB_03), "Caminhada").click();
-    await expect(detalhes.texto("sábado, 3 de outubro · 07:00")).toBeVisible();
+    await expect(detalhes.texto("sábado, 3 de outubro · 07:00 – 07:30")).toBeVisible();
     await expect(detalhes.texto("Diariamente, 4 vezes")).toBeVisible();
     await expect(detalhes.texto("Peso 3")).toBeVisible();
     await expect(detalhes.texto("Volta no quarteirao")).toBeVisible();
@@ -96,7 +96,7 @@ test.describe("o popover de detalhes", () => {
     await mes.mais(mes.celula(SEG_12)).click();
     await mes.tarefa(mes.popoverDoDia(SEG_12), "Repetido").first().click();
     await expect(detalhes.titulo).toHaveText("Repetido");
-    await expect(detalhes.texto("segunda-feira, 12 de outubro · 08:30")).toBeVisible();
+    await expect(detalhes.texto("segunda-feira, 12 de outubro · 08:30 – 09:00")).toBeVisible();
   });
 });
 

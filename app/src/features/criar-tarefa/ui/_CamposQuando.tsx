@@ -1,6 +1,7 @@
 import { Clock } from "lucide-react";
 import { useId } from "react";
 
+import { CamposHorario } from "@/entities/tarefa";
 import { DATA_MAXIMA, DATA_MINIMA } from "@/shared/lib/data-civil";
 import { Checkbox } from "@/shared/shadcn/checkbox";
 import { Input } from "@/shared/shadcn/input";
@@ -13,14 +14,17 @@ type PropsCamposQuando = {
   alterar: (campos: Partial<FormularioCriacao>) => void;
 };
 
-/** A data, a hora (que some com "Dia inteiro") e a caixa "Dia inteiro". */
+/**
+ * A data, o início e o término (o par de `CamposHorario`, que some com "Dia
+ * inteiro") e a caixa "Dia inteiro".
+ */
 export function CamposQuando({ formulario, alterar }: PropsCamposQuando) {
   const idDiaInteiro = useId();
   return (
     <div className="flex items-start gap-4">
       <Clock aria-hidden className="mt-2 size-5 shrink-0 text-muted-foreground" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-start gap-2">
           <Input
             type="date"
             aria-label="Data"
@@ -33,14 +37,9 @@ export function CamposQuando({ formulario, alterar }: PropsCamposQuando) {
             className="w-auto"
           />
           {formulario.diaInteiro ? null : (
-            <Input
-              type="time"
-              aria-label="Hora"
-              value={formulario.hora}
-              onChange={(evento) => {
-                alterar({ hora: evento.target.value });
-              }}
-              className="w-auto"
+            <CamposHorario
+              horario={{ hora: formulario.hora, horaFim: formulario.horaFim }}
+              aoMudar={alterar}
             />
           )}
         </div>

@@ -5,6 +5,15 @@ export type {
   TerminoRepeticao,
 } from "./Repeticao";
 export { Tarefa } from "./Tarefa";
+export {
+  atravessaMeiaNoite,
+  comInicio,
+  duracaoDoHorario,
+  horarioValido,
+  terminoIgualAoInicio,
+  terminoPadrao,
+} from "./horario";
+export type { HorarioDigitado } from "./horario";
 export { ESCOPOS } from "./tipos";
 export type {
   AlvoOcorrencia,

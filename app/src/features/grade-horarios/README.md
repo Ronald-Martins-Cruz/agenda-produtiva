@@ -43,10 +43,12 @@ expande repetição nem decide regra, e não calcula término para gravar.
     `hora: null` e `ancora` = a célula;
   - `rascunho` (`Rascunho` de `@/entities/tarefa`): a tarefa sendo criada. Com
     hora, o bloco fantasma na coluna do dia, por cima das tarefas e na largura
-    toda, da hora até `DURACAO_PADRAO_MINUTOS` depois (o que a API grava sem
-    término), continuando na manhã do dia seguinte se passa da meia-noite
-    (`trechoDoFantasma`, em `model/fantasma.ts`: é ali que a fase 25 liga o
-    término digitado); sem hora, uma linha na célula da faixa. Os dois são
+    toda, da hora até o término digitado (`rascunho.horaFim`; com ele
+    incompleto, `DURACAO_PADRAO_MINUTOS` depois), continuando na manhã do dia
+    seguinte se passa da meia-noite (`trechoDoFantasma`, em
+    `model/fantasma.ts`), com o texto do bloco de verdade (título e intervalo
+    em duas linhas a partir de `MINUTOS_PARA_DUAS_LINHAS`); sem hora, uma
+    linha na célula da faixa. Os dois são
     `img` "Nova tarefa: <título ou (Sem título)>[, hora]" e não recebem
     clique.
 

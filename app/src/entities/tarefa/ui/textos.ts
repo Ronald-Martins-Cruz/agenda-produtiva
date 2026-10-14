@@ -1,4 +1,22 @@
-import type { Escopo, Rascunho } from "../model";
+import { atravessaMeiaNoite, type Escopo, type Rascunho } from "../model";
+
+/** O que vem depois do término que atravessa a meia-noite (fase 25). */
+export const TEXTO_DIA_SEGUINTE = "(dia seguinte)";
+
+/**
+ * O horário de uma tarefa com hora, como os detalhes o mostram: "14:00 –
+ * 16:30"; "23:00 – 07:00 (dia seguinte)" quando atravessa a meia-noite; só a
+ * hora, sem término.
+ */
+export function textoDoHorario(hora: string, horaFim: string | null): string {
+  if (horaFim === null) {
+    return hora;
+  }
+  const intervalo = `${hora} – ${horaFim}`;
+  return atravessaMeiaNoite(hora, horaFim)
+    ? `${intervalo} ${TEXTO_DIA_SEGUINTE}`
+    : intervalo;
+}
 
 /** O título digitado, ou "(Sem título)" enquanto ele está vazio, como no Google. */
 export function tituloDoRascunho(rascunho: Rascunho): string {

@@ -134,7 +134,7 @@ test.describe("Dia e Semana", () => {
     const criacao = new PopoverCriacao(page);
     await grade.clicarNoHorario(QUA_07, minutos(10));
     await criacao.titulo.fill("Fora da grade");
-    await criacao.hora.fill("10:07");
+    await criacao.inicio.fill("10:07");
     await criacao.salvar.click();
     await expect(criacao.dialogo).toHaveCount(0);
     const tarefa = grade.tarefa(grade.coluna(QUA_07), "Fora da grade");

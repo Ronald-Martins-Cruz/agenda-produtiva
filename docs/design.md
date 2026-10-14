@@ -312,25 +312,49 @@ abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
 ### 5.5 Criar
 
 Clicar num horário vazio (Dia e Semana) ou num dia (Mês) abre o
-**popover rápido**: título, data, hora ou "dia inteiro", peso (padrão 5),
-descrição, "Mais opções" e "Salvar". "Mais opções" leva à página de edição com
-o que já foi digitado. O clique na grade cria no começo do trecho de
-`MINUTOS_TRECHO_CLIQUE` clicado (15:40 → 15:30); na faixa "dia inteiro" e no
-Mês, sem hora. Enquanto o
-popover está aberto, um bloco fantasma mostra na grade onde a tarefa vai
-ficar.
+**popover rápido**: título, data, **Início** e **Término** ou "dia inteiro",
+peso (padrão 5), descrição, "Mais opções" e "Salvar". "Mais opções" leva à
+página de edição com o que já foi digitado, o término incluído. O clique na
+grade cria do começo do trecho de `MINUTOS_TRECHO_CLIQUE` clicado até
+`DURACAO_PADRAO_MINUTOS` depois (15:40 → 15:30 – 16:30); na faixa "dia
+inteiro" e no Mês, sem hora, e tirar o "Dia inteiro" põe o próximo horário
+cheio de hoje e o término 1 h depois. Enquanto o popover está aberto, um
+bloco fantasma mostra na grade onde a tarefa vai ficar, do início ao término
+digitados (passando da meia-noite, também na manhã do dia seguinte, como a
+tarefa gravada).
+
+- **Início e Término**, como no Google: mudar o início leva o término junto,
+  mantendo a duração (15:30 – 17:15 com o início em 16:00 dá 16:00 – 17:45);
+  mudar o término muda só a duração. O término menor que o início é no dia
+  seguinte, e o campo mostra "(dia seguinte)" ao lado dele (o término às 00:00
+  em ponto fecha o próprio dia, sem o aviso). O término igual ao início não
+  salva: "Salvar" fica desabilitado, e o aviso "O término precisa ser
+  diferente do início." diz por quê. Nada disso é regra que grava: é o
+  formulário, e quem decide o que vale é a API (§2).
+- O `POST` leva o término sempre que há hora.
 
 ### 5.6 Detalhes
 
-Clicar numa tarefa abre o **popover de detalhes**: título, data e hora,
-repetição em texto, peso e descrição. As ações são marcar como concluída (ou
-desmarcar), editar (abre a página) e excluir. Esc fecha.
+Clicar numa tarefa abre o **popover de detalhes**: título, data e horário,
+repetição em texto, peso e descrição. O horário é o intervalo,
+"terça-feira, 6 de outubro · 14:00 – 16:30", com "(dia seguinte)" quando
+atravessa a meia-noite ("quarta-feira, 24 de junho · 23:00 – 07:00 (dia
+seguinte)"); sem hora, só a data. Aberta pela parte da manhã (§5.3), é a
+mesma tarefa, com o mesmo texto: a data é a do início. As ações são marcar
+como concluída (ou desmarcar), editar (abre a página) e excluir. Esc fecha.
 
 ### 5.7 Página de edição
 
 Todos os campos, inclusive a repetição (atalhos e Personalizar). Salvar numa
 repetida pergunta o escopo (§3.1).
 
+- O início e o término são o mesmo par do popover rápido (§5.5), com o mesmo
+  comportamento. A página abre com o término da ocorrência (o da edição "Esta
+  tarefa", se houver), e ele anda nos escopos como a hora: mudar só o término
+  numa repetida oferece os três escopos. O `PATCH` leva a hora e o término
+  **juntos** quando qualquer um dos dois mudou, para o que a tela mostra ser o
+  que fica: só o término, em "Esta e as seguintes" ou "Todas", juntaria a
+  hora da série ao término novo. Levar ao dia inteiro manda os dois nulos.
 - Os atalhos são refeitos quando a data muda, e o atalho escolhido acompanha
   a data, como no Google: "Semanal: cada terça-feira" com a data numa quinta
   vira "cada quinta-feira". Uma regra do Personalizar mantém a estrutura,
@@ -350,8 +374,9 @@ repetida pergunta o escopo (§3.1).
 - Só a repetição que o **usuário** mudou tira "Esta tarefa" do escopo. Mudar
   só a data (e com ela o atalho ou a regra da série) oferece os três; com
   "Esta tarefa", só essa ocorrência anda e a regra da série não muda.
-- Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva pergunta
-  se descarta.
+- Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva (mudar só
+  o término também conta; com "Dia inteiro", o início e o término dos campos
+  não contam) pergunta se descarta.
 - Depois de salvar, volta à visão de onde veio, na data da tarefa.
 
 ### 5.8 Arrastar e soltar
@@ -639,7 +664,7 @@ iguais, e a API é a autoridade.
 | Nome | Valor | De onde vem |
 |---|---|---|
 | `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
-| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade); o app o usa só para desenhar o fantasma da criação (do trecho clicado até 1 h depois, 15:40 → 15:30 – 16:30) e o do arraste vindo da faixa (§5.8) |
+| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade); no app, é o término que o formulário põe com o início (§5.5: o clique na grade, 15:40 → 15:30 – 16:30, e o "Dia inteiro" desmarcado) e o do fantasma da criação enquanto o término está incompleto, e a altura do arraste vindo da faixa (§5.8) |
 | `TITULO_MAXIMO` | 200 | §2 |
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |

@@ -20,8 +20,9 @@ type PropsFormularioCriacao = {
 
 /**
  * Os campos do popover rápido, no molde do Google: o título grande no topo,
- * a data e a hora (ou "Dia inteiro"), o peso, a descrição e "Salvar", que
- * fica desabilitado enquanto o título está vazio. Enter no título salva.
+ * a data, o início e o término (ou "Dia inteiro"), o peso, a descrição e
+ * "Salvar", que fica desabilitado enquanto o título está vazio ou o término
+ * é igual ao início (`dadosDaTarefa`). Enter no título salva.
  */
 export function FormularioCriacao({
   formulario,

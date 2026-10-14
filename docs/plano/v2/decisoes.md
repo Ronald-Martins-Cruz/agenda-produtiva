@@ -387,6 +387,34 @@ criação ali, fácil de acontecer na visão Dia.
 
 ---
 
+## Fase 25 — Término no popover, na página e nos detalhes
+
+**O par Início e Término mora em `entities/tarefa/ui/CamposHorario.tsx` e não
+guarda estado.** *(Construtor, aceito pelo revisor.)* Cada formulário (popover
+e página) o controla; a regra do Google (pôr o início leva o término 1 h
+depois, mudar o início leva o término junto) é pura, em
+`entities/tarefa/model/horario.ts`. É o único campo de hora do app.
+
+**O término às 00:00 em ponto não mostra "(dia seguinte)".** *(Construtor,
+aceito pelo revisor.)* Segue a decisão da fase 21: 23:00 – 00:00 fica inteira
+no dia do início, na API e na grade.
+
+**Com um campo incompleto, o término não anda e o Salvar fica desabilitado
+sem aviso.** *(Construtor, aceito pelo revisor.)* O fantasma usa 1 h enquanto
+isso, e o aviso é só do término igual ao início, como pede o contrato. Por
+isso, apagar a hora do Início e digitar outra perde a duração: o término vai
+para 1 h depois do início novo. A tela mostra antes de salvar.
+
+**O fantasma da criação tem o texto em duas linhas** (título e intervalo)
+pelo mesmo limiar do bloco (fase 24). *(Construtor, aceito pelo revisor.)* O
+nome acessível não mudou. A marcação repete a de `_TextoDoBloco.tsx`.
+
+**O `DURACAO_PADRAO_MINUTOS` (design §9) também põe o término no
+formulário.** *(Construtor.)* A célula do §9 dizia que o app só desenhava o
+fantasma com ela.
+
+---
+
 ## Fase 26 — Tela de Categorias
 
 **O cenário "excluir uma categoria com tarefa" responde o 409 por

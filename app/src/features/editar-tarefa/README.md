@@ -1,7 +1,8 @@
 # editar-tarefa
 
 A página de edição (design §5.7), no molde da página "Mais opções" do
-Google: título, data, hora ou "Dia inteiro", repetição (atalhos e
+Google: título, data, o par "Início" e "Término" (`CamposHorario`, de
+`@/entities/tarefa`, o mesmo do popover rápido) ou "Dia inteiro", repetição (atalhos e
 "Personalizar…"), peso e descrição, com o "×" de fechar e "Salvar". A mesma
 página cria uma tarefa nova com todos os campos (o "Mais opções" do popover
 rápido). O app só mostra e pede: a regra da repetição e dos escopos é da
@@ -19,7 +20,7 @@ API.
   com o que veio digitado do popover rápido (`digitado`) ou vazia no próximo
   horário cheio de hoje.
 - `CamposDigitados`: o que o "Mais opções" traz (`titulo`, `data`, `hora`,
-  `diaInteiro`, `peso`, `descricao`).
+  `horaFim`, `diaInteiro`, `peso`, `descricao`).
 
 `voltar` é o caminho da agenda de onde a página foi aberta.
 
@@ -31,8 +32,10 @@ API.
   o **usuário** mudou a repetição (`repeticaoMudou`; design §3.1: mudar a
   data, a hora ou o título oferece os três, e o atalho que só acompanhou a
   data não conta), e "Cancelar" volta ao formulário sem salvar. O `PATCH`
-  leva só os campos que mudaram (`mudancasEntre`); com "Esta tarefa", nunca
-  a `repeticao`. Com "seguintes" e "todas" e a data mudada, vai a de um
+  leva só os campos que mudaram (`mudancasEntre`), com a `hora` e o
+  `horaFim` sempre juntos quando qualquer um dos dois mudou (só o término,
+  em "seguintes" ou "todas", juntaria a hora da série ao término novo;
+  handoff 21); com "Esta tarefa", nunca a `repeticao`. Com "seguintes" e "todas" e a data mudada, vai a de um
   atalho ou do "Personalizar…", mesmo com a estrutura da série ("Todos os
   dias úteis"), e não vai a regra da série, que a API anda sozinha a partir
   da ocorrência (`repeticaoAoSalvar`, fase 19). Sem

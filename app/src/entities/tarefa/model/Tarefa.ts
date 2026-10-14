@@ -15,6 +15,8 @@ export class Tarefa {
     public readonly descricao: string,
     public readonly data: DataCivil,
     public readonly hora: string | null,
+    /** O término "HH:mm" (menor que a hora: no dia seguinte), ou `null` sem hora. */
+    public readonly horaFim: string | null,
     public readonly peso: number,
     public readonly concluida: boolean,
     public readonly repeticao: Repeticao | null,
@@ -27,11 +29,13 @@ export class Tarefa {
     descricao,
     data,
     hora,
+    horaFim,
     peso,
     concluida,
     repeticao,
   }: any): Tarefa {
     const horario: unknown = hora ?? null;
+    const termino: unknown = horaFim ?? null;
     const regra: unknown = repeticao ?? null;
     return new Tarefa(
       Number(id),
@@ -39,6 +43,7 @@ export class Tarefa {
       String(descricao ?? ""),
       dataCivil(String(data)),
       horario === null ? null : String(horario),
+      termino === null ? null : String(termino),
       Number(peso),
       Boolean(concluida),
       regra === null ? null : Repeticao.deObjeto(regra),

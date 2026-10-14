@@ -1,9 +1,10 @@
 # criar-tarefa
 
-O popover rápido de criação (design §5.5): título (com o foco), data, hora
-ou "Dia inteiro", peso (padrão `PESO_PADRAO`) e descrição, com "Salvar"
-desabilitado enquanto o título está vazio (ou só com espaços). Esc, clique
-fora e Fechar descartam. Enquanto ele está aberto, as grades desenham o
+O popover rápido de criação (design §5.5): título (com o foco), data, o par
+"Início" e "Término" (`CamposHorario`, de `@/entities/tarefa`) ou "Dia
+inteiro", peso (padrão `PESO_PADRAO`) e descrição, com "Salvar" desabilitado
+enquanto o título está vazio (ou só com espaços) ou o término é igual ao
+início. Esc, clique fora e Fechar descartam. Enquanto ele está aberto, as grades desenham o
 fantasma da tarefa (o `rascunho`).
 
 ## Interface pública
@@ -11,7 +12,8 @@ fantasma da tarefa (o `rascunho`).
 - `useCriacao(): ControleCriacao`: o estado, guardado pela rota.
   - `abrir(inicio, ancora)`: abre em `inicio` (`{ data, hora }`; `hora` nula
     abre com "Dia inteiro" marcado e a hora sugerida no campo, o próximo
-    horário cheio de agora, `proximaHoraCheia`). `ancora` é o retângulo na
+    horário cheio de agora, `proximaHoraCheia`). O término vem 1 h depois do
+    início (`terminoPadrao`: 15:30 → 16:30), também o da hora sugerida. `ancora` é o retângulo na
     tela onde o popover se ancora (o trecho ou a célula clicada).
   - `rascunho`: o que as grades desenham (`null` com o popover fechado, ou
     com a data ou a hora inválidas).
@@ -34,7 +36,9 @@ fantasma da tarefa (o `rascunho`).
 
 ## Segmentos
 
-- `model/`: `FormularioCriacao`, `formularioInicial`, `rascunhoDo`,
-  `dadosDaTarefa` (o corpo, ou `null` se não dá para salvar), `PESOS`,
+- `model/`: `FormularioCriacao` (com o `horaFim`, o texto do término),
+  `formularioInicial`, `rascunhoDo` (o `horaFim` do fantasma; `null` enquanto
+  o término está incompleto), `dadosDaTarefa` (o corpo, com o `horaFim`
+  sempre que há hora, ou `null` se não dá para salvar), `PESOS`,
   `proximaHoraCheia`. Puro.
 - `ui/`: o hook, o popover e os campos (`_CamposQuando`, `_CampoPeso`).

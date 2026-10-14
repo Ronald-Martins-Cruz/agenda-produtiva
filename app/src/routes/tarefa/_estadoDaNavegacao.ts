@@ -43,10 +43,11 @@ export function ocorrenciaDoEstado(estado: unknown): Ocorrencia | null {
 /** Os campos digitados no popover rápido, ou `null` se não vieram inteiros. */
 export function digitadoDoEstado(estado: unknown): CamposDigitados | null {
   const digitado = campo(estado, "digitado");
-  const [titulo, data, hora, diaInteiro, peso, descricao] = [
+  const [titulo, data, hora, horaFim, diaInteiro, peso, descricao] = [
     "titulo",
     "data",
     "hora",
+    "horaFim",
     "diaInteiro",
     "peso",
     "descricao",
@@ -55,11 +56,12 @@ export function digitadoDoEstado(estado: unknown): CamposDigitados | null {
     typeof titulo !== "string" ||
     typeof data !== "string" ||
     typeof hora !== "string" ||
+    typeof horaFim !== "string" ||
     typeof diaInteiro !== "boolean" ||
     typeof peso !== "number" ||
     typeof descricao !== "string"
   ) {
     return null;
   }
-  return { titulo, data, hora, diaInteiro, peso, descricao };
+  return { titulo, data, hora, horaFim, diaInteiro, peso, descricao };
 }

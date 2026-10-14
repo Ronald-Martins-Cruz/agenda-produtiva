@@ -39,9 +39,9 @@ export const LARGURA_MINIMA_PX = 1280;
 /** Contrato 08 (só no app): a grade da visão Mês tem no mínimo 5 semanas (5 ou 6). */
 export const SEMANAS_MINIMAS_MES = 5;
 /**
- * Contrato 08, renomeada na fase 23 (só no app): o seletor de data mostra
- * sempre 6 semanas do mês, sem pular de altura, como o do Google. Era a do
- * minicalendário, que saiu.
+ * Contrato 08, renomeada na fase 23 (só no app): o seletor de data do
+ * Personalizado da Análise mostra sempre 6 semanas do mês, sem pular de
+ * altura, como o do Google.
  */
 export const SEMANAS_SELETOR_DATA = 6;
 

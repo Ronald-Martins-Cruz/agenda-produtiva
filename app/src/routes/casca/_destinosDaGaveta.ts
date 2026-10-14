@@ -1,15 +1,13 @@
 import {
+  analiseDaAgenda,
+  caminhoDaAnalise,
   caminhoDaVisao,
   dataDosSegmentos,
   ehVisao,
+  semanaDaAnalise,
   type Visao,
 } from "@/entities/visao";
 import type { DestinosDaGaveta, Tela } from "@/features/casca";
-import {
-  analiseDaAgenda,
-  caminhoDaAnalise,
-  semanaDaAnalise,
-} from "@/routes/analise/periodoDaAnalise";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 /** Uma agenda aberta: a visão e a data da URL. */

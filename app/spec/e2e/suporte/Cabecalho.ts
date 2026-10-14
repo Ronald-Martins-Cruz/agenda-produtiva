@@ -4,8 +4,9 @@ export type NomeVisao = "Dia" | "Semana" | "Mês";
 
 /**
  * O cabeçalho da casca (landmark `banner`). Os botões ‹ › mudam de nome com
- * a visão ("Semana anterior", "Próximo mês"...); aqui eles são achados por
- * qualquer um desses nomes.
+ * a visão ("Semana anterior", "Próximo mês"...) e, na Análise, com o período
+ * ("Ano anterior", "Próximo ano"); aqui eles são achados por qualquer um
+ * desses nomes.
  */
 export class Cabecalho {
   readonly banner: Locator;
@@ -24,10 +25,10 @@ export class Cabecalho {
     });
     this.hoje = this.banner.getByRole("button", { name: "Hoje", exact: true });
     this.anterior = this.banner.getByRole("button", {
-      name: /^(Dia|Semana|Mês) anterior$/,
+      name: /^(Dia|Semana|Mês|Ano) anterior$/,
     });
     this.proximo = this.banner.getByRole("button", {
-      name: /^Próxim[oa] (dia|semana|mês)$/,
+      name: /^Próxim[oa] (dia|semana|mês|ano)$/,
     });
     this.titulo = this.banner.getByRole("heading", { level: 1 });
     this.seletorVisao = this.banner.getByRole("button", { name: /^Visão:/ });

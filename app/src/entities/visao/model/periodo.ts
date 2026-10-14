@@ -1,5 +1,6 @@
 import {
   comparar,
+  partesDe,
   primeiroDoMes,
   somarDias,
   somarMeses,
@@ -14,6 +15,7 @@ import type { Visao } from "./Visao";
 export type Periodo = { inicio: DataCivil; fim: DataCivil };
 
 const DIAS_NA_SEMANA = 7;
+const MESES_NO_ANO = 12;
 
 /** O período que a visão mostra em torno de `data`. */
 export function periodoDaVisao(visao: Visao, data: DataCivil): Periodo {
@@ -27,6 +29,15 @@ export function periodoDaVisao(visao: Visao, data: DataCivil): Periodo {
     case "mes":
       return { inicio: primeiroDoMes(data), fim: ultimoDoMes(data) };
   }
+}
+
+/** O ano de `data`, de 01/01 a 31/12 (o Ano da Análise). */
+export function periodoDoAno(data: DataCivil): Periodo {
+  const { mes } = partesDe(data);
+  return {
+    inicio: primeiroDoMes(somarMeses(data, 1 - mes)),
+    fim: ultimoDoMes(somarMeses(data, MESES_NO_ANO - mes)),
+  };
 }
 
 /**

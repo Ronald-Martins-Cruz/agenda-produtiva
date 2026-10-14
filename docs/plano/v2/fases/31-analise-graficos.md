@@ -35,14 +35,19 @@ para o teste os ler.
 `app/src/features/analise/**`, `app/src/shared/ui/**` (os componentes de
 gráfico), `app/src/shared/shadcn/chart.tsx` (novo), a entrada do `recharts`
 no `app/package.json` e no `pnpm-lock.yaml`,
-`app/src/features/produtividade/**` e `app/src/features/casca/**`
-(a pizza na gaveta), `app/src/routes/agenda/RotaAgenda.tsx` (o encaixe da
+`app/src/entities/analise/**` (o serviço e as classes das fatias, ao lado
+do `GET /analise`), `app/src/features/produtividade/**` e
+`app/src/features/casca/**` (a pizza na gaveta), `app/src/routes/agenda/RotaAgenda.tsx` (o encaixe da
 pizza no `NaGaveta`, abaixo do painel), `app/src/entities/categoria/**` (os
 tons, se morarem lá), `app/spec/e2e/**`, e no `docs/design.md` os §4.3, §5.2
 e §5.11.
 
 *(Emenda depois da fase 23: a gaveta recebe o conteúdo de cada tela pelo
 portal `NaGaveta`, que a `RotaAgenda` declara; ver o handoff 23.)*
+
+*(Emenda depois da fase 30: os dados da Análise moram em `entities/analise`
+(o `analiseService` e o `ProvedorAnalise`), e as fatias entram lá. A pizza da
+gaveta usa o `ProvedorAnalise` montado na `RotaAgenda`; ver o handoff 30.)*
 
 ## Tarefas
 
@@ -65,7 +70,7 @@ portal `NaGaveta`, que a `RotaAgenda` declara; ver o handoff 23.)*
      não dos `--chart-1` a `--chart-5`.
    - A animação fica desligada (`isAnimationActive={false}`).
    - A legenda fica fora do gráfico, em texto.
-2. **As pizzas** na Análise, lado a lado: **Planejamento** e **Concluído**, por
+2. **As pizzas** na Análise, lado a lado: **Planejado** e **Concluído**, por
    categoria, em Pontos ou Horas pelo alternador. Uma pizza vazia (nada
    concluído) diz isso em texto, sem fatia.
 3. **As barras** do concluído, pela rota das fatias (handoff 29): uma coluna
@@ -77,11 +82,13 @@ portal `NaGaveta`, que a `RotaAgenda` declara; ver o handoff 23.)*
    mostra "‹ Todas as categorias" para voltar. A tabela continua com os dois
    níveis e marca a categoria aberta. Trocar o período mantém o detalhe aberto
    se a categoria tiver algo no período novo; senão, volta para todas.
-5. **Os rótulos** seguem a fase 30: "Planejamento · 4–10 out." com o detalhe
-   no hover.
+5. **Os rótulos** seguem a fase 30: "Planejado · 4–10 out." com o detalhe
+   no hover, pelos textos de `features/analise/ui/_textosDaAnalise.ts`.
+   *(Emenda depois da fase 30: a tabela chama o número de "Planejado", e um
+   número tem um nome só na tela.)*
 6. **A pizza do planejado na gaveta** (escopo §4): na Agenda, abaixo do
    painel Produtividade, a pizza do planejado do período exibido, por
-   categoria, só em pontos, com a legenda e o rótulo "Planejamento · 4–10
+   categoria, só em pontos, com a legenda e o rótulo "Planejado · 4–10
    out." (e o detalhe no hover). Ela acompanha a troca de visão e de data e
    atualiza depois de criar, concluir, editar, mover, excluir e desfazer, como
    o painel. Sem tarefas no período, ela diz isso em texto.

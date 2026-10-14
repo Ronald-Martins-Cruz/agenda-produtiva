@@ -23,9 +23,10 @@ type PropsGradeDoSeletor = {
 };
 
 /**
- * O mês do seletor: título, setas que só trocam o mês e 6 semanas, como o
- * minicalendário. Abre no mês da data escolhida (ou no de hoje). Fica
- * dentro do popover, que o desmonta ao fechar: o mês volta a cada abertura.
+ * O mês do seletor: título, setas que só trocam o mês e sempre 6 semanas
+ * (`SEMANAS_SELETOR_DATA`), como o do Google. Abre no mês da data escolhida
+ * (ou no de hoje). Fica dentro do popover, que o desmonta ao fechar: o mês
+ * volta a cada abertura.
  */
 export function GradeDoSeletor({
   selecionada,

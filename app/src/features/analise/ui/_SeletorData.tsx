@@ -18,7 +18,7 @@ type PropsSeletorData = {
   aoEscolher: (data: DataCivil) => void;
 };
 
-/** O botão de calendário ao lado do campo e o popover com o mês, no estilo do minicalendário. */
+/** O botão de calendário ao lado do campo e o popover com o mês, como o seletor de data do Google. */
 export function SeletorData({
   rotulo,
   selecionada,

@@ -1,14 +1,13 @@
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useId, useState } from "react";
 
-import { Calculadora } from "./_Calculadora";
 import { PeriodoExibido } from "./_PeriodoExibido";
 
 /**
- * O painel "Produtividade" da barra lateral, no lugar que no Google é de "Os
- * meus calendários": título de seção recolhível, o período exibido (percentual,
- * barra, "18 de 23 pontos") e a calculadora de período. Recolhido, o conteúdo
- * fica oculto, mas montado (a calculadora guarda o que foi digitado).
+ * O painel "Produtividade" da gaveta da Agenda, no lugar que no Google é de
+ * "Os meus calendários": título de seção recolhível e o período exibido
+ * (percentual, barra, "18 de 23 pontos"). A calculadora de período que
+ * ficava aqui virou o Personalizado da Análise (fase 30).
  */
 export function PainelProdutividade() {
   const [aberto, setAberto] = useState(true);
@@ -41,7 +40,6 @@ export function PainelProdutividade() {
         className="flex flex-col gap-4 px-2 pt-1 pb-2"
       >
         <PeriodoExibido />
-        <Calculadora />
       </div>
     </section>
   );

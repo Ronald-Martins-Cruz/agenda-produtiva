@@ -7,6 +7,7 @@ import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { GradeHorarios } from "./suporte/GradeHorarios";
 import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
+import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PaginaEdicao } from "./suporte/PaginaEdicao";
 import { PaginaLogin } from "./suporte/PaginaLogin";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
@@ -439,11 +440,24 @@ async function passo8({ page, casca, produtividade, esperarProdutividade }: Jorn
   // De 01/10 a 06/10, com hoje = segunda: contam o orçamento (3,
   // concluído), a escola (8) e os Exercícios de segunda (4, concluídos).
   // Os de terça (7) são futuros pendentes, e o relatório (quarta) fica
-  // fora. 3 + 4 = 7 de 3 + 8 + 4 = 15: 46,67% → 46%.
-  await produtividade.de.fill("01/10/2026");
-  await produtividade.ate.fill("06/10/2026");
-  await expect(produtividade.resultado).toHaveText("46%");
-  await expect(produtividade.pontosDoResultado).toHaveText("7 de 15 pontos");
+  // fora. 3 + 4 = 7 de 3 + 8 + 4 = 15: 46,67% → 46%. A calculadora saiu do
+  // painel (fase 30): o período vai no Personalizado da Análise, e o Total
+  // em Pontos é o "7 de 15 pontos".
+  await casca.gaveta.link("Análise").click();
+  await casca.esperarCaminho("/analise/mes/2026/10/6");
+  const analise = new PaginaAnalise(page);
+  await analise.escolherPeriodo("Personalizado");
+  await analise.de.fill("01/10/2026");
+  await analise.ate.fill("06/10/2026");
+  await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-10-06");
+  await expect(produtividade.indicador).toHaveText("46%");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveText("46%");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
+    "title",
+    "7 de 15 pontos",
+  );
+  await casca.gaveta.link("Agenda").click();
+  await casca.esperarCaminho("/mes/2026/10/6");
 }
 
 /** Passo 9: sair e entrar de novo: tudo continua igual. */

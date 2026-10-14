@@ -10,7 +10,7 @@ type PropsCabecalhoDoSeletor = {
   aoMudarMes: (passos: number) => void;
 };
 
-/** O mês mostrado no seletor e as setas que só trocam esse mês (como no minicalendário). */
+/** O mês mostrado no seletor e as setas que só trocam esse mês. */
 export function CabecalhoDoSeletor({
   idTitulo,
   mesExibido,

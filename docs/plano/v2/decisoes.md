@@ -534,3 +534,66 @@ as categorias deixam de somar o painel quando existe uma (o design §4.4
 ressalva). O banco de desenvolvimento não tem tarefas até a v2 acabar, então
 isso só aparece nos testes. O contrato 27 foi emendado para tirar o ramo, o
 teste dele e a ressalva quando a categoria virar obrigatória.
+
+---
+
+## Fase 30 — Análise: período, alternador e tabela
+
+**A massa da Análise é de um usuário só dela.** *(Decisão do subcoordenador.)*
+`050-analise.sql` cria o usuário 5 (`usuario.analise@example.com`, senha
+`senha-correta`), com a lista inicial (categorias 50 a 61), Trabalho e FAR
+arquivadas e as tarefas 60 a 75, todas com categoria. O usuário 1 não pode
+ter tarefa em Carreira nem em Sono (o `categorias.spec.ts` as exclui), e uma
+arquivada dele mudaria a tela de Categorias. Assim o exemplo do escopo §2 fica
+literal (Carreira 100, 50, 62%), e a fase 31 afirma as fatias sobre uma massa
+limpa. A primeira categoria criada pela API passa a ter o id 62, e o primeiro
+usuário, o 6; nenhum spec dependia disso.
+
+**"Planejado", e não "Planejamento".** *(Construtor, aceito pelo revisor.)* O
+contrato usava "Planejado" nas colunas e "Planejamento · 4–10 out." no rótulo
+(copiado do escopo §2). O rótulo é o cabeçalho da coluna, e um número tem um
+nome só na tela: "Planejado · 4–10 out.", "Concluído · 4–10 out.",
+"Cumprimento · 4–10 out.". O contrato 31 foi emendado (as pizzas e o rótulo da
+gaveta) e passou a possuir `entities/analise`, onde entram as fatias.
+
+**O indicador do cabeçalho da Análise lê o `ProvedorProdutividade`.**
+*(Construtor, aceito pelo revisor.)* A rota monta o provedor com o período da
+Análise e passa o mesmo `IndicadorProdutividade` da Agenda. O Total da tabela
+vem do `GET /analise`, e os dois batem porque a API garante. O provedor pede
+também o `GET /produtividade/dias`, que a Análise não usa (pendência).
+
+**O período da Análise mora em `entities/visao`, e não em
+`entities/analise`.** *(Construtor, aceito pelo revisor.)* O handoff 23
+previa a descida para `entities/analise`, mas o módulo usa
+`dataDosSegmentos`, `ehDataExibivel` e `periodoDaVisao`, e uma entidade não
+importa outra. `entities/analise` ficou só com os dados (`analiseService`,
+`ProvedorAnalise`, `useAnalise`).
+
+**A calculadora mudou de feature, inteira.** *(Construtor, aceito pelo
+revisor.)* `dataDigitada`, a validação, o campo, o seletor de data e a grade
+dele foram de `features/produtividade` para `features/analise`; o resultado
+da calculadora agora é a própria Análise. O painel da Agenda ficou com o
+percentual, a barra e os pontos.
+
+**O Personalizado navega a cada período válido, e escolhê-lo já leva a um
+período.** *(Construtor, aceito pelo revisor.)* Escolher "Personalizado" no
+seletor vai para a URL com os dias do período que estava na tela, então nunca
+há Personalizado sem período. Cada mudança nos campos que forma um período
+válido e diferente do da URL navega (e empilha no histórico); erro ou campo
+incompleto não consulta nada. Os campos ficam no painel, acima da tabela, e
+não no cabeçalho, onde não cabem com um título longo a 1280 px.
+
+**"Nenhuma tarefa neste período." vale quando o planejado do Total é zero.**
+*(Construtor.)* Até a fase 27, uma tarefa sem categoria entra só no Total, e o
+usuário sem categorias ainda vê o Total.
+
+**As durações:** "12 h 30" (os minutos com dois dígitos, "1 h 05"), "12 h" na
+hora cheia, "45 min" abaixo de uma hora e "0 min" sem nada. *(Construtor.)*
+Estão no design §5.11. A linha do `SEMANAS_SELETOR_DATA` no §9 passou a citar
+o §5.11, fora dos parágrafos que o contrato dava.
+
+**Três specs fora do contrato mudaram.** *(Construtor; a jornada por decisão
+do subcoordenador.)* O `virada-do-dia.spec.ts` e o passo 8 da
+`jornada.spec.ts` usavam a calculadora do painel e passaram ao Personalizado
+da Análise, afirmando os mesmos números. O `gaveta.spec.ts` afirmava o título
+provisório "Análise" da fase 23 e o cabeçalho só com ele.

@@ -201,21 +201,20 @@ exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
 | visão Dia | o dia |
 | visão Semana | de domingo a sábado da semana exibida |
 | visão Mês | do dia 1 ao último dia do mês. Os dias dos meses vizinhos que aparecem na grade **não contam** |
-| período personalizado | `de` e `até` escolhidos no painel; não tem visualização própria |
+| Análise, Semana e Mês | os mesmos da agenda |
+| Análise, Ano | de 01/01 a 31/12 |
+| Análise, Personalizado | `de` e `até` escolhidos nos campos dela (§5.11), os dois inclusos, com no máximo `PERIODO_MAXIMO_DIAS` entre eles |
 
 ### 4.3 Onde aparece
 
 - **Cabeçalho:** um "78%" compacto ao lado do título do período, sempre
-  visível, mesmo com a gaveta de navegação recolhida.
+  visível, mesmo com a gaveta de navegação recolhida. Na Agenda, o do
+  período da visão; na Análise, o do período dela (§5.11).
 - **Painel "Produtividade"** na gaveta da Agenda, abaixo dos links das telas,
   no lugar que no Google é de "Os meus calendários". Mostra o percentual, uma
-  barra, "18 de 23 pontos" e a
-  **calculadora de período personalizado** (de / até → resultado, com a mesma
-  regra). Cada data se digita (dd/mm/aaaa, dia e mês com um ou dois dígitos)
-  ou se escolhe num seletor com o mês, como o do Google. Data inválida ou
-  fora do intervalo exibível, `de` depois de `até` e mais de
-  `PERIODO_MAXIMO_DIAS` entre as datas mostram um erro em texto, sem
-  consultar.
+  barra e "18 de 23 pontos" do período exibido. O período personalizado não
+  fica mais aqui: é o Personalizado da Análise (§5.11), com as mesmas
+  validações da calculadora que o painel tinha.
 - **Por dia, nas grades:** um % discreto no cabeçalho de cada coluna (Dia e
   Semana) e em cada célula (Mês). Só aparece nos dias até hoje que têm alguma
   tarefa que conta. Dias futuros não mostram.
@@ -224,8 +223,8 @@ Tudo atualiza na hora, depois de criar, concluir, editar, mover, excluir e
 desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
 a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
 `CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
-o destaque de hoje, a produtividade, o % por dia, o resultado da calculadora
-e o destino do "Hoje". A visão exibida fica onde está: quem olha a semana que
+o destaque de hoje, a produtividade, o % por dia, os números da Análise e o
+destino do "Hoje". A visão exibida fica onde está: quem olha a semana que
 acabou continua nela, e o "Hoje" leva à nova.
 
 ### 4.4 Por categoria
@@ -291,8 +290,12 @@ remonta.
   nome "Agenda" e o menu do usuário com "Sair". Entre eles, os controles da
   tela aberta. Na Agenda: "Hoje", ‹ ›, título do período no formato do Google
   ("outubro de 2026", "set. – out. de 2026", "6 de outubro de 2026"),
-  indicador de produtividade e seletor Dia / Semana / Mês. Na Análise e em
-  Categorias, por enquanto, só o título da tela.
+  indicador de produtividade e seletor Dia / Semana / Mês. Na Análise, o
+  mesmo molde: "Hoje", ‹ ›, o título do período ("4 – 10 de out. de 2026",
+  "outubro de 2026", "2026", "1 – 6 de out. de 2026"), o indicador de
+  produtividade do período e o seletor Semana / Mês / Ano / Personalizado no
+  lugar do Dia / Semana / Mês; no Personalizado, sem "Hoje" e sem ‹ › (§5.11).
+  Em Categorias, só o título da tela, sem indicador.
 - **Gaveta de navegação:** no lugar da barra lateral do Google. Começa aberta,
   empurrando o conteúdo; o ≡ a recolhe e mostra, e o estado vale para as três
   telas (trocar de tela, de visão ou de data não o perde; recarregar a página
@@ -513,6 +516,58 @@ indicador de produtividade. É onde a lista inicial se ajusta pelo uso.
 A árvore é carregada uma vez por sessão, acima das rotas, e de novo depois de
 cada ação; a regra (dois níveis, arquivar levando as subcategorias, nome
 repetido, excluir só sem tarefa) é da API (§8.1).
+
+### 5.11 Análise
+
+`/analise/...` (URL no §5.2): no cabeçalho, o período; no painel, o
+alternador Pontos | Horas e a tabela das categorias. Os números são os do
+§4.4, todos da API: a tela só os formata, sem somar nem dividir.
+
+- **O período** (§4.2): Semana, Mês, Ano ou Personalizado, no seletor do
+  cabeçalho. Trocar guarda a data de referência (a do Personalizado é o
+  começo dele: do Personalizado de 01/01 a 31/12/2026, a Semana é a de
+  01/01/2026), e o Personalizado começa com os dias do período que estava na
+  tela. "Hoje" e ‹ › andam uma semana, um mês ou um ano, como na agenda; o
+  Personalizado não os tem. Cada troca vai para a URL do período, e voltar e
+  avançar do navegador funcionam. A Análise abre no período da agenda (a
+  gaveta, §5.2). Na virada do dia, o hoje muda como na agenda (§4.3), e os
+  números são consultados de novo.
+- **O Personalizado** é a calculadora que saiu do painel da Agenda: "De" e
+  "Até", que se digitam (dd/mm/aaaa, dia e mês com um ou dois dígitos) ou se
+  escolhem num seletor com o mês, como o do Google. Data inválida ou fora do
+  intervalo exibível, `de` depois de `até` e mais de `PERIODO_MAXIMO_DIAS`
+  entre as datas mostram um erro em texto, sem consultar, e a tela fica no
+  último período válido. Período válido → a URL dele. Os campos mostram o
+  período da URL, e voltar no navegador os devolve ao período anterior.
+- **O indicador** do cabeçalho é o da Agenda, com a produtividade do período
+  da Análise ("66%", e "59 de 89 pontos" no hover).
+- **Pontos | Horas:** o alternador no topo, começando em Pontos, fora da URL.
+  Trocar de período não o desfaz; sair da Análise, sim.
+- **A tabela:** uma linha por categoria com tarefa no período, com o círculo
+  da cor, e as subcategorias recuadas embaixo, sem cor: primeiro a "geral"
+  ("Saúde (geral)", o que está direto na categoria), depois as outras, na
+  ordem da API. As arquivadas com tarefa no período aparecem normalmente.
+  Colunas **Planejado**, **Concluído** e **Cumprimento**; no fim, o
+  **Total**, que em Pontos é o painel do mesmo período: o concluído é o N, o
+  cumprimento é o percentual, e o detalhe do cumprimento é o "N de M pontos".
+- **O que cada número diz:** o rótulo de cada coluna leva o período à vista
+  ("Planejado · 4–10 out.", "Concluído · 4–10 out.", "Cumprimento · 4–10
+  out."; no Mês, "out. 2026"; no Ano, "2026"), e o detalhe vai no hover:
+  "Todas as tarefas da semana, inclusive as futuras."; "As tarefas
+  concluídas da semana, inclusive as adiantadas."; "O concluído sobre o que
+  conta: só as que já venceram e as futuras já concluídas." ("do mês", "do
+  ano", "do período" nos outros). Em Horas, cada detalhe ganha "Só tarefas
+  com horário (2 de dia inteiro fora)." (sem o parêntese quando nenhuma é de
+  dia inteiro). O cumprimento de cada linha tem no hover o concluído sobre o
+  que conta: "50 de 80 pontos", "11 h 30 de 18 h"; quando nada conta,
+  "Nenhuma tarefa conta neste período".
+- **As durações**, em Horas: "12 h 30" (os minutos com dois dígitos: "1 h
+  05"), "12 h" na hora cheia, "45 min" abaixo de uma hora e "0 min" quando
+  nenhuma tarefa com horário entra.
+- **O cumprimento:** "62%", ou "—" quando nada conta.
+- **Sem tarefa no período:** "Nenhuma tarefa neste período.", sem tabela. Se a
+  carga falha, "Não foi possível carregar a Análise.", sem os números de
+  outro período.
 
 ## 6. Visual
 
@@ -752,7 +807,7 @@ iguais, e a API é a autoridade.
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
 | `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
-| `SEMANAS_SELETOR_DATA` | 6 | §4.3, o seletor de data tem sempre seis linhas, como no Google (só no app; fase 08) |
+| `SEMANAS_SELETOR_DATA` | 6 | §5.11, o seletor de data do Personalizado da Análise tem sempre seis linhas, como no Google (só no app; fase 08) |
 | `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado (só no app; fase 09, renomeada na fase 24) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |

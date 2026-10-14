@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { GradeHorarios } from "./suporte/GradeHorarios";
 import { GradeMensal } from "./suporte/GradeMensal";
+import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
 import { fixarRelogio } from "./suporte/relogio";
@@ -209,24 +210,29 @@ test.describe("a máquina dormiu", () => {
   });
 });
 
-test("a calculadora com um período que inclui o dia novo recalcula, e o seletor destaca o dia novo", async ({
+// A calculadora saiu do painel e virou o Personalizado da Análise (fase 30):
+// o mesmo cenário, com o período digitado nos campos dela.
+test("o Personalizado da Análise com um período que inclui o dia novo recalcula, e o seletor destaca o dia novo", async ({
   page,
 }) => {
   await fixarRelogio(page, QUARTA_23H59M30S);
-  await entrar(page, "/semana/2026/10/7");
-  const produtividade = new Produtividade(page);
+  await entrar(page, "/analise/semana/2026/10/7");
+  const analise = new PaginaAnalise(page);
+  const total = analise.celula("Total", "Cumprimento");
+  await analise.escolherPeriodo("Personalizado");
 
-  await produtividade.de.fill("4/10/2026");
-  await produtividade.ate.fill("10/10/2026");
-  await expect(produtividade.resultado).toHaveText("78%");
-  await expect(produtividade.pontosDoResultado).toHaveText("18 de 23 pontos");
+  await analise.de.fill("4/10/2026");
+  await analise.ate.fill("10/10/2026");
+  await expect(total).toHaveText("78%");
+  await expect(total).toHaveAttribute("title", "18 de 23 pontos");
 
   await page.clock.runFor(UM_MINUTO_MS);
 
-  await expect(produtividade.resultado).toHaveText("54%");
-  await expect(produtividade.pontosDoResultado).toHaveText("18 de 33 pontos");
-  await produtividade.abrirSeletor("De");
-  await expect(produtividade.hojeNoSeletor()).toHaveAccessibleName(QUI_08);
+  await expect(total).toHaveText("54%");
+  await expect(total).toHaveAttribute("title", "18 de 33 pontos");
+  await expect(new Produtividade(page).indicador).toHaveText("54%");
+  await analise.abrirSeletor("De");
+  await expect(analise.hojeNoSeletor()).toHaveAccessibleName(QUI_08);
 });
 
 test("na virada do ano, os detalhes abertos passam a mostrar o ano da tarefa", async ({

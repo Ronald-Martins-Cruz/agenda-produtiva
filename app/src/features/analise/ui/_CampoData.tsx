@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-import { useProdutividade } from "@/entities/produtividade";
+import type { DataCivil } from "@/shared/lib/data-civil";
 import { Input } from "@/shared/shadcn/input";
 import { Label } from "@/shared/shadcn/label";
 
@@ -11,18 +11,19 @@ type PropsCampoData = {
   rotulo: "De" | "Até";
   /** O texto do campo (dd/mm/aaaa, como o usuário o escreveu). */
   valor: string;
+  /** O "hoje" do navegador, que o seletor destaca. */
+  hoje: DataCivil;
   aoMudar: (texto: string) => void;
 };
 
 /** Rótulo, campo de texto dd/mm/aaaa e o botão que abre o seletor de data. */
-export function CampoData({ rotulo, valor, aoMudar }: PropsCampoData) {
+export function CampoData({ rotulo, valor, hoje, aoMudar }: PropsCampoData) {
   const id = useId();
-  const { hoje } = useProdutividade();
   const lida = lerDataDigitada(valor);
 
   return (
     <div className="flex items-center gap-2">
-      <Label htmlFor={id} className="w-8 shrink-0 text-xs text-muted-foreground">
+      <Label htmlFor={id} className="shrink-0 text-xs text-muted-foreground">
         {rotulo}
       </Label>
       <Input
@@ -35,7 +36,7 @@ export function CampoData({ rotulo, valor, aoMudar }: PropsCampoData) {
           aoMudar(evento.target.value);
         }}
         aria-invalid={lida.tipo === "invalida"}
-        className="h-8 text-xs"
+        className="h-8 w-28 text-xs"
       />
       <SeletorData
         rotulo={rotulo}

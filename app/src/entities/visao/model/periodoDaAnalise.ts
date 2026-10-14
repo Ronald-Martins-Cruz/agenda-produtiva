@@ -1,4 +1,3 @@
-import { dataDosSegmentos, ehDataExibivel, type Visao } from "@/entities/visao";
 import { PERIODO_MAXIMO_DIAS } from "@/shared/config/constantes";
 import {
   comparar,
@@ -8,10 +7,20 @@ import {
   type DataCivil,
 } from "@/shared/lib/data-civil";
 
+import { ehDataExibivel } from "./limites";
+import { deslocar, periodoDaVisao, periodoDoAno, type Periodo } from "./periodo";
+import { dataDosSegmentos } from "./rota";
+import type { Visao } from "./Visao";
+
 /** Os períodos da Análise que partem de uma data de referência, como a agenda. */
 export const TIPOS_COM_REFERENCIA = ["semana", "mes", "ano"] as const;
 
 export type TipoComReferencia = (typeof TIPOS_COM_REFERENCIA)[number];
+
+/** Os períodos da Análise, na ordem do seletor do cabeçalho. */
+export const TIPOS_DE_PERIODO = [...TIPOS_COM_REFERENCIA, "personalizado"] as const;
+
+export type TipoDePeriodo = (typeof TIPOS_DE_PERIODO)[number];
 
 /**
  * O período da Análise que a URL diz (decisões da montagem da v2, "As URLs"):
@@ -26,6 +35,7 @@ export const CAMINHO_ANALISE = "/analise";
 
 const PERSONALIZADO = "personalizado";
 const SEGMENTOS_DA_DATA = 3;
+const MESES_NO_ANO = 12;
 
 /**
  * `/analise/semana/2026/10/6` (sem zeros à esquerda, como a agenda),
@@ -53,10 +63,66 @@ export function analiseDaAgenda(visao: Visao, data: DataCivil): PeriodoAnalise {
   return { tipo: visao === "mes" ? "mes" : "semana", data };
 }
 
+/**
+ * Os dias que o período cobre (os dois inclusos), o `de` e o `ate` das
+ * consultas: a Semana e o Mês como na agenda (design §4.2: domingo a sábado;
+ * dia 1 ao último, sem os vizinhos), o Ano de 01/01 a 31/12, o Personalizado
+ * como está.
+ */
+export function intervaloDaAnalise(periodo: PeriodoAnalise): Periodo {
+  switch (periodo.tipo) {
+    case "semana":
+    case "mes":
+      return periodoDaVisao(periodo.tipo, periodo.data);
+    case "ano":
+      return periodoDoAno(periodo.data);
+    case "personalizado":
+      return { inicio: periodo.de, fim: periodo.ate };
+  }
+}
+
+/**
+ * A data depois de `passos` cliques em ‹ (−1) ou › (+1): uma semana, um mês
+ * ou um ano. O dia se mantém (ou vira o último, se o mês for curto).
+ */
+export function deslocarAnalise(
+  tipo: TipoComReferencia,
+  data: DataCivil,
+  passos: number,
+): DataCivil {
+  return tipo === "ano"
+    ? deslocar("mes", data, passos * MESES_NO_ANO)
+    : deslocar(tipo, data, passos);
+}
+
+/**
+ * O período de outro tipo, a partir do que está na tela: a Semana, o Mês e o
+ * Ano guardam a data de referência (a do Personalizado é o começo dele); o
+ * Personalizado começa com os dias do período de agora.
+ */
+export function trocarTipoDaAnalise(
+  periodo: PeriodoAnalise,
+  tipo: TipoDePeriodo,
+): PeriodoAnalise {
+  if (tipo === PERSONALIZADO) {
+    const { inicio, fim } = intervaloDaAnalise(periodo);
+    return { tipo, de: inicio, ate: fim };
+  }
+  return {
+    tipo,
+    data: periodo.tipo === PERSONALIZADO ? periodo.de : periodo.data,
+  };
+}
+
 function ehTipoComReferencia(
   texto: string | undefined,
 ): texto is TipoComReferencia {
   return TIPOS_COM_REFERENCIA.some((tipo) => tipo === texto);
+}
+
+/** O texto é um dos tipos de período da Análise. */
+export function ehTipoDePeriodo(texto: string): texto is TipoDePeriodo {
+  return TIPOS_DE_PERIODO.some((tipo) => tipo === texto);
 }
 
 /**

@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { GradeMensal } from "./suporte/GradeMensal";
+import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { Produtividade } from "./suporte/Produtividade";
 import { fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
@@ -9,8 +10,7 @@ import { entrar } from "./suporte/sessao";
 // Os números vêm da API (conferidos contra ela):
 //   semana 04 a 10/10 -> 18 de 23 (78%); dias 04 = 100%, 05 = 0%, 06 = 80%;
 //   outubro (1 a 31)  -> 34 de 51 (66%); 30/09 = 0%; 01/10 = 100%;
-//   01/09 a 06/10     -> 20 de 42 (47%);
-//   11 a 17/10        -> nada que conta (só pendentes futuras);
+//   11 a 17/10       -> nada que conta (só pendentes futuras);
 //   18 a 24/10        -> 9 de 9 (concluídas adiantadas), sem dia até hoje.
 const DOM_04 = "domingo, 4 de outubro de 2026";
 const SEG_05 = "segunda-feira, 5 de outubro de 2026";
@@ -27,17 +27,6 @@ const SEG_12 = "segunda-feira, 12 de outubro de 2026";
 test.beforeEach(async ({ page }) => {
   await fixarRelogio(page);
 });
-
-/** Registra as chamadas a `/produtividade` feitas daqui em diante. */
-function espiarProdutividade(page: Page): string[] {
-  const chamadas: string[] = [];
-  page.on("request", (requisicao) => {
-    if (requisicao.url().includes("/produtividade")) {
-      chamadas.push(requisicao.url());
-    }
-  });
-  return chamadas;
-}
 
 test.describe("período exibido", () => {
   test("a semana de hoje mostra 78% no cabeçalho e 18 de 23 pontos no painel", async ({
@@ -180,12 +169,25 @@ test.describe("painel", () => {
       "false",
     );
     await expect(produtividade.pontosDoPainel).toBeHidden();
-    await expect(produtividade.calculadora).toBeHidden();
     // O cabeçalho continua mostrando o número.
     await expect(produtividade.indicador).toHaveText("78%");
 
     await produtividade.alternarPainel.click();
     await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
+  });
+
+  test("o painel tem o percentual, a barra e os pontos, sem a calculadora, que virou o Personalizado da Análise", async ({
+    page,
+  }) => {
+    await entrar(page, "/semana/2026/10/6");
+    const produtividade = new Produtividade(page);
+    const analise = new PaginaAnalise(page);
+
+    await expect(produtividade.percentualDoPainel).toHaveText("78%");
+    await expect(produtividade.barra).toHaveAttribute("aria-valuenow", "78");
+    await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
+    await expect(analise.personalizado).toHaveCount(0);
+    await expect(produtividade.painel.getByRole("textbox")).toHaveCount(0);
   });
 });
 
@@ -286,135 +288,7 @@ test.describe("virada do dia", () => {
   });
 });
 
-test.describe("calculadora de período", () => {
-  test("de 01/09 a 06/10 mostra o resultado da regra para o período", async ({
-    page,
-  }) => {
-    await entrar(page, "/semana/2026/10/6");
-    const produtividade = new Produtividade(page);
-
-    // Dia e mês com um dígito valem ("1/9/2026" é 01/09/2026).
-    await produtividade.de.fill("1/9/2026");
-    await produtividade.ate.fill("06/10/2026");
-
-    await expect(produtividade.resultado).toHaveText("47%");
-    await expect(produtividade.pontosDoResultado).toHaveText(
-      "20 de 42 pontos",
-    );
-    await expect(produtividade.erro).toHaveCount(0);
-    // O período exibido não muda.
-    await expect(produtividade.indicador).toHaveText("78%");
-  });
-
-  test("escolher as datas pelo seletor do estilo do minicalendário", async ({
-    page,
-  }) => {
-    await entrar(page, "/semana/2026/10/6");
-    const produtividade = new Produtividade(page);
-
-    await produtividade.abrirSeletor("De");
-    await produtividade
-      .seletor()
-      .getByRole("button", { name: "Mês anterior" })
-      .click();
-    await produtividade
-      .seletor()
-      .getByRole("button", { name: "terça-feira, 1 de setembro de 2026" })
-      .click();
-    await expect(produtividade.de).toHaveValue("01/09/2026");
-    await expect(produtividade.seletor()).toHaveCount(0);
-
-    await produtividade.abrirSeletor("Até");
-    await produtividade
-      .seletor()
-      .getByRole("button", { name: TER_06, exact: true })
-      .click();
-    await expect(produtividade.ate).toHaveValue("06/10/2026");
-
-    await expect(produtividade.resultado).toHaveText("47%");
-  });
-
-});
-
-test.describe("calculadora de período: erros", () => {
-  test("de depois de até mostra um erro e não chama a API", async ({
-    page,
-  }) => {
-    await entrar(page, "/semana/2026/10/6");
-    const produtividade = new Produtividade(page);
-    await expect(produtividade.indicador).toHaveText("78%");
-    const chamadas = espiarProdutividade(page);
-
-    await produtividade.de.fill("06/10/2026");
-    await produtividade.ate.fill("01/09/2026");
-
-    await expect(produtividade.erro).toHaveText(
-      "A data inicial deve ser anterior ou igual à final.",
-    );
-    await expect(produtividade.resultado).toHaveCount(0);
-    expect(chamadas).toEqual([]);
-  });
-
-  test("um período acima do máximo mostra um erro e não chama a API; no limite, chama", async ({
-    page,
-  }) => {
-    await entrar(page, "/semana/2026/10/6");
-    const produtividade = new Produtividade(page);
-    await expect(produtividade.indicador).toHaveText("78%");
-    const chamadas = espiarProdutividade(page);
-
-    // De 27/09/2016 a 06/10/2026 são 3661 dias de diferença: um a mais.
-    await produtividade.de.fill("27/09/2016");
-    await produtividade.ate.fill("06/10/2026");
-    await expect(produtividade.erro).toHaveText(
-      "O período pode ter no máximo 3660 dias.",
-    );
-    await expect(produtividade.resultado).toHaveCount(0);
-    expect(chamadas).toEqual([]);
-
-    // De 28/09/2016 são exatamente 3660: a API é chamada.
-    await produtividade.de.fill("28/09/2016");
-    await expect(produtividade.erro).toHaveCount(0);
-    await expect(produtividade.resultado).toBeVisible();
-    expect(chamadas).toHaveLength(1);
-  });
-
-  test("uma data inexistente mostra um erro", async ({ page }) => {
-    await entrar(page, "/semana/2026/10/6");
-    const produtividade = new Produtividade(page);
-
-    await produtividade.de.fill("31/02/2026");
-    await produtividade.ate.fill("06/10/2026");
-
-    await expect(produtividade.erro).toHaveText(
-      "Use datas no formato dd/mm/aaaa.",
-    );
-    await expect(produtividade.resultado).toHaveCount(0);
-  });
-});
-
-test.describe("calculadora de período: datas extremas e singular", () => {
-  for (const extrema of ["15/01/0001", "15/12/9999"]) {
-    test(`a data ${extrema} é fora do intervalo exibível: erro em texto e o seletor abre em hoje`, async ({
-      page,
-    }) => {
-      await entrar(page, "/semana/2026/10/6");
-      const produtividade = new Produtividade(page);
-
-      await produtividade.de.fill(extrema);
-      await produtividade.ate.fill("06/10/2026");
-      await expect(produtividade.erro).toHaveText(
-        "Use datas entre 01/02/0001 e 30/11/9999.",
-      );
-      await expect(produtividade.resultado).toHaveCount(0);
-
-      await produtividade.abrirSeletor("De");
-      await expect(
-        produtividade.seletor().getByRole("heading", { name: "outubro de 2026" }),
-      ).toBeVisible();
-      await expect(produtividade.indicador).toHaveText("78%");
-    });
-  }
+test.describe("singular", () => {
 
   for (const [concluidos, texto] of [
     [0, "0 de 1 ponto"],

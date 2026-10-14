@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 27 (vaga 2), 28 (vaga 3), 30 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `e75f25f` (fase 29)
+**Em andamento:** 27 (vaga 2), 30 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `67214ba` (fase 28)
 
 ---
 
@@ -43,7 +43,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ✅ concluída | — | `45d1b59` | [25](handoffs/25-termino-tela.md) |
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | 🔄 em andamento | 2 | — | — |
-| 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | 🔄 em andamento | 3 | — | — |
+| 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ✅ concluída | — | `67214ba` | [28](handoffs/28-cores-agenda.md) |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ✅ concluída | — | `e75f25f` | [29](handoffs/29-analise-api.md) |
 | 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | 🔄 em andamento | 1 | — | — |
 | 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ⬜ a fazer | — | — | — |
@@ -75,7 +75,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 30 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 27 |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 28 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
 
@@ -110,6 +110,12 @@ foi resolvido, a partir do relatório do subcoordenador)*
   recuperação (`57P03`) durante o E2E.
 - **Fantasma sobre a faixa** (fase 24, revisor): ao arrastar uma tarefa longa
   para a faixa "dia inteiro", o fantasma fica com a altura do bloco. Só visual.
+- **Concluída esmaecida nos popovers** (fase 28, revisor): a cor da concluída
+  se mistura com `--background`, mas os popovers do "+N mais" e dos detalhes
+  usam `--popover`. No escuro, o bloco concluído fica mais escuro que o fundo
+  do popover. Só visual.
+- **`lerTokenDaCategoria` duplicado** (fase 28): `app/spec/e2e/suporte/cor.ts`
+  repete o `PaginaCategorias.lerToken`. Junte quando a 27 terminar.
 - **A duração se perde quando o Início passa por vazio** (fase 25, revisor):
   numa tarefa de 14:00 a 16:30, apagar a hora do Início e digitar "15" dá
   15:00 a 16:00, e não 15:00 a 17:30 (`entities/tarefa/model/horario.ts`,
@@ -151,9 +157,6 @@ que uma fase da v2 resolve dizem qual.
   `_SeletorData`, `_CabecalhoDoSeletor`, `_GradeDoSeletor`), no comentário do
   `SEMANAS_SELETOR_DATA` e no nome de um cenário do `produtividade.spec.ts`.
   *A fase 30, dona da calculadora, limpa.*
-- **Popover do "+N mais" sem marca acessível de hoje** (fase 17, revisor): o
-  número do dia em `_PopoverDia.tsx` marca hoje só pela classe `bg-hoje`, sem
-  `aria-current`. *Entra na fase 28, que mexe nesse popover.*
 - **Página de edição duplica a criação** (fase 13): `PESOS`, o campo de peso,
   os de data e hora e o início padrão repetem os de `features/criar-tarefa`.
   *As fases 25 e 27 põem o término e a categoria num lugar só; a duplicação

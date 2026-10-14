@@ -10,13 +10,21 @@ export const USUARIO_ATIVO = {
   senha: "senha-correta",
 } as const;
 
+/** Quem entra: o e-mail e a senha de um usuário da massa. */
+export type Credenciais = { email: string; senha: string };
+
 /**
  * Abre `caminho` sem sessão, entra pelo login (que devolve ao caminho) e
- * espera a casca. Chame `fixarRelogio` antes.
+ * espera a casca. Chame `fixarRelogio` antes. Sem `usuario`, entra o usuário
+ * ativo da massa (o usuário 1).
  */
-export async function entrar(page: Page, caminho = "/"): Promise<Casca> {
+export async function entrar(
+  page: Page,
+  caminho = "/",
+  usuario: Credenciais = USUARIO_ATIVO,
+): Promise<Casca> {
   await page.goto(caminho);
-  await new PaginaLogin(page).entrar(USUARIO_ATIVO.email, USUARIO_ATIVO.senha);
+  await new PaginaLogin(page).entrar(usuario.email, usuario.senha);
   const casca = new Casca(page);
   await casca.esperar();
   return casca;

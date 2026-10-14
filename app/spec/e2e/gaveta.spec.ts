@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import type { Casca } from "./suporte/Casca";
+import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { Produtividade } from "./suporte/Produtividade";
 import { fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
@@ -92,7 +93,7 @@ test.describe("os links da gaveta, da Agenda para a Análise e de volta", () => 
 
     await gaveta.link("Análise").click();
     await casca.esperarCaminho("/analise/semana/2026/10/8");
-    await expect(cabecalho.titulo).toHaveText("Análise");
+    await expect(cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
 
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/semana/2026/10/8");
@@ -108,7 +109,7 @@ test.describe("os links da gaveta, da Agenda para a Análise e de volta", () => 
 
     await gaveta.link("Análise").click();
     await casca.esperarCaminho("/analise/semana/2026/10/20");
-    await expect(cabecalho.titulo).toHaveText("Análise");
+    await expect(cabecalho.titulo).toHaveText("18 – 24 de out. de 2026");
 
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/dia/2026/10/20");
@@ -123,7 +124,7 @@ test.describe("os links da gaveta, da Agenda para a Análise e de volta", () => 
 
     await gaveta.link("Análise").click();
     await casca.esperarCaminho("/analise/mes/2026/11/20");
-    await expect(cabecalho.titulo).toHaveText("Análise");
+    await expect(cabecalho.titulo).toHaveText("novembro de 2026");
 
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/mes/2026/11/20");
@@ -228,21 +229,22 @@ test.describe("o que cada tela põe na casca", () => {
     await expect(new Produtividade(page).indicador).toHaveCount(0);
   });
 
-  test("na Análise, o cabeçalho tem só o título, além do ≡, do nome e do menu do usuário", async ({
+  test("na Análise, o cabeçalho tem Hoje, ‹ ›, o título do período, o indicador e o seletor de período, além do ≡, do nome e do menu do usuário", async ({
     page,
   }) => {
     const casca = await entrar(page, "/analise/semana/2026/10/6");
     const { cabecalho } = casca;
 
-    await expect(cabecalho.titulo).toHaveText("Análise");
+    await expect(cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
     await expect(cabecalho.menuPrincipal).toBeVisible();
     await expect(cabecalho.banner.getByText("Agenda", { exact: true })).toBeVisible();
     await expect(cabecalho.avatar).toBeVisible();
-    await expect(cabecalho.hoje).toHaveCount(0);
-    await expect(cabecalho.anterior).toHaveCount(0);
-    await expect(cabecalho.proximo).toHaveCount(0);
+    await expect(cabecalho.hoje).toBeVisible();
+    await expect(cabecalho.anterior).toBeVisible();
+    await expect(cabecalho.proximo).toBeVisible();
+    await expect(new Produtividade(page).indicador).toHaveText("78%");
+    await expect(new PaginaAnalise(page).seletorPeriodo).toHaveText("Semana");
     await expect(cabecalho.seletorVisao).toHaveCount(0);
-    await expect(new Produtividade(page).indicador).toHaveCount(0);
   });
 });
 
@@ -252,7 +254,7 @@ test.describe("a URL da Análise", () => {
   }) => {
     const casca = await entrar(page, "/analise");
     await casca.esperarCaminho(SEMANA_DE_HOJE_NA_ANALISE);
-    await expect(casca.cabecalho.titulo).toHaveText("Análise");
+    await expect(casca.cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
 
     for (const invalida of [
       "/analise/dia/2026/10/8",
@@ -276,15 +278,15 @@ test.describe("a URL da Análise", () => {
     const casca = await entrar(page, "/analise/semana/2026/10/8");
     await casca.esperarCaminho("/analise/semana/2026/10/8");
 
-    for (const valida of [
-      "/analise/mes/2026/11/20",
-      "/analise/ano/2027/3/1",
-      "/analise/personalizado/2026-10-01/2026-10-06",
-      "/analise/personalizado/2026-10-06/2026-10-06",
-    ]) {
+    for (const [valida, titulo] of [
+      ["/analise/mes/2026/11/20", "novembro de 2026"],
+      ["/analise/ano/2027/3/1", "2027"],
+      ["/analise/personalizado/2026-10-01/2026-10-06", "1 – 6 de out. de 2026"],
+      ["/analise/personalizado/2026-10-06/2026-10-06", "6 de out. de 2026"],
+    ] as const) {
       await casca.abrir(valida);
       await casca.esperarCaminho(valida);
-      await expect(casca.cabecalho.titulo).toHaveText("Análise");
+      await expect(casca.cabecalho.titulo).toHaveText(titulo);
     }
 
     await casca.abrir("/analise/semana/2026/10/08");

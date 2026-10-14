@@ -58,6 +58,11 @@ testes e as suas portas.
   **Nunca rode `pnpm -C api test` e `pnpm -C app test:e2e` ao mesmo tempo
   na raiz:** os dois restauram o banco de testes dela. As suítes de outras
   vagas não te afetam, porque o banco e as portas são outros.
+- **A última verificação completa é sua.** Rode os cinco comandos depois da
+  última mudança no código, também quando voltar para corrigir o que o
+  revisor apontou, e dê o resultado de cada um no handoff e no relatório
+  (*"E2E: 171 passaram em 9,1 min"*). Ninguém a repete depois de você: o
+  revisor e o subcoordenador confiam nesse resultado.
 - **Nunca conserte um teste mudando o teste, e nunca exclua um teste.** Se um
   teste deixou de fazer sentido, diga no handoff.
 - **Todo teste precisa falhar pelo motivo certo.** Antes de dar um teste por
@@ -119,10 +124,12 @@ contrato) com:
 - **Decisões que você tomou** e que o contrato não determinava, com o porquê.
 - **O que ficou pendente**, se algo ficou.
 - **Números medidos** que o contrato pediu.
+- **Verificação:** o resultado de cada um dos cinco comandos, rodados depois
+  da última mudança no código.
 - **Surpresas:** tudo o que te pegou desprevenido, inclusive erro no próprio
   contrato ou no design.
 
 **Não commite.** O subcoordenador revisa e commita.
 
-No relatório final para o subcoordenador, seja curto: o que fez, se a
-verificação passa e se a fase ficou completa ou parcial.
+No relatório final para o subcoordenador, seja curto: o que fez, o resultado
+de cada comando da verificação e se a fase ficou completa ou parcial.

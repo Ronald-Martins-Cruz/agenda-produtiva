@@ -93,10 +93,18 @@ desvios do contrato que o construtor declarou, para que o revisor os julgue.
 - Quando o revisor aponta uma escolha que o design não resolve, **decida
   você** e diga a decisão ao construtor. Não devolva a dúvida.
 
-### 4. Validar você mesmo
+### 4. Conferir a verificação
 
-Rode você, na raiz, sem confiar no relatório de ninguém, e nunca as duas
-suítes ao mesmo tempo (as duas usam o banco de testes da raiz):
+A verificação completa roda uma vez para cada estado do código, por quem
+mexeu nele por último: o construtor, que a roda no fim e dá o resultado de
+cada comando. Não a repita. Confira que o relatório dele diz que os cinco
+comandos passaram depois da última mudança, e que ninguém mexeu no código
+desde então (o revisor não escreve).
+
+Rode você mesmo só quando o código mudou depois da última verificação
+relatada (você entrou depois de duas falhas do construtor, por exemplo) ou
+quando o relatório não traz o resultado de algum comando. Na raiz, e nunca
+as duas suítes ao mesmo tempo (as duas usam o banco de testes da raiz):
 
 ```powershell
 pnpm -C <raiz>/api check:static
@@ -109,7 +117,7 @@ pnpm -C <raiz>/app test:e2e
 As suítes de outras vagas rodando ao mesmo tempo não interferem: o banco e as
 portas são outros.
 
-Falhou → volte ao passo 3. Nunca commite código quebrado.
+Algum comando falhou → volte ao passo 3. Nunca commite código quebrado.
 
 ### 5. Documentos do plano
 
@@ -163,7 +171,9 @@ fase:
   `pnpm-lock.yaml`, fique com o da `main` e rode `pnpm install` no pacote,
   sem editar o lockfile à mão. No código, devolva ao construtor. Se duas
   migrações ficaram com o mesmo número, renumere a sua: ela ainda não chegou
-  à `main`. Depois, valide de novo (passo 4) e devolva.
+  à `main`. O rebase mudou o código, então a verificação completa roda de
+  novo: pelo construtor, se ele resolveu algo, ou por você (passo 4).
+  Devolva com o resultado.
 - **Verificação falhou na integração.** Volte ao passo 3 com a falha, corrija
   com `amend` e devolva.
 
@@ -176,6 +186,8 @@ linhas:
   motivo) · o que entregou, em linguagem de uso (*"já dá para criar tarefa
   clicando na grade"*, não *"implementei `PopoverCriacao.tsx`"*).
 - **Migração nova:** qual, ou nenhuma.
+- **Verificação:** os cinco comandos passaram depois da última mudança no
+  código, quem os rodou e o número de testes do E2E.
 - **Pendências novas:** o texto pronto para o `ESTADO.md`.
 - **O que mudou fora da fase:** design, contratos de outras fases e
   decisões que outras fases precisam conhecer, principalmente as que já

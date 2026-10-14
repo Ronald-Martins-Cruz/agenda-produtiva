@@ -27,10 +27,12 @@ vagas: não olhe para elas.
    contrato), que é o que o construtor diz que fez.
 3. Rode `git status` e `git diff` na raiz, e leia os arquivos novos. É o que
    ele realmente fez.
-4. Rode a verificação você mesmo, na raiz, sem acreditar no relatório (nunca
-   as duas suítes ao mesmo tempo nela): `pnpm -C api check:static`,
-   `pnpm -C api test`, `pnpm -C app typecheck`, `pnpm -C app lint`,
-   `pnpm -C app test:e2e`.
+4. Não repita a verificação completa: o construtor a rodou depois da última
+   mudança e dá no handoff o resultado de cada comando. Handoff que não diz
+   que os cinco passaram (`check:static`, `test` da API, `typecheck`, `lint`
+   e `test:e2e` do app) bloqueia o commit. Para provar um achado, rode só o
+   spec ou o teste que o mostra (nunca as duas suítes ao mesmo tempo na
+   raiz).
 
 ## O que procurar, nesta ordem
 

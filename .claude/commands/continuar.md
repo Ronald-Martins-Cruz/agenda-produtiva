@@ -107,15 +107,20 @@ vaga com ela, para nada se perder. Siga para o passo 5.
    entender de onde veio.
 2. **Vaga:** `git status --short` vazio, e `git log --oneline main..HEAD`
    mostra um único commit, `fase NN: …`, que não toca o `ESTADO.md`.
-3. **Rebase:** `git -C <vaga> rebase main` (não faz nada se a `main` não
-   andou). Conflito → `git -C <vaga> rebase --abort` e devolva ao
-   subcoordenador da fase por `SendMessage` (se ele não existir mais, um
-   subcoordenador novo na mesma vaga), para resolver e revalidar; quando ele
-   voltar, recomece deste passo. Depois do rebase, na vaga:
-   `pnpm install --frozen-lockfile` em `api/` e em `app/`, e
+3. **Rebase:** anote `git -C <vaga> rev-parse HEAD` e rode
+   `git -C <vaga> rebase main` (não faz nada se a `main` não andou).
+   Conflito → `git -C <vaga> rebase --abort` e devolva ao subcoordenador da
+   fase por `SendMessage` (se ele não existir mais, um subcoordenador novo na
+   mesma vaga), para resolver e revalidar; quando ele voltar, recomece deste
+   passo. Se o rebase mudou o hash, na vaga: `pnpm install
+   --frozen-lockfile` em `api/` e em `app/`, e
    `pnpm -C <vaga>/api db:recriar:teste`.
-4. **Verificação na vaga**, você mesmo, sem confiar no relatório, uma suíte
-   por vez:
+4. **Verificação na vaga**, só se o rebase mudou o hash. A verificação
+   completa roda uma vez para cada estado do código. **Hash igual** → a fase
+   chega à `main` exatamente como foi verificada, e o relatório do
+   subcoordenador diz que os cinco comandos passaram: não repita, siga para
+   o passo 5. **Hash diferente** (a `main` andou depois que a fase começou)
+   → o código é novo e ninguém o verificou; rode você, uma suíte por vez:
 
    ```powershell
    pnpm -C <vaga>/api check:static

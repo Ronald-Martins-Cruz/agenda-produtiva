@@ -103,13 +103,21 @@ a `main`, uma fase por vez:
 
 1. põe o branch em cima da `main` atual (`git rebase main`), porque outra
    fase pode ter sido integrada nesse meio-tempo;
-2. roda a verificação inteira na vaga, sobre o resultado;
+2. se o rebase mudou o código (a `main` andou depois que a fase começou),
+   roda a verificação inteira na vaga, sobre o resultado; se não mudou, vale
+   a que o construtor rodou no fim da fase;
 3. avança a `main` até o commit da fase (`git merge --ff-only`), dá push e
    aplica as migrações novas no banco de desenvolvimento;
 4. fecha a fase no `ESTADO.md` e libera a vaga.
 
 Assim a `main` só recebe código que passou na verificação já em cima dela,
 e o histórico continua com um commit por fase, em fila.
+
+A verificação completa roda uma vez para cada estado do código, por quem
+mexeu nele por último, e quem vem depois confia no relatório. O revisor e o
+subcoordenador não a repetem sobre o código que o construtor já verificou,
+e o coordenador só a roda quando o rebase trouxe código novo. Repetir a
+suíte sobre o mesmo código custava uns 10 minutos de E2E por vez.
 
 Conflito no rebase volta para o subcoordenador da fase, que tem o contexto
 para resolvê-lo. Os arquivos que mais colidem são os que várias fases tocam:

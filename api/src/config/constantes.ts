@@ -40,3 +40,23 @@ export const DURACAO_AVISO_DESFAZER_MS = 8000;
 export const ALTERACOES_GUARDADAS = 50;
 /** Design 5: largura minima de tela suportada, em px. */
 export const LARGURA_MINIMA_PX = 1280;
+
+/** Escopo v2 1: o nome da categoria vai de 1 a 40 caracteres, sem os espacos das pontas. */
+export const NOME_CATEGORIA_MAXIMO = 40;
+/**
+ * Escopo v2 1: a paleta fixa das categorias, guardada por nome. O app
+ * transforma cada nome em um token por tema. A migracao 005 repete a lista no
+ * check da tabela `categoria`.
+ */
+export const PALETA_CATEGORIAS = [
+  "vermelho",
+  "laranja",
+  "amarelo",
+  "verde",
+  "turquesa",
+  "azul",
+  "anil",
+  "roxo",
+  "rosa",
+  "cinza",
+] as const;

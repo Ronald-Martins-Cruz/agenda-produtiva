@@ -74,9 +74,15 @@ export class RepositorioUsuarioEmBDR implements RepositorioUsuario {
     }
   }
 
+  // O usuario nasce com a lista inicial de categorias (migracao 005), na
+  // mesma transacao do insert.
   async cadastrar(dados: DadosCadastroUsuario): Promise<Usuario> {
+    const cliente = await this.pool.connect().catch((error: unknown) => {
+      throw new RepositorioException("Erro ao cadastrar usuario", error);
+    });
     try {
-      const { rows } = await this.pool.query<LinhaUsuario>(
+      await cliente.query("begin");
+      const { rows } = await cliente.query<LinhaUsuario>(
         `
           insert into usuario (nome, email, senha_hash)
           values ($1, $2, $3)
@@ -90,13 +96,19 @@ export class RepositorioUsuarioEmBDR implements RepositorioUsuario {
         throw new RepositorioException("Erro ao cadastrar usuario");
       }
 
+      await cliente.query("select criar_categorias_iniciais($1)", [usuario.id]);
+      await cliente.query("commit");
+
       return usuario;
     } catch (error) {
+      await cliente.query("rollback").catch(() => undefined);
       if (error instanceof RepositorioException) {
         throw error;
       }
 
       throw new RepositorioException("Erro ao cadastrar usuario", error);
+    } finally {
+      cliente.release();
     }
   }
 

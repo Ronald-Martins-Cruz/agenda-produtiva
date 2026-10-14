@@ -6,6 +6,7 @@ import {
 import { type Instanciador } from "../instanciador/Instanciador.js";
 import { AlteracaoControlador } from "../modulos/alteracao/AlteracaoControlador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
+import { CategoriaControlador } from "../modulos/categoria/CategoriaControlador.js";
 import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
 import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
 import { UsuarioControlador } from "../modulos/usuario/UsuarioControlador.js";
@@ -33,6 +34,9 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
   );
   const alteracaoControlador = new AlteracaoControlador(
     instanciador.getGestorAlteracao(),
+  );
+  const categoriaControlador = new CategoriaControlador(
+    instanciador.getGestorCategoria(),
   );
 
   // Autenticacao
@@ -147,6 +151,40 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await alteracaoControlador.desfazer(req, res);
+    },
+  );
+
+  // Categorias (escopo v2 6). Protegidas; a categoria de outro usuario
+  // responde 404, como a tarefa. Sem desfazer (decisao 22).
+  app.get(
+    "/categorias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await categoriaControlador.listar(req, res);
+    },
+  );
+
+  app.post(
+    "/categorias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await categoriaControlador.criar(req, res);
+    },
+  );
+
+  app.patch(
+    "/categorias/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await categoriaControlador.editar(req, res);
+    },
+  );
+
+  app.delete(
+    "/categorias/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await categoriaControlador.excluir(req, res);
     },
   );
 

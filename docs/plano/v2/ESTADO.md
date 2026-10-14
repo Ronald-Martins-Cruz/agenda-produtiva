@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 20 (vaga 1), 21 (vaga 2), 23 (vaga 3) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `ad16308` (fim da v1.1)
+**Em andamento:** 20 (vaga 1), 23 (vaga 3) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `0888b73` (fase 21)
 
 ---
 
@@ -36,7 +36,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
 | 20 | [Categorias na API](fases/20-categorias-api.md) | — | 🔄 em andamento | 1 | — | — |
-| 21 | [Término na API](fases/21-termino-api.md) | — | 🔄 em andamento | 2 | — | — |
+| 21 | [Término na API](fases/21-termino-api.md) | — | ✅ concluída | — | `0888b73` | [21](handoffs/21-termino-api.md) |
 | 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | ⬜ a fazer | — | — | — |
 | 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | 🔄 em andamento | 3 | — | — |
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ⬜ a fazer | — | — | — |
@@ -74,7 +74,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 20 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 21 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 23 |
 
 ---
@@ -188,5 +188,10 @@ que uma fase da v2 resolve dizem qual.
   data mudada** (fase 19, revisor): o comportamento decidido no design §3.1
   pode fazer a ocorrência editada ou arrastada sumir, e conclusões de semanas
   passadas sumirem. O usuário decide se aceita. Detalhe nos handoffs 18 e 19.
+- **Página de edição aberta pelo endereço acha a véspera** (fase 21, revisor):
+  `_useCarregarEdicao.ts` lê o `GET /ocorrencias`, que agora traz a véspera
+  que atravessa a meia-noite. Acha a ocorrência que "Esta tarefa" levou para
+  a véspera; antes mostrava a série. É mais correto e não aparece na agenda.
+  As fases 24 e 25 sabem disso pelo handoff 21.
 - **Senha na linha de comando** (fase 16): o `pnpm usuario:criar` deixa a senha
   no histórico do PowerShell; o README avisa e ensina a apagar.

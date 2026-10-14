@@ -191,6 +191,32 @@ escolha.
 
 ---
 
+## Fase 20 — Categorias na API
+
+**As respostas das rotas de categoria vêm sem envelope.** O `GET /categorias`
+devolve o array da árvore; o `POST` e o `PATCH`, a categoria como o `GET` a
+mostra; o `DELETE` responde 204 sem corpo.
+
+**As mensagens de 409 vêm em pt-BR com acento; as de 422 e 404 seguem o
+ASCII das tarefas.** A tela de Categorias (fase 26) mostra a de 409 como veio.
+Ao excluir, a mensagem diz todas as que têm tarefa, em ordem de pt-BR.
+
+**`paiId` inexistente ou de outro usuário responde 404**, como o `:id`. E
+`paiId: null` no `PATCH` responde 422 ("paiId deve ser o id de uma
+categoria"), para qualquer alvo: quem mandar o objeto inteiro como o `GET` o
+mostra não deve mandar o `paiId` de uma categoria.
+
+**Apagar o usuário apaga as categorias dele** (`on delete cascade`, como o
+`alteracao`). Sem isso, todo usuário nasceria preso às suas doze categorias.
+O `design.md` §8.3 diz isso.
+
+**Na ocorrência editada, `categoria_id` nulo quer dizer "sem categoria", não
+"a da série".** A fase 22 grava a categoria em toda linha editada, como o
+peso; o banco só pega o esquecimento na fase 27, que pede o `categoria_id` na
+editada.
+
+---
+
 ## Fase 21 — Término na API
 
 **`horaFim: null` quer dizer "sem término", e não "use o padrão".**

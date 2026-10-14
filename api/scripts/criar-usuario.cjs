@@ -146,6 +146,9 @@ async function executar() {
 
   await conexao.connect();
   try {
+    // O usuario nasce com a lista inicial de categorias (migracao 005), na
+    // mesma transacao do insert, como no `POST /usuarios`.
+    await conexao.query("begin");
     const { rows } = await conexao.query(
       `
         insert into usuario (nome, email, senha_hash)
@@ -154,11 +157,14 @@ async function executar() {
       `,
       [nome, email, senhaHash],
     );
+    await conexao.query("select criar_categorias_iniciais($1)", [rows[0].id]);
+    await conexao.query("commit");
 
     process.stdout.write(
       `Usuario criado em ${process.env.DB_NAME}: id ${rows[0].id}, ${email}\n`,
     );
   } catch (error) {
+    await conexao.query("rollback").catch(() => undefined);
     if (error && typeof error === "object" && error.code === CODIGO_VIOLACAO_UNICIDADE) {
       throw new Error(`Ja existe um usuario com o email ${email}`);
     }

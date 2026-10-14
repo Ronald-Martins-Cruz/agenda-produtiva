@@ -19,6 +19,10 @@ import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.j
 import { ValidadorAutenticacao } from "../modulos/autenticacao/ValidadorAutenticacao.js";
 import { type VerificadorSenha } from "../modulos/autenticacao/VerificadorSenha.js";
 import { type VerificadorTokenSessao } from "../modulos/autenticacao/VerificadorTokenSessao.js";
+import { GestorCategoria } from "../modulos/categoria/GestorCategoria.js";
+import { type RepositorioCategoria } from "../modulos/categoria/RepositorioCategoria.js";
+import { RepositorioCategoriaEmBDR } from "../modulos/categoria/RepositorioCategoriaEmBDR.js";
+import { ValidadorCategoria } from "../modulos/categoria/ValidadorCategoria.js";
 import { GestorProdutividade } from "../modulos/produtividade/GestorProdutividade.js";
 import { ValidadorProdutividade } from "../modulos/produtividade/ValidadorProdutividade.js";
 import { GestorRelogio } from "../modulos/relogio/GestorRelogio.js";
@@ -39,6 +43,7 @@ export class Instanciador {
   private geradorHashSenha?: GeradorHashSenha;
   private gestorAlteracao?: GestorAlteracao;
   private gestorAutenticacao?: GestorAutenticacao;
+  private gestorCategoria?: GestorCategoria;
   private gestorCookie?: GestorCookie;
   private gestorExcecaoHttp?: GestorExcecaoHttp;
   private gestorProdutividade?: GestorProdutividade;
@@ -47,9 +52,11 @@ export class Instanciador {
   private loggerHttp?: LoggerWinston;
   private relogio?: Relogio;
   private repositorioAlteracao?: RepositorioAlteracao;
+  private repositorioCategoria?: RepositorioCategoria;
   private repositorioTarefa?: RepositorioTarefa;
   private repositorioUsuario?: RepositorioUsuario;
   private validadorAlteracao?: ValidadorAlteracao;
+  private validadorCategoria?: ValidadorCategoria;
   private validadorProdutividade?: ValidadorProdutividade;
   private validadorTarefa?: ValidadorTarefa;
   private validadorAutenticacao?: ValidadorAutenticacao;
@@ -291,6 +298,34 @@ export class Instanciador {
     }
 
     return this.validadorProdutividade;
+  }
+
+  getGestorCategoria(): GestorCategoria {
+    if (!this.gestorCategoria) {
+      this.gestorCategoria = new GestorCategoria(
+        this.getRepositorioCategoria(),
+        this.getValidadorCategoria(),
+        this.getRelogio(),
+      );
+    }
+
+    return this.gestorCategoria;
+  }
+
+  getRepositorioCategoria(): RepositorioCategoria {
+    if (!this.repositorioCategoria) {
+      this.repositorioCategoria = new RepositorioCategoriaEmBDR(this.pool);
+    }
+
+    return this.repositorioCategoria;
+  }
+
+  getValidadorCategoria(): ValidadorCategoria {
+    if (!this.validadorCategoria) {
+      this.validadorCategoria = new ValidadorCategoria();
+    }
+
+    return this.validadorCategoria;
   }
 
   // Adicione aqui gestores, repositórios e outras dependências da aplicação.

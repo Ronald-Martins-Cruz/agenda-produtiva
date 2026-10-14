@@ -413,6 +413,7 @@ tarefa                      uma tarefa avulsa ou uma série
   peso            smallint  1..10
   regra           text      RRULE (subconjunto, §3); nula = avulsa
   concluida_em    timestamptz  só avulsa
+  categoria_id              a categoria ou subcategoria; nula até a fase 27
   criado_em, atualizado_em
 
 ocorrencia                  o que difere da série, por ocorrência
@@ -420,8 +421,17 @@ ocorrencia                  o que difere da série, por ocorrência
   excluida        boolean
   concluida_em    timestamptz
   editada         boolean   true = os campos abaixo valem no lugar da série
-  titulo, descricao, data, hora, hora_fim, peso
+  titulo, descricao, data, hora, hora_fim, peso, categoria_id
                             (hora_fim com as mesmas regras da tarefa)
+
+categoria                   dois níveis: categoria e subcategoria (v2, fase 20)
+  id, usuario_id
+  nome            text      1..NOME_CATEGORIA_MAXIMO; único entre irmãs, sem
+                            diferença de maiúsculas, contando as arquivadas
+  cor             text      um nome de PALETA_CATEGORIAS; só e sempre na categoria
+  pai_id                    nula = categoria; a categoria da subcategoria
+  arquivada_em    timestamptz  nula = ativa
+  criado_em, atualizado_em
 
 alteracao                   diário do desfazer (fase 07)
   id, usuario_id, criada_em, desfeita_em
@@ -430,6 +440,14 @@ alteracao                   diário do desfazer (fase 07)
                             chaves   ocorrências tocadas uma a uma
                             criadas  ids das tarefas que a operação criou
 ```
+
+A categoria de `tarefa` e de `ocorrencia` (só na editada) tem chave
+estrangeira `on delete restrict`: o banco não deixa apagar uma categoria em
+uso. Apagar a categoria apaga as subcategorias, e apagar o usuário apaga as
+categorias dele. Que a subcategoria não tenha filhas, a API garante. Todo
+usuário nasce com a lista inicial, pela função `criar_categorias_iniciais`
+(migração 005), que o `POST /usuarios` e o `pnpm usuario:criar` chamam na
+transação do insert.
 
 Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
 ids. Só a última alteração do usuário, ainda não desfeita, pode ser desfeita,
@@ -464,8 +482,13 @@ repeticao: {
 | `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
 | `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
 | `POST /alteracoes/:id/desfazer` | desfaz a última alteração do usuário |
+| `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
+| `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
+| `PATCH /categorias/:id` | renomeia, troca a cor, move a subcategoria (`paiId`), arquiva e desarquiva (`arquivada`) |
+| `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa |
 
-Toda rota que altera responde com o `alteracaoId`.
+Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria
+não têm desfazer.
 
 ### 8.5 Bancos e migrações
 
@@ -520,6 +543,8 @@ iguais, e a API é a autoridade.
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |
 | `MINUTOS_TRECHO_CLIQUE` | 30 | §5.5, o clique num horário vazio cria no começo do trecho de meia hora clicado, como no Google (só no app; fase 12) |
+| `NOME_CATEGORIA_MAXIMO` | 40 | escopo v2 §1, o nome da categoria, sem os espaços das pontas (fase 20) |
+| `PALETA_CATEGORIAS` | `vermelho`, `laranja`, `amarelo`, `verde`, `turquesa`, `azul`, `anil`, `roxo`, `rosa`, `cinza` | escopo v2 §1, as cores da categoria, guardadas por nome; o app dá a cada uma um token por tema (fase 20) |
 | `CADENCIA_RELOGIO_MS` | 60000 (um minuto) | §4.3 e §5.3, a tela relê o relógio do navegador: o hoje muda na virada do dia e a linha da hora anda (só no app; fase 17) |
 
 ## 10. Testes

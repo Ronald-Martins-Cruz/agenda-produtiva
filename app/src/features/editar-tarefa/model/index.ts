@@ -27,6 +27,7 @@ export {
   formularioNovo,
   inicioPadrao,
   PESOS,
+  repeticaoAoSalvar,
   repeticaoDoFormulario,
   repeticaoMudou,
 } from "./formulario";
@@ -34,6 +35,7 @@ export type {
   CamposDigitados,
   DadosFormulario,
   FormularioEdicao,
+  RepeticaoAoSalvar,
 } from "./formulario";
 export {
   escoposPara,
@@ -48,4 +50,5 @@ export {
   repeticaoDaPersonalizada,
 } from "./personalizada";
 export type { OpcaoMensal, Personalizada, TipoTermino } from "./personalizada";
+export { regraAndada } from "./regraAndada";
 export { destinoAoFechar, destinoAoSalvar } from "./saida";

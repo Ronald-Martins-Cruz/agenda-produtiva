@@ -32,7 +32,10 @@ API.
   data, a hora ou o título oferece os três, e o atalho que só acompanhou a
   data não conta), e "Cancelar" volta ao formulário sem salvar. O `PATCH`
   leva só os campos que mudaram (`mudancasEntre`); com "Esta tarefa", nunca
-  a `repeticao` (a que acompanhou a data vai com "seguintes" e "todas"). Sem
+  a `repeticao`. Com "seguintes" e "todas" e a data mudada, vai a de um
+  atalho ou do "Personalizar…", mesmo com a estrutura da série ("Todos os
+  dias úteis"), e não vai a regra da série, que a API anda sozinha a partir
+  da ocorrência (`repeticaoAoSalvar`, fase 19). Sem
   mudança nenhuma (também quando, sem a `repeticao`, não sobra nada), nada
   vai à API e a página só sai. A alteração aceita guarda o
   `alteracaoId` (`registrar(id, "criar" | "editar")`). Depois, a página
@@ -50,14 +53,21 @@ API.
   escolhido acompanha a data (`regraDoAtalhoNaData`: "cada terça" vira
   "cada quinta"; ir a 20/10 e voltar a 27/10 devolve "na última"); uma regra
   do "Personalizar…" que não é atalho também parte da data atual ("Mensal no
-  dia 6" levada a 08/10 é "Mensal no dia 8", como a API a lerá); só a regra
-  com que a página abriu, quando não é atalho, fica fixa na sua âncora e
-  aparece como o texto dela. Concluir o "Personalizar…" sem mudar nada
+  dia 6" levada a 08/10 é "Mensal no dia 8", como a API a lerá); a regra
+  com que a página abriu, quando não é atalho (a escolha `fixa`), é a da
+  série na data com que a página abriu, e em outra data anda como a API a
+  anda sem `repeticao` no `PATCH` (`regraAndada`, fase 19): os dias da
+  semana andam *d* dias, o ordinal, o dia do mês e o dia e o mês saem da
+  data nova, e o "Termina em" anda *d*. *d* é a data nova menos a data
+  original da ocorrência (numa ocorrência movida, não a mostrada). Assim, o
+  que a página mostra é o que "Esta e as seguintes" e "Todas" gravam
+  (com a ressalva do "após *N*" em "seguintes", design §5.7). Concluir o "Personalizar…" sem mudar nada
   (sem tocar nos campos, ou com a mesma estrutura) mantém a escolha. A
   página abre com a regra da tarefa
   como atalho só se ela for o mesmo atalho, com o mesmo significado, na data
   original e na mostrada (`escolhaInicial`): numa ocorrência movida de
-  "Mensal na primeira terça-feira" para uma sexta, ela fica fixa. A regra
+  "Mensal na primeira terça-feira" para uma sexta, ela fica fixa (e mostra
+  "na primeira terça-feira" até a data mudar). A regra
   com que a página abriu fica na lista, para o usuário voltar a ela.
 - **Personalizar…** abre "Repetição personalizada": a cada *N* dias,
   semanas, meses ou anos (1 a `INTERVALO_REPETICAO_MAXIMO`), os dias da
@@ -70,8 +80,8 @@ API.
 
 - `model/`: o formulário (`FormularioEdicao`, `formularioDaTarefa`,
   `formularioNovo`, `comData`, `dadosDoFormulario`, `formularioMudou`,
-  `repeticaoMudou`), os atalhos (`atalhosDaData`, `atalhoDa`,
-  `regraDoAtalhoNaData`), a escolha (`EscolhaRepeticao`, `escolhaInicial`,
+  `repeticaoMudou`, `repeticaoAoSalvar`), os atalhos (`atalhosDaData`, `atalhoDa`,
+  `regraDoAtalhoNaData`), a regra da série andada (`regraAndada`), a escolha (`EscolhaRepeticao`, `escolhaInicial`,
   `escolhaDe`, `escolhaAoConcluir`, `repeticaoDaEscolha`,
   `mesmaEscolhaNaData`), o Personalizar
   (`Personalizada`, `personalizadaInicial`, `repeticaoDaPersonalizada`,

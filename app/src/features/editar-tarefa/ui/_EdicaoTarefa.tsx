@@ -10,8 +10,8 @@ import {
   destinoAoSalvar,
   escolhaAoConcluir,
   formularioMudou,
+  repeticaoAoSalvar,
   repeticaoDoFormulario,
-  repeticaoMudou,
   type FormularioEdicao as Formulario,
 } from "../model";
 import { DialogoDescartar } from "./_DialogoDescartar";
@@ -78,7 +78,7 @@ export function EdicaoTarefa({ nome, alvo, inicial, voltar }: PropsEdicaoTarefa)
         }}
         aoSalvar={() => {
           if (dados !== null && etapa.tipo === "parado") {
-            salvamento.salvar(dados, repeticaoMudou(base, formulario));
+            salvamento.salvar(dados, repeticaoAoSalvar(base, formulario));
           }
         }}
         aoFechar={() => {

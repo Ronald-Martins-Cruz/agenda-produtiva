@@ -4,13 +4,42 @@ import { mesmaRepeticao } from "./comparacao";
 import type { DadosFormulario } from "./formulario";
 
 /**
+ * A `repeticao` vai no `PATCH` (com "Esta e as seguintes" e "Todas"; "Esta
+ * tarefa" nunca a leva). Sem mudar a data, só quando a regra mudou: a igual à
+ * da série não vai. Com a data mudada (fase 19, handoff 18):
+ * - a regra da série (`regraDaSerie`), que a tela mostra andada, não vai,
+ *   porque a API a anda sozinha a partir da ocorrência. Mandá-la recomeçaria
+ *   o "após N" em "Esta e as seguintes";
+ * - um atalho ou uma regra do "Personalizar…" vai sempre, mesmo com a
+ *   estrutura da série ("Todos os dias úteis"): a API grava como veio, e sem
+ *   ela andaria os dias da semana junto com a data;
+ * - "Não se repete" vai quando a tarefa tinha repetição.
+ */
+function repeticaoVai(
+  inicial: DadosFormulario,
+  atual: DadosFormulario,
+  regraDaSerie: boolean,
+): boolean {
+  if (atual.data === inicial.data) {
+    return !mesmaRepeticao(atual.repeticao, inicial.repeticao);
+  }
+  if (atual.repeticao === null) {
+    return inicial.repeticao !== null;
+  }
+  return !regraDaSerie;
+}
+
+/**
  * O corpo do `PATCH`: só os campos que mudaram de `inicial` para `atual`
- * (emenda da fase 05). `data` só quando a data mudou e `repeticao` só quando
- * a regra mudou; vazio quando nada mudou, e aí não há o que salvar.
+ * (emenda da fase 05). `data` só quando a data mudou, e a `repeticao` como
+ * diz `repeticaoVai`; vazio quando nada mudou, e aí não há o que salvar.
+ * `regraDaSerie`: a repetição mostrada é a regra da série, que a API anda
+ * sozinha com a data (a escolha fixa com que a página abriu).
  */
 export function mudancasEntre(
   inicial: DadosFormulario,
   atual: DadosFormulario,
+  regraDaSerie: boolean,
 ): MudancasTarefa {
   const mudancas: MudancasTarefa = {};
   if (atual.titulo !== inicial.titulo) {
@@ -28,7 +57,7 @@ export function mudancasEntre(
   if (atual.peso !== inicial.peso) {
     mudancas.peso = atual.peso;
   }
-  if (!mesmaRepeticao(atual.repeticao, inicial.repeticao)) {
+  if (repeticaoVai(inicial, atual, regraDaSerie)) {
     mudancas.repeticao = atual.repeticao;
   }
   return mudancas;

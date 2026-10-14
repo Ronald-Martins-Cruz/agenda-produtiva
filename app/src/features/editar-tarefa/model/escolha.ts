@@ -3,6 +3,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { atalhoDa, regraDoAtalhoNaData, type TipoAtalho } from "./atalhos";
 import { ancoraEquivalente, mesmaRepeticao } from "./comparacao";
+import { regraAndada } from "./regraAndada";
 
 /**
  * O que está escolhido no seletor de repetição, de que a repetição mostrada
@@ -16,17 +17,26 @@ import { ancoraEquivalente, mesmaRepeticao } from "./comparacao";
  *   6" levada a 08/10 é "Mensal no dia 8");
  * - `fixa`: "Não se repete", ou a regra com que a página abriu quando ela não
  *   é atalho na data mostrada (uma regra própria da série, ou a da série numa
- *   ocorrência movida para um dia em que ela significaria outra coisa). Não
- *   acompanha a data: o texto sai da `ancora`, a data de que a série parte.
+ *   ocorrência movida para um dia em que ela significaria outra coisa). Na
+ *   data com que a página abriu (`aberta`), ela é a da série, e o texto sai
+ *   da `ancora` (a data original da ocorrência, de que a série parte). Em
+ *   outra data, ela anda como a API a anda sem `repeticao` no `PATCH`: d dias,
+ *   da `ancora` até a data (fase 19, `regraAndada`). O que "Esta e as
+ *   seguintes" e "Todas as tarefas" gravam é o que ela mostra.
  */
 export type EscolhaRepeticao =
   | { tipo: "atalho"; atalho: TipoAtalho }
   | { tipo: "regra"; repeticao: Repeticao }
-  | { tipo: "fixa"; repeticao: Repeticao | null; ancora: DataCivil };
+  | {
+      tipo: "fixa";
+      repeticao: Repeticao | null;
+      ancora: DataCivil;
+      aberta: DataCivil;
+    };
 
 /** "Não se repete". */
 export function semRepeticao(data: DataCivil): EscolhaRepeticao {
-  return { tipo: "fixa", repeticao: null, ancora: data };
+  return { tipo: "fixa", repeticao: null, ancora: data, aberta: data };
 }
 
 /**
@@ -34,7 +44,8 @@ export function semRepeticao(data: DataCivil): EscolhaRepeticao {
  * `original` (a data original da ocorrência, ou o início), mostrada em
  * `mostrada` (a data no formulário, que numa ocorrência movida com "esta" é
  * outra). Ela só é um atalho se for o mesmo atalho, com o mesmo significado,
- * nas duas datas; senão fica fixa, com o texto da série.
+ * nas duas datas; senão fica fixa: a da série na data mostrada, andando
+ * com a data a partir de `original` quando ela muda.
  */
 export function escolhaInicial(
   repeticao: Repeticao | null,
@@ -51,7 +62,7 @@ export function escolhaInicial(
     ancoraEquivalente(repeticao, original, mostrada);
   return mesmoAtalho
     ? { tipo: "atalho", atalho: naOriginal.tipo }
-    : { tipo: "fixa", repeticao, ancora: original };
+    : { tipo: "fixa", repeticao, ancora: original, aberta: mostrada };
 }
 
 /** A escolha de uma regra feita na `data` (o "Personalizar…"): atalho, se ela for um. */
@@ -81,19 +92,33 @@ export function escolhaAoConcluir(
   return semMudar ? atual : escolhaDe(repeticao, data);
 }
 
-/** A repetição mostrada com a `escolha` na `data` do formulário. */
+/**
+ * A repetição mostrada com a `escolha` na `data` do formulário. A fixa sai
+ * só da data, e não do caminho que ela fez: voltar à data com que a página
+ * abriu devolve a regra da série.
+ */
 export function repeticaoDaEscolha(
   escolha: EscolhaRepeticao,
   data: DataCivil,
 ): Repeticao | null {
-  return escolha.tipo === "atalho"
-    ? regraDoAtalhoNaData(escolha.atalho, data)
-    : escolha.repeticao;
+  switch (escolha.tipo) {
+    case "atalho":
+      return regraDoAtalhoNaData(escolha.atalho, data);
+    case "regra":
+      return escolha.repeticao;
+    case "fixa":
+      return escolha.repeticao === null || escolha.aberta === data
+        ? escolha.repeticao
+        : regraAndada(escolha.repeticao, escolha.ancora, data);
+  }
 }
 
-/** A data de que a repetição mostrada parte: a do formulário numa escolha do usuário, a âncora numa fixa. */
+/**
+ * A data de que a repetição mostrada parte: a âncora numa fixa, na data com
+ * que a página abriu; senão, a do formulário (a regra andou até ela).
+ */
 export function ancoraDaEscolha(escolha: EscolhaRepeticao, data: DataCivil): DataCivil {
-  return escolha.tipo === "fixa" ? escolha.ancora : data;
+  return escolha.tipo === "fixa" && escolha.aberta === data ? escolha.ancora : data;
 }
 
 /**

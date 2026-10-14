@@ -6,10 +6,10 @@
 > (coordenador) e [.claude/agents/subcoordenador.md](../../../.claude/agents/subcoordenador.md).
 > O que a versão pede está no [escopo.md](escopo.md).
 
-**Em andamento:** 17 (vaga 1), 19 (vaga 2) · **Vagas:** montadas em 13/10/2026
-**Última atualização:** 13/10/2026 · **Último commit integrado:** `e032a9e` (fase 18)
+**Em andamento:** 19 (vaga 2) · **Vagas:** montadas em 13/10/2026
+**Última atualização:** 13/10/2026 · **Último commit integrado:** `040c34a` (fase 17)
 
-> **Próximo:** integrar a 17 e a 19 quando voltarem. Ao fim, a tag é `v1.1`, e depois vem a v2
+> **Próximo:** integrar a 19 quando voltar e fechar a versão. Ao fim, a tag é `v1.1`, e depois vem a v2
 > ([v2/escopo.md](../v2/escopo.md)), a partir da fase 20.
 
 ---
@@ -32,7 +32,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
-| 17 | [Virada do dia com a agenda aberta](fases/17-virada-do-dia.md) | — | 🔄 em andamento | 1 | — | — |
+| 17 | [Virada do dia com a agenda aberta](fases/17-virada-do-dia.md) | — | ✅ concluída | — | `040c34a` | [17](handoffs/17-virada-do-dia.md) |
 | 18 | ["Todas" ancorado na ocorrência, na API](fases/18-todas-ancora-api.md) | — | ✅ concluída | — | `e032a9e` | [18](handoffs/18-todas-ancora-api.md) |
 | 19 | [A página de edição mostra a regra que grava](fases/19-todas-ancora-tela.md) | 18 | 🔄 em andamento | 2 | — | — |
 
@@ -55,7 +55,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 17 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 19 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -198,6 +198,10 @@ As que vêm da v1 e continuam valendo, copiadas na montagem do plano:
   retorno usa a data digitada, não a do início da série. Criar "dias úteis"
   num domingo pela visão Dia volta a um dia em que a tarefa não aparece; o
   design §5.7 diz "na data da tarefa".
+- **Popover do "+N mais" sem marca acessível de hoje** (fase 17, revisor): o
+  número do dia em `_PopoverDia.tsx` marca hoje só pela classe `bg-hoje`, sem
+  `aria-current`, e por isso não tem E2E da virada. Fica para uma fase que
+  mexa na grade mensal.
 - **Ocorrência que some com "Todas"** (fase 18): quando o "após N" ou o `em`
   termina a série antes da ocorrência editada ou arrastada, ela some sem 422.
   Acontece no arraste sem regra nova (dias 29 a 31, 29/02, semanal a cada N

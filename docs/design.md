@@ -281,10 +281,20 @@ repetida pergunta o escopo (§3.1).
   vira "cada quinta-feira". Uma regra do Personalizar mantém a estrutura,
   mas o que ela não guarda (o dia do mês, o dia da semana da mensal, o dia e
   o mês da anual) sai da data: "Mensal no dia 6" levada a 08/10 vira "no dia
-  8". A regra com que a tarefa abriu, quando não é atalho, fica como está.
+  8". A regra com que a tarefa abriu, quando não é atalho, também anda com a
+  data, como a API a anda (§3.1): os dias da semana andam os mesmos dias que
+  a data, o ordinal da mensal, o dia do mês e o dia e o mês da anual saem da
+  data nova, e o "Termina em" anda junto. "Mensal no dia 6, 3 vezes", com a
+  de 06/11 levada a 08/11, vira "Mensal no dia 8, 3 vezes". Numa ocorrência
+  que já tinha sido movida, a regra anda a partir da data original dela.
+  Voltar à data de antes devolve o texto de antes.
+- A repetição mostrada é a que "Esta e as seguintes" e "Todas as tarefas"
+  gravam; com "Esta tarefa", só a ocorrência muda. A ressalva: em "Esta e
+  as seguintes", o "após *N*" da regra com que a tarefa abriu conta as
+  ocorrências que faltavam, e não *N* de novo.
 - Só a repetição que o **usuário** mudou tira "Esta tarefa" do escopo. Mudar
-  só a data (e com ela o atalho) oferece os três; com "Esta tarefa", só essa
-  ocorrência anda e a regra da série não muda.
+  só a data (e com ela o atalho ou a regra da série) oferece os três; com
+  "Esta tarefa", só essa ocorrência anda e a regra da série não muda.
 - Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva pergunta
   se descarta.
 - Depois de salvar, volta à visão de onde veio, na data da tarefa.

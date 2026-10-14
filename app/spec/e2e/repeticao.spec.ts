@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { Casca } from "./suporte/Casca";
+import { conferirNoMes, conferirTexto } from "./suporte/conferir";
 import { DialogoPersonalizar } from "./suporte/DialogoPersonalizar";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { NAO_SE_REPETE, PaginaEdicao, PERSONALIZAR } from "./suporte/PaginaEdicao";
-import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
@@ -13,20 +12,6 @@ import { entrar } from "./suporte/sessao";
 // grade, que vem da API: o app não expande repetição. Cada cenário começa da
 // massa, e o arquivo a devolve no fim.
 const DIAS_UTEIS = "Todos os dias úteis (segunda a sexta-feira)";
-
-/** Mês de `AAAA-MM` na visão Mês. */
-function mes(anoMes: string): string {
-  const [ano = "", numero = ""] = anoMes.split("-");
-  return `/mes/${ano}/${String(Number(numero))}/1`;
-}
-
-/** A data por extenso, como as células do Mês a nomeiam. */
-function porExtenso(data: string): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "full",
-    timeZone: "UTC",
-  }).format(new Date(`${data}T12:00:00Z`));
-}
 
 test.beforeEach(async ({ page }) => {
   await restaurarMassa();
@@ -44,49 +29,6 @@ async function abrirNova(page: Page): Promise<PaginaEdicao> {
   const edicao = new PaginaEdicao(page);
   await edicao.esperar();
   return edicao;
-}
-
-/** Confere, na visão Mês, os dias em que a tarefa aparece e os em que não aparece. */
-async function conferirNoMes(
-  page: Page,
-  titulo: string,
-  presentes: readonly string[],
-  ausentes: readonly string[],
-): Promise<void> {
-  const casca = new Casca(page);
-  const grade = new GradeMensal(page);
-  const meses = new Set([...presentes, ...ausentes].map((data) => data.slice(0, 7)));
-  for (const anoMes of meses) {
-    await casca.abrir(mes(anoMes));
-    for (const data of presentes.filter((dia) => dia.startsWith(anoMes))) {
-      await expect(
-        grade.tarefa(grade.celula(porExtenso(data)), titulo),
-        `${titulo} em ${data}`,
-      ).toHaveCount(1);
-    }
-    for (const data of ausentes.filter((dia) => dia.startsWith(anoMes))) {
-      await expect(
-        grade.tarefa(grade.celula(porExtenso(data)), titulo),
-        `${titulo} fora de ${data}`,
-      ).toHaveCount(0);
-    }
-  }
-}
-
-/** Abre os detalhes da tarefa no Mês e confere a repetição em texto. */
-async function conferirTexto(
-  page: Page,
-  titulo: string,
-  data: string,
-  texto: string,
-): Promise<void> {
-  const casca = new Casca(page);
-  const grade = new GradeMensal(page);
-  const detalhes = new PopoverDetalhes(page);
-  await casca.abrir(mes(data.slice(0, 7)));
-  await grade.tarefa(grade.celula(porExtenso(data)), titulo).click();
-  await expect(detalhes.titulo).toHaveText(titulo);
-  await expect(detalhes.texto(texto)).toBeVisible();
 }
 
 test.describe("os atalhos de repetição", () => {

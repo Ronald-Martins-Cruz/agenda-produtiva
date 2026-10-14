@@ -169,6 +169,30 @@ export function repeticaoMudou(
   return !mesmaEscolhaNaData(inicial.escolha, atual.escolha, atual.dataValida);
 }
 
+/** O que salvar precisa saber da repetição, além dela. */
+export type RepeticaoAoSalvar = {
+  /** O usuário mudou a repetição (`repeticaoMudou`): decide os escopos. */
+  repeticaoMudou: boolean;
+  /**
+   * A repetição mostrada é a regra da série, que a API anda sozinha quando a
+   * data muda (a escolha fixa com que a página abriu, e não "Não se repete").
+   * Com a data mudada, ela não vai no `PATCH` (`mudancasEntre`).
+   */
+  regraDaSerie: boolean;
+};
+
+/** O que salvar precisa saber da repetição, de `inicial` para `atual`. */
+export function repeticaoAoSalvar(
+  inicial: FormularioEdicao,
+  atual: FormularioEdicao,
+): RepeticaoAoSalvar {
+  const { escolha } = atual;
+  return {
+    repeticaoMudou: repeticaoMudou(inicial, atual),
+    regraDaSerie: escolha.tipo === "fixa" && escolha.repeticao !== null,
+  };
+}
+
 /**
  * O que a tarefa vai ter ao salvar, ou `null` se ainda não dá: o título
  * vazio (ou só com espaços), a data inválida ou a hora inválida sem "Dia

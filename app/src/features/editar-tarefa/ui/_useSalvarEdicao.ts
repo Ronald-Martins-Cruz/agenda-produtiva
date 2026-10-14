@@ -17,6 +17,7 @@ import {
   semARepeticao,
   semMudancas,
   type DadosFormulario,
+  type RepeticaoAoSalvar,
 } from "../model";
 
 /** O que salvar está fazendo: nada, esperando o escopo, ou esperando a API. */
@@ -39,8 +40,9 @@ type ParametrosSalvar = {
  * avulsa, por `PATCH` direto; a ocorrência de série pergunta o escopo
  * antes (sem "Esta tarefa" quando o usuário mudou a repetição, design §3.1),
  * e cancelar volta ao formulário sem salvar. O `PATCH` leva só o que mudou;
- * com "Esta tarefa", nunca a `repeticao` (a de um atalho que só acompanhou a
- * data vai com "seguintes" e "todas"). Sem mudança nenhuma, nada vai à API.
+ * com "Esta tarefa", nunca a `repeticao`. Com "seguintes" e "todas" e a data
+ * mudada, vai a de um atalho ou do "Personalizar…", e não a regra da série,
+ * que a API anda sozinha (`mudancasEntre`). Sem mudança nenhuma, nada vai à API.
  * Toda alteração aceita guarda o `alteracaoId`. Se a API recusar, `falhou`
  * e a página continua.
  */
@@ -49,8 +51,8 @@ export function useSalvarEdicao({ alvo, inicial, aoSalvar }: ParametrosSalvar): 
   /** Os escopos da última pergunta (ficam enquanto o diálogo some). */
   escopos: readonly Escopo[];
   falhou: boolean;
-  /** `repeticaoMudou`: o usuário mudou a repetição (decide os escopos). */
-  salvar: (dados: DadosFormulario, repeticaoMudou: boolean) => void;
+  /** `repeticao`: o que a página diz da repetição (`repeticaoAoSalvar`). */
+  salvar: (dados: DadosFormulario, repeticao: RepeticaoAoSalvar) => void;
   responderEscopo: (resposta: RespostaEscopo) => void;
 } {
   const { registrar } = useAlteracoes();
@@ -74,18 +76,18 @@ export function useSalvarEdicao({ alvo, inicial, aoSalvar }: ParametrosSalvar): 
     aoSalvar(data);
   };
 
-  const salvar = (dados: DadosFormulario, repeticaoMudou: boolean): void => {
+  const salvar = (dados: DadosFormulario, repeticao: RepeticaoAoSalvar): void => {
     if (alvo === null || inicial === null) {
       void enviar(() => tarefaService.criar(dados), "criar", dados.data);
       return;
     }
-    const mudancas = mudancasEntre(inicial, dados);
+    const mudancas = mudancasEntre(inicial, dados, repeticao.regraDaSerie);
     if (semMudancas(mudancas)) {
       aoSalvar(dados.data);
     } else if (alvo.dataOriginal === null) {
       void enviar(() => tarefaService.editar(alvo, mudancas, null), "editar", dados.data);
     } else {
-      setEscopos(escoposPara(repeticaoMudou));
+      setEscopos(escoposPara(repeticao.repeticaoMudou));
       setEtapa({ tipo: "escopo", mudancas, data: dados.data });
     }
   };

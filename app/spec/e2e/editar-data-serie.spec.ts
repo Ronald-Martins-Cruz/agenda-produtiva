@@ -80,6 +80,31 @@ async function moverAcademiaDe13Para15(page: Page): Promise<PaginaEdicao> {
   return edicao;
 }
 
+/**
+ * Cria "Condomínio", mensal na primeira terça-feira desde 06/10, move a de
+ * 03/11 para 06/11 só nela e abre a edição dela, em 06/11.
+ */
+async function abrirCondominioMovido(page: Page): Promise<PaginaEdicao> {
+  await criarSerie(
+    page,
+    "Condomínio",
+    "2026-10-06",
+    "Mensal na primeira terça-feira",
+  );
+  const casca = new Casca(page);
+  const mes = new GradeMensal(page);
+  await casca.abrir("/mes/2026/11/1");
+  const edicao = await editar(
+    page,
+    mes.tarefa(mes.celula(TER_03_NOV), "Condomínio"),
+  );
+  await edicao.data.fill("2026-11-06");
+  await edicao.salvar.click();
+  await new DialogoEscopo(page, EDITAR_RECORRENTE).escolher("Esta tarefa");
+  await casca.esperarCaminho("/mes/2026/11/6");
+  return editar(page, mes.tarefa(mes.celula(SEX_06_NOV), "Condomínio"));
+}
+
 test.describe("mudar a data de uma ocorrência de série", () => {
   test('"Esta tarefa" move só a ocorrência e não manda a repetição que acompanhou a data', async ({
     page,
@@ -210,33 +235,10 @@ test.describe("a repetição mostrada sai da escolha e da data, não do caminho"
     expect(patches).toBe(0);
   });
 
-  test("uma ocorrência movida para outro dia da semana abre com a regra da série, que não acompanha a data", async ({
+  test("uma ocorrência movida para outro dia da semana abre com a regra da série, que anda com a data a partir da original", async ({
     page,
   }) => {
-    await criarSerie(
-      page,
-      "Condomínio",
-      "2026-10-06",
-      "Mensal na primeira terça-feira",
-    );
-    const casca = new Casca(page);
-    const mes = new GradeMensal(page);
-    await casca.abrir("/mes/2026/11/1");
-
-    // Move a de 03/11 para 06/11 só nela.
-    let edicao = await editar(
-      page,
-      mes.tarefa(mes.celula(TER_03_NOV), "Condomínio"),
-    );
-    await edicao.data.fill("2026-11-06");
-    await edicao.salvar.click();
-    await new DialogoEscopo(page, EDITAR_RECORRENTE).escolher("Esta tarefa");
-    await casca.esperarCaminho("/mes/2026/11/6");
-
-    edicao = await editar(
-      page,
-      mes.tarefa(mes.celula(SEX_06_NOV), "Condomínio"),
-    );
+    const edicao = await abrirCondominioMovido(page);
     await expect(edicao.data).toHaveValue("2026-11-06");
     await expect(edicao.repeticao).toHaveValue(
       "Mensal na primeira terça-feira",
@@ -244,15 +246,36 @@ test.describe("a repetição mostrada sai da escolha e da data, não do caminho"
     await expect
       .poll(() => edicao.opcoesDeRepeticao())
       .toContain("Mensal na primeira sexta-feira");
-    await edicao.data.fill("2026-11-13");
+    // Concluir o Personalizar sem mudar nada, na data com que a página abriu,
+    // não muda a escolha: continua a regra da série (e não o atalho "na
+    // primeira sexta-feira" de 06/11), e "Esta tarefa" continua oferecida.
+    // Fase 19: em 13/11, mais abaixo, a regra andada e o atalho de 13/11 têm
+    // o mesmo texto, e só esta conferência distingue os dois.
+    await edicao.escolherRepeticao("Personalizar…");
+    await new DialogoPersonalizar(page).concluirEFechar();
     await expect(edicao.repeticao).toHaveValue(
       "Mensal na primeira terça-feira",
+    );
+    const escopo = new DialogoEscopo(page, EDITAR_RECORRENTE);
+    await edicao.titulo.fill("Condomínio do prédio");
+    await edicao.salvar.click();
+    await expect(escopo.opcoes).toHaveCount(3);
+    await expect(escopo.opcao("Esta tarefa")).toBeVisible();
+    await escopo.cancelar.click();
+    await expect(escopo.dialogo).toHaveCount(0);
+    // Fase 19 (expectativa trocada): a regra da série anda com a data, como
+    // a API a anda com "Esta e as seguintes" e "Todas", a partir da data
+    // original (03/11) e não da mostrada (06/11). 03/11 + 10 dias = 13/11, a
+    // segunda sexta-feira. Antes, o texto ficava "na primeira terça-feira".
+    await edicao.data.fill("2026-11-13");
+    await expect(edicao.repeticao).toHaveValue(
+      "Mensal na segunda sexta-feira",
     );
     // Concluir o Personalizar sem mudar a regra não muda a escolha.
     await edicao.escolherRepeticao("Personalizar…");
     await new DialogoPersonalizar(page).concluirEFechar();
     await expect(edicao.repeticao).toHaveValue(
-      "Mensal na primeira terça-feira",
+      "Mensal na segunda sexta-feira",
     );
   });
 });

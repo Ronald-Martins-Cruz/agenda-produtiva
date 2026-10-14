@@ -5,6 +5,7 @@ import {
   ancoraDaEscolha,
   atalhosDaData,
   repeticaoDaEscolha,
+  semRepeticao,
   type EscolhaRepeticao,
 } from "../model";
 import { NAO_SE_REPETE, PERSONALIZAR } from "./_textos";
@@ -36,7 +37,7 @@ export function opcoesDeRepeticao(
   data: DataCivil,
 ): { opcoes: OpcaoRepeticao[]; selecionada: string } {
   const base: OpcaoRepeticao[] = [
-    { texto: NAO_SE_REPETE, escolha: { tipo: "fixa", repeticao: null, ancora: data } },
+    { texto: NAO_SE_REPETE, escolha: semRepeticao(data) },
     ...atalhosDaData(data).map(({ tipo, repeticao }) => ({
       texto: descreverRepeticao(repeticao, data),
       escolha: { tipo: "atalho", atalho: tipo } as const,

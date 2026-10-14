@@ -139,3 +139,39 @@ código.
 **Contrato da 19 emendado:** a frase do §5.7 ganhou a ressalva do "após
 *N*" em "Esta e as seguintes", e entrou o aviso de que a ocorrência pode
 sumir ao salvar.
+
+---
+
+## Fase 19 — A página de edição mostra a regra que grava
+
+**O design §5.7 foi reescrito**, como o contrato pedia: a regra com que a
+tarefa abriu anda com a data, como a API a anda (§3.1), e entrou a frase "a
+repetição mostrada é a que 'Esta e as seguintes' e 'Todas as tarefas'
+gravam; com 'Esta tarefa', só a ocorrência muda", com a ressalva do "após
+*N*" em "Esta e as seguintes".
+
+**A regra andada parte da data original, não da mostrada.** A escolha fixa
+guarda a data com que a página abriu, e nela a regra é a da série (o
+`PATCH` não leva `data`, e a API mede *d* = 0). Em outra data, ela anda
+*d* = data nova − data original, que é o que a API mede. Numa ocorrência que
+já tinha sido movida com "Esta tarefa", isso faz o texto andar a partir da
+original (handoff 19, "A escolha fixa").
+
+**Com a data mudada, um "Personalizar…" escolhido também vai sempre no
+`PATCH`, e não só o atalho.** É o que o handoff 18 pede para toda regra que
+o usuário escolheu. Só a regra própria da série (andada ou não) fica de
+fora, porque mandá-la recomeçaria o "após *N*" em "Esta e as seguintes".
+
+**Na tela, o "Termina em" andado para em 31/12/9999.** Andar o `em` além
+disso quebraria a página enquanto o usuário digita um ano distante. Quem
+recusa é a API, com 422 `data: a serie sairia das datas suportadas`.
+
+**"Todos os dias úteis" com a data mudada e "Todas" perde o começo da série
+e as conclusões que caem no fim de semana.** A regra vai como veio e a
+série recomeça no início andado *d* dias (design §3.1): de segunda a sexta
+desde 05/10, com a de 07/10 levada a 09/10, ela passa a começar em 07/10, e
+uma conclusão em 08/10 andada para o sábado 10/10 some, o que muda a
+produtividade de uma semana passada. Antes desta fase, sem a regra no
+corpo, os dias andavam junto e a conclusão sobrevivia. É o comportamento
+decidido; vai junto da pendência "Ocorrência que some com 'Todas'", para o
+usuário decidir.

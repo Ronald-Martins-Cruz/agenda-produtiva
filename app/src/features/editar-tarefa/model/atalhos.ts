@@ -114,6 +114,19 @@ export function atalhoDa(
 }
 
 /**
+ * O ordinal da mensal no dia da semana que acompanha a `data`: "na última"
+ * continua "na última" enquanto a data é a última do mês (`continuaUltima`);
+ * senão, é o ordinal da data, e a quinta ocorrência do dia da semana (que não
+ * tem ordinal) vira "na última". É o que a API faz ao andar a regra (handoff 18).
+ */
+export function ordinalNaData(
+  continuaUltima: boolean,
+  data: DataCivil,
+): Extract<MensalRepeticao, { tipo: "diaDaSemana" }>["ordinal"] {
+  return continuaUltima && ehUltimaNoMes(data) ? -1 : (ordinalNoMes(data) ?? -1);
+}
+
+/**
  * A regra do atalho `tipo` na `data`, sempre: o atalho escolhido acompanha a
  * data ("cada terça" vira "cada quinta"). O mensal "na primeira" vira "na
  * última" na quinta ocorrência do dia da semana (que não tem ordinal), e "na
@@ -123,7 +136,6 @@ export function regraDoAtalhoNaData(tipo: TipoAtalho, data: DataCivil): Repetica
   if (tipo !== "mensal" && tipo !== "mensalUltima") {
     return regraDoAtalho(tipo, data) ?? regra("diaria");
   }
-  const ultima = tipo === "mensalUltima" && ehUltimaNoMes(data);
-  const ordinal = ultima ? -1 : (ordinalNoMes(data) ?? -1);
+  const ordinal = ordinalNaData(tipo === "mensalUltima", data);
   return regra("mensal", [], { tipo: "diaDaSemana", ordinal });
 }

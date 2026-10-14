@@ -70,7 +70,7 @@ export const PESOS: readonly number[] = Array.from(
 
 /**
  * Onde abre uma tarefa nova sem nada digitado: no próximo horário cheio de
- * hoje, como o "Criar" (depois das 23:00, à meia-noite do dia seguinte).
+ * hoje, como o Google (depois das 23:00, à meia-noite do dia seguinte).
  */
 export function inicioPadrao(agora: Agora): InicioTarefa {
   const proxima =

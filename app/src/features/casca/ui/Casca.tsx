@@ -1,85 +1,75 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
-import type { Visao } from "@/entities/visao";
 import { LARGURA_MINIMA_PX } from "@/shared/config/constantes";
-import type { DataCivil } from "@/shared/lib/data-civil";
+import { cn } from "@/shared/lib/tailwind";
 
-import { AreaPrincipal } from "./_AreaPrincipal";
-import { BarraLateral } from "./_BarraLateral";
+import type { DestinosDaGaveta, Tela } from "../model";
 import { Cabecalho } from "./_Cabecalho";
+import { ContextoEspacos } from "./_contextoEspacos";
+import { Gaveta } from "./_Gaveta";
 
 type PropsCasca = {
-  visao: Visao;
-  data: DataCivil;
-  hoje: DataCivil;
+  /** A tela aberta: o link dela fica marcado na gaveta. */
+  telaAtual: Tela;
+  /** Para onde o link de cada tela leva. */
+  destinos: DestinosDaGaveta;
   /** O avatar com o menu do usuário (vem da feature de sessão, pela rota). */
   menuUsuario: ReactNode;
-  /** O indicador de produtividade do cabeçalho (fase 11). */
-  produtividade?: ReactNode;
-  /** O painel Produtividade da barra lateral (fase 11). */
-  painelProdutividade?: ReactNode;
-  /**
-   * A ação do botão Criar (fase 12), com o retângulo do botão na tela (onde
-   * o popover se ancora); sem ela, o botão não faz nada.
-   */
-  aoCriar?: (ancora: DOMRect) => void;
-  /** O corpo da visão (as grades das fases 09 e 10). */
+  /** O conteúdo da tela, no painel branco (a rota de layout passa o `Outlet`). */
   children?: ReactNode;
 };
 
 /**
- * A moldura de todas as telas da agenda: cabeçalho, barra lateral e área
- * principal, sobre o fundo `--superficie`. O ≡ recolhe e mostra a barra; o
- * estado dura enquanto a casca estiver montada (troca de data e de visão
- * não o perdem).
+ * A moldura comum da Agenda, da Análise e de Categorias: cabeçalho, gaveta de
+ * navegação e o painel principal, sobre o fundo `--superficie`. O ≡ recolhe e
+ * mostra a gaveta; o estado dura enquanto a casca estiver montada (trocar de
+ * tela, de visão ou de data não o perde; recarregar a página a mostra de
+ * novo). A tela aberta põe no cabeçalho e na gaveta o que é dela, com o
+ * `NoCabecalho` e o `NaGaveta`.
  */
-export function Casca({
-  visao,
-  data,
-  hoje,
-  menuUsuario,
-  produtividade,
-  painelProdutividade,
-  aoCriar,
-  children,
-}: PropsCasca) {
-  const [barraAberta, setBarraAberta] = useState(true);
+export function Casca({ telaAtual, destinos, menuUsuario, children }: PropsCasca) {
+  const [gavetaAberta, setGavetaAberta] = useState(true);
+  const [espacoCabecalho, setEspacoCabecalho] = useState<HTMLElement | null>(
+    null,
+  );
+  const [espacoGaveta, setEspacoGaveta] = useState<HTMLElement | null>(null);
+  const espacos = useMemo(
+    () => ({ cabecalho: espacoCabecalho, gaveta: espacoGaveta }),
+    [espacoCabecalho, espacoGaveta],
+  );
 
   return (
-    <div
-      data-testid="casca"
-      className="flex h-svh flex-col bg-superficie text-foreground"
-      style={{ minWidth: LARGURA_MINIMA_PX }}
-    >
-      <Cabecalho
-        visao={visao}
-        data={data}
-        hoje={hoje}
-        barraAberta={barraAberta}
-        aoAlternarBarra={() => {
-          setBarraAberta((aberta) => !aberta);
-        }}
-        menuUsuario={menuUsuario}
-        produtividade={produtividade}
-      />
-      <div className="flex min-h-0 flex-1">
-        <BarraLateral
-          aberta={barraAberta}
-          visao={visao}
-          data={data}
-          hoje={hoje}
-          aoCriar={aoCriar}
-          painelProdutividade={painelProdutividade}
+    <ContextoEspacos.Provider value={espacos}>
+      <div
+        data-testid="casca"
+        className="flex h-svh flex-col bg-superficie text-foreground"
+        style={{ minWidth: LARGURA_MINIMA_PX }}
+      >
+        <Cabecalho
+          gavetaAberta={gavetaAberta}
+          aoAlternarGaveta={() => {
+            setGavetaAberta((aberta) => !aberta);
+          }}
+          menuUsuario={menuUsuario}
+          refEspaco={setEspacoCabecalho}
         />
-        <AreaPrincipal
-          visao={visao}
-          data={data}
-          hoje={hoje}
-          barraAberta={barraAberta}
-        >
-          {children}
-        </AreaPrincipal>
+        <div className="flex min-h-0 flex-1">
+          <Gaveta
+            aberta={gavetaAberta}
+            telaAtual={telaAtual}
+            destinos={destinos}
+            refEspaco={setEspacoGaveta}
+          />
+          <main
+            className={cn(
+              "mr-4 mb-4 flex min-w-0 flex-1 flex-col overflow-hidden rounded-painel bg-background",
+              !gavetaAberta && "ml-4",
+            )}
+          >
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </ContextoEspacos.Provider>
   );
 }

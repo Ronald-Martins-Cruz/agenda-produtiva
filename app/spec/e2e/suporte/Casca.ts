@@ -1,23 +1,24 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { AreaPrincipal } from "./AreaPrincipal";
-import { BarraLateral } from "./BarraLateral";
 import { Cabecalho } from "./Cabecalho";
+import { Gaveta } from "./Gaveta";
 
 /**
- * A casca inteira: cabeçalho, barra lateral e área principal. `raiz` é o
- * elemento que leva o fundo da casca (o token `--superficie`).
+ * A casca comum da Agenda, da Análise e de Categorias: cabeçalho, gaveta de
+ * navegação e área principal. `raiz` é o elemento que leva o fundo da casca
+ * (o token `--superficie`).
  */
 export class Casca {
   readonly raiz: Locator;
   readonly cabecalho: Cabecalho;
-  readonly barraLateral: BarraLateral;
+  readonly gaveta: Gaveta;
   readonly areaPrincipal: AreaPrincipal;
 
   constructor(readonly page: Page) {
     this.raiz = page.getByTestId("casca");
     this.cabecalho = new Cabecalho(page);
-    this.barraLateral = new BarraLateral(page);
+    this.gaveta = new Gaveta(page);
     this.areaPrincipal = new AreaPrincipal(page);
   }
 

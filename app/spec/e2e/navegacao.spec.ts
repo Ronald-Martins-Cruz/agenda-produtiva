@@ -135,21 +135,6 @@ test("data nas pontas do intervalo, cuja tela sairia dele, leva a hoje na mesma 
   await expect(casca.cabecalho.titulo).toHaveText("outubro de 2026");
 });
 
-test("perto das pontas do intervalo, o minicalendário não passa do último mês que cabe", async ({
-  page,
-}) => {
-  const casca = await entrar(page, "/mes/1/2/1");
-  const mini = casca.barraLateral.miniCalendario;
-  await casca.esperarCaminho("/mes/1/2/1");
-  await expect(mini.mesAnterior).toBeDisabled();
-  await expect(mini.proximoMes).toBeEnabled();
-
-  await casca.abrir("/mes/9999/11/30");
-  await casca.esperarCaminho("/mes/9999/11/30");
-  await expect(mini.proximoMes).toBeDisabled();
-  await expect(mini.mesAnterior).toBeEnabled();
-});
-
 test("data inválida na URL leva a hoje na mesma visão", async ({ page }) => {
   const casca = await entrar(page, "/mes/2026/2/30");
   await casca.esperarCaminho("/mes/2026/10/6");
@@ -157,4 +142,15 @@ test("data inválida na URL leva a hoje na mesma visão", async ({ page }) => {
   await casca.abrir("/dia/abc/1/1");
   await casca.esperarCaminho("/dia/2026/10/6");
   await expect(casca.cabecalho.titulo).toHaveText("6 de outubro de 2026");
+});
+
+test("um primeiro segmento que não é tela nenhuma leva à raiz, e dela à semana de hoje", async ({
+  page,
+}) => {
+  const casca = await entrar(page, "/semana/2026/10/20");
+
+  await casca.abrir("/foo/2026/10/20");
+
+  await casca.esperarCaminho("/semana/2026/10/6");
+  await expect(casca.cabecalho.titulo).toHaveText("outubro de 2026");
 });

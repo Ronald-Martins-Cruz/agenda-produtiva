@@ -36,8 +36,13 @@ para o teste os ler.
 gráfico), `app/src/shared/shadcn/chart.tsx` (novo), a entrada do `recharts`
 no `app/package.json` e no `pnpm-lock.yaml`,
 `app/src/features/produtividade/**` e `app/src/features/casca/**`
-(a pizza na gaveta), `app/src/entities/categoria/**` (os tons, se morarem
-lá), `app/spec/e2e/**`, e no `docs/design.md` os §4.3, §5.2 e §5.11.
+(a pizza na gaveta), `app/src/routes/agenda/RotaAgenda.tsx` (o encaixe da
+pizza no `NaGaveta`, abaixo do painel), `app/src/entities/categoria/**` (os
+tons, se morarem lá), `app/spec/e2e/**`, e no `docs/design.md` os §4.3, §5.2
+e §5.11.
+
+*(Emenda depois da fase 23: a gaveta recebe o conteúdo de cada tela pelo
+portal `NaGaveta`, que a `RotaAgenda` declara; ver o handoff 23.)*
 
 ## Tarefas
 

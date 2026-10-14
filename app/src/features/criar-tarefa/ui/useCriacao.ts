@@ -19,9 +19,8 @@ type Aberta = {
 
 /**
  * O estado do popover rápido de criação, para a rota guardar: quem abre (as
- * grades e o "Criar"), o que está digitado e o rascunho que as grades
- * desenham como fantasma. "Hoje" e "agora" vêm do navegador, na hora do
- * clique.
+ * grades), o que está digitado e o rascunho que as grades desenham como
+ * fantasma. "Agora" (a hora sugerida) vem do navegador, na hora do clique.
  */
 export function useCriacao(): ControleCriacao {
   const [aberta, setAberta] = useState<Aberta | null>(null);
@@ -36,13 +35,6 @@ export function useCriacao(): ControleCriacao {
       abertura: aberturas.current,
     });
   }, []);
-
-  const abrirAgora = useCallback(
-    (ancora: DOMRect): void => {
-      abrir(proximaHoraCheia(agora()), ancora);
-    },
-    [abrir],
-  );
 
   const alterar = useCallback((campos: Partial<FormularioCriacao>): void => {
     setAberta((atual) =>
@@ -72,7 +64,6 @@ export function useCriacao(): ControleCriacao {
     abertura: aberta?.abertura ?? 0,
     rascunho,
     abrir,
-    abrirAgora,
     alterar,
     fechar,
     fecharAbertura,

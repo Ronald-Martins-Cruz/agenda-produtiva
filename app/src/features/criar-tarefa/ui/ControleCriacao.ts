@@ -6,7 +6,7 @@ import type { FormularioCriacao } from "../model";
 export type ControleCriacao = {
   /** Os campos do popover aberto, ou `null` com ele fechado. */
   formulario: FormularioCriacao | null;
-  /** Onde o popover se ancora (o trecho, a célula ou o botão clicado). */
+  /** Onde o popover se ancora (o trecho ou a célula clicada). */
   ancora: DOMRect | null;
   /** Muda a cada abertura: o popover remonta, com o foco no título. */
   abertura: number;
@@ -14,8 +14,6 @@ export type ControleCriacao = {
   rascunho: Rascunho | null;
   /** Abre a criação em `inicio` (um horário, ou um dia sem hora). */
   abrir: (inicio: InicioTarefa, ancora: DOMRect) => void;
-  /** O "Criar": abre no próximo horário cheio de hoje. */
-  abrirAgora: (ancora: DOMRect) => void;
   alterar: (campos: Partial<FormularioCriacao>) => void;
   /** Fecha o que estiver aberto (a rota, ao abrir os detalhes). */
   fechar: () => void;

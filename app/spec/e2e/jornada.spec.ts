@@ -19,7 +19,7 @@ import { fixarRelogio } from "./suporte/relogio";
 // jornada (`api/sql/teste/006-usuario-jornada.sql`) não tem tarefa nenhuma.
 //
 // As tarefas que a jornada cria:
-// - "Revisar orçamento": avulsa, dom 04/10 às 09:00, peso 3 (pelo "Criar");
+// - "Revisar orçamento": avulsa, dom 04/10 às 09:00, peso 3 (pela grade);
 // - "Ligar para a escola": avulsa, dom 04/10, dia inteiro, peso 8 (pela faixa);
 // - "Enviar relatório": avulsa, seg 05/10 às 14:00, peso 6 (pela grade);
 // - "Exercícios": todos os dias úteis às 07:00, peso 4 (pela grade e "Mais
@@ -195,8 +195,8 @@ async function passo1({ page, casca, grade, produtividade }: Jornada): Promise<v
 
 /** Passo 2: três avulsas com pesos diferentes e uma "dias úteis". */
 async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutividade, esperarNosDetalhes }: Jornada): Promise<void> {
-  // Pelo "Criar": hoje, no próximo horário cheio (são 08:00).
-  await casca.barraLateral.criar.click();
+  // Pela grade de hoje (são 08:00), às 09:10: cria no começo do trecho, 09:00.
+  await grade.clicarNoHorario(DOM_04, minutos(9, 10));
   await expect(criacao.data).toHaveValue("2026-10-04");
   await expect(criacao.hora).toHaveValue("09:00");
   await criacao.titulo.fill(ORCAMENTO);

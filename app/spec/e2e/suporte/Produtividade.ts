@@ -5,7 +5,7 @@ import type { Locator, Page } from "@playwright/test";
  * - o indicador do cabeçalho (`status` "Produtividade do período"), com o
  *   percentual como texto ("78%" ou "—") e a dica ("18 de 23 pontos") no
  *   `title`;
- * - o painel "Produtividade" da barra lateral (região recolhível): o
+ * - o painel "Produtividade" da gaveta, na Agenda (região recolhível): o
  *   percentual, a barra (`progressbar`) e "18 de 23 pontos" do período
  *   exibido (grupo "Período exibido"), e a calculadora do período
  *   personalizado (grupo "Período personalizado", com os campos "De" e "Até"
@@ -32,7 +32,7 @@ export class Produtividade {
       .getByRole("banner")
       .getByRole("status", { name: "Produtividade do período" });
     this.painel = page
-      .getByRole("complementary", { name: "Barra lateral" })
+      .getByRole("navigation", { name: "Gaveta de navegação" })
       .getByRole("region", { name: "Produtividade", exact: true });
     this.alternarPainel = this.painel.getByRole("button", {
       name: "Produtividade",
@@ -63,7 +63,7 @@ export class Produtividade {
     return onde.getByRole("img", { name: /^Produtividade do dia/ });
   }
 
-  /** O seletor de data (popover do estilo do minicalendário). */
+  /** O seletor de data (popover com o mês, como o do Google). */
   seletor(): Locator {
     return this.page.getByRole("dialog", { name: /^Escolher a data/ });
   }

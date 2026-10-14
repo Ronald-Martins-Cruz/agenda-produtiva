@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 20 (vaga 1), 23 (vaga 3) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `0888b73` (fase 21)
+**Em andamento:** 22 (vaga 1), 23 (vaga 3) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `3159efe` (fase 20)
 
 ---
 
@@ -35,9 +35,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
-| 20 | [Categorias na API](fases/20-categorias-api.md) | — | 🔄 em andamento | 1 | — | — |
+| 20 | [Categorias na API](fases/20-categorias-api.md) | — | ✅ concluída | — | `3159efe` | [20](handoffs/20-categorias-api.md) |
 | 21 | [Término na API](fases/21-termino-api.md) | — | ✅ concluída | — | `0888b73` | [21](handoffs/21-termino-api.md) |
-| 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | ⬜ a fazer | — | — | — |
+| 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | 🔄 em andamento | 1 | — | — |
 | 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | 🔄 em andamento | 3 | — | — |
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ⬜ a fazer | — | — | — |
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ⬜ a fazer | — | — | — |
@@ -73,7 +73,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 20 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 22 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 23 |
 
@@ -129,7 +129,9 @@ que uma fase da v2 resolve dizem qual.
 - **Semgrep com erro intermitente** (fase 03): uma rodada do `check:static`
   imprimiu "config files produced errors", mas saiu com código 0. Na fase 16,
   um `PermissionError` em `C:\Users\ronal\.semgrep\settings.yml`, com outra
-  vaga rodando o Semgrep. Se voltar com código ≠ 0, comece por aí.
+  vaga rodando o Semgrep. Na fase 20, uma rodada saiu com código 2, com as
+  outras vagas rodando o Semgrep; as duas seguintes saíram com 0. Se voltar
+  com código ≠ 0, comece por aí.
 - **O Semgrep só vê arquivos que o git rastreia** (fase 05, revisor): arquivo
   novo só é examinado depois do `git add`. Em toda fase, dê `git add` antes de
   validar.
@@ -188,6 +190,14 @@ que uma fase da v2 resolve dizem qual.
   data mudada** (fase 19, revisor): o comportamento decidido no design §3.1
   pode fazer a ocorrência editada ou arrastada sumir, e conclusões de semanas
   passadas sumirem. O usuário decide se aceita. Detalhe nos handoffs 18 e 19.
+- **Corridas nas categorias** (fase 20, revisor): as checagens do
+  `GestorCategoria` rodam fora da transação. Mover uma subcategoria para A
+  enquanto A é arquivada pode deixá-la ativa sob a arquivada; nome repetido
+  numa corrida, ou tarefa criada entre a checagem e o `delete`, dá 500. Com
+  um usuário e chamadas em sequência, o risco é baixo.
+- **Lacunas de teste da 005** (fase 20, revisor): o laço da `005` sobre os
+  usuários existentes só foi conferido à mão, e nenhum teste fixa que o
+  `cadastrar` desfaz o usuário quando a função da lista inicial falha.
 - **Página de edição aberta pelo endereço acha a véspera** (fase 21, revisor):
   `_useCarregarEdicao.ts` lê o `GET /ocorrencias`, que agora traz a véspera
   que atravessa a meia-noite. Acha a ocorrência que "Esta tarefa" levou para

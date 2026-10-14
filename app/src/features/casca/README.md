@@ -1,21 +1,36 @@
 # casca
 
-A moldura das telas da agenda (design §5.2): cabeçalho, barra lateral e área principal. Não conhece
-sessão nem tarefas: o que vem dessas features entra por props, compostas pela rota
-(`routes/agenda/RotaAgenda.tsx`). As colunas do Dia e da Semana desenham o `PercentualDoDia` de
-`@/entities/produtividade` (fase 11), por isso a casca precisa estar dentro do `ProvedorProdutividade`.
+A moldura comum da Agenda, da Análise e de Categorias (design §5.2): cabeçalho, gaveta de navegação e o
+painel principal. Não conhece sessão, tarefas nem a URL das telas: o avatar e os destinos dos links entram
+por props, montados pela rota de layout (`routes/casca/RotaCasca.tsx`), e cada tela põe na casca o que é
+dela pelo `NoCabecalho` e pelo `NaGaveta`.
 
 ## Interface pública (`@/features/casca`)
 
-`<Casca visao data hoje menuUsuario produtividade? painelProdutividade? aoCriar?>{corpo}</Casca>`
+- `<Casca telaAtual destinos menuUsuario>{conteúdo}</Casca>`: a moldura. `telaAtual` (`Tela`) marca o link da
+  gaveta (`aria-current="page"`); `destinos` (`DestinosDaGaveta`, um caminho por tela) diz para onde cada link
+  leva; `menuUsuario` é o avatar; `children` vai no painel principal (`<main>`). O ≡ recolhe e mostra a gaveta
+  (`hidden`); o estado dura enquanto a casca estiver montada (trocar de tela, de visão ou de data não o perde).
+- `<NoCabecalho>`: desenha os filhos no cabeçalho, entre o nome "Agenda" e o avatar, numa linha `flex` que
+  ocupa a largura livre (um `<div className="flex-1" />` empurra o resto para a direita). É um portal: no DOM
+  fica no cabeçalho, mas na árvore do React fica onde a tela o declarou, então os provedores dela valem.
+- `<NaGaveta>`: o mesmo, na gaveta, abaixo dos links (na Agenda, o painel Produtividade).
+- `<TituloDaTela>`: o `h1` de uma tela no cabeçalho, no tamanho do título do período (vai no `NoCabecalho`).
+- `<ControlesDaAgenda visao data hoje produtividade?>`: Hoje, ‹ ›, o título do período, o indicador
+  (`produtividade`) e o seletor Dia / Semana / Mês. A navegação empilha no histórico com
+  `navigate(caminhoDaVisao(...))`.
+- `<AreaDaAgenda visao data hoje>{grade}</AreaDaAgenda>`: a região da visão ("Semana", "Dia", "Mês"), com o
+  cabeçalho das colunas (que desenha o `PercentualDoDia` de `@/entities/produtividade`, por isso precisa do
+  `ProvedorProdutividade` acima) e o corpo.
+- `TELAS` (`["agenda", "analise", "categorias"]`), `Tela`, `DestinosDaGaveta`.
 
-- `visao` (`"dia" | "semana" | "mes"`), `data` (a da URL) e `hoje` (do relógio do navegador).
-- `menuUsuario`: o avatar (`MenuUsuario` da feature de sessão).
-- `produtividade`: o indicador do cabeçalho, logo depois do título do período (fase 11).
-- `painelProdutividade`: o painel da barra lateral, abaixo do minicalendário (fase 11).
-- `aoCriar(ancora: DOMRect)`: a ação do botão Criar (fase 12), com o retângulo do
-  botão na tela, onde o popover de criação se ancora. Sem ela, o botão não faz nada.
-- `children`: o corpo da visão, abaixo do cabeçalho das colunas (fases 09 e 10).
+## Nomes acessíveis
 
-A navegação (Hoje, ‹ ›, seletor, minicalendário) empilha no histórico com `navigate(caminhoDaVisao(...))`;
-o ≡ recolhe a barra (`hidden`) e o estado dura enquanto a casca estiver montada.
+- Gaveta: `navigation` "Gaveta de navegação" (`id="gaveta-navegacao"`, alvo do `aria-controls` do ≡, que é o
+  `button` "Menu principal" com `aria-expanded`). Links "Agenda", "Análise" e "Categorias".
+- O resto (cabeçalho das colunas, região da visão, seletor) é o mesmo da fase 08.
+
+## Segmentos
+
+- `model/`: as telas (`TELAS`, `Tela`, `DestinosDaGaveta`).
+- `ui/`: os componentes. Os privados têm `_` e ficam fora do `index.ts`.

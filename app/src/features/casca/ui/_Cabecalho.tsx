@@ -1,37 +1,27 @@
 import { CalendarCheck2Icon, MenuIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
-import type { Visao } from "@/entities/visao";
-import type { DataCivil } from "@/shared/lib/data-civil";
 import { Button } from "@/shared/shadcn/button";
 
-import { NavegacaoPeriodo } from "./_NavegacaoPeriodo";
-import { SeletorVisao } from "./_SeletorVisao";
-import { ID_BARRA_LATERAL } from "./_textosDaVisao";
+import { ID_GAVETA } from "./_textosDaGaveta";
 
 type PropsCabecalho = {
-  visao: Visao;
-  data: DataCivil;
-  hoje: DataCivil;
-  barraAberta: boolean;
-  aoAlternarBarra: () => void;
+  gavetaAberta: boolean;
+  aoAlternarGaveta: () => void;
   menuUsuario: ReactNode;
-  /** O indicador de produtividade (fase 11). */
-  produtividade?: ReactNode;
+  /** O elemento onde a tela aberta desenha os controles dela (`NoCabecalho`). */
+  refEspaco: Ref<HTMLDivElement>;
 };
 
 /**
- * ≡, ícone e "Agenda" (na largura da barra lateral), a navegação do período,
- * o espaço da produtividade, o seletor de visão e o avatar.
+ * O que é de todas as telas: ≡, ícone e "Agenda" (na largura da gaveta) e o
+ * avatar. Entre eles, o espaço dos controles da tela aberta.
  */
 export function Cabecalho({
-  visao,
-  data,
-  hoje,
-  barraAberta,
-  aoAlternarBarra,
+  gavetaAberta,
+  aoAlternarGaveta,
   menuUsuario,
-  produtividade,
+  refEspaco,
 }: PropsCabecalho) {
   return (
     <header className="flex h-cabecalho shrink-0 items-center gap-2 pr-4 pl-2">
@@ -42,9 +32,9 @@ export function Cabecalho({
           className="size-12 rounded-full hover:bg-sobreposicao [&_svg:not([class*='size-'])]:size-6"
           aria-label="Menu principal"
           title="Menu principal"
-          aria-expanded={barraAberta}
-          aria-controls={ID_BARRA_LATERAL}
-          onClick={aoAlternarBarra}
+          aria-expanded={gavetaAberta}
+          aria-controls={ID_GAVETA}
+          onClick={aoAlternarGaveta}
         >
           <MenuIcon />
         </Button>
@@ -59,12 +49,7 @@ export function Cabecalho({
           </span>
         </div>
       </div>
-      <NavegacaoPeriodo visao={visao} data={data} hoje={hoje} />
-      <div data-espaco="produtividade" className="flex items-center">
-        {produtividade}
-      </div>
-      <div className="flex-1" />
-      <SeletorVisao visao={visao} data={data} />
+      <div ref={refEspaco} className="flex min-w-0 flex-1 items-center gap-2" />
       {menuUsuario}
     </header>
   );

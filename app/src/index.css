@@ -38,8 +38,6 @@
   --color-hoje-foreground: var(--hoje-foreground);
   --color-selecao: var(--selecao);
   --color-selecao-foreground: var(--selecao-foreground);
-  --color-criar: var(--criar);
-  --color-criar-foreground: var(--criar-foreground);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -47,7 +45,6 @@
   --radius-xl: calc(var(--radius) + 4px);
   --radius-painel: var(--raio-painel);
 
-  --shadow-criar: var(--sombra-criar);
   --shadow-popover: var(--sombra-popover);
 
   --spacing-cabecalho: var(--altura-cabecalho);
@@ -101,14 +98,11 @@
   --hoje-foreground: #ffffff;
   --selecao: #c2e7ff;
   --selecao-foreground: #001d35;
-  --criar: #ffffff;
-  --criar-foreground: #1f1f1f;
   --tarefa: #039be5;
   --tarefa-foreground: #ffffff;
   --tarefa-concluida: #b3e1f7;
   --tarefa-concluida-foreground: #3c4043;
   --agora: #ea4335;
-  --sombra-criar: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
   --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
 }
 
@@ -143,13 +137,10 @@
     --hoje-foreground: #062e6f;
     --selecao: #004a77;
     --selecao-foreground: #c2e7ff;
-    --criar: #37393b;
-    --criar-foreground: #e3e3e3;
     --tarefa: #5ab0e8;
     --tarefa-foreground: #0a1f2e;
     --tarefa-concluida: #23465b;
     --tarefa-concluida-foreground: #a9bccb;
-    --sombra-criar: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
     --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.5);
   }
 }

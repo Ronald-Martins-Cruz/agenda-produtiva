@@ -1,0 +1,103 @@
+import { dataDosSegmentos, ehDataExibivel, type Visao } from "@/entities/visao";
+import { PERIODO_MAXIMO_DIAS } from "@/shared/config/constantes";
+import {
+  comparar,
+  diasEntre,
+  ehDataCivil,
+  partesDe,
+  type DataCivil,
+} from "@/shared/lib/data-civil";
+
+/** Os períodos da Análise que partem de uma data de referência, como a agenda. */
+export const TIPOS_COM_REFERENCIA = ["semana", "mes", "ano"] as const;
+
+export type TipoComReferencia = (typeof TIPOS_COM_REFERENCIA)[number];
+
+/**
+ * O período da Análise que a URL diz (decisões da montagem da v2, "As URLs"):
+ * a semana, o mês ou o ano de uma data de referência, ou um período
+ * personalizado de `de` a `ate` (os dois inclusos).
+ */
+export type PeriodoAnalise =
+  | { tipo: TipoComReferencia; data: DataCivil }
+  | { tipo: "personalizado"; de: DataCivil; ate: DataCivil };
+
+export const CAMINHO_ANALISE = "/analise";
+
+const PERSONALIZADO = "personalizado";
+const SEGMENTOS_DA_DATA = 3;
+
+/**
+ * `/analise/semana/2026/10/6` (sem zeros à esquerda, como a agenda),
+ * `/analise/mes/...`, `/analise/ano/...` ou
+ * `/analise/personalizado/2026-10-01/2026-10-06`.
+ */
+export function caminhoDaAnalise(periodo: PeriodoAnalise): string {
+  if (periodo.tipo === PERSONALIZADO) {
+    return `${CAMINHO_ANALISE}/${PERSONALIZADO}/${periodo.de}/${periodo.ate}`;
+  }
+  const { ano, mes, dia } = partesDe(periodo.data);
+  return `${CAMINHO_ANALISE}/${periodo.tipo}/${ano}/${mes}/${dia}`;
+}
+
+/** O período de quem entra na Análise sem um: a semana de hoje. */
+export function semanaDaAnalise(hoje: DataCivil): PeriodoAnalise {
+  return { tipo: "semana", data: hoje };
+}
+
+/**
+ * A Análise que a gaveta abre a partir da agenda: Dia e Semana → a semana
+ * daquele dia; Mês → o mês (decisões da montagem da v2).
+ */
+export function analiseDaAgenda(visao: Visao, data: DataCivil): PeriodoAnalise {
+  return { tipo: visao === "mes" ? "mes" : "semana", data };
+}
+
+function ehTipoComReferencia(
+  texto: string | undefined,
+): texto is TipoComReferencia {
+  return TIPOS_COM_REFERENCIA.some((tipo) => tipo === texto);
+}
+
+/**
+ * O personalizado vale com as regras da calculadora (design §4.3): duas
+ * datas que existem, dentro do intervalo exibível, `de` até `ate` e no
+ * máximo `PERIODO_MAXIMO_DIAS` entre elas.
+ */
+function personalizadoDe(segmentos: string[]): PeriodoAnalise | null {
+  const [de, ate, ...sobra] = segmentos;
+  if (
+    de === undefined ||
+    ate === undefined ||
+    sobra.length > 0 ||
+    !ehDataCivil(de) ||
+    !ehDataCivil(ate)
+  ) {
+    return null;
+  }
+  const vale =
+    ehDataExibivel(de) &&
+    ehDataExibivel(ate) &&
+    comparar(de, ate) <= 0 &&
+    diasEntre(de, ate) <= PERIODO_MAXIMO_DIAS;
+  return vale ? { tipo: PERSONALIZADO, de, ate } : null;
+}
+
+/**
+ * O período do que vem depois de `/analise/` ("semana/2026/10/6"), ou `null`
+ * se não é um período que vale: tipo desconhecido, segmentos a mais ou a
+ * menos, data que não existe ou cuja tela sairia do intervalo
+ * (`dataDosSegmentos`), ou um personalizado fora das regras.
+ */
+export function periodoDosSegmentos(resto: string): PeriodoAnalise | null {
+  const [tipo, ...demais] = resto.split("/").filter((parte) => parte !== "");
+  if (tipo === PERSONALIZADO) {
+    return personalizadoDe(demais);
+  }
+  if (!ehTipoComReferencia(tipo) || demais.length !== SEGMENTOS_DA_DATA) {
+    return null;
+  }
+  const [ano, mes, dia] = demais;
+  const data = dataDosSegmentos({ ano, mes, dia });
+  return data === null ? null : { tipo, data };
+}

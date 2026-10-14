@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 
-import { SEMANAS_MINICALENDARIO } from "@/shared/config/constantes";
+import { SEMANAS_SELETOR_DATA } from "@/shared/config/constantes";
 import {
   dataPorExtenso,
   diaDaSemanaPorExtenso,
@@ -36,7 +36,7 @@ export function GradeDoSeletor({
     primeiroDoMes(selecionada ?? hoje),
   );
   const idTitulo = useId();
-  const semanas = gradeDoMes(mesExibido, SEMANAS_MINICALENDARIO);
+  const semanas = gradeDoMes(mesExibido, SEMANAS_SELETOR_DATA);
   const primeiraSemana = semanas[0] ?? [];
 
   return (

@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 /**
  * O popover rápido de criação (`dialog` "Nova tarefa"), aberto por um clique
- * num horário vazio (Dia e Semana), num dia (Mês) ou no Criar: os campos
+ * num horário vazio (Dia e Semana), na faixa "dia inteiro" ou num dia (Mês): os campos
  * "Título", "Data" (`AAAA-MM-DD`, campo de data), "Hora" (`HH:mm`, campo de
  * hora; some com "Dia inteiro"), a caixa "Dia inteiro", "Peso" (1 a 10) e
  * "Descrição", e o botão "Salvar".

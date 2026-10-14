@@ -190,34 +190,13 @@ test("no Mês, o clique num dia abre a criação sem hora naquele dia, com a lin
   await expect(detalhes.texto("Peso 3")).toBeVisible();
 });
 
-test("o Criar abre a criação no próximo horário cheio de hoje", async ({ page }) => {
-  const casca = await entrar(page, "/semana/2026/10/6");
-  const grade = new GradeHorarios(page);
-  const criacao = new PopoverCriacao(page);
-
-  await casca.barraLateral.criar.click();
-
-  await expect(criacao.titulo).toBeFocused();
-  await expect(criacao.data).toHaveValue("2026-10-06");
-  await expect(criacao.hora).toHaveValue("11:00");
-  await expect(grade.fantasma(grade.coluna(TER_06))).toBeVisible();
-  await criacao.criar("Responder os e-mails");
-
-  const tarefa = grade.tarefa(grade.coluna(TER_06), "Responder os e-mails");
-  await expect(tarefa).toHaveAccessibleName("Responder os e-mails, 11:00");
-  await tarefa.click();
-  const detalhes = new PopoverDetalhes(page);
-  await expect(detalhes.texto("terça-feira, 6 de outubro · 11:00")).toBeVisible();
-  await expect(detalhes.texto("Peso 5")).toBeVisible();
-});
-
 test("a data e a hora digitadas no popover valem, e o detalhe mostra o ano quando não é o de hoje", async ({
   page,
 }) => {
   const casca = await entrar(page, "/semana/2026/10/6");
   const criacao = new PopoverCriacao(page);
 
-  await casca.barraLateral.criar.click();
+  await new GradeHorarios(page).clicarNoHorario(QUA_07, minutos("15:40"));
   await criacao.data.fill("2027-01-05");
   await criacao.hora.fill("08:15");
   await criacao.criar("Renovar o seguro");
@@ -236,10 +215,10 @@ test("a data e a hora digitadas no popover valem, e o detalhe mostra o ano quand
 test("com o título vazio ou só com espaços, Salvar fica desabilitado", async ({
   page,
 }) => {
-  const casca = await entrar(page, "/semana/2026/10/6");
+  await entrar(page, "/semana/2026/10/6");
   const criacao = new PopoverCriacao(page);
 
-  await casca.barraLateral.criar.click();
+  await new GradeHorarios(page).clicarNoHorario(QUA_07, minutos("15:40"));
   await expect(criacao.salvar).toBeDisabled();
   await criacao.titulo.fill("   ");
   await expect(criacao.salvar).toBeDisabled();
@@ -271,13 +250,13 @@ test("o clique fora descarta a criação sem salvar", async ({ page }) => {
 test("se a API recusar, o popover continua aberto com o aviso de erro", async ({
   page,
 }) => {
-  const casca = await entrar(page, "/semana/2026/10/6");
+  await entrar(page, "/semana/2026/10/6");
   const criacao = new PopoverCriacao(page);
   await page.route("**/tarefas", (rota) =>
     rota.request().method() === "POST" ? rota.abort() : rota.continue(),
   );
 
-  await casca.barraLateral.criar.click();
+  await new GradeHorarios(page).clicarNoHorario(QUA_07, minutos("15:40"));
   await criacao.criar("Nao vai salvar");
 
   await expect(criacao.erro).toHaveText("Não foi possível salvar a tarefa.");

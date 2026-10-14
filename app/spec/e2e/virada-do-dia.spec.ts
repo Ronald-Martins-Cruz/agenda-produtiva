@@ -120,24 +120,21 @@ test("à meia-noite que vira a semana, a semana que acabou fica na tela sem dest
   );
 });
 
-test("no Mês, o destaque da célula e o do minicalendário passam para o dia novo", async ({
+test("no Mês, o destaque da célula passa para o dia novo", async ({
   page,
 }) => {
   await fixarRelogio(page, QUARTA_23H59M30S);
   const casca = await entrar(page, "/mes/2026/10/7");
   const mes = new GradeMensal(page);
-  const mini = casca.barraLateral.miniCalendario;
   const produtividade = new Produtividade(page);
 
   await expect(mes.celulaDeHoje).toHaveAccessibleName(QUA_07);
-  await expect(mini.hoje).toHaveAccessibleName(QUA_07);
   await expect(produtividade.doDia(mes.celula(QUA_07))).toHaveText("100%");
   await expect(produtividade.doDia(mes.celula(QUI_08))).toHaveCount(0);
 
   await page.clock.runFor(UM_MINUTO_MS);
 
   await expect(mes.celulaDeHoje).toHaveAccessibleName(QUI_08);
-  await expect(mini.hoje).toHaveAccessibleName(QUI_08);
   await expect(produtividade.doDia(mes.celula(QUI_08))).toHaveText("0%");
   await casca.esperarCaminho("/mes/2026/10/7");
 });

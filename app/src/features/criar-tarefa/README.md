@@ -11,11 +11,8 @@ fantasma da tarefa (o `rascunho`).
 - `useCriacao(): ControleCriacao`: o estado, guardado pela rota.
   - `abrir(inicio, ancora)`: abre em `inicio` (`{ data, hora }`; `hora` nula
     abre com "Dia inteiro" marcado e a hora sugerida no campo, o próximo
-    horário cheio de agora). `ancora` é o retângulo na tela onde o popover se
-    ancora (o trecho, a célula ou o botão clicado).
-  - `abrirAgora(ancora)`: o "Criar", no próximo horário cheio de hoje
-    (`proximaHoraCheia`: às 10:00, 11:00; depois das 23:00, 00:00 do dia
-    seguinte).
+    horário cheio de agora, `proximaHoraCheia`). `ancora` é o retângulo na
+    tela onde o popover se ancora (o trecho ou a célula clicada).
   - `rascunho`: o que as grades desenham (`null` com o popover fechado, ou
     com a data ou a hora inválidas).
   - `abertura`: o número da abertura atual (muda a cada `abrir`; o popover

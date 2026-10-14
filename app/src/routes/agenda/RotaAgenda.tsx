@@ -4,10 +4,15 @@ import { ProvedorOcorrencias } from "@/entities/ocorrencia";
 import {
   caminhoDaVisao,
   dataDosSegmentos,
-  ehVisao,
   periodoDaVisao,
+  type Visao,
 } from "@/entities/visao";
-import { Casca } from "@/features/casca";
+import {
+  AreaDaAgenda,
+  ControlesDaAgenda,
+  NaGaveta,
+  NoCabecalho,
+} from "@/features/casca";
 import { PopoverCriacao, useCriacao } from "@/features/criar-tarefa";
 import { AvisoDoCanto } from "@/features/desfazer-tarefa";
 import { PopoverDetalhes, useDetalhes } from "@/features/detalhes-tarefa";
@@ -18,20 +23,24 @@ import {
   IndicadorProdutividade,
   PainelProdutividade,
 } from "@/features/produtividade";
-import { MenuUsuario } from "@/features/sessao";
 import { useHoje } from "@/shared/hooks";
 import { semanaDe } from "@/shared/lib/data-civil";
 
 import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
 
 /**
- * `/:visao/:ano/:mes/:dia`. Data ausente ou inválida leva a hoje na mesma
- * visão; visão desconhecida leva à raiz. A URL fica sempre na forma canônica
- * (`/semana/2026/10/6`, sem zeros à esquerda).
+ * `/semana/:ano/:mes/:dia` (uma rota por visão, que o roteador passa em
+ * `visao`). Data ausente ou inválida leva a hoje na mesma visão. A URL fica
+ * sempre na forma canônica (`/semana/2026/10/6`, sem zeros à esquerda).
+ *
+ * A casca é da rota de layout (`RotaCasca`), comum às três telas. A agenda
+ * põe nela o que é seu: no cabeçalho, Hoje, ‹ ›, o título, o indicador e o
+ * seletor de visão (`NoCabecalho`); na gaveta, o painel Produtividade
+ * (`NaGaveta`); no painel principal, o cabeçalho das colunas e a grade.
  *
  * As ocorrências do período visível vêm do `ProvedorOcorrencias`, que envolve
- * a casca inteira: quem altera uma tarefa chama o `recarregar` dele
- * (`useOcorrencias`). No Dia e na Semana, o corpo é a grade de horários e o
+ * tudo o que a agenda põe na casca: quem altera uma tarefa chama o
+ * `recarregar` dele (`useOcorrencias`). No Dia e na Semana, o corpo é a grade de horários e o
  * período carregado é o da visão; no Mês, o corpo é a grade mensal, e o
  * período carregado é a grade inteira (5 ou 6 semanas, com os dias dos meses
  * vizinhos que aparecem nela).
@@ -42,8 +51,8 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * vem do intervalo que a grade carrega (no Mês, com os vizinhos).
  *
  * A rota guarda o popover de criação e o de detalhes (fase 12) e os liga às
- * grades e ao "Criar": um abrir fecha o outro. Os dois popovers ficam dentro
- * dos provedores, porque salvar, concluir e excluir chamam o `recarregar`.
+ * grades: um abrir fecha o outro. Os dois popovers ficam dentro dos
+ * provedores, porque salvar, concluir e excluir chamam o `recarregar`.
  *
  * O arraste (fase 14) envolve a grade da visão e lhe passa o encaixe
  * (`ArrastarTarefas`), também dentro dos provedores: mover chama o
@@ -56,16 +65,13 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * detalhes acompanham. A visão exibida fica onde está: a URL não muda, e as
  * ocorrências não são buscadas de novo.
  */
-export function RotaAgenda() {
-  const { visao, ...segmentos } = useParams();
+export function RotaAgenda({ visao }: { visao: Visao }) {
+  const segmentos = useParams();
   const { pathname } = useLocation();
   const criacao = useCriacao();
   const detalhes = useDetalhes();
   const dataDeHoje = useHoje();
 
-  if (!ehVisao(visao)) {
-    return <Navigate to="/" replace />;
-  }
   const data = dataDosSegmentos(segmentos) ?? dataDeHoje;
   const canonico = caminhoDaVisao(visao, data);
   if (canonico !== pathname) {
@@ -92,18 +98,18 @@ export function RotaAgenda() {
         periodoDosDias={periodo}
         hoje={dataDeHoje}
       >
-        <Casca
-          visao={visao}
-          data={data}
-          hoje={dataDeHoje}
-          menuUsuario={<MenuUsuario />}
-          produtividade={<IndicadorProdutividade />}
-          painelProdutividade={<PainelProdutividade />}
-          aoCriar={(ancora) => {
-            detalhes.fechar();
-            criacao.abrirAgora(ancora);
-          }}
-        >
+        <NoCabecalho>
+          <ControlesDaAgenda
+            visao={visao}
+            data={data}
+            hoje={dataDeHoje}
+            produtividade={<IndicadorProdutividade />}
+          />
+        </NoCabecalho>
+        <NaGaveta>
+          <PainelProdutividade />
+        </NaGaveta>
+        <AreaDaAgenda visao={visao} data={data} hoje={dataDeHoje}>
           <ArrastarTarefas>
             {(arraste) =>
               visao === "mes" ? (
@@ -124,7 +130,7 @@ export function RotaAgenda() {
               )
             }
           </ArrastarTarefas>
-        </Casca>
+        </AreaDaAgenda>
         <PopoverCriacao criacao={criacao} />
         <PopoverDetalhes detalhes={detalhes} hoje={dataDeHoje} />
         <AvisoDoCanto />

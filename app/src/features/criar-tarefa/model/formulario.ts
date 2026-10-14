@@ -39,9 +39,10 @@ export const PESOS: readonly number[] = Array.from(
 );
 
 /**
- * Onde o "Criar" abre a criação: no próximo horário cheio de hoje, como o
- * Google (às 10:00 ou 10:40, às 11:00). Depois das 23:00, à meia-noite do
- * dia seguinte.
+ * O próximo horário cheio de agora, como o Google (às 10:00 ou 10:40, às
+ * 11:00). Depois das 23:00, à meia-noite do dia seguinte. É a hora que a
+ * criação deixa no campo quando abre sem hora (a faixa "dia inteiro" e o
+ * Mês), para quem desmarcar "Dia inteiro".
  */
 export function proximaHoraCheia(agora: Agora): InicioTarefa {
   const proxima =

@@ -262,3 +262,49 @@ restrição com o mesmo nome colidiria com a 005 (fase 20), se ela também a
 reescrever para a `categoria_id`: num banco novo (005 → 006) a versão da 006
 apagaria a da 005 sem aviso, e a ordem de chegada à `main` deixaria os
 bancos com restrições diferentes sob o mesmo nome.
+
+---
+
+## Fase 23 — Gaveta de navegação
+
+**A agenda tem uma rota por visão, e não `:visao/...`.**
+O React Router escolhe a rota mais específica, não a primeira da lista, e
+`:visao/:ano/:mes/:dia` ganhava de `analise/*`:
+`/analise/personalizado/2026-10-01/2026-10-06` caía na agenda e ia para `/`.
+Com `dia/...`, `semana/...` e `mes/...`, a agenda não disputa caminho com
+nenhuma outra tela, e a ordem das rotas deixou de importar. Um primeiro
+segmento desconhecido cai no `*` e vai para `/`, como antes. Substitui o "as
+rotas da Análise vêm antes da rota da agenda" do contrato.
+
+**A tela põe os controles dela na casca por portais.**
+`NoCabecalho` e `NaGaveta` (`@/features/casca`) levam os filhos para o
+cabeçalho e para a gaveta. Na árvore do React eles ficam onde a tela os
+declarou, e os provedores da tela valem neles: o indicador e o painel da
+Agenda leem a produtividade dela, e a Análise (fase 30) faz o mesmo. A casca
+não conhece tela nem URL; a rota de layout (`routes/casca/RotaCasca.tsx`)
+monta os destinos dos links.
+
+**`SEMANAS_MINICALENDARIO` virou `SEMANAS_SELETOR_DATA`, e não saiu.**
+O seletor de data da calculadora usa as mesmas seis semanas, e a calculadora
+fica no painel até a fase 30. O design §9 tem a constante nova.
+
+**O Personalizado inválido segue as regras da calculadora.** O contrato
+mandava ignorar o período inválido sem dizer o que é inválido no
+Personalizado. Vale o que a calculadora já aceita (design §4.3): datas
+`AAAA-MM-DD` que existem, na faixa exibível, `de` até `até`, e no máximo
+`PERIODO_MAXIMO_DIAS`. O resto vai para a semana de hoje. A URL da Análise
+vai para a forma canônica (sem zeros à esquerda), como a da agenda.
+
+**"Análise" sem agenda anterior aponta para a semana de hoje, e não para
+`/analise`.** O link já leva à URL final, sem redirecionar.
+
+**A raiz fica sob a casca.** "Agenda", aberto antes de qualquer agenda na aba,
+leva a `/` sem remontar a casca, e a gaveta não volta ao padrão.
+
+**Os tokens do Criar saíram do `index.css`.** *(Decisão do subcoordenador.)*
+Ficaram sem uso com o botão; o arquivo não era da fase, mas nenhuma outra fase
+de tela rodava ao mesmo tempo.
+
+**O contrato 31 ganhou a `RotaAgenda`.** *(Emenda do subcoordenador.)* A pizza
+do planejado entra na gaveta pelo `NaGaveta` da `RotaAgenda`, que fica em
+`routes/agenda`, fora do que o contrato da fase 31 possuía.

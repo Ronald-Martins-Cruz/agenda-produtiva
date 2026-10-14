@@ -20,6 +20,3 @@ export const ROTULO_PROXIMO: Record<Visao, string> = {
   semana: "Próxima semana",
   mes: "Próximo mês",
 };
-
-/** O `id` da barra lateral, alvo do `aria-controls` do ≡. */
-export const ID_BARRA_LATERAL = "barra-lateral";

@@ -202,12 +202,13 @@ exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
 ### 4.3 Onde aparece
 
 - **Cabeçalho:** um "78%" compacto ao lado do título do período, sempre
-  visível, mesmo com a barra lateral recolhida.
-- **Painel "Produtividade"** na barra lateral, no lugar que no Google é de
-  "Os meus calendários". Mostra o percentual, uma barra, "18 de 23 pontos" e a
+  visível, mesmo com a gaveta de navegação recolhida.
+- **Painel "Produtividade"** na gaveta da Agenda, abaixo dos links das telas,
+  no lugar que no Google é de "Os meus calendários". Mostra o percentual, uma
+  barra, "18 de 23 pontos" e a
   **calculadora de período personalizado** (de / até → resultado, com a mesma
   regra). Cada data se digita (dd/mm/aaaa, dia e mês com um ou dois dígitos)
-  ou se escolhe num seletor no estilo do minicalendário. Data inválida ou
+  ou se escolhe num seletor com o mês, como o do Google. Data inválida ou
   fora do intervalo exibível, `de` depois de `até` e mais de
   `PERIODO_MAXIMO_DIAS` entre as datas mostram um erro em texto, sem
   consultar.
@@ -235,16 +236,36 @@ e, depois de entrar, retorna à tela em que estava.
 
 ### 5.2 Casca
 
-- **Cabeçalho:** ≡ (recolhe a barra lateral), ícone e nome "Agenda", "Hoje",
-  ‹ ›, título do período no formato do Google ("outubro de 2026", "set. –
-  out. de 2026", "6 de outubro de 2026"), indicador de produtividade, seletor
-  Dia / Semana / Mês e menu do usuário com "Sair".
-- **Barra lateral:** botão **Criar**, que abre direto a criação de tarefa
-  (sem o menu Evento / Tarefa do Google), minicalendário e o painel
-  Produtividade. O minicalendário navega, destaca hoje e o período exibido.
-- **URL:** reflete visão e data — `/dia/2026/10/6`, `/semana/2026/10/6`,
-  `/mes/2026/10/6`. A raiz `/` abre a semana de hoje. Voltar e avançar do
-  navegador funcionam.
+A moldura comum das três telas, **Agenda**, **Análise** e **Categorias**:
+cabeçalho, gaveta de navegação e o painel principal. Trocar de tela não a
+remonta.
+
+- **Cabeçalho:** em todas as telas, ≡ (recolhe e mostra a gaveta), ícone e
+  nome "Agenda" e o menu do usuário com "Sair". Entre eles, os controles da
+  tela aberta. Na Agenda: "Hoje", ‹ ›, título do período no formato do Google
+  ("outubro de 2026", "set. – out. de 2026", "6 de outubro de 2026"),
+  indicador de produtividade e seletor Dia / Semana / Mês. Na Análise e em
+  Categorias, por enquanto, só o título da tela.
+- **Gaveta de navegação:** no lugar da barra lateral do Google. Começa aberta,
+  empurrando o conteúdo; o ≡ a recolhe e mostra, e o estado vale para as três
+  telas (trocar de tela, de visão ou de data não o perde; recarregar a página
+  a mostra de novo). No topo, os links **Agenda**, **Análise** e
+  **Categorias**, com o da tela aberta marcado. Na Agenda, abaixo deles, o
+  painel Produtividade (§4.3); na Análise e em Categorias, só os links.
+  - **Agenda** volta à última visão e data da agenda aberta na aba (em
+    memória), ou à raiz;
+  - **Análise** abre o período da agenda: Dia e Semana → a semana daquele
+    dia; Mês → o mês. De Categorias, o da última agenda aberta, ou a semana
+    de hoje;
+  - **Categorias** abre `/categorias`.
+- **URL:** reflete a tela, a visão e a data. Agenda: `/dia/2026/10/6`,
+  `/semana/2026/10/6`, `/mes/2026/10/6`; a raiz `/` abre a semana de hoje.
+  Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
+  `/analise/mes/2026/10/6` e `/analise/ano/2026/10/6` (a data de referência,
+  como na agenda) e `/analise/personalizado/2026-10-01/2026-10-06`; sem
+  período, ou com um que não vale (data que não existe, `de` depois de `até`,
+  mais de `PERIODO_MAXIMO_DIAS`), vai para a semana de hoje. Voltar e avançar
+  do navegador funcionam.
 
 ### 5.3 Visões Dia e Semana
 
@@ -266,12 +287,12 @@ abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
 
 ### 5.5 Criar
 
-Clicar num horário vazio (Dia e Semana), num dia (Mês) ou em **Criar** abre o
+Clicar num horário vazio (Dia e Semana) ou num dia (Mês) abre o
 **popover rápido**: título, data, hora ou "dia inteiro", peso (padrão 5),
 descrição, "Mais opções" e "Salvar". "Mais opções" leva à página de edição com
 o que já foi digitado. O clique na grade cria no começo do trecho de
 `MINUTOS_TRECHO_CLIQUE` clicado (15:40 → 15:30); na faixa "dia inteiro" e no
-Mês, sem hora; o **Criar**, no próximo horário cheio de hoje. Enquanto o
+Mês, sem hora. Enquanto o
 popover está aberto, um bloco fantasma mostra na grade onde a tarefa vai
 ficar.
 
@@ -538,7 +559,7 @@ iguais, e a API é a autoridade.
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
 | `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
-| `SEMANAS_MINICALENDARIO` | 6 | §5.2, o minicalendário tem sempre seis linhas, como no Google (só no app; fase 08) |
+| `SEMANAS_SELETOR_DATA` | 6 | §4.3, o seletor de data tem sempre seis linhas, como no Google (só no app; fase 08) |
 | `MINUTOS_BLOCO_TAREFA` | 30 | §5.3, altura do bloco de tarefa com hora e medida da sobreposição no lado a lado (só no app; fase 09) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |

@@ -14,12 +14,13 @@ const hoje: z.ZodType<DataCivil> = z
 
 // O periodo e o do GET /ocorrencias, com as mesmas regras e mensagens (de <= ate,
 // no maximo PERIODO_MAXIMO_DIAS). `hoje` vem do navegador e pode cair fora dele.
-const consultaSchema = z.intersection(ocorrenciasSchema, z.object({ hoje }));
+// A Analise (fase 29) consulta com o mesmo schema.
+export const consultaProdutividadeSchema = z.intersection(ocorrenciasSchema, z.object({ hoje }));
 
-type ConsultaProdutividade = z.infer<typeof consultaSchema>;
+type ConsultaProdutividade = z.infer<typeof consultaProdutividadeSchema>;
 
 export class ValidadorProdutividade {
   consulta(brutos: unknown): ConsultaProdutividade {
-    return parsearEntrada(consultaSchema, brutos, STATUS_ENTRADA_INVALIDA);
+    return parsearEntrada(consultaProdutividadeSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 }

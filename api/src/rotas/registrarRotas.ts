@@ -5,6 +5,7 @@ import {
 } from "../infraestrutura/http.js";
 import { type Instanciador } from "../instanciador/Instanciador.js";
 import { AlteracaoControlador } from "../modulos/alteracao/AlteracaoControlador.js";
+import { AnaliseControlador } from "../modulos/analise/AnaliseControlador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
 import { CategoriaControlador } from "../modulos/categoria/CategoriaControlador.js";
 import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
@@ -31,6 +32,9 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
   );
   const produtividadeControlador = new ProdutividadeControlador(
     instanciador.getGestorProdutividade(),
+  );
+  const analiseControlador = new AnaliseControlador(
+    instanciador.getGestorAnalise(),
   );
   const alteracaoControlador = new AlteracaoControlador(
     instanciador.getGestorAlteracao(),
@@ -141,6 +145,20 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await produtividadeControlador.dosDias(req, res);
+    },
+  );
+
+  // Analise (design 4.4): os numeros por categoria e as fatias das barras.
+  // Protegidas; o "hoje" vem do navegador na query.
+  app.get("/analise", autenticador, async (req: Requisicao, res: Resposta) => {
+    await analiseControlador.doPeriodo(req, res);
+  });
+
+  app.get(
+    "/analise/fatias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await analiseControlador.dasFatias(req, res);
     },
   );
 

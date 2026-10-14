@@ -32,6 +32,17 @@ export const PERIODO_MAXIMO_DIAS = 3660;
 /** Design 4.2: a semana comeca no domingo (0 = domingo, como em `diaDaSemana`). */
 export const PRIMEIRO_DIA_SEMANA = 0;
 
+/**
+ * Design 4.4: as barras da Analise fatiam o periodo por dia ate este tamanho,
+ * em dias contando as pontas (a Semana cai aqui).
+ */
+export const FATIA_DIARIA_MAXIMA_DIAS = 14;
+/**
+ * Design 4.4: acima da fatia diaria e ate este tamanho, por semana de domingo
+ * a sabado (o Mes cai aqui); acima, por mes (o Ano).
+ */
+export const FATIA_SEMANAL_MAXIMA_DIAS = 92;
+
 /** Design 5.8: passo do arraste de horario, em minutos. */
 export const PASSO_ARRASTE_MINUTOS = 15;
 /** Design 5.9: quanto tempo o aviso de desfazer fica na tela. */

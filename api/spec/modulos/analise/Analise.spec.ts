@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import { Analise, analisar, type Numeros } from "../../../src/modulos/analise/Analise.js";
+import { calcular } from "../../../src/modulos/produtividade/Produtividade.js";
+import {
+  ALIMENTACAO,
+  APARENCIA,
+  arvore,
+  CARREIRA,
+  CONCURSOS,
+  d,
+  FACULDADE,
+  FAR,
+  o,
+  SAUDE,
+  SONO,
+  TRABALHO,
+} from "./arvoreDeExemplo.js";
+
+// Escopo v2 2: semana de dom 04 a sab 10/10/2026, hoje e terca, 06/10.
+const de = d("2026-10-04");
+const ate = d("2026-10-10");
+const hoje = d("2026-10-06");
+
+const n = (planejado: number, concluido: number, contam: number, cumprimento: number | null): Numeros => ({
+  planejado,
+  concluido,
+  contam,
+  cumprimento,
+});
+const SEM_HORAS = n(0, 0, 0, null);
+
+/**
+ * Carreira com 100 pontos na semana, 80 deles ate hoje e 50 concluidos. A
+ * tarefa de quinta (08/10) entra no planejado e fica fora do cumprimento.
+ */
+const carreira = [
+  o("2026-10-04", FACULDADE, 20, true),
+  o("2026-10-05", CONCURSOS, 10, true),
+  o("2026-10-05", TRABALHO, 10, false),
+  o("2026-10-06", CARREIRA, 20, true),
+  o("2026-10-06", CONCURSOS, 20, false),
+  o("2026-10-08", TRABALHO, 20, false),
+];
+
+/** Saude com horas: a noite de sabado atravessa para a semana seguinte. */
+const sono = [
+  o("2026-10-05", SONO, 5, true, "22:30-06:30"),
+  o("2026-10-06", SONO, 2, false, "23:00-00:00"),
+  o("2026-10-06", SAUDE, 3, true),
+  o("2026-10-10", SONO, 5, false, "23:00-07:00"),
+];
+
+describe("Analise", () => {
+  describe("analisar", () => {
+    it("da planejado 100, concluido 50 e cumprimento 62 no exemplo do escopo", () => {
+      const analise = analisar(carreira, arvore(), de, ate, hoje);
+
+      expect(analise).toBeInstanceOf(Analise);
+      expect(analise.categorias).toEqual([
+        {
+          id: CARREIRA,
+          nome: "Carreira",
+          cor: "azul",
+          arquivada: false,
+          pontos: n(100, 50, 80, 62),
+          minutos: SEM_HORAS,
+          diaInteiro: 6,
+          subcategorias: [
+            { id: CARREIRA, nome: "Carreira", geral: true, arquivada: false, pontos: n(20, 20, 20, 100), minutos: SEM_HORAS, diaInteiro: 1 },
+            { id: CONCURSOS, nome: "Concursos", geral: false, arquivada: false, pontos: n(30, 10, 30, 33), minutos: SEM_HORAS, diaInteiro: 2 },
+            { id: FACULDADE, nome: "Faculdade", geral: false, arquivada: false, pontos: n(20, 20, 20, 100), minutos: SEM_HORAS, diaInteiro: 1 },
+            { id: TRABALHO, nome: "Trabalho", geral: false, arquivada: false, pontos: n(30, 0, 10, 0), minutos: SEM_HORAS, diaInteiro: 2 },
+          ],
+        },
+      ]);
+      expect(analise.total).toEqual({ pontos: n(100, 50, 80, 62), minutos: SEM_HORAS, diaInteiro: 6 });
+    });
+
+    it("num periodo que ja passou, o planejado e o que conta sao iguais", () => {
+      const analise = analisar(carreira, arvore(), de, ate, d("2026-10-20"));
+
+      expect(analise.total.pontos).toEqual(n(100, 50, 100, 50));
+      expect(analise.categorias[0]?.subcategorias.map((s) => s.pontos)).toEqual([
+        n(20, 20, 20, 100),
+        n(30, 10, 30, 33),
+        n(20, 20, 20, 100),
+        n(30, 0, 30, 0),
+      ]);
+    });
+
+    it("antes do periodo, so a futura ja concluida conta", () => {
+      const analise = analisar(carreira, arvore(), de, ate, d("2026-10-01"));
+
+      expect(analise.total.pontos).toEqual(n(100, 50, 50, 100));
+    });
+
+    it("soma as horas so das com horario, conta as de dia inteiro e poe a noite inteira no dia do inicio", () => {
+      const analise = analisar(sono, arvore(), de, ate, hoje);
+
+      // 480 + 60 + 480 min planejados; 480 concluidos; 540 ate hoje.
+      expect(analise.categorias).toEqual([
+        {
+          id: SAUDE,
+          nome: "Saúde",
+          cor: "verde",
+          arquivada: false,
+          pontos: n(15, 8, 10, 80),
+          minutos: n(1020, 480, 540, 88),
+          diaInteiro: 1,
+          subcategorias: [
+            { id: SAUDE, nome: "Saúde", geral: true, arquivada: false, pontos: n(3, 3, 3, 100), minutos: SEM_HORAS, diaInteiro: 1 },
+            { id: SONO, nome: "Sono", geral: false, arquivada: false, pontos: n(12, 5, 7, 71), minutos: n(1020, 480, 540, 88), diaInteiro: 0 },
+          ],
+        },
+      ]);
+    });
+
+    it("a noite de sabado nao entra na semana seguinte, onde fica a manha", () => {
+      const analise = analisar(sono, arvore(), d("2026-10-11"), d("2026-10-17"), hoje);
+
+      expect(analise.categorias).toEqual([]);
+      expect(analise.total).toEqual({ pontos: n(0, 0, 0, null), minutos: SEM_HORAS, diaInteiro: 0 });
+    });
+
+    it("mostra so as categorias e subcategorias com ocorrencia no periodo, e as arquivadas normalmente", () => {
+      const ocorrencias = [
+        o("2026-10-04", SONO, 3, true),
+        o("2026-10-05", APARENCIA, 4, false),
+        o("2026-10-20", ALIMENTACAO, 9, true),
+      ];
+
+      const analise = analisar(ocorrencias, arvore({ arquivadas: [FAR, APARENCIA] }), de, ate, hoje);
+
+      expect(analise.categorias.map((c) => [c.nome, c.arquivada, c.subcategorias.map((s) => [s.nome, s.geral, s.arquivada])])).toEqual([
+        ["FAR", true, [["Aparência", false, true]]],
+        ["Saúde", false, [["Sono", false, false]]],
+      ]);
+    });
+
+    it("usa a arvore atual: a subcategoria movida leva o historico junto", () => {
+      const ocorrencias = [o("2026-10-04", SONO, 3, true), o("2026-10-05", SAUDE, 2, true)];
+
+      const antes = analisar(ocorrencias, arvore(), de, ate, hoje);
+      const depois = analisar(ocorrencias, arvore({ paiDe: { [SONO]: FAR } }), de, ate, hoje);
+
+      expect(antes.categorias.map((c) => [c.nome, c.pontos.planejado])).toEqual([["Saúde", 5]]);
+      expect(depois.categorias.map((c) => [c.nome, c.pontos.planejado, c.subcategorias.map((s) => s.nome)])).toEqual([
+        ["FAR", 3, ["Sono"]],
+        ["Saúde", 2, ["Saúde"]],
+      ]);
+    });
+
+    it("as categorias somam o painel, e a ocorrencia sem categoria entra so no total", () => {
+      const ocorrencias = [...carreira, ...sono, o("2026-10-04", null, 7, true), o("2026-10-09", FAR, 1, true)];
+      const painel = calcular(ocorrencias, de, ate, hoje);
+
+      const analise = analisar(ocorrencias, arvore(), de, ate, hoje);
+      const soma = (numero: "concluido" | "contam") =>
+        analise.categorias.reduce((total, c) => total + c.pontos[numero], 0);
+
+      expect(soma("concluido")).toBe(painel.pontosConcluidos - 7);
+      expect(soma("contam")).toBe(painel.pontosTotais - 7);
+      expect(analise.total.pontos).toEqual(
+        n(123, painel.pontosConcluidos, painel.pontosTotais, painel.percentual),
+      );
+      expect(analise.categorias.map((c) => c.nome)).toEqual(["Carreira", "FAR", "Saúde"]);
+    });
+  });
+});

@@ -458,3 +458,40 @@ pelo revisor.)* O `RadioGroupItem` do shadcn é um anel com um ponto em
 `bg-primary`, e mudar a cor dele por `className` é o que a skill do shadcn
 proíbe. O nome da cor é o nome acessível de cada amostra, porque o E2E a acha
 por ele.
+
+---
+
+## Fase 29 — Análise na API
+
+**O planejado é a soma da produtividade com o hoje no fim do período.**
+*(Construtor, aceito pelo revisor.)* A Análise soma pelo `SomaDoPeriodo` da
+produtividade: o concluído e o contam com o hoje do navegador, e o planejado
+com `hoje = ate`, quando tudo o que está no período conta. Assim o "o que
+conta" e o "está no período" não ganharam uma terceira cópia (pendência
+"Regra duplicada na soma"). O `percorrerPesos` virou `percorrerContaveis`, e
+a visita recebe os campos da ocorrência (peso, categoria, hora e término);
+os campos da editada moram num lugar só (`camposDe`), usado pela lista do
+`GET /ocorrencias` e pelas somas. Isso resolve a metade "peso da editada" da
+pendência; `somar` × `somarVarias` continuam duplicados. O nome antigo segue
+nos registros da fase 21 e no handoff 06.
+
+**A "geral" é uma linha das subcategorias, com o id e o nome da própria
+categoria.** *(Construtor.)* Vem primeiro, com `geral: true`, e nas fatias do
+detalhe tem o mesmo id. A tela não precisa de um id inventado.
+
+**As fatias vêm esparsas.** *(Construtor, aceito pelo revisor.)* Todas as
+fatias do período vêm, e cada uma traz só quem concluiu algo nela; a tela
+preenche os zeros. O tamanho do período para escolher a fatia conta as
+pontas (a Semana tem 7 dias), ao contrário do `PERIODO_MAXIMO_DIAS`, que
+limita `diasEntre(de, ate)`.
+
+**A categoria das fatias: 404 se não é do usuário, 422 se é subcategoria.**
+*(Construtor.)* Como o `:id` das categorias; o detalhe é de uma categoria. A
+arquivada vale.
+
+**Até a fase 27, a tarefa sem categoria entra só no total.** *(Construtor,
+aceito pelo subcoordenador.)* Não há linha "sem categoria", e nesse intervalo
+as categorias deixam de somar o painel quando existe uma (o design §4.4
+ressalva). O banco de desenvolvimento não tem tarefas até a v2 acabar, então
+isso só aparece nos testes. O contrato 27 foi emendado para tirar o ramo, o
+teste dele e a ressalva quando a categoria virar obrigatória.

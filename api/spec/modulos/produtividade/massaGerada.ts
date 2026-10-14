@@ -12,6 +12,8 @@ import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepetica
  * aqui vem com o termino 30 min depois (`hora_fim`, fase 21), como na massa SQL.
  * Toda tarefa e toda editada ficam na categoria `CATEGORIA_GERADA` do dono
  * (fase 22), da lista inicial que o usuario gerado ganha como qualquer outro.
+ * Os cenarios da Analise (fase 29) dao o termino e a categoria (pelo nome) de
+ * cada uma, nos campos opcionais `horaFim` e `categoria`.
  */
 
 const CATEGORIA_GERADA = "Trabalho";
@@ -38,6 +40,9 @@ export type TarefaGerada = {
   repeticao: Repeticao | null;
   /** So a avulsa: a conclusao da serie e por ocorrencia. */
   concluida: boolean;
+  /** Fase 29: o termino e a categoria (pelo nome); sem eles, os padroes acima. */
+  horaFim?: string | null;
+  categoria?: string;
 };
 
 type EdicaoGerada = {
@@ -45,6 +50,8 @@ type EdicaoGerada = {
   data: DataCivil;
   hora: string | null;
   peso: number;
+  horaFim?: string | null;
+  categoria?: string;
 };
 
 export type ExcecaoGerada = {
@@ -80,13 +87,16 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
       insert into tarefa
         (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, concluida_em,
          categoria_id)
-      select id, usuario_id, titulo, descricao, data, hora, hora + interval '30 minutes',
+      select id, usuario_id, titulo, descricao, data, hora,
+             coalesce(hora_fim, hora + interval '30 minutes'),
              peso, regra, concluida_em,
-             (select c.id from categoria c where c.usuario_id = u.usuario_id and c.nome = $10)
+             (select c.id from categoria c
+              where c.usuario_id = u.usuario_id and c.nome = coalesce(u.categoria, $10))
       from unnest(
         $1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::date[],
-        $6::time[], $7::smallint[], $8::text[], $9::timestamptz[]
-      ) as u(id, usuario_id, titulo, descricao, data, hora, peso, regra, concluida_em)
+        $6::time[], $7::smallint[], $8::text[], $9::timestamptz[], $11::time[], $12::text[]
+      ) as u(id, usuario_id, titulo, descricao, data, hora, peso, regra, concluida_em,
+             hora_fim, categoria)
     `,
     [
       tarefas.map((t) => t.id),
@@ -99,6 +109,8 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
       tarefas.map((t) => (t.repeticao ? paraRrule(t.repeticao, t.data) : null)),
       tarefas.map((t) => (t.repeticao === null && t.concluida ? CONCLUIDA_EM : null)),
       CATEGORIA_GERADA,
+      tarefas.map((t) => t.horaFim ?? null),
+      tarefas.map((t) => t.categoria ?? null),
     ],
   );
 }
@@ -115,16 +127,16 @@ export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Pro
         (tarefa_id, data_original, excluida, concluida_em, editada,
          titulo, descricao, data, hora, hora_fim, peso, categoria_id)
       select tarefa_id, data_original, excluida, concluida_em, editada,
-             titulo, descricao, data, hora, hora + interval '30 minutes', peso,
+             titulo, descricao, data, hora, coalesce(hora_fim, hora + interval '30 minutes'), peso,
              case when editada then (
                select c.id from categoria c join tarefa t on t.usuario_id = c.usuario_id
-               where t.id = u.tarefa_id and c.nome = $11
+               where t.id = u.tarefa_id and c.nome = coalesce(u.categoria, $11)
              ) end
       from unnest(
         $1::bigint[], $2::date[], $3::boolean[], $4::timestamptz[], $5::boolean[],
-        $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[]
+        $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[], $12::time[], $13::text[]
       ) as u(tarefa_id, data_original, excluida, concluida_em, editada,
-             titulo, descricao, data, hora, peso)
+             titulo, descricao, data, hora, peso, hora_fim, categoria)
     `,
     [
       excecoes.map((e) => e.tarefaId),
@@ -138,6 +150,8 @@ export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Pro
       excecoes.map((e) => e.edicao?.hora ?? null),
       excecoes.map((e) => e.edicao?.peso ?? null),
       CATEGORIA_GERADA,
+      excecoes.map((e) => e.edicao?.horaFim ?? null),
+      excecoes.map((e) => e.edicao?.categoria ?? null),
     ],
   );
 }

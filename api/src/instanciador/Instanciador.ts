@@ -13,6 +13,8 @@ import { GestorAlteracao } from "../modulos/alteracao/GestorAlteracao.js";
 import { type RepositorioAlteracao } from "../modulos/alteracao/RepositorioAlteracao.js";
 import { RepositorioAlteracaoEmBDR } from "../modulos/alteracao/RepositorioAlteracaoEmBDR.js";
 import { ValidadorAlteracao } from "../modulos/alteracao/ValidadorAlteracao.js";
+import { GestorAnalise } from "../modulos/analise/GestorAnalise.js";
+import { ValidadorAnalise } from "../modulos/analise/ValidadorAnalise.js";
 import { type EmissorTokenSessao } from "../modulos/autenticacao/EmissorTokenSessao.js";
 import { type GeradorHashSenha } from "../modulos/autenticacao/GeradorHashSenha.js";
 import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.js";
@@ -42,6 +44,7 @@ export class Instanciador {
   private exceptionMiddleware?: ExceptionMiddleware;
   private geradorHashSenha?: GeradorHashSenha;
   private gestorAlteracao?: GestorAlteracao;
+  private gestorAnalise?: GestorAnalise;
   private gestorAutenticacao?: GestorAutenticacao;
   private gestorCategoria?: GestorCategoria;
   private gestorCookie?: GestorCookie;
@@ -56,6 +59,7 @@ export class Instanciador {
   private repositorioTarefa?: RepositorioTarefa;
   private repositorioUsuario?: RepositorioUsuario;
   private validadorAlteracao?: ValidadorAlteracao;
+  private validadorAnalise?: ValidadorAnalise;
   private validadorCategoria?: ValidadorCategoria;
   private validadorProdutividade?: ValidadorProdutividade;
   private validadorTarefa?: ValidadorTarefa;
@@ -299,6 +303,28 @@ export class Instanciador {
     }
 
     return this.validadorProdutividade;
+  }
+
+  // A Analise le as ocorrencias como a produtividade, e a arvore atual das
+  // categorias.
+  getGestorAnalise(): GestorAnalise {
+    if (!this.gestorAnalise) {
+      this.gestorAnalise = new GestorAnalise(
+        this.getRepositorioTarefa(),
+        this.getRepositorioCategoria(),
+        this.getValidadorAnalise(),
+      );
+    }
+
+    return this.gestorAnalise;
+  }
+
+  getValidadorAnalise(): ValidadorAnalise {
+    if (!this.validadorAnalise) {
+      this.validadorAnalise = new ValidadorAnalise();
+    }
+
+    return this.validadorAnalise;
   }
 
   getGestorCategoria(): GestorCategoria {

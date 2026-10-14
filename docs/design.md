@@ -228,6 +228,49 @@ o destaque de hoje, a produtividade, o % por dia, o resultado da calculadora
 e o destino do "Hoje". A visão exibida fica onde está: quem olha a semana que
 acabou continua nela, e o "Hoje" leva à nova.
 
+### 4.4 Por categoria
+
+A Análise (escopo v2 §2 e §5) separa a produtividade por categoria, para
+mostrar no que você tem se empenhado mais. Para um período e o dia de hoje, as
+ocorrências são as da regra do §4.1 (1): sem as excluídas, na data efetiva. A
+tarefa que atravessa a meia-noite pertence inteira ao dia do início: a da
+véspera do período não entra, e a do último dia entra inteira, mesmo com a
+manhã no período seguinte.
+
+| Número | Pontos | Horas |
+|---|---|---|
+| **planejado** | soma dos pesos de **todas** as ocorrências do período, inclusive as futuras pendentes | soma das durações das que têm hora |
+| **concluído** | soma dos pesos das concluídas | soma das durações das concluídas com hora |
+| **contam** | soma dos pesos das que contam (§4.1, 2: até hoje e as futuras já concluídas) | o mesmo, em duração |
+| **cumprimento** | concluído ÷ contam, inteiro arredondado para baixo, e "—" quando nada conta: é a produtividade da categoria | o mesmo, em duração |
+
+- **Horas:** a duração vai do início ao término (§2), em minutos inteiros, e
+  conta inteira no dia do início. A tarefa de dia inteiro conta nos pontos e
+  fica fora das horas, e a Análise diz quantas ficaram fora.
+- **Categoria e subcategoria**, na árvore atual: mover uma subcategoria leva o
+  histórico junto. A categoria soma o que está nela e nas subcategorias; o que
+  está direto nela é a linha "geral" do detalhe ("Saúde (geral)"). As
+  arquivadas com tarefas no período aparecem normalmente; as categorias sem
+  nenhuma ocorrência no período não aparecem.
+- **Igualdade com o painel:** as categorias somam exatamente o "N de M pontos"
+  do painel do mesmo período: o concluído delas é o N, e o contam é o M.
+  (Enquanto a categoria da tarefa for opcional, até a fase 27, a tarefa sem
+  categoria entra só no total da Análise, e aí as categorias somam menos que
+  o painel.)
+- **Num período que já passou,** o planejado e o contam são iguais.
+- **Fatias** (as barras empilhadas do concluído): o período se fatia pelo
+  tamanho, em dias contando as pontas: até `FATIA_DIARIA_MAXIMA_DIAS`, por dia
+  (a Semana: 7 fatias); até `FATIA_SEMANAL_MAXIMA_DIAS`, por semana de domingo
+  a sábado (o Mês: as semanas, a primeira e a última cortadas nas bordas);
+  acima, por mês (o Ano: 12). O Personalizado segue a mesma regra. Cada fatia
+  traz o concluído de cada categoria, em pontos e em minutos; no detalhe de uma
+  categoria, o de cada subcategoria dela e o da "geral".
+
+**Exemplo.** Semana de 04 a 10/10/2026, hoje é terça. Carreira tem 100 pontos
+na semana, 80 deles até hoje, e 50 concluídos: planejado **100**, concluído
+**50**, cumprimento **62%** (50 de 80). A tarefa de quinta entra no planejado e
+fica fora do cumprimento até chegar o dia ou ser concluída.
+
 ## 5. Telas
 
 Desktop apenas (largura mínima de 1280 px). Texto em pt-BR, com acento.
@@ -620,6 +663,8 @@ repeticao: {
 | `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida) |
 | `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
 | `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
+| `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas de dia inteiro ficaram fora das horas |
+| `GET /analise/fatias?de&ate[&categoria]` | o tipo de fatia (`dia`, `semana` ou `mes`) e, em cada fatia do período, o concluído por categoria em pontos e em minutos; com `categoria`, por subcategoria dela, com a "geral" |
 | `POST /alteracoes/:id/desfazer` | desfaz a última alteração do usuário |
 | `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
@@ -671,6 +716,8 @@ iguais, e a API é a autoridade.
 | `OCORRENCIAS_MAXIMAS` | 999 | §3, "após N" |
 | `PERIODO_MAXIMO_DIAS` | 3660 | consultas e período personalizado (~10 anos); medido na fase 01: de 28 a 79 ms para expandir 300 séries com o laço sobre dias inteiros |
 | `PRIMEIRO_DIA_SEMANA` | domingo | §4.2 |
+| `FATIA_DIARIA_MAXIMA_DIAS` | 14 | §4.4, as barras da Análise fatiam por dia o período de até 14 dias, contando as pontas (a Semana); só na API (fase 29) |
+| `FATIA_SEMANAL_MAXIMA_DIAS` | 92 | §4.4, acima da fatia diária e até 92 dias, por semana de domingo a sábado (o Mês); acima, por mês (o Ano); só na API (fase 29) |
 | `PASSO_ARRASTE_MINUTOS` | 15 | §5.8 |
 | `LIMIAR_ARRASTE_PX` | 5 | §5.8, clique × arraste (só no app; medido na fase 01) |
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |

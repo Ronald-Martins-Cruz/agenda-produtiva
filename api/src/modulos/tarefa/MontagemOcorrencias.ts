@@ -1,7 +1,7 @@
 import { comparar, type DataCivil } from "../data-civil/DataCivil.js";
 import { expandir, ocorrenciaExiste } from "../repeticao/MotorRepeticao.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
-import { type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
+import { type EdicaoOcorrencia, type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
 import { Ocorrencia } from "./Ocorrencia.js";
 import { type DadosDoPeriodo } from "./RepositorioTarefa.js";
 import { type Tarefa } from "./Tarefa.js";
@@ -29,43 +29,47 @@ export function montarOcorrencias(
 }
 
 /**
- * As mesmas ocorrencias de `montarOcorrencias`, pelas mesmas regras, so com a
- * data efetiva, o peso e a conclusao de cada uma: sem montar a ocorrencia
- * inteira, sem lista e sem ordem. E o que a produtividade (fase 06) soma, sem
- * pagar a lista e a ordenacao de centenas de milhares de ocorrencias num
- * periodo de 10 anos.
+ * As mesmas ocorrencias de `montarOcorrencias`, pelas mesmas regras, so com o
+ * que se soma de cada uma: a data efetiva, os campos contaveis (os da edicao
+ * "Esta tarefa", se houver) e a conclusao. Sem montar a ocorrencia inteira,
+ * sem lista e sem ordem. E o que a produtividade (fase 06) e a Analise (fase
+ * 29) somam, sem pagar a lista e a ordenacao de centenas de milhares de
+ * ocorrencias num periodo de 10 anos.
  */
-export function percorrerPesos(
+export function percorrerContaveis(
   dados: DadosDoPeriodo,
   de: DataCivil,
   ate: DataCivil,
-  pesos: VisitaDePesos,
+  contaveis: VisitaDeContaveis,
 ): void {
   percorrer(
     dados,
     de,
     ate,
     (tarefa, dataOriginal, excecao) => {
-      pesos.uma(
+      contaveis.uma(
         dataEfetiva(tarefa, dataOriginal, excecao),
-        excecao?.edicao?.peso ?? tarefa.peso,
+        camposDe(tarefa, excecao),
         concluida(tarefa, excecao),
       );
     },
     (tarefa, datas) => {
-      pesos.varias(datas, tarefa.peso, concluida(tarefa, undefined));
+      contaveis.varias(datas, tarefa, concluida(tarefa, undefined));
     },
   );
 }
 
+/** O que se soma de uma ocorrencia, alem da data e da conclusao. */
+export type CamposContaveis = Pick<Tarefa, "peso" | "categoriaId" | "hora" | "horaFim">;
+
 /**
- * Quem recebe os pesos: uma ocorrencia por vez, ou as de uma serie que nao tem
+ * Quem recebe as ocorrencias: uma por vez, ou as de uma serie que nao tem
  * linha de `ocorrencia`, todas de uma vez (as datas em ordem crescente, todas
- * no intervalo, com o mesmo peso e a mesma conclusao).
+ * no intervalo, com os mesmos campos e a mesma conclusao).
  */
-type VisitaDePesos = {
-  uma(data: DataCivil, peso: number, concluida: boolean): void;
-  varias(datas: readonly DataCivil[], peso: number, concluida: boolean): void;
+type VisitaDeContaveis = {
+  uma(data: DataCivil, campos: CamposContaveis, concluida: boolean): void;
+  varias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void;
 };
 
 /**
@@ -222,23 +226,32 @@ function ocorrenciaDaSerie(
   dataOriginal: DataCivil,
   excecao: ExcecaoOcorrencia | undefined,
 ): Ocorrencia {
-  const campos = excecao?.edicao ?? {
-    titulo: tarefa.titulo,
-    descricao: tarefa.descricao,
-    data: dataOriginal,
-    hora: tarefa.hora,
-    horaFim: tarefa.horaFim,
-    peso: tarefa.peso,
-    categoriaId: tarefa.categoriaId,
-  };
+  const campos = camposDe(tarefa, excecao);
 
   return new Ocorrencia({
     tarefaId: tarefa.id,
     dataOriginal,
-    ...campos,
+    data: dataEfetiva(tarefa, dataOriginal, excecao),
+    hora: campos.hora,
+    horaFim: campos.horaFim,
+    titulo: campos.titulo,
+    descricao: campos.descricao,
+    peso: campos.peso,
+    categoriaId: campos.categoriaId,
     concluida: concluida(tarefa, excecao),
     repetida: true,
   });
+}
+
+/**
+ * Os campos que valem na ocorrencia: os da edicao "Esta tarefa", se houver;
+ * senao, os da tarefa. Um lugar so para a montagem e para as somas.
+ */
+function camposDe(
+  tarefa: Tarefa,
+  excecao: ExcecaoOcorrencia | undefined,
+): Omit<EdicaoOcorrencia, "data"> {
+  return excecao?.edicao ?? tarefa;
 }
 
 /** A data onde a ocorrencia esta: a nova, na editada (movida). */

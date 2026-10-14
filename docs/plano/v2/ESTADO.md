@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 25 (vaga 2), 29 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `d8a43a5` (fase 22)
+**Em andamento:** 27 (vaga 2), 28 (vaga 3), 29 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `45d1b59` (fase 25)
 
 ---
 
@@ -40,10 +40,10 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | ✅ concluída | — | `d8a43a5` | [22](handoffs/22-categoria-na-tarefa-api.md) |
 | 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | ✅ concluída | — | `f64cefc` | [23](handoffs/23-gaveta.md) |
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ✅ concluída | — | `104fd35` | [24](handoffs/24-grade-duracao.md) |
-| 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | 🔄 em andamento | 2 | — | — |
+| 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ✅ concluída | — | `45d1b59` | [25](handoffs/25-termino-tela.md) |
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
-| 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
-| 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
+| 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | 🔄 em andamento | 2 | — | — |
+| 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | 🔄 em andamento | 3 | — | — |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | 🔄 em andamento | 1 | — | — |
 | 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ⬜ a fazer | — | — | — |
 | 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ⬜ a fazer | — | — | — |
@@ -74,8 +74,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 29 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 25 |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 27 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 28 |
 
 ---
 
@@ -110,8 +110,14 @@ foi resolvido, a partir do relatório do subcoordenador)*
   recuperação (`57P03`) durante o E2E.
 - **Fantasma sobre a faixa** (fase 24, revisor): ao arrastar uma tarefa longa
   para a faixa "dia inteiro", o fantasma fica com a altura do bloco. Só visual.
-- **§5.5 sem o fantasma de 1 h** (fase 24): fica para a fase 25, que reescreve
-  o §5.5.
+- **A duração se perde quando o Início passa por vazio** (fase 25, revisor):
+  numa tarefa de 14:00 a 16:30, apagar a hora do Início e digitar "15" dá
+  15:00 a 16:00, e não 15:00 a 17:30 (`entities/tarefa/model/horario.ts`,
+  `comInicio`). A tela mostra antes de salvar.
+- **O texto do fantasma repete o do bloco** (fase 25, revisor):
+  `_BlocoFantasma.tsx` refaz a marcação de duas linhas de `_TextoDoBloco.tsx`.
+  Se a 28 mudar o texto do bloco, o fantasma não acompanha sozinho, e ele fica
+  neutro.
 - **As duas partes da meia-noite têm o mesmo nome acessível** (fase 24): os
   E2E das fases 25, 28 e 32 procuram o bloco dentro da coluna. As fases 27,
   28 e 30 não excluem as cinco subcategorias da massa `040` nem FAR e Saúde.
@@ -151,7 +157,8 @@ que uma fase da v2 resolve dizem qual.
 - **Página de edição duplica a criação** (fase 13): `PESOS`, o campo de peso,
   os de data e hora e o início padrão repetem os de `features/criar-tarefa`.
   *As fases 25 e 27 põem o término e a categoria num lugar só; a duplicação
-  que já existe continua.*
+  que já existe continua. O par Início/Término já está uma vez só, em
+  `entities/tarefa/ui/CamposHorario.tsx` (fase 25).*
 - **Spec do migrador com lacunas** (fase 00, revisor): o caso "migração que
   falha não deixa rastro" passaria sem o `begin`/`rollback`; o caso "em
   ordem" não detecta a falta do `sort`; e nenhum teste fixa que o hash de um
@@ -242,10 +249,5 @@ que uma fase da v2 resolve dizem qual.
 - **Lacunas de teste da 005** (fase 20, revisor): o laço da `005` sobre os
   usuários existentes só foi conferido à mão, e nenhum teste fixa que o
   `cadastrar` desfaz o usuário quando a função da lista inicial falha.
-- **Página de edição aberta pelo endereço acha a véspera** (fase 21, revisor):
-  `_useCarregarEdicao.ts` lê o `GET /ocorrencias`, que agora traz a véspera
-  que atravessa a meia-noite. Acha a ocorrência que "Esta tarefa" levou para
-  a véspera; antes mostrava a série. É mais correto e não aparece na agenda.
-  As fases 24 e 25 sabem disso pelo handoff 21.
 - **Senha na linha de comando** (fase 16): o `pnpm usuario:criar` deixa a senha
   no histórico do PowerShell; o README avisa e ensina a apagar.

@@ -42,8 +42,9 @@ com a obrigatoriedade), `api/sql/teste/**`, `api/docs/openapi.yaml`,
 `app/src/entities/tarefa/**`, `app/src/entities/ocorrencia/**` (o tipo),
 `app/src/entities/categoria/**` (só se faltar algo para o seletor), o ramo da
 cor neutra da fase 28 (se ela já estiver na `main`), `app/src/features/criar-tarefa/**`,
-`app/src/features/editar-tarefa/**`, `app/spec/e2e/**`, e no `docs/design.md`
-os §2, §5.5, §5.7 e §8.3.
+`app/src/features/editar-tarefa/**`, `app/spec/e2e/**`, o ramo da tarefa sem
+categoria em `api/src/modulos/analise/Analise.ts` (tarefa 2), e no
+`docs/design.md` os §2, §4.4 (só a ressalva da tarefa 2), §5.5, §5.7 e §8.3.
 
 ## Tarefas
 
@@ -62,6 +63,11 @@ os §2, §5.5, §5.7 e §8.3.
    `PATCH`, opcional (mudar) e nunca nulo. Os tipos deixam de ser nulos
    (handoff 22), na API e no app. OpenAPI. Se a fase 28 já estiver na `main`,
    o ramo dela da tarefa sem categoria (a cor neutra) deixa de existir: tire-o.
+   O mesmo vale para a Análise (fase 29): a ocorrência sem categoria entra só
+   no total (`api/src/modulos/analise/Analise.ts`, o comentário "ate a fase
+   27"), o `Analise.spec.ts` tem o teste "a ocorrencia sem categoria entra so
+   no total" e o design §4.4 tem a ressalva na igualdade com o painel. Tire os
+   três. *(Emenda depois da fase 29.)*
 3. **A massa e os specs:** a fase 22 pôs categoria em tudo o que existia.
    Confira o que as fases 24 e 25 acrescentaram (`grep` por inserts de
    `tarefa` sem `categoria_id` em `api/sql/teste` e `api/spec`).

@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.8.0
+  version: 0.9.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
-    produtividade,
+    produtividade, a Analise por categoria,
     o desfazer da ultima alteracao e as categorias. Datas civis viajam como
-    AAAA-MM-DD e horas como HH:mm.
+    AAAA-MM-DD, horas como HH:mm e duracoes em minutos inteiros.
 
 servers:
   - url: "{baseUrl}"
@@ -32,6 +32,13 @@ tags:
       dividida pela soma dos pesos de todas as que contam. Contam as
       ocorrencias com data ate hoje, inclusive, e as futuras ja concluidas; o
       "hoje" e o do cliente, enviado na consulta.
+  - name: Analise
+    description: >
+      A produtividade separada por categoria e subcategoria, em pontos (pesos)
+      e em minutos (duracao das tarefas com hora), com o planejado (todas as
+      ocorrencias do periodo, inclusive as futuras pendentes), o concluido, o
+      que conta e o cumprimento; e o concluido fatiado pelo periodo, para as
+      barras. Usa sempre a arvore atual das categorias.
   - name: Alteracoes
     description: >
       O diario do desfazer: a ultima alteracao do usuario volta exatamente ao
@@ -754,6 +761,137 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /analise:
+    get:
+      tags:
+        - Analise
+      operationId: analisarPeriodo
+      summary: Calcula a Analise de um periodo, por categoria e subcategoria
+      description: >
+        Considera as mesmas ocorrencias de `GET /produtividade` no periodo de
+        `de` a `ate`: sem as excluidas, cada uma na sua data efetiva, e sem a
+        da vespera que atravessa a meia-noite (a tarefa pertence ao dia do
+        inicio, inteira). Para cada grandeza, `planejado` soma todas as
+        ocorrencias do periodo, inclusive as futuras pendentes; `concluido`, as
+        concluidas; `contam`, as que contam na produtividade (data ate `hoje`
+        e as futuras ja concluidas); e `cumprimento` e `concluido` / `contam`
+        em inteiro arredondado para baixo, ou nulo quando nada conta. Em
+        `minutos`, so entram as tarefas com hora, com a duracao inteira no dia
+        do inicio; `diaInteiro` conta as que ficaram de fora. Cada categoria
+        soma o que esta nela e nas subcategorias, pela arvore atual; o que
+        esta direto nela vem como a subcategoria `geral`. So aparecem as
+        categorias e subcategorias com alguma ocorrencia no periodo, inclusive
+        as arquivadas, em ordem alfabetica (a `geral` primeiro). A soma do
+        `concluido` e do `contam` das categorias, em pontos, e a
+        `pontosConcluidos` e a `pontosTotais` de `GET /produtividade`.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PeriodoDe"
+        - $ref: "#/components/parameters/PeriodoAte"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: A Analise do periodo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analise"
+              example:
+                categorias:
+                  - id: 1
+                    nome: Saúde
+                    cor: verde
+                    arquivada: false
+                    pontos: { planejado: 13, concluido: 10, contam: 13, cumprimento: 76 }
+                    minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
+                    diaInteiro: 3
+                    subcategorias:
+                      - id: 1
+                        nome: Saúde
+                        geral: true
+                        arquivada: false
+                        pontos: { planejado: 5, concluido: 5, contam: 5, cumprimento: 100 }
+                        minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
+                        diaInteiro: 1
+                      - id: 4
+                        nome: Atividade física
+                        geral: false
+                        arquivada: false
+                        pontos: { planejado: 3, concluido: 0, contam: 3, cumprimento: 0 }
+                        minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
+                        diaInteiro: 1
+                      - id: 3
+                        nome: Tratamento da dor
+                        geral: false
+                        arquivada: false
+                        pontos: { planejado: 5, concluido: 5, contam: 5, cumprimento: 100 }
+                        minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
+                        diaInteiro: 1
+                total:
+                  pontos: { planejado: 13, concluido: 10, contam: 13, cumprimento: 76 }
+                  minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
+                  diaInteiro: 3
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaProdutividade"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /analise/fatias:
+    get:
+      tags:
+        - Analise
+      operationId: fatiarConcluido
+      summary: Fatia o concluido de um periodo, para as barras
+      description: >
+        O periodo de `de` a `ate` e fatiado pelo tamanho, em dias contando as
+        pontas: ate 14 dias, por dia (`dia`); ate 92, por semana de domingo a
+        sabado (`semana`); acima, por mes (`mes`). A primeira e a ultima fatia
+        sao cortadas nas bordas do periodo. Cada fatia traz o concluido de cada
+        categoria (ela e as subcategorias juntas) em pontos e em minutos, so as
+        que concluiram algo nela, na ordem de `GET /analise`. Com `categoria`,
+        traz o de cada subcategoria dela e, com o id da propria, o que esta
+        direto nela (a `geral`). O concluido nao depende do dia de hoje.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PeriodoDe"
+        - $ref: "#/components/parameters/PeriodoAte"
+        - $ref: "#/components/parameters/CategoriaDoDetalhe"
+      responses:
+        "200":
+          description: As fatias do periodo, todas, mesmo as sem nada concluido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FatiasDaAnalise"
+              example:
+                tipo: semana
+                fatias:
+                  - de: "2026-10-01"
+                    ate: "2026-10-03"
+                    concluido:
+                      - { id: 6, pontos: 4, minutos: 0 }
+                      - { id: 1, pontos: 3, minutos: 30 }
+                  - de: "2026-10-04"
+                    ate: "2026-10-10"
+                    concluido:
+                      - { id: 6, pontos: 8, minutos: 0 }
+                      - { id: 1, pontos: 10, minutos: 0 }
+                  - de: "2026-10-11"
+                    ate: "2026-10-17"
+                    concluido: []
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/CategoriaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaFatias"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
   /alteracoes/{id}/desfazer:
     post:
       tags:
@@ -1043,6 +1181,17 @@ components:
         type: integer
         minimum: 1
       example: 2
+    CategoriaDoDetalhe:
+      name: categoria
+      in: query
+      required: false
+      description: >
+        Uma categoria do usuario (nao uma subcategoria): as fatias vem por
+        subcategoria dela, com a `geral`.
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
 
   responses:
     EntradaInvalida:
@@ -1210,6 +1359,32 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "hoje: hoje deve ser uma data no formato AAAA-MM-DD"
+            periodo:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "de deve ser anterior ou igual a ate"
+    EntradaInvalidaFatias:
+      description: >
+        Consulta invalida: `de` ou `ate` ausentes, repetidos ou que nao sao
+        datas validas `AAAA-MM-DD`, `de` depois de `ate`, periodo acima de
+        3660 dias entre `de` e `ate`, `categoria` que nao e um inteiro maior
+        que zero, ou que e uma subcategoria. Cada problema vem numa mensagem.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            categoria:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "categoria: categoria deve ser um numero"
+            subcategoria:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "categoria: categoria deve ser uma categoria, e nao uma subcategoria"
             periodo:
               value:
                 codigo: EntradaInvalidaException
@@ -1397,6 +1572,182 @@ components:
               type: string
               format: date
               example: "2026-10-06"
+    NumerosDaAnalise:
+      type: object
+      description: Os numeros de uma grandeza (pontos ou minutos).
+      required:
+        - planejado
+        - concluido
+        - contam
+        - cumprimento
+      properties:
+        planejado:
+          type: integer
+          minimum: 0
+          description: Todas as ocorrencias do periodo, inclusive as futuras pendentes.
+          example: 100
+        concluido:
+          type: integer
+          minimum: 0
+          description: As ocorrencias concluidas do periodo.
+          example: 50
+        contam:
+          type: integer
+          minimum: 0
+          description: As que contam na produtividade (ate hoje e as futuras concluidas).
+          example: 80
+        cumprimento:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+          description: >
+            `concluido` / `contam` em porcentagem inteira, arredondada para
+            baixo; nulo quando nada conta.
+          example: 62
+    ResumoDaAnalise:
+      type: object
+      required:
+        - pontos
+        - minutos
+        - diaInteiro
+      properties:
+        pontos:
+          $ref: "#/components/schemas/NumerosDaAnalise"
+        minutos:
+          allOf:
+            - $ref: "#/components/schemas/NumerosDaAnalise"
+          description: >
+            A duracao das tarefas com hora, em minutos inteiros, inteira no dia
+            do inicio (a que atravessa a meia-noite tambem).
+        diaInteiro:
+          type: integer
+          minimum: 0
+          description: Quantas ocorrencias do periodo nao tem hora e ficam fora dos minutos.
+          example: 3
+    SubcategoriaNaAnalise:
+      allOf:
+        - type: object
+          required:
+            - id
+            - nome
+            - geral
+            - arquivada
+          properties:
+            id:
+              type: integer
+              description: Na `geral`, o id da propria categoria.
+              example: 4
+            nome:
+              type: string
+              description: Na `geral`, o nome da propria categoria.
+              example: Atividade física
+            geral:
+              type: boolean
+              description: O que esta direto na categoria, e nao numa subcategoria.
+              example: false
+            arquivada:
+              type: boolean
+              example: false
+        - $ref: "#/components/schemas/ResumoDaAnalise"
+    CategoriaNaAnalise:
+      allOf:
+        - type: object
+          required:
+            - id
+            - nome
+            - cor
+            - arquivada
+            - subcategorias
+          properties:
+            id:
+              type: integer
+              example: 1
+            nome:
+              type: string
+              example: Saúde
+            cor:
+              $ref: "#/components/schemas/CorCategoria"
+            arquivada:
+              type: boolean
+              example: false
+            subcategorias:
+              type: array
+              description: A `geral` (se ha algo direto na categoria) e as subcategorias com ocorrencia.
+              items:
+                $ref: "#/components/schemas/SubcategoriaNaAnalise"
+        - $ref: "#/components/schemas/ResumoDaAnalise"
+    Analise:
+      type: object
+      required:
+        - categorias
+        - total
+      properties:
+        categorias:
+          type: array
+          description: So as categorias com alguma ocorrencia no periodo.
+          items:
+            $ref: "#/components/schemas/CategoriaNaAnalise"
+        total:
+          allOf:
+            - $ref: "#/components/schemas/ResumoDaAnalise"
+          description: Todas as ocorrencias do periodo; os pontos sao os do painel.
+    ConcluidoNaFatia:
+      type: object
+      required:
+        - id
+        - pontos
+        - minutos
+      properties:
+        id:
+          type: integer
+          description: >
+            A categoria; com `categoria` na consulta, a subcategoria, ou a
+            propria categoria para o que esta direto nela.
+          example: 1
+        pontos:
+          type: integer
+          minimum: 1
+          example: 10
+        minutos:
+          type: integer
+          minimum: 0
+          example: 30
+    FatiasDaAnalise:
+      type: object
+      required:
+        - tipo
+        - fatias
+      properties:
+        tipo:
+          type: string
+          enum:
+            - dia
+            - semana
+            - mes
+          example: semana
+        fatias:
+          type: array
+          items:
+            type: object
+            required:
+              - de
+              - ate
+              - concluido
+            properties:
+              de:
+                type: string
+                format: date
+                example: "2026-10-04"
+              ate:
+                type: string
+                format: date
+                example: "2026-10-10"
+              concluido:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConcluidoNaFatia"
     Tarefa:
       type: object
       required:

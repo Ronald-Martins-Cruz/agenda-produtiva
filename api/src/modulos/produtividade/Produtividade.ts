@@ -130,12 +130,19 @@ export class SomaPorDia {
   }
 }
 
-/** O percentual e inteiro e arredondado para baixo: 100 so com tudo concluido. */
 function produtividade(concluidos: number, totais: number): Produtividade {
   return {
     pontosConcluidos: concluidos,
     pontosTotais: totais,
-    // 100 * c / t, e nao c / t * 100: a divisao exata fica exata (29 de 100 da 29).
-    percentual: totais === 0 ? null : Math.floor((CEM_POR_CENTO * concluidos) / totais),
+    percentual: percentual(concluidos, totais),
   };
+}
+
+/**
+ * O percentual e inteiro e arredondado para baixo: 100 so com tudo concluido;
+ * nulo quando nada conta. E tambem o cumprimento da Analise (design 4.4).
+ */
+export function percentual(concluidos: number, totais: number): number | null {
+  // 100 * c / t, e nao c / t * 100: a divisao exata fica exata (29 de 100 da 29).
+  return totais === 0 ? null : Math.floor((CEM_POR_CENTO * concluidos) / totais);
 }

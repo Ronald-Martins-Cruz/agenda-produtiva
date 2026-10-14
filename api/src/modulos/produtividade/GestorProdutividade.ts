@@ -1,5 +1,5 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
-import { percorrerPesos } from "../tarefa/MontagemOcorrencias.js";
+import { percorrerContaveis } from "../tarefa/MontagemOcorrencias.js";
 import { type RepositorioTarefa } from "../tarefa/RepositorioTarefa.js";
 import {
   type Produtividade,
@@ -54,11 +54,11 @@ export class GestorProdutividade {
   ): Promise<void> {
     const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
 
-    percorrerPesos(dados, de, ate, {
-      uma: (data, peso, concluida) => {
+    percorrerContaveis(dados, de, ate, {
+      uma: (data, { peso }, concluida) => {
         soma.somar(data, peso, concluida);
       },
-      varias: (datas, peso, concluida) => {
+      varias: (datas, { peso }, concluida) => {
         soma.somarVarias(datas, peso, concluida);
       },
     });

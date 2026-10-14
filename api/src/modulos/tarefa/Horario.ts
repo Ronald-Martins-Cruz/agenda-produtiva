@@ -28,7 +28,7 @@ function deMinutos(total: number): string {
 }
 
 /** A duracao de `hora` a `horaFim`, dando a volta na meia-noite: de 1 a 1439 min. */
-function duracaoEmMinutos(hora: string, horaFim: string): number {
+export function duracaoEmMinutos(hora: string, horaFim: string): number {
   return (emMinutos(horaFim) - emMinutos(hora) + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
 }
 

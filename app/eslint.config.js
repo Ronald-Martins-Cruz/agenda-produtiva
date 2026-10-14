@@ -77,7 +77,8 @@ function padroesImportSegmento(segmentosProibidos) {
 }
 
 export default defineConfig([
-  globalIgnores(["dist", "dev-dist"]),
+  // shared/shadcn e vendored: a CLI do shadcn gera e sobrescreve esses arquivos.
+  globalIgnores(["dist", "dev-dist", "src/shared/shadcn"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

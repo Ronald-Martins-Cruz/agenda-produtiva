@@ -308,3 +308,49 @@ de tela rodava ao mesmo tempo.
 **O contrato 31 ganhou a `RotaAgenda`.** *(Emenda do subcoordenador.)* A pizza
 do planejado entra na gaveta pelo `NaGaveta` da `RotaAgenda`, que fica em
 `routes/agenda`, fora do que o contrato da fase 31 possuía.
+
+---
+
+## Fase 26 — Tela de Categorias
+
+**O cenário "excluir uma categoria com tarefa" responde o 409 por
+`page.route`.** *(Decisão do subcoordenador.)* No branch da fase, nenhuma
+tarefa da massa tinha categoria (quem dá é a fase 22, que corria ao lado) e a
+API ainda não aceitava `categoriaId`. O spec intercepta o `DELETE` e responde
+o corpo exato da API (`{ codigo: "RegraNegocioException", errors: [...] }`),
+como o `editar-tarefa.spec.ts` já fazia com um 422. A recusa em si é testada
+na API (fases 20 e 22). O contrato 27 (tarefa 7) foi emendado para trocar o
+`page.route` por uma tarefa real da massa: a 27 possui a massa e o E2E, e
+roda depois da 22.
+
+**O provedor das categorias fica acima do roteador, sob a sessão.**
+*(Construtor.)* Em `app/App.tsx`, dentro do `ProvedorAlteracoes`: vale nas três
+telas da casca e nas páginas da tarefa (`/tarefas/nova` e a edição, que a
+fase 27 usa). Carrega quando chega o usuário da sessão e de novo no
+`recarregar`; sem sessão, não pede nada.
+
+**A cor da categoria pinta por variável CSS, não por classe.** *(Construtor.)*
+A cor vem da API em tempo de execução, e a classe montada assim não existe
+para o Tailwind: `tokensDaCor(cor)` dá `var(--categoria-<cor>)` e o
+`-foreground`, para `style` e para `fill` no SVG. As classes
+`bg-categoria-*` existem para quem as escreve por extenso. No claro, tons
+escuros com texto branco (o amarelo, com texto escuro); no escuro, tons
+claros com texto escuro. A tabela está no design §6.
+
+**"Nova categoria" e "Nova subcategoria", e não "+ Categoria".**
+*(Construtor, aceito pelo revisor.)* O "+" é o ícone; o nome do botão diz a
+ação. O design §5.10 usa os nomes novos.
+
+**A subcategoria não tem amostra de cor na lista.** *(Construtor.)* A cor é da
+categoria (escopo §1); uma amostra por linha confundiria a da categoria com a
+das filhas. Quem pinta usa `buscar(id).cor`, que dá a cor do pai.
+
+**O menu de cada linha oferece o que a API ainda pode recusar.**
+*(Construtor.)* Desarquivar a subcategoria de uma categoria arquivada, por
+exemplo: o app não decide a regra da árvore, e a recusa aparece na linha.
+
+**O seletor de cor usa o `RadioGroup` do Radix direto.** *(Construtor, aceito
+pelo revisor.)* O `RadioGroupItem` do shadcn é um anel com um ponto em
+`bg-primary`, e mudar a cor dele por `className` é o que a skill do shadcn
+proíbe. O nome da cor é o nome acessível de cada amostra, porque o E2E a acha
+por ele.

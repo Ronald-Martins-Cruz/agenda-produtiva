@@ -366,6 +366,41 @@ novo substitui o anterior.
 O aviso não sobrevive à sessão: sair, ou a sessão acabar, o descarta, e ao
 entrar de novo ele não volta.
 
+### 5.10 Categorias
+
+`/categorias`, com o título "Categorias" no cabeçalho, sem período e sem
+indicador de produtividade. É onde a lista inicial se ajusta pelo uso.
+
+- **A árvore das ativas,** na ordem da API (pt-BR, nos dois níveis): cada
+  categoria com um círculo na cor dela e as subcategorias recuadas embaixo.
+- **Nova categoria** (no topo): nome e cor, com a primeira cor da paleta que
+  nenhuma categoria ativa usa já marcada. **Nova subcategoria** (no fim de
+  cada categoria ativa): só o nome, porque a subcategoria usa a cor da
+  categoria.
+- **Em cada linha, o ⋮** com as ações que valem para ela: Renomear; Trocar a
+  cor (só a categoria); Mover (só a subcategoria, para uma das outras
+  categorias ativas); Arquivar ou Desarquivar; Excluir. Arquivar e
+  desarquivar valem na hora; as outras abrem um diálogo.
+- **Excluir pede confirmação,** e o diálogo diz quantas subcategorias saem
+  junto ("3 subcategorias saem junto."), ativas e arquivadas.
+- **Arquivadas (N),** abaixo da árvore: uma seção recolhida, que só aparece
+  quando há alguma arquivada; N conta as categorias e as subcategorias. A
+  categoria arquivada vem com as subcategorias dela; a subcategoria arquivada
+  de uma categoria ativa vem sozinha, com o caminho ("Saúde › Sono"). As
+  linhas são as mesmas, com Desarquivar no lugar de Arquivar.
+- **Erros:** nome vazio, só com espaços ou com mais de
+  `NOME_CATEGORIA_MAXIMO` caracteres não salva (Salvar fica desabilitado, e o
+  longo avisa embaixo do campo). A recusa da API aparece como veio: junto do
+  campo (nome repetido), no diálogo de excluir ("Sono" tem tarefas e não pode
+  ser excluída.) e na linha (desarquivar a subcategoria de uma categoria
+  arquivada). O diálogo recusado continua aberto.
+- **Sem desfazer** e sem aviso no canto (decisão 22 da v2): arquivar se
+  reverte desarquivando, e o resto se refaz à mão.
+
+A árvore é carregada uma vez por sessão, acima das rotas, e de novo depois de
+cada ação; a regra (dois níveis, arquivar levando as subcategorias, nome
+repetido, excluir só sem tarefa) é da API (§8.1).
+
 ## 6. Visual
 
 - **Parecido com o Google** em layout, espaçamentos, cores, tipografia,
@@ -377,6 +412,27 @@ entrar de novo ele não volta.
   lugar do logo vai um ícone do lucide e o nome "Agenda".
 - **Tema claro e escuro, seguindo o sistema** (`prefers-color-scheme`), com as
   cores em tokens CSS, no padrão do shadcn.
+- **Paleta das categorias** (`PALETA_CATEGORIAS`): dez cores, guardadas por
+  nome, sem seletor livre. Cada uma tem dois tokens por tema,
+  `--categoria-<cor>` (o fundo do bloco, da amostra e da fatia) e
+  `--categoria-<cor>-foreground` (o texto sobre ele). No claro, tons escuros
+  com texto branco (o amarelo, com texto escuro); no escuro, tons claros com
+  texto escuro, como os eventos do Google. O contraste entre o texto e o
+  fundo é de 4,5:1 ou mais em todas, nos dois temas. A cor nunca é a única
+  pista: o seletor de cor dá o nome de cada uma.
+
+  | Cor | Nome | Claro (fundo / texto) | Contraste | Escuro (fundo / texto) | Contraste |
+  |---|---|---|---|---|---|
+  | `vermelho` | Vermelho | `#c5221f` / `#ffffff` | 5,8 | `#f28b82` / `#1f1f1f` | 6,9 |
+  | `laranja` | Laranja | `#b95000` / `#ffffff` | 5,0 | `#fcad70` / `#1f1f1f` | 8,9 |
+  | `amarelo` | Amarelo | `#f6bf26` / `#1f1f1f` | 9,7 | `#fdd663` / `#1f1f1f` | 11,8 |
+  | `verde` | Verde | `#0b8043` / `#ffffff` | 5,0 | `#81c995` / `#1f1f1f` | 8,4 |
+  | `turquesa` | Turquesa | `#00796b` / `#ffffff` | 5,3 | `#78d9c6` / `#1f1f1f` | 9,8 |
+  | `azul` | Azul | `#1967d2` / `#ffffff` | 5,4 | `#8ab4f8` / `#1f1f1f` | 7,8 |
+  | `anil` | Anil | `#3f51b5` / `#ffffff` | 6,9 | `#a8aef5` / `#1f1f1f` | 7,9 |
+  | `roxo` | Roxo | `#8e24aa` / `#ffffff` | 7,0 | `#d7aefb` / `#1f1f1f` | 8,9 |
+  | `rosa` | Rosa | `#c2185b` / `#ffffff` | 5,9 | `#ff8bcb` / `#1f1f1f` | 7,7 |
+  | `cinza` | Cinza | `#616161` / `#ffffff` | 6,2 | `#bdc1c6` / `#1f1f1f` | 9,1 |
 - **Sem conferência por print:** nenhuma fase compara a tela com prints, e
   ninguém confere o visual à mão durante a construção. O que é comportamento
   (o tema aplicado, a posição do bloco, os textos) é testado no E2E. Se algo

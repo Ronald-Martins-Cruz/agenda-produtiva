@@ -72,3 +72,26 @@ export const MINUTOS_TRECHO_CLIQUE = 30;
  * ficar visível, a página relê na hora, sem esperar.
  */
 export const CADENCIA_RELOGIO_MS = 60_000;
+
+/*
+ * Fase 26: as categorias (escopo v2 §1). Repetem a API
+ * (`api/src/config/constantes.ts`), que é a autoridade.
+ */
+/** Escopo v2 §1: o nome da categoria tem no máximo estes caracteres, sem os espaços das pontas. */
+export const NOME_CATEGORIA_MAXIMO = 40;
+/**
+ * Escopo v2 §1: as cores da categoria, guardadas por nome, nesta ordem (a do
+ * seletor de cor). Cada uma tem um par de tokens por tema em `index.css`.
+ */
+export const PALETA_CATEGORIAS = [
+  "vermelho",
+  "laranja",
+  "amarelo",
+  "verde",
+  "turquesa",
+  "azul",
+  "anil",
+  "roxo",
+  "rosa",
+  "cinza",
+] as const;

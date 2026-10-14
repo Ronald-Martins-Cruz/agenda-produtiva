@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 22 (vaga 1), 23 (vaga 3) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `3159efe` (fase 20)
+**Em andamento:** 22 (vaga 1), 24 (vaga 2), 26 (vaga 3) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `f64cefc` (fase 23)
 
 ---
 
@@ -38,10 +38,10 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 20 | [Categorias na API](fases/20-categorias-api.md) | — | ✅ concluída | — | `3159efe` | [20](handoffs/20-categorias-api.md) |
 | 21 | [Término na API](fases/21-termino-api.md) | — | ✅ concluída | — | `0888b73` | [21](handoffs/21-termino-api.md) |
 | 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | 🔄 em andamento | 1 | — | — |
-| 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | 🔄 em andamento | 3 | — | — |
-| 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ⬜ a fazer | — | — | — |
+| 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | ✅ concluída | — | `f64cefc` | [23](handoffs/23-gaveta.md) |
+| 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | 🔄 em andamento | 2 | — | — |
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ⬜ a fazer | — | — | — |
-| 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ⬜ a fazer | — | — | — |
+| 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | 🔄 em andamento | 3 | — | — |
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ⬜ a fazer | — | — | — |
@@ -74,8 +74,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 22 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 23 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 24 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 26 |
 
 ---
 
@@ -107,9 +107,11 @@ que uma fase da v2 resolve dizem qual.
   `ocorrencia` volta nula ao desfazer uma alteração gravada antes dela (e dá
   500 se for `not null`). *Resolvida pelas migrações da v2:* a `005` só traz
   colunas nulas, e a `006` e a `007` limpam o diário (decisões da montagem).
-- **Seletor de data duplicado** (fase 11, revisor): o seletor da calculadora
-  repete o minicalendário. *A fase 23 tira o minicalendário, e a duplicação
-  acaba.*
+- **Comentários com "barra lateral" e "minicalendário"** (fase 23, revisor):
+  continuam em `features/produtividade` (README, `PainelProdutividade`,
+  `_SeletorData`, `_CabecalhoDoSeletor`, `_GradeDoSeletor`), no comentário do
+  `SEMANAS_SELETOR_DATA` e no nome de um cenário do `produtividade.spec.ts`.
+  *A fase 30, dona da calculadora, limpa.*
 - **Popover do "+N mais" sem marca acessível de hoje** (fase 17, revisor): o
   número do dia em `_PopoverDia.tsx` marca hoje só pela classe `bg-hoje`, sem
   `aria-current`. *Entra na fase 28, que mexe nesse popover.*

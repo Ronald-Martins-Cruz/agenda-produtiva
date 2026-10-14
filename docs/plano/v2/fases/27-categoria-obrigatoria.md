@@ -89,6 +89,12 @@ os §2, §5.5, §5.7 e §8.3.
    ocorrência com "Esta tarefa" e com "Todas"; a tarefa numa categoria
    arquivada abre a página com ela e salva outro campo sem trocá-la; "Mais
    opções" leva a categoria.
+
+   No `categorias.spec.ts`, o cenário "excluir uma categoria com tarefa é
+   recusado" responde o 409 por `page.route`, porque a massa da fase 26 não
+   tinha tarefa com categoria. Tire o `page.route` e exclua de verdade uma
+   categoria que tenha tarefa na massa (handoff 22), com a mensagem que a API
+   der para ela (handoff 26, Desvios). *(Emenda depois da fase 26.)*
 8. **Design:** no §2, a categoria obrigatória; no §5.5 e no §5.7, o campo, o
    filtro e a regra do Salvar; no §8.3, a coluna obrigatória e a `007`.
 

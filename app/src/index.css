@@ -56,6 +56,31 @@
   --color-tarefa-concluida: var(--tarefa-concluida);
   --color-tarefa-concluida-foreground: var(--tarefa-concluida-foreground);
   --color-agora: var(--agora);
+
+  /* A paleta das categorias (fase 26): o fundo e o texto de cada cor
+     (`bg-categoria-verde`, `text-categoria-verde-foreground`). Com a cor
+     vinda da API, use `tokensDaCor` (@/entities/categoria), que dá o
+     `var(--categoria-<cor>)`. */
+  --color-categoria-vermelho: var(--categoria-vermelho);
+  --color-categoria-vermelho-foreground: var(--categoria-vermelho-foreground);
+  --color-categoria-laranja: var(--categoria-laranja);
+  --color-categoria-laranja-foreground: var(--categoria-laranja-foreground);
+  --color-categoria-amarelo: var(--categoria-amarelo);
+  --color-categoria-amarelo-foreground: var(--categoria-amarelo-foreground);
+  --color-categoria-verde: var(--categoria-verde);
+  --color-categoria-verde-foreground: var(--categoria-verde-foreground);
+  --color-categoria-turquesa: var(--categoria-turquesa);
+  --color-categoria-turquesa-foreground: var(--categoria-turquesa-foreground);
+  --color-categoria-azul: var(--categoria-azul);
+  --color-categoria-azul-foreground: var(--categoria-azul-foreground);
+  --color-categoria-anil: var(--categoria-anil);
+  --color-categoria-anil-foreground: var(--categoria-anil-foreground);
+  --color-categoria-roxo: var(--categoria-roxo);
+  --color-categoria-roxo-foreground: var(--categoria-roxo-foreground);
+  --color-categoria-rosa: var(--categoria-rosa);
+  --color-categoria-rosa-foreground: var(--categoria-rosa-foreground);
+  --color-categoria-cinza: var(--categoria-cinza);
+  --color-categoria-cinza-foreground: var(--categoria-cinza-foreground);
 }
 
 :root {
@@ -104,6 +129,30 @@
   --tarefa-concluida-foreground: #3c4043;
   --agora: #ea4335;
   --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.15), 0 1px 3px rgb(0 0 0 / 0.3);
+
+  /* Paleta das categorias (fase 26), um par por cor: o fundo e o texto do
+     bloco. No claro, tons escuros com texto branco, e o amarelo com texto
+     escuro. Contraste de 4,5:1 ou mais em todas (design §6). */
+  --categoria-vermelho: #c5221f;
+  --categoria-vermelho-foreground: #ffffff;
+  --categoria-laranja: #b95000;
+  --categoria-laranja-foreground: #ffffff;
+  --categoria-amarelo: #f6bf26;
+  --categoria-amarelo-foreground: #1f1f1f;
+  --categoria-verde: #0b8043;
+  --categoria-verde-foreground: #ffffff;
+  --categoria-turquesa: #00796b;
+  --categoria-turquesa-foreground: #ffffff;
+  --categoria-azul: #1967d2;
+  --categoria-azul-foreground: #ffffff;
+  --categoria-anil: #3f51b5;
+  --categoria-anil-foreground: #ffffff;
+  --categoria-roxo: #8e24aa;
+  --categoria-roxo-foreground: #ffffff;
+  --categoria-rosa: #c2185b;
+  --categoria-rosa-foreground: #ffffff;
+  --categoria-cinza: #616161;
+  --categoria-cinza-foreground: #ffffff;
 }
 
 /* Tema escuro: segue o sistema. As medidas não mudam. */
@@ -142,6 +191,29 @@
     --tarefa-concluida: #23465b;
     --tarefa-concluida-foreground: #a9bccb;
     --sombra-popover: 0 4px 8px 3px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.5);
+
+    /* Paleta das categorias (fase 26): no escuro, tons claros com texto
+       escuro, como os eventos do Google. Contraste de 4,5:1 ou mais. */
+    --categoria-vermelho: #f28b82;
+    --categoria-vermelho-foreground: #1f1f1f;
+    --categoria-laranja: #fcad70;
+    --categoria-laranja-foreground: #1f1f1f;
+    --categoria-amarelo: #fdd663;
+    --categoria-amarelo-foreground: #1f1f1f;
+    --categoria-verde: #81c995;
+    --categoria-verde-foreground: #1f1f1f;
+    --categoria-turquesa: #78d9c6;
+    --categoria-turquesa-foreground: #1f1f1f;
+    --categoria-azul: #8ab4f8;
+    --categoria-azul-foreground: #1f1f1f;
+    --categoria-anil: #a8aef5;
+    --categoria-anil-foreground: #1f1f1f;
+    --categoria-roxo: #d7aefb;
+    --categoria-roxo-foreground: #1f1f1f;
+    --categoria-rosa: #ff8bcb;
+    --categoria-rosa-foreground: #1f1f1f;
+    --categoria-cinza: #bdc1c6;
+    --categoria-cinza-foreground: #1f1f1f;
   }
 }
 

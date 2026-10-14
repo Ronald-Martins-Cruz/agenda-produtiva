@@ -68,6 +68,20 @@ const peso = z
     error: `peso deve ser no maximo ${String(PESO_MAXIMO)}`,
   });
 
+// A categoria ou subcategoria (fase 22), opcional ate a fase 27. Aqui so o
+// formato: existir, ser do usuario e nao estar arquivada, o gestor decide. No
+// PATCH, `null` nao tira a categoria (a tarefa sempre tem uma, na fase 27).
+const categoriaId = z
+  .number({
+    error: (issue) =>
+      issue.input === null
+        ? "categoriaId deve ser o id de uma categoria"
+        : "categoriaId deve ser um numero",
+  })
+  .int({ error: "categoriaId deve ser um numero inteiro" })
+  .positive({ error: "categoriaId deve ser maior que zero" })
+  .max(Number.MAX_SAFE_INTEGER, { error: "categoriaId deve ser um numero valido" });
+
 // "esta", "seguintes" ou "todas" (design 3.1), no PATCH e no DELETE de uma
 // repetida.
 const escopo = z.enum(["esta", "seguintes", "todas"], {
@@ -82,6 +96,8 @@ const criarTarefaSchema = z.object(
     hora: hora.default(null),
     horaFim: horaFim.optional(),
     peso: peso.default(PESO_PADRAO),
+    // Nula vale como ausente: a tarefa fica sem categoria.
+    categoriaId: categoriaId.nullable().default(null),
     repeticao: esquemaRepeticao.nullable().default(null),
   },
   { error: "Dados da tarefa devem formar um objeto" },
@@ -95,6 +111,8 @@ const editarTarefaSchema = z.object(
     hora: hora.optional(),
     horaFim: horaFim.optional(),
     peso: peso.optional(),
+    // Ausente = nao muda.
+    categoriaId: categoriaId.optional(),
     // Ausente = nao muda; nula = tira a repeticao; objeto = a repeticao nova.
     repeticao: esquemaRepeticao.nullable().optional(),
     // Obrigatorios na repetida e proibidos na avulsa: o gestor decide.

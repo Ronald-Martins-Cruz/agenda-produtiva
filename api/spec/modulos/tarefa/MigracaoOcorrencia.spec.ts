@@ -58,8 +58,9 @@ describe("003-ocorrencia", () => {
 
   async function criarSerie(): Promise<number> {
     const { rows } = await exigirPool().query<{ id: string }>(
-      `insert into tarefa (usuario_id, titulo, data, regra)
-       values ($1, 'Serie da migracao', '2028-01-03', $2)
+      `insert into tarefa (usuario_id, titulo, data, regra, categoria_id)
+       values ($1, 'Serie da migracao', '2028-01-03', $2,
+         (select id from categoria where usuario_id = $1 and nome = 'Trabalho'))
        returning id`,
       [usuario, regraDiaria],
     );
@@ -101,8 +102,9 @@ describe("003-ocorrencia", () => {
       const id = await criarSerie();
 
       const erro = await erroAoInserir(
-        `insert into ocorrencia (tarefa_id, data_original, editada, titulo)
-         values ($1, '2028-01-04', true, 'So o titulo')`,
+        `insert into ocorrencia (tarefa_id, data_original, editada, titulo, categoria_id)
+         values ($1, '2028-01-04', true, 'So o titulo',
+           (select categoria_id from tarefa where id = $1))`,
         [id],
       );
 
@@ -119,8 +121,9 @@ describe("003-ocorrencia", () => {
 
       const erro = await erroAoInserir(
         `insert into ocorrencia
-           (tarefa_id, data_original, editada, titulo, descricao, data, hora, peso)
-         values ($1, '2028-01-04', true, 'Editada', '', '2028-01-10', null, 4)`,
+           (tarefa_id, data_original, editada, titulo, descricao, data, hora, peso, categoria_id)
+         values ($1, '2028-01-04', true, 'Editada', '', '2028-01-10', null, 4,
+           (select categoria_id from tarefa where id = $1))`,
         [id],
       );
 

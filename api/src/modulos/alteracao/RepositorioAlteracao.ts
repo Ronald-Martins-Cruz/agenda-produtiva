@@ -6,6 +6,13 @@ export type SituacaoAlteracao = {
 };
 
 /**
+ * O que a restauracao fez. `categoriaExcluida`: a imagem aponta para uma
+ * categoria que foi excluida depois dela (fase 22), e nada pode voltar; a
+ * transacao, ja recusada pelo banco, tem de ser desfeita por quem chamou.
+ */
+export type ResultadoRestauracao = "restaurada" | "categoriaExcluida";
+
+/**
  * O diario do desfazer, do lado de quem desfaz. Toda operacao recebe o
  * `usuarioId`: a alteracao de outro usuario e tratada como inexistente.
  */
@@ -30,6 +37,6 @@ export interface RepositorioAlteracao {
    * Apaga as tarefas que a alteracao criou e devolve as linhas da imagem
    * anterior, com os mesmos ids.
    */
-  restaurar(usuarioId: number, id: number): Promise<void>;
+  restaurar(usuarioId: number, id: number): Promise<ResultadoRestauracao>;
   marcarDesfeita(usuarioId: number, id: number, agora: Date): Promise<void>;
 }

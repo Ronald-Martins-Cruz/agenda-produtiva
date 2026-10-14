@@ -20,6 +20,8 @@ export type DadosTarefa = {
   /** Existe se e so se `hora` existe (o banco garante). */
   horaFim: string | null;
   peso: number;
+  /** A categoria ou subcategoria (fase 22), ja conferida pelo gestor. */
+  categoriaId: number | null;
   repeticao: Repeticao | null;
 };
 
@@ -99,7 +101,10 @@ export interface RepositorioTarefa {
     dataOriginal: DataCivil,
     concluidaEm: Date | null,
   ): Promise<void>;
-  /** Marca a ocorrencia como excluida ("esta"). */
+  /**
+   * Marca a ocorrencia como excluida ("esta"). Se ela era editada, deixa de
+   * ser: os campos da edicao (a categoria inclusive) saem, e a conclusao fica.
+   */
   excluirOcorrencia(
     usuarioId: number,
     tarefaId: number,

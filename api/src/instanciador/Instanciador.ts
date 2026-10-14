@@ -218,6 +218,7 @@ export class Instanciador {
     if (!this.gestorTarefa) {
       this.gestorTarefa = new GestorTarefa(
         this.getRepositorioTarefa(),
+        this.getRepositorioCategoria(),
         this.getValidadorTarefa(),
         this.getRelogio(),
       );

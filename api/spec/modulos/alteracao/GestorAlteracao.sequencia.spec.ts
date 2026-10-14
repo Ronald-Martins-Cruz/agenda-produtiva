@@ -17,12 +17,18 @@ import {
   dataCivil,
   somarDias,
 } from "../../../src/modulos/data-civil/DataCivil.js";
+import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { type Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
 import { type TarefaDto } from "../../../src/modulos/tarefa/TarefaDto.js";
 import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
+import {
+  type CategoriaDe,
+  categoriasNaoLidas,
+  lerCategorias,
+} from "../tarefa/categoriasDaMassa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -140,6 +146,7 @@ function alteracaoIdDe(resultado: unknown): number {
 
 describe("GestorAlteracao", () => {
   let pool: Pool | undefined;
+  let categoriaDe: CategoriaDe = categoriasNaoLidas;
 
   beforeAll(async () => {
     if (env.environment !== "test") {
@@ -159,6 +166,7 @@ describe("GestorAlteracao", () => {
       user: env.dbUser,
       password: env.dbPassword,
     });
+    categoriaDe = await lerCategorias(pool);
   }, 60_000);
 
   afterAll(async () => {
@@ -188,6 +196,7 @@ describe("GestorAlteracao", () => {
   function gestorTarefa(): GestorTarefa {
     return new GestorTarefa(
       new RepositorioTarefaEmBDR(exigirPool()),
+      new RepositorioCategoriaEmBDR(exigirPool()),
       new ValidadorTarefa(),
       relogioEm(agoraDaOperacao),
     );
@@ -230,6 +239,7 @@ describe("GestorAlteracao", () => {
   function pedidoDeCriar(s: Sorteio, passo: number): Pedido {
     const data = somarDias(inicioDasSeries, s.inteiro(0, 60));
     const corpo: Record<string, unknown> = {
+      categoriaId: categoriaDe(usuario),
       titulo: `Criada no passo ${String(passo)}`,
       data,
       hora: s.escolher(["08:00", "14:30", null]),

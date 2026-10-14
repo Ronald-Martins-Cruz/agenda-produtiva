@@ -12,6 +12,11 @@ import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
 import { EmissorTokenSessaoJWT } from "../../../src/infraestrutura/EmissorTokenSessaoJWT.js";
 import { Instanciador } from "../../../src/instanciador/Instanciador.js";
 import { registrarRotas } from "../../../src/rotas/registrarRotas.js";
+import {
+  type CategoriaDe,
+  categoriasNaoLidas,
+  lerCategorias,
+} from "../tarefa/categoriasDaMassa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -28,6 +33,7 @@ describe("AlteracaoControlador", () => {
   let servidor: Server | undefined;
   let baseUrl = "";
   let cookie = "";
+  let categoriaDe: CategoriaDe = categoriasNaoLidas;
 
   beforeAll(async () => {
     if (env.environment !== "test") {
@@ -47,6 +53,7 @@ describe("AlteracaoControlador", () => {
       user: env.dbUser,
       password: env.dbPassword,
     });
+    categoriaDe = await lerCategorias(pool);
 
     // Mesma composicao do bootstrap, numa porta livre.
     const app = express();
@@ -111,6 +118,7 @@ describe("AlteracaoControlador", () => {
 
     it("desfaz a exclusao pela rota: o DELETE responde 200 com o alteracaoId, e desfazer de novo, 409", async () => {
       const criada = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
         titulo: "Desfazer por HTTP",
         data: "2030-02-11",
         hora: "08:00",
@@ -142,6 +150,7 @@ describe("AlteracaoControlador", () => {
 
     it("responde 409 com o envelope de erro para a alteracao que nao e a ultima", async () => {
       const criada = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
         titulo: "Duas alteracoes",
         data: "2030-02-12",
       });

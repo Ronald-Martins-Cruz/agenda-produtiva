@@ -67,8 +67,9 @@ describe("006-hora-fim", () => {
 
   async function criarSerie(): Promise<number> {
     const { rows } = await exigirPool().query<{ id: string }>(
-      `insert into tarefa (usuario_id, titulo, data, regra)
-       values ($1, 'Serie da migracao 006', '2028-03-06', $2)
+      `insert into tarefa (usuario_id, titulo, data, regra, categoria_id)
+       values ($1, 'Serie da migracao 006', '2028-03-06', $2,
+         (select id from categoria where usuario_id = $1 and nome = 'Trabalho'))
        returning id`,
       [usuario, regraDiaria],
     );
@@ -90,8 +91,9 @@ describe("006-hora-fim", () => {
 
   function inserirTarefa(hora: string | null, horaFim: string | null): Promise<ErroPg | undefined> {
     return erroAoExecutar(
-      `insert into tarefa (usuario_id, titulo, data, hora, hora_fim)
-       values ($1, 'Avulsa da migracao 006', '2028-03-07', $2, $3)`,
+      `insert into tarefa (usuario_id, titulo, data, hora, hora_fim, categoria_id)
+       values ($1, 'Avulsa da migracao 006', '2028-03-07', $2, $3,
+         (select id from categoria where usuario_id = $1 and nome = 'Trabalho'))`,
       [usuario, hora, horaFim],
     );
   }
@@ -104,8 +106,10 @@ describe("006-hora-fim", () => {
     const id = await criarSerie();
     return erroAoExecutar(
       `insert into ocorrencia
-         (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso)
-       values ($1, '2028-03-07', $2, $3, $4, $5, $6, $7, $8)`,
+         (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso,
+          categoria_id)
+       values ($1, '2028-03-07', $2, $3, $4, $5, $6, $7, $8,
+         case when $2 then (select categoria_id from tarefa where id = $1) end)`,
       editada
         ? [id, true, "Editada", "", "2028-03-08", hora, horaFim, 4]
         : [id, false, null, null, null, hora, horaFim, null],

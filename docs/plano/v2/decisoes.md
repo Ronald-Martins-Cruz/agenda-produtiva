@@ -265,6 +265,46 @@ bancos com restrições diferentes sob o mesmo nome.
 
 ---
 
+## Fase 22 — A tarefa ganha categoria, na API
+
+**`categoriaId: null` no `POST` vale como ausente; no `PATCH`, é 422.**
+*(Subcoordenador da fase 22.)* No `POST`, como `cor` e `paiId` na fase 20:
+sem categoria, enquanto ela é opcional. No `PATCH`, ausente não muda, e nulo
+já é recusado (`categoriaId deve ser o id de uma categoria`), como a fase 27
+pede ("no `PATCH`, nunca nulo"). A 27 só vira a chave do `POST`.
+
+**A arquivada que "já é a da tarefa" é a atual da ocorrência pedida ou a da
+série.** *(Subcoordenador da fase 22.)* Na série, em qualquer escopo, o
+`categoriaId` arquivado é aceito quando é igual à categoria da ocorrência
+pedida (a da edição "Esta tarefa" dela, se houver) ou à da série; na avulsa,
+à da tarefa. No `POST`, nenhuma é atual: arquivada é sempre 409, com a frase
+do pai arquivado da fase 20 (`A categoria "X" está arquivada.`). A categoria
+inexistente ou de outro usuário é 422 (`categoriaId: categoria nao
+encontrada`).
+
+**O desfazer devolve a categoria como era, arquivada ou não.**
+*(Subcoordenador da fase 22.)* Só a categoria excluída depois recusa o
+desfazer: a restauração esbarra na chave (`23503` em `tarefa_categoria_fk` ou
+`ocorrencia_categoria_fk`), e a API responde 409 `A categoria da tarefa foi
+excluida`, sem mudar nada e sem marcar a alteração como desfeita.
+
+**Excluir uma ocorrência com "Esta tarefa" tira dela a edição.**
+*(Revisor e subcoordenador da fase 22; muda o comportamento da fase 05.)* A
+linha fica só excluída (`editada = false`, os campos da edição nulos,
+`categoria_id` inclusive; a conclusão fica). Sem isso, a ocorrência editada
+para outra categoria e depois excluída prendia essa categoria (a chave
+`on delete restrict` e a recusa de excluir da fase 20 a contam), sem nenhuma
+tarefa visível nela. O desfazer não perde nada, porque a imagem guarda a
+linha inteira. O `design.md` §8.3 diz isso.
+
+**A tarefa 100 da massa (usuário 2, isolamento) tem uma categoria só dela,
+"Isolamento".** *(Construtor da fase 22.)* Numa categoria da lista inicial, a
+mensagem de excluir afirmada pelo spec da fase 20 mudaria. O usuário 2 da
+massa tem 13 categorias, e a primeira criada pela API recebe o id 50 (não
+mais 49). Nos specs e na massa, ache sempre pelo usuário e pelo nome.
+
+---
+
 ## Fase 23 — Gaveta de navegação
 
 **A agenda tem uma rota por visão, e não `:visao/...`.**

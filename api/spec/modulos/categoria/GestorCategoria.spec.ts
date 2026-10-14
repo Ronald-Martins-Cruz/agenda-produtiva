@@ -13,6 +13,9 @@ import { GestorCategoria } from "../../../src/modulos/categoria/GestorCategoria.
 import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { ValidadorCategoria } from "../../../src/modulos/categoria/ValidadorCategoria.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
+import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
+import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
+import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -155,6 +158,16 @@ describe("GestorCategoria", () => {
     );
 
     return Number(rows[0]?.id);
+  }
+
+  // Fase 22: a tarefa que entra pela API, com a categoria no corpo.
+  function gestorTarefa(): GestorTarefa {
+    return new GestorTarefa(
+      new RepositorioTarefaEmBDR(exigirPool()),
+      new RepositorioCategoriaEmBDR(exigirPool()),
+      new ValidadorTarefa(),
+      { agora: () => new Date(agoraDoTeste) },
+    );
   }
 
   async function arquivadasEm(ids: number[]): Promise<Record<number, string | null>> {
@@ -814,11 +827,13 @@ describe("GestorCategoria", () => {
     });
 
     it("recusa excluir a subcategoria apontada por uma ocorrencia editada, e a categoria dela", async () => {
+      // A serie fica em outra categoria (fase 22: toda tarefa tem uma), fora
+      // de Saude, para so a editada estar em Sono.
       const serie = await exigirPool().query<{ id: string }>(
-        `insert into tarefa (usuario_id, titulo, data, regra)
-         values ($1, 'Serie sem categoria', '2027-03-01', 'FREQ=DAILY;INTERVAL=1;WKST=SU')
+        `insert into tarefa (usuario_id, titulo, data, regra, categoria_id)
+         values ($1, 'Serie em Aparencia', '2027-03-01', 'FREQ=DAILY;INTERVAL=1;WKST=SU', $2)
          returning id`,
-        [usuario2],
+        [usuario2, aparencia2],
       );
       await exigirPool().query(
         `insert into ocorrencia
@@ -874,6 +889,66 @@ describe("GestorCategoria", () => {
       await expect(promessa).rejects.toThrow(
         '"Carreira" tem tarefas e não pode ser excluída.',
       );
+    });
+
+    it("recusa excluir a categoria de uma tarefa criada pela API", async () => {
+      const daApi = await criarCategoria(usuario4, "Tarefa pela API");
+      await gestorTarefa().criar(usuario4, {
+        categoriaId: daApi,
+        titulo: "Criada pela API",
+        data: "2027-03-01",
+      });
+
+      const promessa = criarGestor().excluir(usuario4, { id: String(daApi) });
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(
+        '"Tarefa pela API" tem tarefas e não pode ser excluída.',
+      );
+      expect(await existentes([daApi])).toEqual([daApi]);
+    });
+
+    it("recusa excluir a categoria de uma ocorrencia editada pela API", async () => {
+      const daSerie = await criarCategoria(usuario4, "Serie pela API");
+      const daOcorrencia = await criarCategoria(usuario4, "Ocorrencia pela API");
+      const { tarefa: serie } = await gestorTarefa().criar(usuario4, {
+        categoriaId: daSerie,
+        titulo: "Serie criada pela API",
+        data: "2027-03-01",
+        repeticao: { frequencia: "diaria", intervalo: 1, termino: { tipo: "apos", ocorrencias: 3 } },
+      });
+      await gestorTarefa().editar(
+        usuario4,
+        { id: String(serie.id) },
+        { escopo: "esta", dataOriginal: "2027-03-02", categoriaId: daOcorrencia },
+      );
+
+      const promessa = criarGestor().excluir(usuario4, { id: String(daOcorrencia) });
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(
+        '"Ocorrencia pela API" tem tarefas e não pode ser excluída.',
+      );
+      expect(await existentes([daOcorrencia])).toEqual([daOcorrencia]);
+    });
+
+    it("aceita excluir a categoria cuja unica ocorrencia editada foi excluida com esta", async () => {
+      const daSerie = await criarCategoria(usuario4, "Serie que fica");
+      const daOcorrencia = await criarCategoria(usuario4, "So da ocorrencia excluida");
+      const { tarefa: serie } = await gestorTarefa().criar(usuario4, {
+        categoriaId: daSerie,
+        titulo: "Serie com a ocorrencia excluida",
+        data: "2027-03-08",
+        repeticao: { frequencia: "diaria", intervalo: 1, termino: { tipo: "apos", ocorrencias: 3 } },
+      });
+      const parametros = { id: String(serie.id) };
+      const ocorrencia = { escopo: "esta", dataOriginal: "2027-03-09" };
+      await gestorTarefa().editar(usuario4, parametros, { ...ocorrencia, categoriaId: daOcorrencia });
+      await gestorTarefa().excluir(usuario4, parametros, ocorrencia);
+
+      await criarGestor().excluir(usuario4, { id: String(daOcorrencia) });
+
+      expect(await existentes([daSerie, daOcorrencia])).toEqual([daSerie]);
     });
 
     it("a categoria de outro usuario responde nao encontrada e continua la", async () => {

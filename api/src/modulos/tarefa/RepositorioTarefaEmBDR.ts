@@ -30,6 +30,7 @@ type LinhaTarefa = {
   hora: string | null;
   horaFim: string | null;
   peso: number;
+  categoriaId: string | number | null;
   regra: string | null;
   concluidaEm: Date | null;
 };
@@ -46,6 +47,7 @@ type LinhaExcecao = {
   hora: string | null;
   horaFim: string | null;
   peso: number | null;
+  categoriaId: string | number | null;
 };
 
 // `hora` e `hora_fim` voltam como HH:mm (o `time` do pg traria HH:mm:ss).
@@ -58,6 +60,7 @@ const COLUNAS_TAREFA = `
   to_char(hora, 'HH24:MI') as hora,
   to_char(hora_fim, 'HH24:MI') as "horaFim",
   peso,
+  categoria_id as "categoriaId",
   regra,
   concluida_em as "concluidaEm"
 `;
@@ -73,7 +76,8 @@ const COLUNAS_EXCECAO = `
   o.data,
   to_char(o.hora, 'HH24:MI') as hora,
   to_char(o.hora_fim, 'HH24:MI') as "horaFim",
-  o.peso
+  o.peso,
+  o.categoria_id as "categoriaId"
 `;
 
 // Filtro das linhas de `ocorrencia` de uma serie do usuario: $1 = usuario,
@@ -139,8 +143,9 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       const { rows } = await this.consultar<LinhaTarefa>(
         `
           insert into tarefa
-            (usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, criado_em, atualizado_em)
-          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+            (usuario_id, titulo, descricao, data, hora, hora_fim, peso, categoria_id, regra,
+             criado_em, atualizado_em)
+          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
           returning ${COLUNAS_TAREFA}
         `,
         [
@@ -151,6 +156,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.hora,
           dados.horaFim,
           dados.peso,
+          dados.categoriaId,
           this.regraDe(dados),
           agora,
         ],
@@ -198,8 +204,9 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
               hora = $6,
               hora_fim = $7,
               peso = $8,
-              regra = $9,
-              atualizado_em = $10
+              categoria_id = $9,
+              regra = $10,
+              atualizado_em = $11
           where id = $1 and usuario_id = $2
           returning ${COLUNAS_TAREFA}
         `,
@@ -212,6 +219,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.hora,
           dados.horaFim,
           dados.peso,
+          dados.categoriaId,
           this.regraDe(dados),
           agora,
         ],
@@ -363,12 +371,24 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     dataOriginal: DataCivil,
   ): Promise<void> {
     try {
+      // A excluida deixa de ser editada (fase 22): a linha nao prende mais a
+      // categoria da edicao, que deixaria de ser excluivel sem nenhuma tarefa
+      // visivel nela. A conclusao fica; o desfazer devolve a linha inteira.
       await this.consultar(
         `
           insert into ocorrencia (tarefa_id, data_original, excluida)
           select t.id, $3, true from tarefa t
           where t.id = $2 and t.usuario_id = $1
-          on conflict (tarefa_id, data_original) do update set excluida = true
+          on conflict (tarefa_id, data_original) do update
+            set excluida = true,
+                editada = false,
+                titulo = null,
+                descricao = null,
+                data = null,
+                hora = null,
+                hora_fim = null,
+                peso = null,
+                categoria_id = null
         `,
         [usuarioId, tarefaId, dataOriginal],
       );
@@ -409,8 +429,9 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       await this.consultar(
         `
           insert into ocorrencia
-            (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso)
-          select t.id, $3, true, $4, $5, $6, $7, $8, $9 from tarefa t
+            (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso,
+             categoria_id)
+          select t.id, $3, true, $4, $5, $6, $7, $8, $9, $10 from tarefa t
           where t.id = $2 and t.usuario_id = $1
           on conflict (tarefa_id, data_original) do update
             set editada = true,
@@ -419,7 +440,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
                 data = excluded.data,
                 hora = excluded.hora,
                 hora_fim = excluded.hora_fim,
-                peso = excluded.peso
+                peso = excluded.peso,
+                categoria_id = excluded.categoria_id
         `,
         [
           usuarioId,
@@ -431,6 +453,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           edicao.hora,
           edicao.horaFim,
           edicao.peso,
+          edicao.categoriaId,
         ],
       );
     } catch (error) {
@@ -599,9 +622,15 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       hora: linha.hora,
       horaFim: linha.horaFim,
       peso: linha.peso,
+      categoriaId: this.idOuNulo(linha.categoriaId),
       concluidaEm: linha.concluidaEm,
       repeticao: linha.regra === null ? null : deRrule(linha.regra),
     });
+  }
+
+  /** O `bigint` do pg volta como texto. */
+  private idOuNulo(id: string | number | null): number | null {
+    return id === null ? null : Number(id);
   }
 
   private mapearExcecao(linha: LinhaExcecao): ExcecaoOcorrencia {
@@ -620,6 +649,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
             hora: linha.hora,
             horaFim: linha.horaFim,
             peso,
+            categoriaId: this.idOuNulo(linha.categoriaId),
           }
         : null;
 

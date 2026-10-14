@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 22 (vaga 1, pronta, falta integrar: ver Pendências), 24 (vaga 2) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `948010a` (fase 26)
+**Em andamento:** 22 (vaga 1, resolvendo o rebase), 25 (vaga 2) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `104fd35` (fase 24)
 
 ---
 
@@ -39,8 +39,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 21 | [Término na API](fases/21-termino-api.md) | — | ✅ concluída | — | `0888b73` | [21](handoffs/21-termino-api.md) |
 | 22 | [A tarefa ganha categoria, na API](fases/22-categoria-na-tarefa-api.md) | 20, 21 | 🔄 em andamento | 1 | — | — |
 | 23 | [Gaveta de navegação](fases/23-gaveta.md) | — | ✅ concluída | — | `f64cefc` | [23](handoffs/23-gaveta.md) |
-| 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | 🔄 em andamento | 2 | — | — |
-| 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ⬜ a fazer | — | — | — |
+| 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ✅ concluída | — | `104fd35` | [24](handoffs/24-grade-duracao.md) |
+| 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | 🔄 em andamento | 2 | — | — |
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ⬜ a fazer | — | — | — |
@@ -74,7 +74,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 22 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 24 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 25 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
@@ -104,10 +104,30 @@ foi resolvido, a partir do relatório do subcoordenador)*
   branch `fase/22-categoria-na-tarefa-api`, na vaga 1, passou na verificação
   completa do construtor (741 testes da API, 178 do E2E) e na revisão. O
   rebase sobre a `main` `948010a` conflita só em `docs/plano/v2/decisoes.md`
-  (as seções novas das fases 22 e 26 no fim). Parado a pedido do usuário,
+  (as seções novas das fases 22 e 26 no fim; a `main` agora tem também a 24,
+  `104fd35`). **Atenção ao revalidar:** o `categorias.spec.ts` da 26 exclui
+  "Carreira" (com Concursos, Faculdade e Trabalho) e "Sono" esperando
+  sucesso; se a massa da 22 puser tarefa numa delas, o E2E quebra (aviso da
+  fase 24). A massa `040` da 24 usa só Habilidades sociais, Aparência,
+  Tratamento da dor, Atividade física e Alimentação. Parado a pedido do usuário,
   para poupar tokens. Ao retomar: devolver ao subcoordenador da 22 (ou a um
   novo, na vaga 1) para resolver e revalidar, e integrar. Sem migração. Ao
   integrar, mover para baixo as três pendências marcadas "(fase 22)".
+- **Vigia da manhã sem o guarda do botão** (fase 24, revisor): o `pointermove`
+  de `mover-tarefa/ui/_usePressionarSemArrastar.ts` não confere `ev.buttons`.
+  Se o `pointerup` se perder, o próximo clique de verdade é engolido uma vez.
+  O conserto é o guarda do `useArraste`.
+- **API de teste cai com `ECONNRESET`** (fase 24): o pool do `pg` não tem
+  `on("error")`, e um reset do Postgres num cliente ocioso derruba a API e o
+  resto da suíte E2E. Na fase 26, o Postgres compartilhado entrou uma vez em
+  recuperação (`57P03`) durante o E2E.
+- **Fantasma sobre a faixa** (fase 24, revisor): ao arrastar uma tarefa longa
+  para a faixa "dia inteiro", o fantasma fica com a altura do bloco. Só visual.
+- **§5.5 sem o fantasma de 1 h** (fase 24): fica para a fase 25, que reescreve
+  o §5.5.
+- **As duas partes da meia-noite têm o mesmo nome acessível** (fase 24): os
+  E2E das fases 25, 28 e 32 procuram o bloco dentro da coluna. As fases 27,
+  28 e 30 não excluem as cinco subcategorias da massa `040` nem FAR e Saúde.
 - **Categoria conferida fora da transação** (fase 22, revisor): o
   `GestorTarefa` lê a categoria pelo repositório da fase 20, fora da
   transação da tarefa. Numa corrida, uma categoria excluída entre a

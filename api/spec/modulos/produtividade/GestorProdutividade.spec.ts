@@ -6,12 +6,18 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { carregarEnv } from "../../../src/config/env.js";
 import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
 import { EntradaInvalidaException } from "../../../src/excecoes/EntradaInvalidaException.js";
+import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { GestorProdutividade } from "../../../src/modulos/produtividade/GestorProdutividade.js";
 import { ValidadorProdutividade } from "../../../src/modulos/produtividade/ValidadorProdutividade.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
 import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
+import {
+  type CategoriaDe,
+  categoriasNaoLidas,
+  lerCategorias,
+} from "../tarefa/categoriasDaMassa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -30,6 +36,7 @@ type Consulta = { de?: unknown; ate?: unknown; hoje?: unknown };
 
 describe("GestorProdutividade", () => {
   let pool: Pool | undefined;
+  let categoriaDe: CategoriaDe = categoriasNaoLidas;
 
   beforeAll(async () => {
     const env = carregarEnv();
@@ -50,6 +57,7 @@ describe("GestorProdutividade", () => {
       user: env.dbUser,
       password: env.dbPassword,
     });
+    categoriaDe = await lerCategorias(pool);
   }, 60_000);
 
   afterAll(async () => {
@@ -73,7 +81,12 @@ describe("GestorProdutividade", () => {
     }
 
     const relogio: Relogio = { agora: () => new Date(agoraIso) };
-    return new GestorTarefa(new RepositorioTarefaEmBDR(pool), new ValidadorTarefa(), relogio);
+    return new GestorTarefa(
+      new RepositorioTarefaEmBDR(pool),
+      new RepositorioCategoriaEmBDR(pool),
+      new ValidadorTarefa(),
+      relogio,
+    );
   }
 
   /**
@@ -85,6 +98,7 @@ describe("GestorProdutividade", () => {
   async function criarNoiteQueAtravessa(): Promise<void> {
     const gestorTarefa = criarGestorTarefa("2026-10-06T08:00:00.000Z");
     const { tarefa } = await gestorTarefa.criar(usuarioSemTarefas, {
+      categoriaId: categoriaDe(usuarioSemTarefas),
       titulo: "Noite de sono",
       data: "2026-10-05",
       hora: "23:00",
@@ -97,6 +111,7 @@ describe("GestorProdutividade", () => {
       { concluida: true },
     );
     await gestorTarefa.criar(usuarioSemTarefas, {
+      categoriaId: categoriaDe(usuarioSemTarefas),
       titulo: "Do dia",
       data: "2026-10-06",
       hora: "10:00",
@@ -159,6 +174,7 @@ describe("GestorProdutividade", () => {
     it("a atrasada concluida depois conta no periodo dela", async () => {
       const gestorTarefa = criarGestorTarefa("2026-10-01T12:00:00.000Z");
       const { tarefa } = await gestorTarefa.criar(usuarioSemTarefas, {
+        categoriaId: categoriaDe(usuarioSemTarefas),
         titulo: "Atrasada",
         data: "2026-10-01",
         peso: 4,

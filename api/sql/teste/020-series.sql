@@ -9,6 +9,13 @@
 -- A `regra` esta na forma canonica de `paraRrule(repeticao, data)`. Toda
 -- serie e editada com hora termina 30 min depois (`hora_fim`, fase 21), a
 -- altura fixa do bloco na grade de antes da fase 24.
+--
+-- Toda serie e toda editada tem categoria (fase 22), achada pelo usuario e
+-- pelo nome na lista inicial (007-categorias.sql): Caminhada e a editada dela
+-- em Atividade física, Água nas plantas em Saúde (direto na categoria) e
+-- Revisar as financas em FAR (direto). Nenhuma em Carreira, nas
+-- subcategorias dela ou em Sono, que o E2E das categorias exclui (ver a 010).
+-- A linha nao editada nao tem categoria.
 
 -- Serie 20 "Caminhada": diaria, 4 vezes, de qua 30/09 a sab 03/10, 07:00, peso 3.
 --   30/09: editada, movida para 02/10 (mesma hora, descricao propria);
@@ -25,18 +32,23 @@
 --
 -- Serie 22 "Revisar as financas": mensal na ultima sexta, 2 vezes (sex 30/10 e
 -- sex 27/11), dia inteiro, peso 7.
-insert into tarefa (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra)
+insert into tarefa (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, categoria_id)
 values
   (20, 1, 'Caminhada', 'Volta no quarteirao', '2026-09-30', '07:00', '07:30', 3,
-    'FREQ=DAILY;INTERVAL=1;COUNT=4;WKST=SU'),
+    'FREQ=DAILY;INTERVAL=1;COUNT=4;WKST=SU',
+    (select id from categoria where usuario_id = 1 and nome = 'Atividade física')),
   (21, 1, 'Água nas plantas', '', '2026-10-12', '08:00', '08:30', 2,
-    'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR;UNTIL=20261030;WKST=SU'),
+    'FREQ=WEEKLY;INTERVAL=1;BYDAY=MO,WE,FR;UNTIL=20261030;WKST=SU',
+    (select id from categoria where usuario_id = 1 and nome = 'Saúde')),
   (22, 1, 'Revisar as financas', '', '2026-10-30', null, null, 7,
-    'FREQ=MONTHLY;INTERVAL=1;BYDAY=-1FR;COUNT=2;WKST=SU');
+    'FREQ=MONTHLY;INTERVAL=1;BYDAY=-1FR;COUNT=2;WKST=SU',
+    (select id from categoria where usuario_id = 1 and nome = 'FAR'));
 
 insert into ocorrencia
-  (tarefa_id, data_original, excluida, concluida_em, editada, titulo, descricao, data, hora, hora_fim, peso)
+  (tarefa_id, data_original, excluida, concluida_em, editada, titulo, descricao, data, hora, hora_fim, peso,
+   categoria_id)
 values
-  (20, '2026-09-30', false, null, true, 'Caminhada', 'Movida de 30/09', '2026-10-02', '07:00', '07:30', 3),
-  (20, '2026-10-01', true, null, false, null, null, null, null, null, null),
-  (20, '2026-10-02', false, '2026-10-02 10:30:00+00', false, null, null, null, null, null, null);
+  (20, '2026-09-30', false, null, true, 'Caminhada', 'Movida de 30/09', '2026-10-02', '07:00', '07:30', 3,
+    (select id from categoria where usuario_id = 1 and nome = 'Atividade física')),
+  (20, '2026-10-01', true, null, false, null, null, null, null, null, null, null),
+  (20, '2026-10-02', false, '2026-10-02 10:30:00+00', false, null, null, null, null, null, null, null);

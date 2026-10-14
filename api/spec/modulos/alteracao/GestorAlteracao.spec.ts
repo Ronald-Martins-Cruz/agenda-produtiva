@@ -14,6 +14,9 @@ import { GestorAlteracao } from "../../../src/modulos/alteracao/GestorAlteracao.
 import { type RegistradorAlteracao } from "../../../src/modulos/alteracao/RegistradorAlteracao.js";
 import { RepositorioAlteracaoEmBDR } from "../../../src/modulos/alteracao/RepositorioAlteracaoEmBDR.js";
 import { ValidadorAlteracao } from "../../../src/modulos/alteracao/ValidadorAlteracao.js";
+import { GestorCategoria } from "../../../src/modulos/categoria/GestorCategoria.js";
+import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
+import { ValidadorCategoria } from "../../../src/modulos/categoria/ValidadorCategoria.js";
 import { dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
@@ -22,6 +25,11 @@ import { type RepositorioTarefa } from "../../../src/modulos/tarefa/RepositorioT
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
 import { type TarefaDto } from "../../../src/modulos/tarefa/TarefaDto.js";
 import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
+import {
+  type CategoriaDe,
+  categoriasNaoLidas,
+  lerCategorias,
+} from "../tarefa/categoriasDaMassa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -49,6 +57,7 @@ const intervaloLargo = { de: "2026-01-01", ate: "2035-12-31" };
 const alteracaoNaoEncontrada = "Alteracao nao encontrada";
 const naoEaUltima = "So a ultima alteracao pode ser desfeita";
 const jaDesfeita = "A alteracao ja foi desfeita";
+const categoriaExcluida = "A categoria da tarefa foi excluida";
 
 /** O estado observavel de um usuario: o que desfazer tem de devolver igual. */
 type Retrato = {
@@ -162,6 +171,7 @@ function pausandoNoDiario(
 
 describe("GestorAlteracao", () => {
   let pool: Pool | undefined;
+  let categoriaDe: CategoriaDe = categoriasNaoLidas;
 
   beforeAll(async () => {
     if (env.environment !== "test") {
@@ -181,6 +191,7 @@ describe("GestorAlteracao", () => {
       user: env.dbUser,
       password: env.dbPassword,
     });
+    categoriaDe = await lerCategorias(pool);
   }, 60_000);
 
   afterAll(async () => {
@@ -206,6 +217,7 @@ describe("GestorAlteracao", () => {
   function gestorTarefa(agoraIso = agoraDoPreparo): GestorTarefa {
     return new GestorTarefa(
       new RepositorioTarefaEmBDR(exigirPool()),
+      new RepositorioCategoriaEmBDR(exigirPool()),
       new ValidadorTarefa(),
       relogioEm(agoraIso),
     );
@@ -332,6 +344,7 @@ describe("GestorAlteracao", () => {
 
   async function criarAvulsa(data: string): Promise<number> {
     const { tarefa } = await gestorTarefa().criar(usuario, {
+      categoriaId: categoriaDe(usuario),
       titulo: "Avulsa do desfazer",
       descricao: "Antes",
       data,
@@ -344,6 +357,7 @@ describe("GestorAlteracao", () => {
 
   async function criarSerie(repeticao: unknown, data: string): Promise<number> {
     const { tarefa } = await gestorTarefa().criar(usuario, {
+      categoriaId: categoriaDe(usuario),
       titulo: "Serie do desfazer",
       descricao: "Base",
       data,
@@ -353,6 +367,32 @@ describe("GestorAlteracao", () => {
     });
 
     return tarefa.id;
+  }
+
+  /** Fase 22: `categoria_id` da linha de `tarefa`, ou da de `ocorrencia` com a data original. */
+  async function categoriaGravada(tarefaId: number, dataOriginal?: string): Promise<number | null> {
+    const { rows } =
+      dataOriginal === undefined
+        ? await exigirPool().query<{ categoria_id: string | null }>(
+            "select categoria_id from tarefa where id = $1",
+            [tarefaId],
+          )
+        : await exigirPool().query<{ categoria_id: string | null }>(
+            "select categoria_id from ocorrencia where tarefa_id = $1 and data_original = $2",
+            [tarefaId, dataOriginal],
+          );
+    const categoria = rows[0]?.categoria_id ?? null;
+
+    return categoria === null ? null : Number(categoria);
+  }
+
+  /** Fase 22: as categorias do usuario, pela API delas (sem desfazer). */
+  function gestorCategoria(): GestorCategoria {
+    return new GestorCategoria(
+      new RepositorioCategoriaEmBDR(exigirPool()),
+      new ValidadorCategoria(),
+      relogioEm(agoraDoPreparo),
+    );
   }
 
   async function concluir(id: number, dataOriginal?: string, concluida = true): Promise<void> {
@@ -435,7 +475,12 @@ describe("GestorAlteracao", () => {
       nome: "criar uma avulsa",
       preparar: () =>
         Promise.resolve({
-          operar: () => operar().criar(usuario, { titulo: "Criada", data: "2029-01-05" }),
+          operar: () =>
+            operar().criar(usuario, {
+              categoriaId: categoriaDe(usuario),
+              titulo: "Criada",
+              data: "2029-01-05",
+            }),
         }),
     },
     {
@@ -444,6 +489,7 @@ describe("GestorAlteracao", () => {
         Promise.resolve({
           operar: () =>
             operar().criar(usuario, {
+              categoriaId: categoriaDe(usuario),
               titulo: "Serie criada",
               data: "2029-01-15",
               repeticao: diariaVezes(3),
@@ -663,6 +709,7 @@ describe("GestorAlteracao", () => {
         Promise.resolve({
           operar: () =>
             operar().criar(usuario, {
+              categoriaId: categoriaDe(usuario),
               titulo: "Noite",
               data: "2030-03-05",
               hora: "23:00",
@@ -722,6 +769,68 @@ describe("GestorAlteracao", () => {
           expect(await horarioDaTarefa(id)).toEqual(["21:00", "02:00"]);
         },
       })),
+    },
+    // Fase 22: a categoria volta com o desfazer.
+    {
+      nome: "trocar a categoria de uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-05-04");
+        return {
+          operar: () => editar(id, { categoriaId: categoriaDe(usuario, "Sono") }),
+          conferir: async () => {
+            expect(await categoriaGravada(id)).toBe(categoriaDe(usuario, "Sono"));
+          },
+        };
+      },
+    },
+    {
+      nome: "trocar a categoria de esta",
+      preparar: naSerie("2030-05-14", ({ id, d }) => ({
+        operar: () =>
+          editar(id, { escopo: "esta", dataOriginal: d[0], categoriaId: categoriaDe(usuario, "Sono") }),
+        conferir: async () => {
+          expect(await categoriaGravada(id, d[0])).toBe(categoriaDe(usuario, "Sono"));
+        },
+      })),
+    },
+    {
+      nome: "trocar a categoria de esta e as seguintes",
+      preparar: naSerie("2030-05-24", ({ id, d }) => ({
+        operar: () =>
+          editar(id, { escopo: "seguintes", dataOriginal: d[3], categoriaId: categoriaDe(usuario, "Sono") }),
+        conferir: async (resultado) => {
+          expect(await categoriaGravada(idDaTarefaDe(resultado))).toBe(categoriaDe(usuario, "Sono"));
+        },
+      })),
+    },
+    {
+      nome: "trocar a categoria de todas",
+      preparar: naSerie("2030-06-03", ({ id, d }) => ({
+        operar: () =>
+          editar(id, { escopo: "todas", dataOriginal: d[1], categoriaId: categoriaDe(usuario, "Sono") }),
+        conferir: async () => {
+          expect(await categoriaGravada(id)).toBe(categoriaDe(usuario, "Sono"));
+        },
+      })),
+    },
+    {
+      // A linha excluida deixa de ser editada (nao prende a categoria), e o
+      // desfazer devolve a edicao com a categoria.
+      nome: "excluir esta editada para outra categoria",
+      preparar: async () => {
+        const { id, d } = await serieComExcecoes("2030-07-03");
+        await gestorTarefa().editar(
+          usuario,
+          { id: String(id) },
+          { escopo: "esta", dataOriginal: d[3], categoriaId: categoriaDe(usuario, "Sono") },
+        );
+        return {
+          operar: () => excluir(id, { escopo: "esta", dataOriginal: d[3] }),
+          conferir: async () => {
+            expect(await categoriaGravada(id, d[3])).toBeNull();
+          },
+        };
+      },
     },
   ];
 
@@ -853,6 +962,7 @@ describe("GestorAlteracao", () => {
 
     it("responde 404 para a alteracao de outro usuario, sem mexer em nada", async () => {
       const { alteracaoId } = await gestorTarefa().criar(outroUsuario, {
+        categoriaId: categoriaDe(outroUsuario),
         titulo: "Do outro usuario",
         data: "2029-11-10",
       });
@@ -934,6 +1044,57 @@ describe("GestorAlteracao", () => {
       expect(await retrato()).toEqual(antes);
     });
 
+    it("responde 409 para a exclusao de uma tarefa cuja categoria foi excluida depois, sem mexer em nada", async () => {
+      const { id: categoria } = await gestorCategoria().criar(usuario, {
+        nome: "Excluida depois da tarefa",
+        cor: "cinza",
+      });
+      const { tarefa } = await gestorTarefa().criar(usuario, {
+        categoriaId: categoria,
+        titulo: "Na categoria que sai",
+        data: "2030-06-13",
+      });
+      const alteracaoId = alteracaoIdDe(await excluir(tarefa.id));
+      await gestorCategoria().excluir(usuario, { id: String(categoria) });
+      const antes = await retrato();
+
+      const promessa = desfazer(alteracaoId);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(categoriaExcluida);
+      expect(await retrato()).toEqual(antes);
+      const { rows } = await exigirPool().query<{ desfeita_em: Date | null }>(
+        "select desfeita_em from alteracao where id = $1",
+        [alteracaoId],
+      );
+      expect(rows[0]?.desfeita_em).toBeNull();
+    });
+
+    it("responde 409 para a exclusao de uma serie cuja ocorrencia editada estava numa categoria excluida depois", async () => {
+      const { id: categoria } = await gestorCategoria().criar(usuario, {
+        nome: "Excluida depois da ocorrencia",
+        cor: "cinza",
+      });
+      const id = await criarSerie(diariaVezes(3), "2030-06-23");
+      await gestorTarefa().editar(
+        usuario,
+        { id: String(id) },
+        { escopo: "esta", dataOriginal: "2030-06-24", categoriaId: categoria },
+      );
+      const alteracaoId = alteracaoIdDe(
+        await excluir(id, { escopo: "todas", dataOriginal: "2030-06-23" }),
+      );
+      await gestorCategoria().excluir(usuario, { id: String(categoria) });
+      const antes = await retrato();
+
+      const promessa = desfazer(alteracaoId);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(categoriaExcluida);
+      expect(await retrato()).toEqual(antes);
+      expect(await existe(id)).toBe(false);
+    });
+
     it("responde 422 para o id invalido", async () => {
       const promessa = criarGestor().desfazer(usuario, { id: "abc" });
 
@@ -949,6 +1110,7 @@ describe("GestorAlteracao", () => {
       const depoisDaAnterior = await retrato();
       const gestor = new GestorTarefa(
         falhandoDepoisDoDiario(new RepositorioTarefaEmBDR(exigirPool())),
+        new RepositorioCategoriaEmBDR(exigirPool()),
         new ValidadorTarefa(),
         relogioEm(agoraDaOperacao),
       );
@@ -976,6 +1138,7 @@ describe("GestorAlteracao", () => {
       });
       const gestor = new GestorTarefa(
         pausandoNoDiario(new RepositorioTarefaEmBDR(exigirPool()), pausa, avisar),
+        new RepositorioCategoriaEmBDR(exigirPool()),
         new ValidadorTarefa(),
         relogioEm(agoraDaOperacao),
       );
@@ -1000,7 +1163,11 @@ describe("GestorAlteracao", () => {
     });
 
     it("guarda so as ALTERACOES_GUARDADAS mais recentes do usuario: a podada responde 404", async () => {
-      await gestorTarefa().criar(outroUsuario, { titulo: "Diario do outro", data: "2029-12-20" });
+      await gestorTarefa().criar(outroUsuario, {
+        categoriaId: categoriaDe(outroUsuario),
+        titulo: "Diario do outro",
+        data: "2029-12-20",
+      });
       const doOutro = await idsDoDiario(outroUsuario);
       const id = await criarAvulsa("2029-12-21");
       const ids: number[] = [];

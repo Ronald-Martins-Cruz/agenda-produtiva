@@ -36,6 +36,7 @@ configurações e celular. O que pode voltar um dia está no backlog (§12).
 | hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
 | término | `HH:mm`; **existe se e só se há hora**, e diferente dela. Menor que a hora quer dizer **no dia seguinte** (23:00 – 07:00). Sem informar, a hora + `DURACAO_PADRAO_MINUTOS` (23:30 → 00:30) |
 | peso | inteiro de **1 a 10**, padrão **5** |
+| categoria | uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
 | concluída | sim ou não; guarda o instante da conclusão |
 
@@ -91,10 +92,13 @@ Editar, mover ou excluir uma ocorrência pergunta, como no Google: **"Esta
 tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
 
 Os campos que os escopos carregam são o título, a descrição, a data, a hora,
-o **término** e o peso. O término segue os escopos como a hora: em "Esta
-tarefa" ele é um campo da ocorrência; em "Esta e as seguintes" e "Todas", da
-série. Mudar a hora sem mudar o término mantém a duração da ocorrência que
-você editou ou arrastou (§5.8).
+o **término**, o peso e a **categoria**. O término segue os escopos como a
+hora: em "Esta tarefa" ele é um campo da ocorrência; em "Esta e as seguintes"
+e "Todas", da série. Mudar a hora sem mudar o término mantém a duração da
+ocorrência que você editou ou arrastou (§5.8). A categoria segue os escopos
+como o peso: "Esta tarefa" a muda só na ocorrência, e "Esta e as seguintes" e
+"Todas", na série. "Esta e as seguintes" leva a categoria da série para a
+série nova, mesmo arquivada.
 
 - **Esta tarefa:** muda só essa ocorrência. Mudar a repetição não oferece
   este escopo.
@@ -546,8 +550,15 @@ alteracao                   diário do desfazer (fase 07)
 
 A categoria de `tarefa` e de `ocorrencia` (só na editada) tem chave
 estrangeira `on delete restrict`: o banco não deixa apagar uma categoria em
-uso. Apagar a categoria apaga as subcategorias, e apagar o usuário apaga as
-categorias dele. Que a subcategoria não tenha filhas, a API garante. Todo
+uso. A API grava a categoria da ocorrência em toda linha editada, como o
+peso: na editada, `categoria_id` nulo quer dizer "sem categoria", e não "a da
+série". Excluir a ocorrência com "Esta tarefa" tira dela a edição (a linha
+fica só excluída, com a conclusão), para a ocorrência que não aparece não
+prender a categoria. Que a categoria seja do usuário, a API confere (a chave
+é simples). Desfazer uma alteração cuja imagem aponta para uma categoria
+excluída depois esbarra na chave e é recusado, sem mudar nada. Apagar a
+categoria apaga as subcategorias, e apagar o usuário apaga as categorias
+dele. Que a subcategoria não tenha filhas, a API garante. Todo
 usuário nasce com a lista inicial, pela função `criar_categorias_iniciais`
 (migração 005), que o `POST /usuarios` e o `pnpm usuario:criar` chamam na
 transação do insert.

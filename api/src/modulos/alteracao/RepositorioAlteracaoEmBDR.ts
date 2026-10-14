@@ -14,10 +14,32 @@ import {
 } from "./RegistradorAlteracao.js";
 import {
   type RepositorioAlteracao,
+  type ResultadoRestauracao,
   type SituacaoAlteracao,
 } from "./RepositorioAlteracao.js";
 
 type LinhaImagem = { linha: LinhaCrua };
+
+// As chaves de `tarefa.categoria_id` e `ocorrencia.categoria_id` (migracao
+// 005): a linha da imagem que aponta para uma categoria excluida depois nao
+// volta (`foreign_key_violation`).
+const CHAVES_DA_CATEGORIA: readonly string[] = [
+  "tarefa_categoria_fk",
+  "ocorrencia_categoria_fk",
+];
+const VIOLACAO_DE_CHAVE = "23503";
+
+function apontaParaCategoriaExcluida(erro: unknown): boolean {
+  if (typeof erro !== "object" || erro === null) {
+    return false;
+  }
+  const { code, constraint } = erro as { code?: unknown; constraint?: unknown };
+  return (
+    code === VIOLACAO_DE_CHAVE &&
+    typeof constraint === "string" &&
+    CHAVES_DA_CATEGORIA.includes(constraint)
+  );
+}
 
 /** O `antes` de uma alteracao, como fica no jsonb (migracao 004). */
 type ConteudoAlteracao = ImagemAnterior & { criadas: readonly number[] };
@@ -261,7 +283,7 @@ export class RepositorioAlteracaoEmBDR
     }
   }
 
-  async restaurar(usuarioId: number, id: number): Promise<void> {
+  async restaurar(usuarioId: number, id: number): Promise<ResultadoRestauracao> {
     const valores = [id, usuarioId];
     try {
       // As tarefas criadas e as tocadas inteiras saem; as linhas de
@@ -316,7 +338,12 @@ export class RepositorioAlteracaoEmBDR
         `,
         valores,
       );
+
+      return "restaurada";
     } catch (error) {
+      if (apontaParaCategoriaExcluida(error)) {
+        return "categoriaExcluida";
+      }
       throw new RepositorioException("Erro ao desfazer a alteracao", error);
     }
   }

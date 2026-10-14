@@ -1,6 +1,8 @@
 import { EntradaInvalidaException } from "../../excecoes/EntradaInvalidaException.js";
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
+import { RegraNegocioException } from "../../excecoes/RegraNegocioException.js";
 import { type AlvosAlteracao } from "../alteracao/RegistradorAlteracao.js";
+import { type RepositorioCategoria } from "../categoria/RepositorioCategoria.js";
 import {
   comparar,
   type DataCivil,
@@ -39,6 +41,11 @@ import {
 
 const MENSAGEM_NAO_ENCONTRADA = "Tarefa nao encontrada";
 const MENSAGEM_OCORRENCIA_NAO_ENCONTRADA = "Ocorrencia nao encontrada";
+const MENSAGEM_CATEGORIA_NAO_ENCONTRADA = "categoriaId: categoria nao encontrada";
+
+// O 409 vai para a tela como veio, em pt-BR, como os das categorias (fase 20).
+const categoriaArquivada = (nome: string): string =>
+  `A categoria "${nome}" está arquivada.`;
 
 type SerieComRepeticao = Tarefa & { repeticao: Repeticao };
 
@@ -48,7 +55,7 @@ type Mudancas = Omit<DadosEditarTarefa, "escopo" | "dataOriginal" | "repeticao">
 /** Os campos de uma tarefa que nao sao data nem repeticao. */
 type CamposTarefa = Pick<
   DadosTarefa,
-  "titulo" | "descricao" | "hora" | "horaFim" | "peso"
+  "titulo" | "descricao" | "hora" | "horaFim" | "peso" | "categoriaId"
 >;
 
 /** O horario de quem ainda nao existe: a criacao parte dele. */
@@ -74,6 +81,7 @@ type PedidoNaSerie = {
 export class GestorTarefa {
   constructor(
     private readonly repositorioTarefa: RepositorioTarefa,
+    private readonly repositorioCategoria: RepositorioCategoria,
     private readonly validadorTarefa: ValidadorTarefa,
     private readonly relogio: Relogio,
   ) {}
@@ -86,6 +94,8 @@ export class GestorTarefa {
     const data = dados.repeticao
       ? this.inicioDaSerie(dados.repeticao, dados.data)
       : dados.data;
+    // Nenhuma categoria e a da tarefa ainda: a arquivada e recusada.
+    await this.exigirCategoria(usuarioId, dados.categoriaId, []);
     const agora = this.relogio.agora();
 
     const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
@@ -106,6 +116,7 @@ export class GestorTarefa {
                 hora,
                 horaFim,
                 peso: dados.peso,
+                categoriaId: dados.categoriaId,
                 repeticao: dados.repeticao,
               },
               agora,
@@ -154,6 +165,7 @@ export class GestorTarefa {
 
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
+          await this.exigirCategoria(usuarioId, mudancas.categoriaId, [atual.categoriaId]);
           return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, () =>
             this.editarAvulsa(
               repositorio,
@@ -188,6 +200,12 @@ export class GestorTarefa {
           atual,
           dataOriginal,
         );
+        // A categoria arquivada vale se ja e a da ocorrencia pedida (a da
+        // edicao "esta", se houver) ou a da serie.
+        await this.exigirCategoria(usuarioId, mudancas.categoriaId, [
+          excecao?.edicao ? excecao.edicao.categoriaId : atual.categoriaId,
+          atual.categoriaId,
+        ]);
 
         if (escopo === "esta") {
           // So a linha da ocorrencia muda; a serie fica como esta.
@@ -819,6 +837,7 @@ export class GestorTarefa {
       hora,
       horaFim,
       peso: mudancas.peso ?? base.peso,
+      categoriaId: mudancas.categoriaId ?? base.categoriaId,
     };
   }
 
@@ -829,6 +848,7 @@ export class GestorTarefa {
       hora: tarefa.hora,
       horaFim: tarefa.horaFim,
       peso: tarefa.peso,
+      categoriaId: tarefa.categoriaId,
     };
   }
 
@@ -865,6 +885,30 @@ export class GestorTarefa {
     }
 
     return inicio;
+  }
+
+  /**
+   * A categoria pedida (fase 22) existe e e do usuario (422 senao, como a de
+   * outro usuario) e nao esta arquivada (409), a menos que ja seja uma das
+   * `atuais`: a da tarefa ou a da ocorrencia. Sem categoria pedida (ausente,
+   * ou nula na criacao), nao ha o que conferir.
+   */
+  private async exigirCategoria(
+    usuarioId: number,
+    categoriaId: number | null | undefined,
+    atuais: readonly (number | null)[],
+  ): Promise<void> {
+    if (categoriaId === undefined || categoriaId === null) {
+      return;
+    }
+
+    const categoria = await this.repositorioCategoria.buscarPorId(usuarioId, categoriaId);
+    if (!categoria) {
+      throw this.entradaInvalida(MENSAGEM_CATEGORIA_NAO_ENCONTRADA);
+    }
+    if (categoria.arquivada && !atuais.includes(categoria.id)) {
+      throw new RegraNegocioException(categoriaArquivada(categoria.nome));
+    }
   }
 
   private ehSerie(tarefa: Tarefa): tarefa is SerieComRepeticao {
@@ -926,6 +970,7 @@ export class GestorTarefa {
       hora: tarefa.hora,
       horaFim: tarefa.horaFim,
       peso: tarefa.peso,
+      categoriaId: tarefa.categoriaId,
       repeticao: tarefa.repeticao,
     };
   }

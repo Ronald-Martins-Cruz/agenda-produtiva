@@ -19,12 +19,14 @@ import {
   normalizarInicio,
   ocorrenciaExiste,
 } from "../../../src/modulos/repeticao/MotorRepeticao.js";
+import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { deRrule } from "../../../src/modulos/repeticao/Rrule.js";
 import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepeticao.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { type Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
 import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
+import { lerCategorias } from "./categoriasDaMassa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -47,6 +49,10 @@ const inicioDasSeries = dataCivil("2031-01-05");
 const nucleoAte = dataCivil("2031-10-31");
 const janela = { de: dataCivil("2030-09-01"), ate: dataCivil("2032-06-30") };
 const ultimaData = dataCivil("9999-12-31");
+// Fase 22: as categorias que o gerador sorteia, todas do usuario 3, e uma do
+// usuario 2, que tem de ser recusada (422).
+const NOMES_DAS_CATEGORIAS = ["Trabalho", "Sono", "Saúde", "Faculdade", "FAR"];
+const outroUsuario = 2;
 
 type Sorteio = {
   inteiro: (minimo: number, maximo: number) => number;
@@ -116,7 +122,13 @@ type Linha = {
   editada: boolean;
 };
 
-type TarefaLida = { id: number; data: DataCivil; regra: string | null };
+type TarefaLida = {
+  id: number;
+  data: DataCivil;
+  regra: string | null;
+  /** Fase 22. */
+  categoriaId: number | null;
+};
 
 type Estado = {
   ocorrencias: Ocorrencia[];
@@ -236,6 +248,10 @@ function migracaoEsperada(
 
 describe("GestorTarefa", () => {
   let pool: Pool | undefined;
+  // Fase 22: as categorias que o gerador usa, as do usuario e a do outro.
+  let categoriasSorteaveis: number[] = [];
+  let categoriasDoUsuario = new Set<number>();
+  let categoriaDoOutro = 0;
 
   beforeAll(async () => {
     if (env.environment !== "test") {
@@ -255,6 +271,14 @@ describe("GestorTarefa", () => {
       user: env.dbUser,
       password: env.dbPassword,
     });
+    const categoriaDe = await lerCategorias(pool);
+    categoriasSorteaveis = NOMES_DAS_CATEGORIAS.map((nome) => categoriaDe(usuario, nome));
+    const doUsuario = await pool.query<{ id: string }>(
+      "select id from categoria where usuario_id = $1",
+      [usuario],
+    );
+    categoriasDoUsuario = new Set(doUsuario.rows.map((linha) => Number(linha.id)));
+    categoriaDoOutro = categoriaDe(outroUsuario, "Sono");
   }, 60_000);
 
   afterAll(async () => {
@@ -272,6 +296,7 @@ describe("GestorTarefa", () => {
   function criarGestor(agora: Date): GestorTarefa {
     return new GestorTarefa(
       new RepositorioTarefaEmBDR(exigirPool()),
+      new RepositorioCategoriaEmBDR(exigirPool()),
       new ValidadorTarefa(),
       { agora: () => agora },
     );
@@ -296,8 +321,13 @@ describe("GestorTarefa", () => {
        order by o.tarefa_id, o.data_original`,
       [usuario],
     );
-    const tarefas = await exigirPool().query<{ id: string; data: string; regra: string | null }>(
-      "select id, data, regra from tarefa where usuario_id = $1 order by id",
+    const tarefas = await exigirPool().query<{
+      id: string;
+      data: string;
+      regra: string | null;
+      categoria_id: string | null;
+    }>(
+      "select id, data, regra, categoria_id from tarefa where usuario_id = $1 order by id",
       [usuario],
     );
 
@@ -314,6 +344,7 @@ describe("GestorTarefa", () => {
         id: Number(t.id),
         data: dataCivil(t.data),
         regra: t.regra,
+        categoriaId: t.categoria_id === null ? null : Number(t.categoria_id),
       })),
     };
   }
@@ -327,6 +358,14 @@ describe("GestorTarefa", () => {
     for (const o of depois.ocorrencias) {
       if ((o.hora === null) !== (o.horaFim === null) || (o.hora !== null && o.hora === o.horaFim)) {
         violacoes.push(`horario invalido: ${JSON.stringify(o)}`);
+      }
+    }
+
+    // Fase 22: toda tarefa daqui nasce com categoria; toda ocorrencia tem uma,
+    // e ela e do usuario.
+    for (const o of depois.ocorrencias) {
+      if (o.categoriaId === null || !categoriasDoUsuario.has(o.categoriaId)) {
+        violacoes.push(`ocorrencia sem categoria do usuario: ${JSON.stringify(o)}`);
       }
     }
 
@@ -474,6 +513,20 @@ describe("GestorTarefa", () => {
       }
     }
 
+    // Fase 22: a categoria anda como o peso: a pedida, ou a da serie. As
+    // edicoes individuais sao descartadas, e toda ocorrencia do resultado fica
+    // com ela.
+    const categoriaEsperada =
+      typeof corpo.categoriaId === "number"
+        ? corpo.categoriaId
+        : antes.tarefas.find((t) => t.id === serieId)?.categoriaId;
+    anotar(
+      `${escopo} nao levou a categoria ${String(categoriaEsperada)}`,
+      depois.ocorrencias
+        .filter((o) => o.tarefaId === resultadoId && o.categoriaId !== categoriaEsperada)
+        .map((o) => JSON.stringify(o)),
+    );
+
     // As conclusoes e exclusoes migram com o deslocamento, onde a data existe,
     // e nenhuma nasce do nada; as edicoes somem.
     const resultado = depois.tarefas.find((t) => t.id === resultadoId);
@@ -563,7 +616,11 @@ describe("GestorTarefa", () => {
     return aparece || excluidaAli ? [] : [`a ancora nao aparece: ${contexto}`];
   }
 
-  function sortearOperacao(s: Sorteio, estado: Estado): Operacao {
+  /**
+   * `s` sorteia a operacao; `sc`, so a categoria (fase 22), num fluxo proprio:
+   * as operacoes de cada semente continuam as de antes da categoria.
+   */
+  function sortearOperacao(s: Sorteio, sc: Sorteio, estado: Estado): Operacao {
     const candidatas = estado.ocorrencias.filter(
       (o) =>
         o.repetida &&
@@ -576,6 +633,7 @@ describe("GestorTarefa", () => {
       return {
         tipo: "criar",
         corpo: {
+          categoriaId: sc.escolher(categoriasSorteaveis),
           titulo: "Serie aleatoria",
           data,
           hora: "08:00",
@@ -642,6 +700,12 @@ describe("GestorTarefa", () => {
         termino: { tipo: "em", data: somarDias(dataPedida, -1) },
       };
     }
+    if (sc.chance(0.3)) {
+      corpo.categoriaId = sc.escolher(categoriasSorteaveis);
+    } else if (sc.chance(0.03)) {
+      // A categoria de outro usuario: recusada (422), sem mudar nada.
+      corpo.categoriaId = categoriaDoOutro;
+    }
     return { tipo: "editar", tarefaId, escopo, dataOriginal, corpo };
   }
 
@@ -697,17 +761,20 @@ describe("GestorTarefa", () => {
         migradas: 0,
         // Fase 21: edicoes aplicadas com `horaFim` no corpo.
         comTermino: 0,
+        // Fase 22: edicoes aplicadas com `categoriaId` no corpo.
+        comCategoria: 0,
       };
 
       for (let sequencia = 0; sequencia < SEQUENCIAS; sequencia++) {
         const semente = SEMENTE + sequencia;
         const s = criarSorteio(semente);
+        const sc = criarSorteio(semente + 1_000_000);
         const historico: Operacao[] = [];
         await exigirPool().query("delete from tarefa where usuario_id = $1", [usuario]);
 
         let estado = await lerEstado();
         for (let passo = 0; passo < OPERACOES_POR_SEQUENCIA; passo++) {
-          const operacao = sortearOperacao(s, estado);
+          const operacao = sortearOperacao(s, sc, estado);
           historico.push(operacao);
           // Cada operacao num instante proprio: uma conclusao trocada de
           // lugar aparece no `concluidaEm`.
@@ -734,6 +801,9 @@ describe("GestorTarefa", () => {
               contagem[operacao.escopo]++;
               if ("horaFim" in operacao.corpo) {
                 contagem.comTermino++;
+              }
+              if ("categoriaId" in operacao.corpo) {
+                contagem.comCategoria++;
               }
               if (operacao.escopo !== "esta") {
                 contagem.migradas += depois.linhas.filter(
@@ -774,6 +844,7 @@ describe("GestorTarefa", () => {
       expect(contagem.originalApagada).toBeGreaterThan(0);
       expect(contagem.migradas).toBeGreaterThan(50);
       expect(contagem.comTermino).toBeGreaterThan(20);
+      expect(contagem.comCategoria).toBeGreaterThan(40);
     }, 120_000);
   });
 });

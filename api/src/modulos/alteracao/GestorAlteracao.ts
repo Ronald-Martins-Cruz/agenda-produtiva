@@ -8,6 +8,7 @@ import { type ValidadorAlteracao } from "./ValidadorAlteracao.js";
 const MENSAGEM_NAO_ENCONTRADA = "Alteracao nao encontrada";
 const MENSAGEM_JA_DESFEITA = "A alteracao ja foi desfeita";
 const MENSAGEM_NAO_E_A_ULTIMA = "So a ultima alteracao pode ser desfeita";
+const MENSAGEM_CATEGORIA_EXCLUIDA = "A categoria da tarefa foi excluida";
 
 /**
  * O "Desfazer" do aviso (design 5.9). Toda operacao que altera tarefas grava,
@@ -26,7 +27,8 @@ export class GestorAlteracao {
   /**
    * Desfaz a alteracao `id`, que precisa ser a ultima do usuario e ainda nao
    * desfeita (409 senao; 404 se nao existe, foi podada ou e de outro
-   * usuario). Tudo numa transacao, e sem gravar alteracao nova: nao ha
+   * usuario). Tambem 409 quando a imagem aponta para uma categoria excluida
+   * depois (fase 22). Tudo numa transacao, e sem gravar alteracao nova: nao ha
    * "refazer", e a alteracao anterior continua sem poder ser desfeita.
    */
   async desfazer(
@@ -48,7 +50,11 @@ export class GestorAlteracao {
         throw new RegraNegocioException(MENSAGEM_NAO_E_A_ULTIMA);
       }
 
-      await repositorio.restaurar(usuarioId, id);
+      // A imagem que aponta para uma categoria excluida depois (fase 22) nao
+      // volta: a recusa desfaz a transacao inteira, como as outras.
+      if ((await repositorio.restaurar(usuarioId, id)) === "categoriaExcluida") {
+        throw new RegraNegocioException(MENSAGEM_CATEGORIA_EXCLUIDA);
+      }
       await repositorio.marcarDesfeita(usuarioId, id, agora);
     });
 

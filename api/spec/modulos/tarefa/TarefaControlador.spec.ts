@@ -12,6 +12,11 @@ import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
 import { EmissorTokenSessaoJWT } from "../../../src/infraestrutura/EmissorTokenSessaoJWT.js";
 import { Instanciador } from "../../../src/instanciador/Instanciador.js";
 import { registrarRotas } from "../../../src/rotas/registrarRotas.js";
+import {
+  type CategoriaDe,
+  categoriasNaoLidas,
+  lerCategorias,
+} from "./categoriasDaMassa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -28,6 +33,7 @@ describe("TarefaControlador", () => {
   let servidor: Server | undefined;
   let baseUrl = "";
   let cookie = "";
+  let categoriaDe: CategoriaDe = categoriasNaoLidas;
 
   beforeAll(async () => {
     if (env.environment !== "test") {
@@ -47,6 +53,7 @@ describe("TarefaControlador", () => {
       user: env.dbUser,
       password: env.dbPassword,
     });
+    categoriaDe = await lerCategorias(pool);
 
     // Mesma composicao do bootstrap, numa porta livre.
     const app = express();
@@ -124,6 +131,7 @@ describe("TarefaControlador", () => {
 
     it("cria (201), le, edita, conclui e exclui (200) uma tarefa", async () => {
       const criada = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
         titulo: "  Fluxo HTTP ",
         data: "2027-05-10",
         hora: "08:15",
@@ -142,6 +150,7 @@ describe("TarefaControlador", () => {
         hora: "08:15",
         horaFim: "09:15",
         peso: 5,
+        categoriaId: categoriaDe(usuario),
         concluida: false,
         concluidaEm: null,
         repeticao: null,
@@ -194,6 +203,7 @@ describe("TarefaControlador", () => {
 
     it("responde 422 com o envelope de erro para entrada invalida", async () => {
       const { status, corpo } = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
         titulo: "   ",
         data: "2026-02-30",
         peso: 11,
@@ -207,6 +217,47 @@ describe("TarefaControlador", () => {
           "data: data deve ser uma data valida no formato AAAA-MM-DD",
           "peso: peso deve ser no maximo 10",
         ]) as string[],
+      });
+    });
+
+    it("responde 422 com o envelope de erro para a categoria de outro usuario, sem criar", async () => {
+      const { status, corpo } = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(2),
+        titulo: "Na categoria do outro",
+        data: "2027-05-12",
+      });
+
+      expect(status).toBe(422);
+      expect(corpo).toEqual({
+        codigo: "EntradaInvalidaException",
+        errors: ["categoriaId: categoria nao encontrada"],
+      });
+    });
+
+    it("responde 409 com o envelope de erro ao trocar para uma categoria arquivada, e o PATCH troca para uma ativa", async () => {
+      const arquivada = await chamar("POST", "/categorias", { nome: "Arquivada HTTP", cor: "cinza" });
+      const { id: arquivadaId } = arquivada.corpo as { id: number };
+      await chamar("PATCH", `/categorias/${String(arquivadaId)}`, { arquivada: true });
+      const criada = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
+        titulo: "Troca de categoria",
+        data: "2027-05-13",
+      });
+      const { tarefa } = criada.corpo as { tarefa: { id: number } };
+      const caminho = `/tarefas/${String(tarefa.id)}`;
+
+      const recusada = await chamar("PATCH", caminho, { categoriaId: arquivadaId });
+      const trocada = await chamar("PATCH", caminho, { categoriaId: categoriaDe(usuario, "Sono") });
+
+      expect(recusada.status).toBe(409);
+      expect(recusada.corpo).toEqual({
+        codigo: "RegraNegocioException",
+        errors: ['A categoria "Arquivada HTTP" está arquivada.'],
+      });
+      expect(trocada.status).toBe(200);
+      expect(trocada.corpo).toEqual({
+        tarefa: { ...tarefa, categoriaId: categoriaDe(usuario, "Sono") },
+        alteracaoId: expect.any(Number) as number,
       });
     });
 
@@ -227,6 +278,7 @@ describe("TarefaControlador", () => {
           titulo: "B",
           descricao: "seg 05, pendente (atrasada)",
           peso: 3,
+          categoriaId: categoriaDe(usuario, "Atividade física"),
           concluida: false,
           repetida: false,
         },
@@ -235,6 +287,7 @@ describe("TarefaControlador", () => {
 
     it("cria uma serie (201), conclui uma ocorrencia e exclui outra pela query string", async () => {
       const criada = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
         titulo: "Serie HTTP",
         data: "2027-05-11",
         repeticao: {
@@ -324,6 +377,7 @@ describe("TarefaControlador", () => {
 
     it("edita uma ocorrencia pelo PATCH com escopo e dataOriginal no corpo, e responde 422 sem eles", async () => {
       const criada = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
         titulo: "Serie editada por HTTP",
         data: "2027-06-07",
         hora: "18:00",

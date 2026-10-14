@@ -9,6 +9,7 @@ type DadosOcorrencia = {
   titulo: string;
   descricao: string;
   peso: number;
+  categoriaId: number | null;
   concluida: boolean;
   repetida: boolean;
 };
@@ -28,6 +29,11 @@ export class Ocorrencia {
   readonly titulo: string;
   readonly descricao: string;
   readonly peso: number;
+  /**
+   * A categoria (fase 22): a da editada, na ocorrencia editada; senao, a da
+   * tarefa. Nula so na tarefa que ainda nao tem.
+   */
+  readonly categoriaId: number | null;
   readonly concluida: boolean;
   readonly repetida: boolean;
 
@@ -40,6 +46,7 @@ export class Ocorrencia {
     this.titulo = dados.titulo;
     this.descricao = dados.descricao;
     this.peso = dados.peso;
+    this.categoriaId = dados.categoriaId;
     this.concluida = dados.concluida;
     this.repetida = dados.repetida;
   }

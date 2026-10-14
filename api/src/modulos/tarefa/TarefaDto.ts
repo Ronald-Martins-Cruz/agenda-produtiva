@@ -16,6 +16,8 @@ export class TarefaDto {
   /** O termino (fase 21): nulo no dia inteiro; menor que `hora` = no dia seguinte. */
   readonly horaFim: string | null;
   readonly peso: number;
+  /** A categoria ou subcategoria (fase 22); nula so na tarefa que ainda nao tem. */
+  readonly categoriaId: number | null;
   readonly concluida: boolean;
   readonly concluidaEm: string | null;
   /** Estruturada (design 8.3); nula numa avulsa. */
@@ -29,6 +31,7 @@ export class TarefaDto {
     this.hora = tarefa.hora;
     this.horaFim = tarefa.horaFim;
     this.peso = tarefa.peso;
+    this.categoriaId = tarefa.categoriaId;
     this.concluida = tarefa.concluidaEm !== null;
     this.concluidaEm = tarefa.concluidaEm?.toISOString() ?? null;
     this.repeticao = tarefa.repeticao;

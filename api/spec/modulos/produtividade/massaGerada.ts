@@ -10,7 +10,11 @@ import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepetica
  * referencia. As linhas de `ocorrencia` editadas (movidas) entram por SQL,
  * porque mover uma ocorrencia pela API so chega na fase 05. Toda hora gravada
  * aqui vem com o termino 30 min depois (`hora_fim`, fase 21), como na massa SQL.
+ * Toda tarefa e toda editada ficam na categoria `CATEGORIA_GERADA` do dono
+ * (fase 22), da lista inicial que o usuario gerado ganha como qualquer outro.
  */
+
+const CATEGORIA_GERADA = "Trabalho";
 
 /** mulberry32, o mesmo gerador do spec do motor (fase 03). */
 export function criarPrng(semente: number): () => number {
@@ -63,15 +67,22 @@ export async function gravarUsuarios(pool: Pool, ids: number[]): Promise<void> {
     `,
     [ids],
   );
+  // A lista inicial, como o `POST /usuarios` e o `pnpm usuario:criar` dao.
+  await pool.query(
+    "select criar_categorias_iniciais(id) from unnest($1::bigint[]) as id order by id",
+    [ids],
+  );
 }
 
 export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promise<void> {
   await pool.query(
     `
       insert into tarefa
-        (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, concluida_em)
+        (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, concluida_em,
+         categoria_id)
       select id, usuario_id, titulo, descricao, data, hora, hora + interval '30 minutes',
-             peso, regra, concluida_em
+             peso, regra, concluida_em,
+             (select c.id from categoria c where c.usuario_id = u.usuario_id and c.nome = $10)
       from unnest(
         $1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::date[],
         $6::time[], $7::smallint[], $8::text[], $9::timestamptz[]
@@ -87,22 +98,28 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
       tarefas.map((t) => t.peso),
       tarefas.map((t) => (t.repeticao ? paraRrule(t.repeticao, t.data) : null)),
       tarefas.map((t) => (t.repeticao === null && t.concluida ? CONCLUIDA_EM : null)),
+      CATEGORIA_GERADA,
     ],
   );
 }
 
 /**
- * Respeita os checks das migracoes 003 e 006: a editada leva todos os campos,
- * e a hora vem com o termino (30 min depois, como na massa SQL).
+ * Respeita os checks das migracoes 003, 005 e 006: a editada leva todos os
+ * campos, inclusive a categoria, e a hora vem com o termino (30 min depois,
+ * como na massa SQL).
  */
 export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Promise<void> {
   await pool.query(
     `
       insert into ocorrencia
         (tarefa_id, data_original, excluida, concluida_em, editada,
-         titulo, descricao, data, hora, hora_fim, peso)
+         titulo, descricao, data, hora, hora_fim, peso, categoria_id)
       select tarefa_id, data_original, excluida, concluida_em, editada,
-             titulo, descricao, data, hora, hora + interval '30 minutes', peso
+             titulo, descricao, data, hora, hora + interval '30 minutes', peso,
+             case when editada then (
+               select c.id from categoria c join tarefa t on t.usuario_id = c.usuario_id
+               where t.id = u.tarefa_id and c.nome = $11
+             ) end
       from unnest(
         $1::bigint[], $2::date[], $3::boolean[], $4::timestamptz[], $5::boolean[],
         $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[]
@@ -120,6 +137,7 @@ export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Pro
       excecoes.map((e) => e.edicao?.data ?? null),
       excecoes.map((e) => e.edicao?.hora ?? null),
       excecoes.map((e) => e.edicao?.peso ?? null),
+      CATEGORIA_GERADA,
     ],
   );
 }

@@ -296,7 +296,8 @@ describe("005-categoria", () => {
     it("nao deixa apagar a categoria cuja subcategoria e usada por uma ocorrencia editada", async () => {
       const categoria = await criarCategoria("Pai da ocorrencia", "rosa");
       const subcategoria = await criarSubcategoria("Usada pela ocorrencia", categoria);
-      const tarefa = await criarTarefa(null);
+      // A serie em outra categoria (fase 22: toda tarefa tem uma).
+      const tarefa = await criarTarefa(sonoDoUsuario2);
       await exigirPool().query(
         `insert into ocorrencia
            (tarefa_id, data_original, editada, titulo, descricao, data, peso, categoria_id)
@@ -318,7 +319,7 @@ describe("005-categoria", () => {
     });
 
     it("recusa a categoria numa ocorrencia que nao e editada", async () => {
-      const tarefa = await criarTarefa(null);
+      const tarefa = await criarTarefa(sonoDoUsuario2);
 
       const erro = await erroAo(
         `insert into ocorrencia (tarefa_id, data_original, excluida, categoria_id)

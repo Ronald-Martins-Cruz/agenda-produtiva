@@ -210,6 +210,7 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     titulo: tarefa.titulo,
     descricao: tarefa.descricao,
     peso: tarefa.peso,
+    categoriaId: tarefa.categoriaId,
     concluida: concluida(tarefa, undefined),
     repetida: false,
   });
@@ -228,6 +229,7 @@ function ocorrenciaDaSerie(
     hora: tarefa.hora,
     horaFim: tarefa.horaFim,
     peso: tarefa.peso,
+    categoriaId: tarefa.categoriaId,
   };
 
   return new Ocorrencia({

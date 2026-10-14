@@ -6,11 +6,12 @@
 > (coordenador) e [.claude/agents/subcoordenador.md](../../../.claude/agents/subcoordenador.md).
 > O que a versão pede está no [escopo.md](escopo.md).
 
-**Em andamento:** 19 (vaga 2) · **Vagas:** montadas em 13/10/2026
-**Última atualização:** 13/10/2026 · **Último commit integrado:** `040c34a` (fase 17)
+**Em andamento:** — · **Vagas:** removidas no fim da v1.1
+**Última atualização:** 13/10/2026 · **Último commit integrado:** `c1c278a` (fase 19)
 
-> **Próximo:** integrar a 19 quando voltar e fechar a versão. Ao fim, a tag é `v1.1`, e depois vem a v2
-> ([v2/escopo.md](../v2/escopo.md)), a partir da fase 20.
+> **Concluída.** As três fases estão na `main`, com a tag `v1.1`. Depois
+> vem a v2 ([v2/escopo.md](../v2/escopo.md)), a partir da fase 20, com o
+> plano ainda a montar.
 
 ---
 
@@ -34,7 +35,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 |---|---|---|---|---|---|---|
 | 17 | [Virada do dia com a agenda aberta](fases/17-virada-do-dia.md) | — | ✅ concluída | — | `040c34a` | [17](handoffs/17-virada-do-dia.md) |
 | 18 | ["Todas" ancorado na ocorrência, na API](fases/18-todas-ancora-api.md) | — | ✅ concluída | — | `e032a9e` | [18](handoffs/18-todas-ancora-api.md) |
-| 19 | [A página de edição mostra a regra que grava](fases/19-todas-ancora-tela.md) | 18 | 🔄 em andamento | 2 | — | — |
+| 19 | [A página de edição mostra a regra que grava](fases/19-todas-ancora-tela.md) | 18 | ✅ concluída | — | `c1c278a` | [19](handoffs/19-todas-ancora-tela.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -56,7 +57,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 19 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
@@ -209,6 +210,14 @@ As que vêm da v1 e continuam valendo, copiadas na montagem do plano:
   01/01, "Todas" na de 06/10 com "primeira terça, 5 vezes" faz a série ir de
   06/01 a 05/05. É o que o contrato manda; o usuário decide se aceita.
   Detalhe no handoff 18, seção "A ocorrência pode sumir depois de salvar".
+- **Dias úteis com "Todas" e a data mudada** (fase 19, revisor): a regra vai
+  como veio e a série recomeça no início andado *d* dias. Na de segunda a
+  sexta desde 05/10, com a de 07/10 levada a 09/10, os dias 05/10 e 06/10
+  somem; as conclusões que andam *d* dias e caem no fim de semana também
+  somem (qui 08/10 +2 cai no sáb 10/10), o que muda a produtividade de uma
+  semana passada. Antes da 19 elas sobreviviam. É o comportamento decidido
+  (design §3.1); vai junto de "Ocorrência que some com Todas", para o
+  usuário decidir.
 - **Senha na linha de comando** (fase 16): o `pnpm usuario:criar` deixa a senha
   no histórico do PowerShell; o README avisa e ensina a apagar. Numa fase
   futura, o script pode pedir a senha.

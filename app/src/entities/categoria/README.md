@@ -34,6 +34,16 @@ nada decide, só mostra.
   - `tokensDaCor(cor)` → `{ fundo: "var(--categoria-verde)", texto: "var(--categoria-verde-foreground)" }`, para
     `style` (`backgroundColor`, `color`) e para `fill` de SVG. Seguem o tema sozinhos;
   - `<AmostraCor cor className? />`: o círculo da cor (12 px; `data-testid="amostra-cor"`).
+- A cor das tarefas na agenda (fase 28), o **ponto único** de onde ela sai:
+  - `useCorDaTarefa({ categoriaId, concluida })` → `CorDaTarefa` (`{ fundo, texto }`, valores CSS para `style`;
+    uma `Ocorrencia` serve como argumento). É `buscar(categoriaId).cor` (na subcategoria, a do pai) passada por
+    `tokensDaCor`; na concluída, o fundo é a cor esmaecida, `color-mix(in srgb, <cor> 25%, var(--background))`, e
+    o texto é `var(--tarefa-concluida-foreground)`. Sem categoria (o `categoriaId` nulo, só até a fase 27) ou
+    antes de as categorias chegarem, a cor neutra de antes (`--tarefa`, `--tarefa-concluida`). As grades, o
+    fantasma do arraste e os detalhes usam este hook; nenhuma feature tem tabela de cores;
+  - `useCategoriaDaTarefa(categoriaId)` → `ResumoCategoria | null`: a categoria da tarefa (ativa ou arquivada),
+    para o caminho nos detalhes. É o único lugar que trata o `categoriaId` nulo: quando a fase 27 o tornar
+    obrigatório, sai a checagem daqui, e o ramo neutro fica só para "as categorias ainda não chegaram".
 
 ## Os tokens (`index.css`)
 

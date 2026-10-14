@@ -80,6 +80,22 @@ export class GradeMensal {
     return celula.getByTestId("tarefas-do-dia");
   }
 
+  /**
+   * O que está marcado como hoje (`aria-current="date"`) dentro de `onde`: na
+   * grade, a célula de hoje; no popover do "+N mais", o número do dia.
+   */
+  hojeEm(onde: Locator): Locator {
+    return onde.locator('[aria-current="date"]');
+  }
+
+  /**
+   * O ponto da cor da categoria antes da hora, na tarefa com hora (a sem hora
+   * é pintada inteira). Decorativo, sem papel: por `data-testid`.
+   */
+  pontoDaCor(tarefa: Locator): Locator {
+    return tarefa.getByTestId("ponto-da-cor");
+  }
+
   /** O "+N mais" de uma célula. */
   mais(onde: Locator): Locator {
     return onde.getByRole("button", { name: NOME_MAIS });

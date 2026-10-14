@@ -11,6 +11,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * é `null` na avulsa; `data` é o dia em que ela está; `hora` é "HH:mm" ou
  * `null` (dia inteiro); `horaFim` é o término "HH:mm", que existe só com a
  * hora, e menor que ela quer dizer no dia seguinte (23:00 – 07:00).
+ * `categoriaId` é a categoria (ou subcategoria) que dá a cor à tarefa
+ * (fase 28); nula só enquanto a API a aceita opcional (até a fase 27).
  *
  * `GET /ocorrencias` traz também, antes das outras, as da véspera de `de` que
  * atravessam a meia-noite (handoff 21): só a grade do Dia e da Semana as usa,
@@ -26,6 +28,7 @@ export class Ocorrencia {
     public readonly titulo: string,
     public readonly descricao: string,
     public readonly peso: number,
+    public readonly categoriaId: number | null,
     public readonly concluida: boolean,
     public readonly repetida: boolean,
   ) {}
@@ -67,12 +70,14 @@ export class Ocorrencia {
     titulo,
     descricao,
     peso,
+    categoriaId,
     concluida,
     repetida,
   }: any): Ocorrencia {
     const original: unknown = dataOriginal ?? null;
     const horario: unknown = hora ?? null;
     const termino: unknown = horaFim ?? null;
+    const categoria: unknown = categoriaId ?? null;
     return new Ocorrencia(
       Number(tarefaId),
       original === null ? null : dataCivil(String(original)),
@@ -82,6 +87,7 @@ export class Ocorrencia {
       String(titulo),
       String(descricao ?? ""),
       Number(peso),
+      categoria === null ? null : Number(categoria),
       Boolean(concluida),
       Boolean(repetida),
     );

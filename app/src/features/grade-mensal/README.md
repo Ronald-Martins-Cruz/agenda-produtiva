@@ -3,8 +3,10 @@
 O corpo da visão Mês (design §5.4): 5 ou 6 semanas, de domingo a sábado, com
 os dias dos meses vizinhos esmaecidos e hoje destacado. Em cada dia, as
 tarefas numa linha cada, na ordem da API (primeiro as sem hora, depois por
-hora); as com hora mostram a hora antes do título, e as concluídas ficam
-riscadas. Quando não cabem todas, a última linha é "+N mais", que abre um
+hora); as sem hora num bloco com o fundo e o texto da categoria, e as com
+hora sem fundo, com um ponto da cor e a hora antes do título, como no Google
+(a cor por `useCorDaTarefa` de `@/entities/categoria`). As concluídas ficam
+riscadas, com a cor esmaecida. Quando não cabem todas, a última linha é "+N mais", que abre um
 popover com o dia inteiro. O número do dia abre a visão Dia. A grade só
 desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 `@/entities/ocorrencia`).
@@ -39,6 +41,10 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
   extenso>" (ex.: "segunda-feira, 12 de outubro de 2026"),
   `data-alvo-arraste="mes"`, `data-data="AAAA-MM-DD"`; a de hoje tem
   `aria-current="date"`. As células ficam dentro do grupo "Dias do mês".
+  No popover do "+N mais", o número do dia de hoje também tem
+  `aria-current="date"` (fase 28).
+- O ponto da cor da tarefa com hora: `data-testid="ponto-da-cor"`, dentro do
+  botão da tarefa (é decorativo, sem papel).
 - Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre os
   detalhes (fase 12, `aoAbrirTarefa`); depois de um arraste, o clique é
   engolido pela feature de mover.

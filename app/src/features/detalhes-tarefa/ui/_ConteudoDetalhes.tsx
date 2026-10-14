@@ -1,5 +1,10 @@
 import { TextAlignStart, Weight } from "lucide-react";
 
+import {
+  AmostraCor,
+  useCategoriaDaTarefa,
+  useCorDaTarefa,
+} from "@/entities/categoria";
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import type { DataCivil } from "@/shared/lib/data-civil";
 import { cn } from "@/shared/lib/tailwind";
@@ -17,9 +22,10 @@ type PropsConteudoDetalhes = {
 };
 
 /**
- * O corpo dos detalhes: o título, a data e a hora, a repetição em texto, o
- * peso, a descrição e, embaixo, "Marcar como concluída" (ou "Marcar como não
- * concluída").
+ * O corpo dos detalhes: o título (com o quadradinho na cor da tarefa), a
+ * data e a hora, a repetição em texto, a categoria pelo caminho ("Saúde ›
+ * Sono", com a cor dela; a arquivada também, sem marca), o peso, a descrição
+ * e, embaixo, "Marcar como concluída" (ou "Marcar como não concluída").
  */
 export function ConteudoDetalhes({
   ocorrencia,
@@ -29,10 +35,16 @@ export function ConteudoDetalhes({
   aoAlternarConclusao,
 }: PropsConteudoDetalhes) {
   const repeticao = useTextoDaRepeticao(ocorrencia);
+  const cor = useCorDaTarefa(ocorrencia);
+  const categoria = useCategoriaDaTarefa(ocorrencia.categoriaId);
   return (
     <div className="flex flex-col gap-3 px-5 pb-4">
       <div className="flex gap-4">
-        <span aria-hidden className="mt-2 size-3.5 shrink-0 rounded bg-tarefa" />
+        <span
+          aria-hidden
+          className="mt-2 size-3.5 shrink-0 rounded"
+          style={{ backgroundColor: cor.fundo }}
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <h2
             className={cn(
@@ -46,6 +58,12 @@ export function ConteudoDetalhes({
           {repeticao === null ? null : <p className="text-sm">{repeticao}</p>}
         </div>
       </div>
+      {categoria === null ? null : (
+        <div className="flex items-center gap-4">
+          <AmostraCor cor={categoria.cor} className="mx-0.5 rounded-sm" />
+          <p className="min-w-0 text-sm break-words">{categoria.caminho}</p>
+        </div>
+      )}
       <div className="flex items-center gap-4">
         <Weight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <p className="text-sm">Peso {ocorrencia.peso}</p>

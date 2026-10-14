@@ -22,7 +22,13 @@ o escopo antes). Esc, clique fora e Fechar fecham.
     data é a do início, também aberta pela parte da manhã; com o ano só se
     não for o de hoje), a repetição em
     texto (`descreverRepeticao`, com a regra lida de `GET /tarefas/:id` só
-    nas repetidas), "Peso N" e a descrição;
+    nas repetidas), a categoria pelo caminho ("Saúde › Sono", ou "Saúde" na
+    tarefa direto na categoria; a arquivada também, sem marca), com o
+    quadradinho da cor (`AmostraCor`, `data-testid="amostra-cor"`),
+    "Peso N" e a descrição. O quadradinho do título tem a cor da tarefa
+    (`useCorDaTarefa`, esmaecida na concluída). A categoria sai de
+    `useCategoriaDaTarefa` de `@/entities/categoria`; sem ela (as categorias
+    ainda não chegaram), a linha não aparece;
   - "Marcar como concluída" / "Marcar como não concluída", "Editar tarefa",
     "Excluir tarefa" e "Fechar";
   - depois que a API aceita: `registrar(id, acao)` ("concluir", "desmarcar"

@@ -339,6 +339,12 @@ primeiro dia da tela vem da véspera, que `GET /ocorrencias` traz (a semana de
 arrasta (§5.8). A que termina à
 00:00 em ponto fica inteira no dia do início. Isso revoga o bloco de altura
 fixa da v1.
+Cada tarefa tem a cor da categoria dela, e a subcategoria usa a da categoria
+(escopo §1): o bloco com hora, as duas partes da que atravessa a meia-noite
+e a tarefa da faixa "dia inteiro" têm o fundo da cor e o texto em contraste
+(§6). A concluída continua riscada, com a cor esmaecida. O bloco que anda no
+arraste (§5.8) tem a cor da tarefa; o fantasma da criação (§5.5) fica com a
+cor neutra, porque não espera a escolha da categoria.
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
 número do dia abre a visão Dia.
@@ -351,6 +357,11 @@ hora de início, e só no dia do início: a que atravessa a meia-noite não
 aparece no dia seguinte, e a véspera que a API traz não aparece em célula
 nenhuma. Quando não cabem, "+N mais"
 abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
+A cor da categoria, como no Google: a tarefa sem hora tem o fundo da cor e o
+texto em contraste; a com hora fica sem fundo, com um ponto da cor antes da
+hora. A concluída fica riscada, com a cor esmaecida (o fundo ou o ponto).
+Vale também no popover do "+N mais", que marca o número de hoje como a
+célula (`aria-current="date"`).
 
 ### 5.5 Criar
 
@@ -379,7 +390,11 @@ tarefa gravada).
 ### 5.6 Detalhes
 
 Clicar numa tarefa abre o **popover de detalhes**: título, data e horário,
-repetição em texto, peso e descrição. O horário é o intervalo,
+repetição em texto, categoria, peso e descrição. O quadradinho ao lado do
+título tem a cor da tarefa (§5.3). A categoria vem numa linha com o
+quadradinho da cor e o caminho, "Saúde › Sono", ou só "Saúde" na tarefa
+direto na categoria; a categoria arquivada aparece com o nome dela, sem
+marca. O horário é o intervalo,
 "terça-feira, 6 de outubro · 14:00 – 16:30", com "(dia seguinte)" quando
 atravessa a meia-noite ("quarta-feira, 24 de junho · 23:00 – 07:00 (dia
 seguinte)"); sem hora, só a data. Aberta pela parte da manhã (§5.3), é a
@@ -531,6 +546,19 @@ repetido, excluir só sem tarefa) é da API (§8.1).
   | `roxo` | Roxo | `#8e24aa` / `#ffffff` | 7,0 | `#d7aefb` / `#1f1f1f` | 8,9 |
   | `rosa` | Rosa | `#c2185b` / `#ffffff` | 5,9 | `#ff8bcb` / `#1f1f1f` | 7,7 |
   | `cinza` | Cinza | `#616161` / `#ffffff` | 6,2 | `#bdc1c6` / `#1f1f1f` | 9,1 |
+- **A cor na agenda** (§5.3, §5.4, §5.6): a tarefa usa a cor da categoria
+  dela (na subcategoria, a da categoria), lida pela busca por id das
+  categorias carregadas. O bloco tem o fundo `--categoria-<cor>` e o texto
+  `--categoria-<cor>-foreground`, com o contraste da tabela acima. A
+  concluída fica riscada, com a cor esmaecida: o fundo é
+  `color-mix(in srgb, <cor> 25%, var(--background))`, que segue o tema (um
+  tom pastel no claro, um tom apagado no escuro), e o texto é o
+  `--tarefa-concluida-foreground` de antes; o contraste entre eles vai de
+  4,95 (amarelo, no escuro) a 9,15 (amarelo, no claro), 4,5:1 ou mais nas dez
+  cores, nos dois temas. Sem categoria (o `categoriaId` nulo, só até a fase
+  27) ou antes de as categorias chegarem, a tarefa fica com a cor neutra de
+  antes (`--tarefa`, e `--tarefa-concluida` na concluída), como o fantasma
+  da criação.
 - **Sem conferência por print:** nenhuma fase compara a tela com prints, e
   ninguém confere o visual à mão durante a construção. O que é comportamento
   (o tema aplicado, a posição do bloco, os textos) é testado no E2E. Se algo

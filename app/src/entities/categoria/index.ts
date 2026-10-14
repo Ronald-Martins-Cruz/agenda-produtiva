@@ -16,6 +16,13 @@ export {
   NOME_DA_COR,
   ProvedorCategorias,
   tokensDaCor,
+  useCategoriaDaTarefa,
   useCategorias,
+  useCorDaTarefa,
 } from "./ui";
-export type { TokensDaCor, ValorCategorias } from "./ui";
+export type {
+  CorDaTarefa,
+  TarefaPintada,
+  TokensDaCor,
+  ValorCategorias,
+} from "./ui";

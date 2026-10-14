@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 27 (vaga 2), 28 (vaga 3), 29 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `45d1b59` (fase 25)
+**Em andamento:** 27 (vaga 2), 28 (vaga 3), 30 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `e75f25f` (fase 29)
 
 ---
 
@@ -44,8 +44,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | 🔄 em andamento | 2 | — | — |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | 🔄 em andamento | 3 | — | — |
-| 29 | [Análise na API](fases/29-analise-api.md) | 22 | 🔄 em andamento | 1 | — | — |
-| 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ⬜ a fazer | — | — | — |
+| 29 | [Análise na API](fases/29-analise-api.md) | 22 | ✅ concluída | — | `e75f25f` | [29](handoffs/29-analise-api.md) |
+| 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | 🔄 em andamento | 1 | — | — |
 | 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ⬜ a fazer | — | — | — |
 | 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | ⬜ a fazer | — | — | — |
 
@@ -73,7 +73,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 29 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 30 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 27 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 28 |
 
@@ -189,11 +189,14 @@ que uma fase da v2 resolve dizem qual.
   ~1,8× e pode reprovar sob a carga de E2E de outras vagas. Se reprovar, rode
   de novo e registre; não afrouxe o limite. *A fase 29 mede a Análise do mesmo
   jeito.*
-- **Regra duplicada na soma** (fase 06): o que conta no período tem duas
-  cópias em `SomaDoPeriodo` (`somar` e `somarVarias`), e o peso da editada
-  também (`percorrerPesos` e `ocorrenciaDaSerie`). Um teste de equivalência e
-  a referência pela rota as prendem; quem mexer numa mexe na outra. *A fase 29
-  não cria uma terceira cópia.*
+- **Regra duplicada na soma** (fase 06, reduzida na 29): o que conta no
+  período tem duas cópias em `SomaDoPeriodo` (`somar` e `somarVarias`). O peso
+  da editada já está num lugar só (`camposDe`), e `percorrerPesos` virou
+  `percorrerContaveis`.
+- **Teste de custo da Análise copiado** (fase 29, revisor):
+  `AnaliseControlador.spec.ts` repete umas 70 linhas do teste de custo da
+  produtividade, com os mesmos ids 10000 a 10299. Hoje não colide
+  (`--no-file-parallelism`).
 - **Referência ingênua duplicada** (fase 06): a da fase 03 está copiada em
   `api/spec/modulos/produtividade/referenciaIngenua.ts`.
 - **`nomeDaTarefa` duplicada** (fase 10): está em `features/grade-horarios` e

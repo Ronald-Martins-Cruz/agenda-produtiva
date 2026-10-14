@@ -1,5 +1,6 @@
 import { CircleCheck } from "lucide-react";
 
+import { useCorDaTarefa } from "@/entities/categoria";
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
@@ -15,12 +16,13 @@ type PropsTarefaMes = {
   aoComecarArraste?: (() => void) | undefined;
 };
 
-/** As cores da linha: a sem hora é um bloco preenchido; a com hora, só texto. */
+/**
+ * As classes da linha: a sem hora é um bloco preenchido (a cor vem no
+ * `style`); a com hora, só texto, mais apagado na concluída.
+ */
 function classesDaLinha({ hora, concluida }: Ocorrencia): string {
   if (hora === null) {
-    return concluida
-      ? "bg-tarefa-concluida font-medium text-tarefa-concluida-foreground"
-      : "bg-tarefa font-medium text-tarefa-foreground";
+    return "font-medium";
   }
   return concluida
     ? "text-muted-foreground hover:bg-sobreposicao"
@@ -29,9 +31,10 @@ function classesDaLinha({ hora, concluida }: Ocorrencia): string {
 
 /**
  * Uma tarefa numa linha da célula do Mês (e do popover do dia), como no
- * Google: a sem hora num bloco preenchido; a com hora sem fundo, com a hora
- * antes do título. A concluída fica riscada. O título longo é cortado com
- * reticências. Pressionar e arrastar a move para outro dia.
+ * Google: a sem hora num bloco preenchido na cor da categoria; a com hora sem
+ * fundo, com um ponto da cor e a hora antes do título. A concluída fica
+ * riscada, com a cor esmaecida. O título longo é cortado com reticências.
+ * Pressionar e arrastar a move para outro dia.
  */
 export function TarefaMes({
   ocorrencia,
@@ -40,6 +43,7 @@ export function TarefaMes({
   aoComecarArraste,
 }: PropsTarefaMes) {
   const { hora, concluida } = ocorrencia;
+  const cor = useCorDaTarefa(ocorrencia);
   return (
     <button
       type="button"
@@ -50,7 +54,10 @@ export function TarefaMes({
       onPointerDown={(evento) => {
         arraste?.aoPressionar(ocorrencia, evento, aoComecarArraste);
       }}
-      style={{ height: ALTURA_DA_LINHA_PX }}
+      style={{
+        height: ALTURA_DA_LINHA_PX,
+        ...(hora === null && { backgroundColor: cor.fundo, color: cor.texto }),
+      }}
       className={cn(
         "flex w-full min-w-0 shrink-0 items-center gap-1 rounded px-1.5 text-left text-xs select-none",
         concluida && "line-through",
@@ -58,12 +65,16 @@ export function TarefaMes({
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
     >
-      <CircleCheck
-        aria-hidden
-        className={cn("size-3.5 shrink-0", hora !== null && "text-tarefa")}
-      />
-      {hora === null ? null : (
+      {hora === null ? (
+        <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+      ) : (
         <>
+          <span
+            aria-hidden
+            data-testid="ponto-da-cor"
+            className="mx-0.75 size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: cor.fundo }}
+          />
           <span className="shrink-0">{hora}</span>{" "}
         </>
       )}

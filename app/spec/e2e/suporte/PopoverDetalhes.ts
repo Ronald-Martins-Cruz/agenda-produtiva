@@ -5,7 +5,9 @@ import type { Locator, Page } from "@playwright/test";
  * aberto pelo clique numa tarefa da grade: o título (`heading`), a data e o
  * horário ("quarta-feira, 7 de outubro · 15:30 – 16:30", ou "… · 23:00 –
  * 07:00 (dia seguinte)"), a repetição em texto, o peso
- * ("Peso 7") e a descrição, cada um numa linha de texto; e as ações "Editar
+ * ("Peso 7"), a categoria pelo caminho ("FAR › Habilidades sociais", com o
+ * quadradinho da cor, `amostraDaCategoria`) e a descrição, cada um numa
+ * linha de texto; e as ações "Editar
  * tarefa", "Excluir tarefa", "Fechar" e "Marcar como concluída" (ou "Marcar
  * como não concluída").
  */
@@ -18,6 +20,8 @@ export class PopoverDetalhes {
   readonly excluir: Locator;
   readonly fechar: Locator;
   readonly erro: Locator;
+  /** O quadradinho da cor, na linha da categoria. */
+  readonly amostraDaCategoria: Locator;
 
   constructor(page: Page) {
     this.dialogo = page.getByRole("dialog", {
@@ -43,6 +47,7 @@ export class PopoverDetalhes {
     });
     this.fechar = this.dialogo.getByRole("button", { name: "Fechar", exact: true });
     this.erro = this.dialogo.getByRole("alert");
+    this.amostraDaCategoria = this.dialogo.getByTestId("amostra-cor");
   }
 
   /** Uma linha de texto do popover, pelo texto inteiro. */

@@ -1,5 +1,6 @@
 import { CircleCheck } from "lucide-react";
 
+import { useCorDaTarefa } from "@/entities/categoria";
 import { cn } from "@/shared/lib/tailwind";
 
 import type { Bloco } from "../model";
@@ -18,7 +19,8 @@ type PropsBlocoTarefa = {
 
 /**
  * Uma tarefa com hora: o bloco vai do início ao término (no mínimo
- * `MINUTOS_MINIMOS_BLOCO`), com o ícone e o texto (`TextoDoBloco`). A
+ * `MINUTOS_MINIMOS_BLOCO`), com o ícone e o texto (`TextoDoBloco`), na cor
+ * da categoria (`useCorDaTarefa`; esmaecida e riscada na concluída). A
  * largura é a da coluna dividida pelas tarefas cujos blocos se cruzam
  * (`disporLadoALado`). Pressionar e arrastar move a tarefa; o original fica
  * esmaecido enquanto o fantasma segue o ponteiro. A manhã de uma tarefa que
@@ -31,6 +33,7 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
   const { ocorrencia } = bloco;
   const largura = CEM_POR_CENTO / bloco.colunas;
   const arrastavel = bloco.parte !== "manha";
+  const cor = useCorDaTarefa(ocorrencia);
   return (
     <button
       type="button"
@@ -47,9 +50,7 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
       }}
       className={cn(
         "absolute flex min-w-0 items-start gap-1 overflow-hidden rounded border border-background px-1 py-0.5 text-left text-xs select-none",
-        ocorrencia.concluida
-          ? "bg-tarefa-concluida text-tarefa-concluida-foreground line-through"
-          : "bg-tarefa text-tarefa-foreground",
+        ocorrencia.concluida && "line-through",
         !arrastavel && "cursor-pointer",
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
@@ -58,6 +59,8 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
         height: alturaDosMinutos(bloco.fim - bloco.inicio),
         left: `${String(bloco.coluna * largura)}%`,
         width: `${String(largura)}%`,
+        backgroundColor: cor.fundo,
+        color: cor.texto,
       }}
     >
       <CircleCheck aria-hidden className="mt-px size-3.5 shrink-0" />

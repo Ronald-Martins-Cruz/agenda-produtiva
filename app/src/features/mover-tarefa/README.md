@@ -45,7 +45,9 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 2. O arraste só começa depois de `LIMIAR_ARRASTE_PX` (5 px): antes disso,
    soltar é um clique e abre os detalhes. Começado, um fantasma
    `position: fixed` num portal segue o ponteiro, com `pointer-events: none`
-   e o nome "Movendo: título[, hora de destino]". Sobre uma coluna de
+   e o nome "Movendo: título[, hora de destino]", na cor da tarefa
+   (`useCorDaTarefa` de `@/entities/categoria`, esmaecida e riscada na
+   concluída). Sobre uma coluna de
    horários, ele tem a altura da duração da tarefa (`alturaNaColuna`: a
    inteira, também a da que atravessa a meia-noite, pega pela noite; vinda
    da faixa, `DURACAO_PADRAO_MINUTOS`; no mínimo `MINUTOS_MINIMOS_BLOCO`);
@@ -82,7 +84,8 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
   `comMovimento` e `alturaNaColuna`.
 - `ui/`: `ArrastarTarefas`, o motor do ponteiro (`_useArraste`), o fluxo
   depois de soltar (`_useMover`), o fantasma (`_FantasmaArraste`, que lê uma
-  loja própria para andar o ponteiro não redesenhar as grades), o alvo sob o
+  loja própria para andar o ponteiro não redesenhar as grades, e
+  `_CaixaDoFantasma`, o bloco na cor da tarefa), o alvo sob o
   ponteiro (`_alvoSob`), a tarefa que não se arrasta
   (`_usePressionarSemArrastar`). O aviso de falha é mostrado por
   `desfazer-tarefa`.

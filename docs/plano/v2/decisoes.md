@@ -461,6 +461,45 @@ por ele.
 
 ---
 
+## Fase 28 — A cor da categoria na agenda
+
+**A cor da tarefa sai de um hook da entidade de categorias.**
+*(Construtor, aceito pelo revisor.)* `useCorDaTarefa({ categoriaId,
+concluida })`, em `@/entities/categoria`, é o ponto único: `buscar(id).cor`
+→ `tokensDaCor`. O tipo é estrutural (`TarefaPintada`), para a entidade de
+categorias não importar a de ocorrência. Nenhuma feature tem tabela de cores.
+
+**A concluída esmaece misturando a cor com o fundo.** *(Construtor, aceito
+pelo revisor.)* `color-mix(in srgb, var(--categoria-<cor>) 25%,
+var(--background))`, com o texto da concluída de antes
+(`--tarefa-concluida-foreground`), e continua riscada. Segue o tema sozinha,
+sem token novo. Os 25 % são medida visual, em `paleta.ts`, e não no design
+§9, como o `MINUTOS_PARA_DUAS_LINHAS`.
+
+**A cor neutra fica também para quando as categorias ainda não chegaram.**
+*(Construtor, aceito pelo revisor.)* O `categoriaId` nulo é tratado numa
+linha só, em `useCategoriaDaTarefa.ts`. Quando a fase 27 torna o tipo não
+nulo, sai só essa linha. O `COR_NEUTRA` de `corDaTarefa` fica, porque é a cor
+de uma tarefa cujo id o `buscar` não acha: a árvore da sessão ainda não
+chegou, ou a carga falhou.
+
+**No Mês, o ponto da cor substitui o ícone na tarefa com hora.**
+*(Construtor, aceito pelo revisor.)* É o "ponto antes da hora" do Google. A
+tarefa sem hora fica com o fundo da cor e mantém o ícone.
+
+**Nos detalhes, o quadradinho do título também pinta, com a cor da tarefa.**
+*(Construtor, aceito pelo revisor.)* Na concluída, ele fica esmaecido, como
+o bloco. A linha da categoria tem a amostra da categoria, com a cor cheia, e
+o caminho.
+
+**Os E2E esperam a cor exata da categoria, e não "diferente do token".**
+*(Decisão do subcoordenador, achado do revisor.)* As categorias e as
+ocorrências chegam por pedidos separados. Uma espera que só exige uma cor
+diferente da cheia passava também com a neutra, e o cenário seguia antes da
+cor chegar.
+
+---
+
 ## Fase 29 — Análise na API
 
 **O planejado é a soma da produtividade com o hoje no fim do período.**

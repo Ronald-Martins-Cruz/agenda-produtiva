@@ -5,10 +5,8 @@ import type { Ocorrencia } from "@/entities/ocorrencia";
 import {
   dataPorExtenso,
   diaDaSemanaAbreviado,
-  numeroDoDia,
   type DataCivil,
 } from "@/shared/lib/data-civil";
-import { cn } from "@/shared/lib/tailwind";
 import {
   Popover,
   PopoverAnchor,
@@ -18,9 +16,9 @@ import {
 
 import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
+import { NumeroDoPopover } from "./_NumeroDoPopover";
 import { TarefaMes } from "./_TarefaMes";
 import { textoDoMais } from "./_textos";
-import { useAbrirDia } from "./_useAbrirDia";
 
 type PropsPopoverDia = {
   dia: DataCivil;
@@ -35,7 +33,7 @@ type PropsPopoverDia = {
 
 /**
  * O "+N mais" da célula e o popover que ele abre, como no do Google: o dia da
- * semana e o número (que abre a visão Dia), o Fechar e todas as tarefas do
+ * semana e o número (`NumeroDoPopover`), o Fechar e todas as tarefas do
  * dia. O popover se ancora no topo da célula e a cobre; fecha com Esc, com
  * clique fora e com o Fechar, e também quando uma tarefa dele começa a ser
  * arrastada (aberto, ele cobriria as células onde soltar).
@@ -49,7 +47,6 @@ export function PopoverDia({
   arraste,
 }: PropsPopoverDia) {
   const [aberto, setAberto] = useState(false);
-  const abrirDia = useAbrirDia();
   const nomeDoDia = dataPorExtenso(dia);
 
   return (
@@ -78,21 +75,7 @@ export function PopoverDia({
           <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
             {diaDaSemanaAbreviado(dia)}
           </span>
-          <button
-            type="button"
-            aria-label={`Abrir o dia ${nomeDoDia}`}
-            onClick={() => {
-              abrirDia(dia);
-            }}
-            className={cn(
-              "flex size-11 items-center justify-center rounded-full text-[26px] leading-none focus-visible:outline-2",
-              ehHoje
-                ? "bg-hoje text-hoje-foreground hover:brightness-110"
-                : "hover:bg-sobreposicao",
-            )}
-          >
-            {numeroDoDia(dia)}
-          </button>
+          <NumeroDoPopover dia={dia} ehHoje={ehHoje} />
           <button
             type="button"
             aria-label="Fechar"

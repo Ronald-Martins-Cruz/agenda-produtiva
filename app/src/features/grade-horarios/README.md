@@ -27,6 +27,15 @@ expande repetição nem decide regra, e não calcula término para gravar.
   delas. A manhã não se arrasta (o ponteiro é o de clique); o clique, nas
   duas, abre os detalhes.
 
+## A cor (fase 28)
+
+O bloco com hora (as duas partes da que atravessa a meia-noite) e a tarefa da
+faixa "dia inteiro" têm o fundo e o texto da categoria da tarefa, por
+`useCorDaTarefa(ocorrencia)` de `@/entities/categoria`, em `style` (a cor vem
+da API; não há classe por cor). A concluída fica riscada, com a cor
+esmaecida. O fantasma da criação continua na cor neutra (`bg-tarefa`): ele não
+espera a escolha da categoria.
+
 ## Interface pública
 
 - `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoClicarHorario?, arraste? })`: um

@@ -22,12 +22,14 @@ const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
 const SAB_10 = "sábado, 10 de outubro de 2026";
 const DOM_11 = "domingo, 11 de outubro de 2026";
+const SEG_12 = "segunda-feira, 12 de outubro de 2026";
 
 const UM_MINUTO_MS = 60_000;
 const QUARTA_23H59M30S = new Date("2026-10-07T23:59:30-03:00");
 const QUARTA_22H = new Date("2026-10-07T22:00:00-03:00");
 const QUINTA_8H = new Date("2026-10-08T08:00:00-03:00");
 const SABADO_23H59M30S = new Date("2026-10-10T23:59:30-03:00");
+const DOMINGO_23H59M30S = new Date("2026-10-11T23:59:30-03:00");
 const VESPERA_DE_ANO_NOVO = new Date("2026-12-31T23:59:30-03:00");
 
 /** Registra as chamadas a `/ocorrencias` feitas daqui em diante. */
@@ -137,6 +139,25 @@ test("no Mês, o destaque da célula passa para o dia novo", async ({
   await expect(mes.celulaDeHoje).toHaveAccessibleName(QUI_08);
   await expect(produtividade.doDia(mes.celula(QUI_08))).toHaveText("0%");
   await casca.esperarCaminho("/mes/2026/10/7");
+});
+
+test("no Mês, o popover do +N mais aberto passa a marcar o número do dia novo", async ({
+  page,
+}) => {
+  // Seg 12/10 tem seis tarefas: a célula mostra quatro e "+2 mais" (010 e 020).
+  await fixarRelogio(page, DOMINGO_23H59M30S);
+  await entrar(page, "/mes/2026/10/11");
+  const mes = new GradeMensal(page);
+  await mes.mais(mes.celula(SEG_12)).click();
+  const popover = mes.popoverDoDia(SEG_12);
+  await expect(mes.tarefasEm(popover)).toHaveCount(6);
+  await expect(mes.hojeEm(popover)).toHaveCount(0);
+
+  await page.clock.runFor(UM_MINUTO_MS);
+
+  await expect(mes.celulaDeHoje).toHaveAccessibleName(SEG_12);
+  await expect(popover).toBeVisible();
+  await expect(mes.hojeEm(popover)).toHaveAccessibleName(`Abrir o dia ${SEG_12}`);
 });
 
 test.describe("a máquina dormiu", () => {

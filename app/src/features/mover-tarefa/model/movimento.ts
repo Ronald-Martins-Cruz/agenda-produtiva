@@ -68,6 +68,7 @@ export function comMovimento(
           atual.titulo,
           atual.descricao,
           atual.peso,
+          atual.categoriaId,
           atual.concluida,
           atual.repetida,
         )

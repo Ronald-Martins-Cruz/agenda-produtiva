@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 27 (vaga 2), 30 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `67214ba` (fase 28)
+**Em andamento:** 27 (vaga 2), 31 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `d950875` (fase 30)
 
 ---
 
@@ -45,8 +45,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | 🔄 em andamento | 2 | — | — |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ✅ concluída | — | `67214ba` | [28](handoffs/28-cores-agenda.md) |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ✅ concluída | — | `e75f25f` | [29](handoffs/29-analise-api.md) |
-| 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | 🔄 em andamento | 1 | — | — |
-| 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ⬜ a fazer | — | — | — |
+| 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ✅ concluída | — | `d950875` | [30](handoffs/30-analise-tela.md) |
+| 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | 🔄 em andamento | 1 | — | — |
 | 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | ⬜ a fazer | — | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -73,7 +73,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 30 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 31 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 27 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -110,6 +110,24 @@ foi resolvido, a partir do relatório do subcoordenador)*
   recuperação (`57P03`) durante o E2E.
 - **Fantasma sobre a faixa** (fase 24, revisor): ao arrastar uma tarefa longa
   para a faixa "dia inteiro", o fantasma fica com a altura do bloco. Só visual.
+- **Ano nas pontas do calendário** (fase 30, revisor): em
+  `/analise/ano/9999/1/1`, "Próximo ano" lança `RangeError` no clique e nada
+  acontece; o mesmo vale para "Ano anterior" em `/analise/ano/1/2/1`
+  (`entities/visao/model/periodoDaAnalise.ts:93-95`). Escolher Personalizado a
+  partir do Ano 9999, ou de uma semana que começa antes de 01/02/0001, gera uma
+  URL que não vale e leva à semana de hoje.
+- **A Análise pede `GET /produtividade/dias` sem usar** (fase 30): o
+  indicador reaproveita o `ProvedorProdutividade`, que sempre pede os dias. O
+  conserto é tornar os dias opcionais em `entities/produtividade`.
+- **Resto da calculadora em `entities/produtividade`** (fase 30, revisor):
+  ninguém mais lê os campos `hoje` e `versao` do `ValorProdutividade`, e o
+  comentário da linha 23 de `ValorProdutividade.ts` ainda fala da calculadora.
+- **Regra do Personalizado em duas cópias** (fase 30, revisor):
+  `personalizadoDe` em `entities/visao` (a URL) e `validarPeriodo` em
+  `features/analise` (os campos, com as mensagens). Hoje dão o mesmo resultado.
+- **Massa da Análise** (fase 30): `api/sql/teste/050-analise.sql`, usuário 5
+  (`usuario.analise@example.com`), categorias 50 a 61 e tarefas 60 a 75. A
+  primeira categoria criada pela API tem id 62, e o primeiro usuário, o 6.
 - **Concluída esmaecida nos popovers** (fase 28, revisor): a cor da concluída
   se mistura com `--background`, mas os popovers do "+N mais" e dos detalhes
   usam `--popover`. No escuro, o bloco concluído fica mais escuro que o fundo
@@ -152,11 +170,6 @@ que uma fase da v2 resolve dizem qual.
   `ocorrencia` volta nula ao desfazer uma alteração gravada antes dela (e dá
   500 se for `not null`). *Resolvida pelas migrações da v2:* a `005` só traz
   colunas nulas, e a `006` e a `007` limpam o diário (decisões da montagem).
-- **Comentários com "barra lateral" e "minicalendário"** (fase 23, revisor):
-  continuam em `features/produtividade` (README, `PainelProdutividade`,
-  `_SeletorData`, `_CabecalhoDoSeletor`, `_GradeDoSeletor`), no comentário do
-  `SEMANAS_SELETOR_DATA` e no nome de um cenário do `produtividade.spec.ts`.
-  *A fase 30, dona da calculadora, limpa.*
 - **Página de edição duplica a criação** (fase 13): `PESOS`, o campo de peso,
   os de data e hora e o início padrão repetem os de `features/criar-tarefa`.
   *As fases 25 e 27 põem o término e a categoria num lugar só; a duplicação

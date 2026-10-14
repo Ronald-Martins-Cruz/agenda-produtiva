@@ -30,7 +30,7 @@ type LinhaTarefa = {
   hora: string | null;
   horaFim: string | null;
   peso: number;
-  categoriaId: string | number | null;
+  categoriaId: string | number;
   regra: string | null;
   concluidaEm: Date | null;
 };
@@ -622,26 +622,23 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       hora: linha.hora,
       horaFim: linha.horaFim,
       peso: linha.peso,
-      categoriaId: this.idOuNulo(linha.categoriaId),
+      categoriaId: Number(linha.categoriaId),
       concluidaEm: linha.concluidaEm,
       repeticao: linha.regra === null ? null : deRrule(linha.regra),
     });
   }
 
-  /** O `bigint` do pg volta como texto. */
-  private idOuNulo(id: string | number | null): number | null {
-    return id === null ? null : Number(id);
-  }
-
   private mapearExcecao(linha: LinhaExcecao): ExcecaoOcorrencia {
-    const { titulo, descricao, data, peso } = linha;
-    // O check `ocorrencia_editada_completa` garante os campos da editada.
+    const { titulo, descricao, data, peso, categoriaId } = linha;
+    // Os checks `ocorrencia_editada_completa` e `ocorrencia_categoria_na_editada`
+    // garantem os campos da editada. O `bigint` do pg volta como texto.
     const edicao =
       linha.editada &&
       titulo !== null &&
       descricao !== null &&
       data !== null &&
-      peso !== null
+      peso !== null &&
+      categoriaId !== null
         ? {
             titulo,
             descricao,
@@ -649,7 +646,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
             hora: linha.hora,
             horaFim: linha.horaFim,
             peso,
-            categoriaId: this.idOuNulo(linha.categoriaId),
+            categoriaId: Number(categoriaId),
           }
         : null;
 

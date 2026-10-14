@@ -29,13 +29,14 @@ export type Rascunho = InicioTarefa & { horaFim: string | null; titulo: string }
 /**
  * O corpo de `POST /tarefas`: uma avulsa, ou uma série com a `repeticao`
  * (fase 13, a página completa). `horaFim` é o término, que vai sempre que há
- * hora (fase 25); sem hora, `null`.
+ * hora (fase 25); sem hora, `null`. `categoriaId` é obrigatória (fase 27).
  */
 export type DadosNovaTarefa = InicioTarefa & {
   horaFim: string | null;
   titulo: string;
   descricao: string;
   peso: number;
+  categoriaId: number;
   repeticao?: Repeticao | null;
 };
 

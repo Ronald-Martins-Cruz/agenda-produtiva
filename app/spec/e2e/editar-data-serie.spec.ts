@@ -52,6 +52,7 @@ async function criarSerie(
   await edicao.titulo.fill(titulo);
   await edicao.data.fill(data);
   await edicao.escolherRepeticao(atalho);
+  await edicao.escolherCategoriaPadrao();
   await edicao.salvar.click();
   await new Casca(page).esperar();
 }

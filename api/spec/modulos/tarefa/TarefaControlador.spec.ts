@@ -220,6 +220,19 @@ describe("TarefaControlador", () => {
       });
     });
 
+    it("responde 422 com o envelope de erro ao criar sem categoria", async () => {
+      const { status, corpo } = await chamar("POST", "/tarefas", {
+        titulo: "Sem categoria",
+        data: "2027-05-12",
+      });
+
+      expect(status).toBe(422);
+      expect(corpo).toEqual({
+        codigo: "EntradaInvalidaException",
+        errors: ["categoriaId: categoriaId e obrigatorio"],
+      });
+    });
+
     it("responde 422 com o envelope de erro para a categoria de outro usuario, sem criar", async () => {
       const { status, corpo } = await chamar("POST", "/tarefas", {
         categoriaId: categoriaDe(2),

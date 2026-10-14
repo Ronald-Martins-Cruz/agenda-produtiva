@@ -24,7 +24,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * Os campos do popover rápido de criação, como estão na tela: a data, a hora
  * (o "Início") e o término (`horaFim`) são o texto dos campos (podem estar
  * vazios ou incompletos enquanto o usuário digita). Com `diaInteiro`, a hora
- * e o término são ignorados.
+ * e o término são ignorados. A categoria começa vazia (`null`): não há
+ * padrão, e sem ela não se salva (fase 27).
  */
 export type FormularioCriacao = {
   titulo: string;
@@ -32,6 +33,7 @@ export type FormularioCriacao = {
   hora: string;
   horaFim: string;
   diaInteiro: boolean;
+  categoriaId: number | null;
   peso: number;
   descricao: string;
 };
@@ -74,6 +76,7 @@ export function formularioInicial(
     hora,
     horaFim: terminoPadrao(hora),
     diaInteiro: inicio.hora === null,
+    categoriaId: null,
     peso: PESO_PADRAO,
     descricao: "",
   };
@@ -100,15 +103,17 @@ export function rascunhoDo(formulario: FormularioCriacao): Rascunho | null {
 
 /**
  * O corpo de `POST /tarefas`, com o término sempre que há hora, ou `null` se
- * ainda não dá para salvar: o título vazio (ou só com espaços), a data
- * inválida, ou, sem "Dia inteiro", o início e o término incompletos ou iguais.
+ * ainda não dá para salvar: o título vazio (ou só com espaços), sem
+ * categoria, a data inválida, ou, sem "Dia inteiro", o início e o término
+ * incompletos ou iguais.
  */
 export function dadosDaTarefa(
   formulario: FormularioCriacao,
 ): DadosNovaTarefa | null {
   const titulo = formulario.titulo.trim();
   const rascunho = rascunhoDo(formulario);
-  if (titulo === "" || rascunho === null) {
+  const { categoriaId } = formulario;
+  if (titulo === "" || categoriaId === null || rascunho === null) {
     return null;
   }
   if (!formulario.diaInteiro && !horarioValido(formulario)) {
@@ -121,5 +126,6 @@ export function dadosDaTarefa(
     hora: rascunho.hora,
     horaFim: rascunho.horaFim,
     peso: formulario.peso,
+    categoriaId,
   };
 }

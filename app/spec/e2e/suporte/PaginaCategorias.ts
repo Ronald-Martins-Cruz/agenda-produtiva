@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { Casca } from "./Casca";
+import { lerTokenDaCategoria, type Cores } from "./cor";
 
 /** As dez cores da paleta, pelo nome que o seletor mostra (o nome acessível de cada amostra). */
 export const NOMES_DAS_CORES = [
@@ -216,19 +217,10 @@ export class PaginaCategorias {
 
   /**
    * As cores computadas de um token da paleta no tema em vigor: `fundo`
-   * (`--categoria-<cor>`) e `texto` (`--categoria-<cor>-foreground`), lidas
-   * por uma sonda, no mesmo formato `rgb(...)` da amostra.
+   * (`--categoria-<cor>`) e `texto` (`--categoria-<cor>-foreground`), no mesmo
+   * formato `rgb(...)` da amostra. É o `lerTokenDaCategoria` de `cor.ts`.
    */
-  async lerToken(cor: CorDaPaleta): Promise<{ fundo: string; texto: string }> {
-    return this.page.evaluate((nome) => {
-      const sonda = document.createElement("div");
-      sonda.style.backgroundColor = `var(--categoria-${nome})`;
-      sonda.style.color = `var(--categoria-${nome}-foreground)`;
-      document.body.appendChild(sonda);
-      const estilo = getComputedStyle(sonda);
-      const lido = { fundo: estilo.backgroundColor, texto: estilo.color };
-      sonda.remove();
-      return lido;
-    }, cor);
+  async lerToken(cor: CorDaPaleta): Promise<Cores> {
+    return lerTokenDaCategoria(this.page, cor);
   }
 }

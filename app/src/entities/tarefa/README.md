@@ -7,15 +7,16 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
 
 - `Tarefa` e `Repeticao` (classes com `deObjeto`): a resposta de
   `GET /tarefas/:id`. Numa série, `data` é o início e `concluida` é sempre
-  `false`. `horaFim` (fase 25) é o término, `null` sem hora. `Repeticao` achata a união da API: `frequencia`, `intervalo`,
+  `false`. `horaFim` (fase 25) é o término, `null` sem hora. `categoriaId`
+  (fase 27) é a categoria, sempre presente. `Repeticao` achata a união da API: `frequencia`, `intervalo`,
   `diasSemana` (só na semanal), `mensal` (só na mensal) e `termino`.
 - Tipos: `Escopo` (`"esta" | "seguintes" | "todas"`) e `ESCOPOS`,
   `RespostaEscopo` (`Escopo | "cancelado"`), `InicioTarefa` (`{ data, hora }`,
   `hora` nula = dia inteiro), `Rascunho` (`InicioTarefa & { horaFim,
   titulo }`, o fantasma que as grades desenham; `horaFim` nulo sem hora ou
   com o término incompleto), `DadosNovaTarefa` (o corpo do `POST /tarefas`,
-  com o `horaFim` sempre que há hora) e `AlvoOcorrencia` (`{ tarefaId,
-  dataOriginal }`).
+  com o `horaFim` sempre que há hora e a `categoriaId`, obrigatória) e
+  `AlvoOcorrencia` (`{ tarefaId, dataOriginal }`).
 - `tarefaService` (`TarefaService`): `criar(dados)`, `editar(alvo,
   mudancas, escopo)` (fase 13), `buscar(id, signal?)`,
   `definirConclusao(alvo, concluida)`, `mover(alvo, mudancas, escopo)`
@@ -25,7 +26,7 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   exclusão não mandam `dataOriginal` nem `escopo`.
 - `MudancasTarefa` (fase 13): o corpo do `PATCH`, só com os campos que o
   usuário mudou (`titulo`, `descricao`, `data`, `hora`, `horaFim`, `peso`,
-  `repeticao`). A `hora` e o `horaFim` vão juntos quando um dos dois mudou. `DadosNovaTarefa` aceita a `repeticao` (uma série nova).
+  `categoriaId`, `repeticao`). A `hora` e o `horaFim` vão juntos quando um dos dois mudou. `DadosNovaTarefa` aceita a `repeticao` (uma série nova).
 - `Repeticao.toJSON()` (fase 13): a repetição na forma que a API recebe (a
   união por frequência, sem `diasSemana`/`mensal` de outra frequência); o
   `JSON.stringify` dos corpos de `criar` e `editar` a usa.
@@ -63,3 +64,23 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   `atravessaMeiaNoite(hora, horaFim)` (menor que o início e diferente de
   00:00, como a API), `terminoIgualAoInicio` e `horarioValido` (as duas horas
   completas e diferentes). Nada disso grava: quem decide é a API.
+
+### O campo Categoria (fase 27)
+
+- `CampoCategoria({ categoriaId, aoMudar })`: a categoria da tarefa, no
+  popover rápido e na página de edição (é o único lugar do campo). Um
+  `combobox` "Categoria" (o rótulo ao lado, com o ícone) que mostra a cor e
+  o caminho da escolhida ("Saúde › Sono"), ou "Escolha a categoria"
+  (`ESCOLHA_A_CATEGORIA`) com `categoriaId` nula. A categoria da tarefa que
+  foi arquivada depois aparece como "Saúde › Sono (arquivada)"
+  (`textoDaCategoria`). O clique abre, num popover do Radix, o `Command` do
+  shadcn (cmdk): o filtro (`combobox` "Filtrar categorias") e a lista
+  (`listbox` "Categorias", uma `option` por categoria ativa, com a cor e o
+  caminho, na ordem da árvore; a escolhida vem marcada). O filtro é o
+  `filtrarCategorias` de `@/entities/categoria` (por trecho, sem diferença
+  de maiúsculas e acentos), e não o do cmdk. O clique, as setas e o Enter
+  escolhem (cmdk; o Enter não envia o formulário de quem usa); Esc fecha só
+  a lista (a camada do Radix). Escolher chama `aoMudar(id)` e fecha a lista.
+- Lê `useCategorias()` (`ativas` e `buscar`): precisa estar sob o
+  `ProvedorCategorias`. Não guarda a escolha: quem usa a controla e
+  desabilita o Salvar sem ela.

@@ -22,12 +22,16 @@ test.afterAll(async () => {
   await restaurarMassa();
 });
 
-/** Abre a página de criação completa (`/tarefas/nova`), com a sessão já aberta. */
+/**
+ * Abre a página de criação completa (`/tarefas/nova`), com a sessão já aberta
+ * e a categoria padrão dos testes escolhida (sem ela, não se salva).
+ */
 async function abrirNova(page: Page): Promise<PaginaEdicao> {
   await entrar(page, "/semana/2026/10/6");
   await page.goto("/tarefas/nova");
   const edicao = new PaginaEdicao(page);
   await edicao.esperar();
+  await edicao.escolherCategoriaPadrao();
   return edicao;
 }
 

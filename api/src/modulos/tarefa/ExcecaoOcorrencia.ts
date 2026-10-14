@@ -9,10 +9,10 @@ export type EdicaoOcorrencia = {
   horaFim: string | null;
   peso: number;
   /**
-   * A categoria da ocorrencia (fase 22), gravada em toda editada, como o peso:
-   * nula quer dizer "sem categoria", e nao "a da serie".
+   * A categoria da ocorrencia (fase 22), gravada em toda editada, como o peso
+   * (a 007 a exige na editada).
    */
-  categoriaId: number | null;
+  categoriaId: number;
 };
 
 type DadosExcecaoOcorrencia = {

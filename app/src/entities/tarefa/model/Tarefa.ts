@@ -18,6 +18,8 @@ export class Tarefa {
     /** O término "HH:mm" (menor que a hora: no dia seguinte), ou `null` sem hora. */
     public readonly horaFim: string | null,
     public readonly peso: number,
+    /** A categoria ou subcategoria (obrigatória desde a fase 27). */
+    public readonly categoriaId: number,
     public readonly concluida: boolean,
     public readonly repeticao: Repeticao | null,
   ) {}
@@ -31,6 +33,7 @@ export class Tarefa {
     hora,
     horaFim,
     peso,
+    categoriaId,
     concluida,
     repeticao,
   }: any): Tarefa {
@@ -45,6 +48,7 @@ export class Tarefa {
       horario === null ? null : String(horario),
       termino === null ? null : String(termino),
       Number(peso),
+      Number(categoriaId),
       Boolean(concluida),
       regra === null ? null : Repeticao.deObjeto(regra),
     );

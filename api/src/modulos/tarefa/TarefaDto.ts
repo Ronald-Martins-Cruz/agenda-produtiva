@@ -16,8 +16,8 @@ export class TarefaDto {
   /** O termino (fase 21): nulo no dia inteiro; menor que `hora` = no dia seguinte. */
   readonly horaFim: string | null;
   readonly peso: number;
-  /** A categoria ou subcategoria (fase 22); nula so na tarefa que ainda nao tem. */
-  readonly categoriaId: number | null;
+  /** A categoria ou subcategoria (fase 22), obrigatoria (fase 27). */
+  readonly categoriaId: number;
   readonly concluida: boolean;
   readonly concluidaEm: string | null;
   /** Estruturada (design 8.3); nula numa avulsa. */

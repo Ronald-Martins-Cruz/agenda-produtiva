@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.9.0
+  version: 0.10.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
@@ -235,9 +235,10 @@ paths:
         data. Se o termino deixa a serie sem nenhuma ocorrencia (um termino
         `em` antes da primeira), responde 422 com
         `repeticao: a repeticao termina antes da primeira ocorrencia`.
-        `categoriaId` e a categoria ou subcategoria da tarefa, por ora
-        opcional (ausente ou nula, a tarefa fica sem categoria). Ela tem de
-        existir e ser do usuario (senao, 422
+        `categoriaId` e a categoria ou subcategoria da tarefa, obrigatoria:
+        ausente responde 422 `categoriaId: categoriaId e obrigatorio`, e nula,
+        422 `categoriaId: categoriaId deve ser o id de uma categoria`. Ela tem
+        de existir e ser do usuario (senao, 422
         `categoriaId: categoria nao encontrada`) e nao estar arquivada (409).
         O `alteracaoId` da resposta desfaz a criacao
         (`POST /alteracoes/{id}/desfazer`).
@@ -1797,12 +1798,8 @@ components:
           maximum: 10
           example: 2
         categoriaId:
-          type:
-            - integer
-            - "null"
-          description: >
-            A categoria ou subcategoria (`GET /categorias`). Nula so na tarefa
-            que ainda nao tem.
+          type: integer
+          description: A categoria ou subcategoria (`GET /categorias`).
           example: 12
         concluida:
           type: boolean
@@ -1872,6 +1869,7 @@ components:
       required:
         - titulo
         - data
+        - categoriaId
       properties:
         titulo:
           type: string
@@ -1904,14 +1902,9 @@ components:
           maximum: 10
           default: 5
         categoriaId:
-          type:
-            - integer
-            - "null"
+          type: integer
           minimum: 1
-          description: >
-            Uma categoria ou subcategoria do usuario, nao arquivada. Nula ou
-            ausente = sem categoria.
-          default: null
+          description: Uma categoria ou subcategoria do usuario, nao arquivada.
         repeticao:
           description: Nula ou ausente = tarefa avulsa.
           default: null
@@ -2030,12 +2023,9 @@ components:
           type: integer
           example: 8
         categoriaId:
-          type:
-            - integer
-            - "null"
+          type: integer
           description: >
             A da ocorrencia editada com `esta`, se houver; senao, a da tarefa.
-            Nula so na tarefa que ainda nao tem.
           example: 3
         concluida:
           type: boolean

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { arrastar } from "./suporte/arrastar";
 import { AvisoDesfazer } from "./suporte/AvisoDesfazer";
+import { ESCOLHA_A_CATEGORIA } from "./suporte/CampoCategoria";
 import { Casca } from "./suporte/Casca";
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { GradeHorarios } from "./suporte/GradeHorarios";
@@ -202,6 +203,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   await expect(criacao.inicio).toHaveValue("09:00");
   await criacao.titulo.fill(ORCAMENTO);
   await criacao.peso.selectOption("3");
+  await criacao.categoria.escolher("Carreira › Trabalho");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
   await expect(naColuna(DOM_04, ORCAMENTO)).toHaveAccessibleName(`${ORCAMENTO}, 09:00`);
@@ -213,6 +215,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   await expect(criacao.diaInteiro).toBeChecked();
   await criacao.titulo.fill(ESCOLA);
   await criacao.peso.selectOption("8");
+  await criacao.categoria.escolher("FAR");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
   await expect(grade.tarefa(grade.diaInteiro(DOM_04), ESCOLA)).toHaveAccessibleName(ESCOLA);
@@ -224,6 +227,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   await expect(criacao.inicio).toHaveValue("14:00");
   await criacao.titulo.fill(RELATORIO);
   await criacao.peso.selectOption("6");
+  await criacao.categoria.escolher("Carreira › Trabalho");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
   await expect(naColuna(SEG_05, RELATORIO)).toHaveAccessibleName(`${RELATORIO}, 14:00`);
@@ -240,6 +244,8 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   await expect(edicao.data).toHaveValue("2026-10-04");
   await expect(edicao.inicio).toHaveValue("07:00");
   await expect(edicao.peso).toHaveValue("4");
+  await expect(edicao.categoria.campo).toHaveText(ESCOLHA_A_CATEGORIA);
+  await edicao.categoria.escolher("Saúde › Atividade física");
   await edicao.escolherRepeticao(TODOS_OS_DIAS_UTEIS);
   await edicao.salvar.click();
 
@@ -357,6 +363,7 @@ async function passo6({ page, casca, detalhes, avisos, edicao, doDia, naColuna, 
   await expect(edicao.titulo).toHaveValue(EXERCICIOS);
   await expect(edicao.data).toHaveValue("2026-10-06");
   await expect(edicao.repeticao).toHaveValue(TODOS_OS_DIAS_UTEIS);
+  await expect(edicao.categoria.campo).toHaveText("Saúde › Atividade física");
   await expect(edicao.peso).toHaveValue("4");
   await edicao.peso.selectOption("7");
   await edicao.salvar.click();

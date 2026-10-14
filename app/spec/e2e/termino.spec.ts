@@ -105,6 +105,7 @@ test.describe("o término no popover rápido", () => {
     expect(await grade.linhasDoTexto(fantasma)).toEqual(["(Sem título)", "16:00 – 17:45"]);
 
     await criacao.titulo.fill("Ligar para o banco");
+    await criacao.escolherCategoriaPadrao();
     const post = proximoPost(page);
     await criacao.salvar.click();
     expect((await post).postDataJSON()).toMatchObject({
@@ -143,6 +144,7 @@ test.describe("o término no popover rápido: a meia-noite e o término igual ao
     await criacao.termino.fill("07:00");
 
     await criacao.titulo.fill("Viagem noturna");
+    await criacao.escolherCategoriaPadrao();
     const post = proximoPost(page);
     await criacao.salvar.click();
     expect((await post).postDataJSON()).toMatchObject({
@@ -171,6 +173,7 @@ test.describe("o término no popover rápido: a meia-noite e o término igual ao
     const criacao = new PopoverCriacao(page);
     await new GradeHorarios(page).clicarNoHorario(QUA_07, minutos(15, 40));
     await criacao.titulo.fill("Sem duracao");
+    await criacao.escolherCategoriaPadrao();
     await expect(criacao.salvar).toBeEnabled();
     await expect(criacao.avisoDoTermino).toHaveCount(0);
 
@@ -194,6 +197,7 @@ test.describe("o término do popover rápido na página", () => {
     await grade.clicarNoHorario(QUA_07, minutos(15, 40));
     await criacao.titulo.fill("Dentista");
     await criacao.termino.fill("17:15");
+    await criacao.escolherCategoriaPadrao();
     await criacao.dialogo.getByRole("button", { name: "Mais opções", exact: true }).click();
 
     const edicao = new PaginaEdicao(page);
@@ -288,6 +292,7 @@ test.describe("a página aberta pelo endereço numa série que atravessa a meia-
     await grade.clicarNoHorario(QUA_07, minutos(23, 10));
     await criacao.titulo.fill(PLANTAO);
     await criacao.termino.fill("07:00");
+    await criacao.escolherCategoriaPadrao();
     await criacao.dialogo.getByRole("button", { name: "Mais opções", exact: true }).click();
     const nova = new PaginaEdicao(page);
     await nova.escolherRepeticao("Diariamente");

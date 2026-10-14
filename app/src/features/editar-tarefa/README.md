@@ -3,7 +3,9 @@
 A página de edição (design §5.7), no molde da página "Mais opções" do
 Google: título, data, o par "Início" e "Término" (`CamposHorario`, de
 `@/entities/tarefa`, o mesmo do popover rápido) ou "Dia inteiro", repetição (atalhos e
-"Personalizar…"), peso e descrição, com o "×" de fechar e "Salvar". A mesma
+"Personalizar…"), categoria (`CampoCategoria`, de `@/entities/tarefa`, o mesmo
+do popover rápido; fase 27), peso e descrição, com o "×" de fechar e
+"Salvar". A mesma
 página cria uma tarefa nova com todos os campos (o "Mais opções" do popover
 rápido). O app só mostra e pede: a regra da repetição e dos escopos é da
 API.
@@ -20,7 +22,14 @@ API.
   com o que veio digitado do popover rápido (`digitado`) ou vazia no próximo
   horário cheio de hoje.
 - `CamposDigitados`: o que o "Mais opções" traz (`titulo`, `data`, `hora`,
-  `horaFim`, `diaInteiro`, `peso`, `descricao`).
+  `horaFim`, `diaInteiro`, `categoriaId`, `peso`, `descricao`).
+
+A categoria abre com a da ocorrência (ou da tarefa); na nova, vazia, e
+"Salvar" fica desabilitado sem ela (`dadosDoFormulario` devolve `null`). A
+arquivada aparece como "Saúde › Sono (arquivada)" e não está na lista; sem
+trocá-la, ela não vai no `PATCH` e continua valendo. Mudar a categoria numa
+repetida oferece os três escopos, como o peso, e o `PATCH` leva a
+`categoriaId` só quando ela mudou (`mudancasEntre`).
 
 `voltar` é o caminho da agenda de onde a página foi aberta.
 

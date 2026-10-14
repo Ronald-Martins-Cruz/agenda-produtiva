@@ -9,7 +9,8 @@ import type { CamposDigitados } from "@/features/editar-tarefa";
  *   o "Mais opções" mandam);
  * - `ocorrencia`: a ocorrência como os detalhes a mostravam (o `Ocorrencia`
  *   que vira objeto simples no histórico);
- * - `digitado`: os campos do popover rápido ("Mais opções").
+ * - `digitado`: os campos do popover rápido ("Mais opções"), com a categoria
+ *   escolhida (fase 27), se houver.
  */
 function campo(estado: unknown, nome: string): unknown {
   return typeof estado === "object" && estado !== null && nome in estado
@@ -40,9 +41,14 @@ export function ocorrenciaDoEstado(estado: unknown): Ocorrencia | null {
   }
 }
 
-/** Os campos digitados no popover rápido, ou `null` se não vieram inteiros. */
+/**
+ * Os campos digitados no popover rápido, ou `null` se não vieram inteiros. A
+ * categoria que não veio como número fica sem escolha.
+ */
 export function digitadoDoEstado(estado: unknown): CamposDigitados | null {
   const digitado = campo(estado, "digitado");
+  const categoria = campo(digitado, "categoriaId");
+  const categoriaId = typeof categoria === "number" ? categoria : null;
   const [titulo, data, hora, horaFim, diaInteiro, peso, descricao] = [
     "titulo",
     "data",
@@ -63,5 +69,5 @@ export function digitadoDoEstado(estado: unknown): CamposDigitados | null {
   ) {
     return null;
   }
-  return { titulo, data, hora, horaFim, diaInteiro, peso, descricao };
+  return { titulo, data, hora, horaFim, diaInteiro, categoriaId, peso, descricao };
 }

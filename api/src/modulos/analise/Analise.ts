@@ -102,7 +102,7 @@ export function ramosDe(categorias: readonly Categoria[]): Ramo[] {
  * `resultado`.
  */
 export class SomaDaAnalise {
-  private readonly porCategoria = new Map<number | null, SomaDaCategoria>();
+  private readonly porCategoria = new Map<number, SomaDaCategoria>();
 
   constructor(
     private readonly de: DataCivil,
@@ -150,11 +150,11 @@ export class SomaDaAnalise {
       ];
     });
 
-    // O total soma tudo, tambem a ocorrencia sem categoria (ate a fase 27).
+    // Toda ocorrencia tem categoria (fase 27): o total e a soma delas, o do painel.
     return new Analise(linhas, numeros(juntar([...acumulados.values()])));
   }
 
-  private daCategoria(categoriaId: number | null): SomaDaCategoria {
+  private daCategoria(categoriaId: number): SomaDaCategoria {
     let soma = this.porCategoria.get(categoriaId);
     if (soma === undefined) {
       soma = new SomaDaCategoria(this.de, this.ate, this.hoje);

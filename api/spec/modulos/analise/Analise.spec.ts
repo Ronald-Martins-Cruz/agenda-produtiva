@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { Analise, analisar, type Numeros } from "../../../src/modulos/analise/Analise.js";
-import { calcular } from "../../../src/modulos/produtividade/Produtividade.js";
 import {
   ALIMENTACAO,
   APARENCIA,
@@ -148,22 +147,6 @@ describe("Analise", () => {
         ["FAR", 3, ["Sono"]],
         ["Saúde", 2, ["Saúde"]],
       ]);
-    });
-
-    it("as categorias somam o painel, e a ocorrencia sem categoria entra so no total", () => {
-      const ocorrencias = [...carreira, ...sono, o("2026-10-04", null, 7, true), o("2026-10-09", FAR, 1, true)];
-      const painel = calcular(ocorrencias, de, ate, hoje);
-
-      const analise = analisar(ocorrencias, arvore(), de, ate, hoje);
-      const soma = (numero: "concluido" | "contam") =>
-        analise.categorias.reduce((total, c) => total + c.pontos[numero], 0);
-
-      expect(soma("concluido")).toBe(painel.pontosConcluidos - 7);
-      expect(soma("contam")).toBe(painel.pontosTotais - 7);
-      expect(analise.total.pontos).toEqual(
-        n(123, painel.pontosConcluidos, painel.pontosTotais, painel.percentual),
-      );
-      expect(analise.categorias.map((c) => c.nome)).toEqual(["Carreira", "FAR", "Saúde"]);
     });
   });
 });

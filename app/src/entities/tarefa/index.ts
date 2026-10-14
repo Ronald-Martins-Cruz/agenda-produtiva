@@ -21,6 +21,7 @@ export type {
 } from "./model";
 export { TarefaService, tarefaService } from "./api";
 export {
+  CampoCategoria,
   CamposHorario,
   descreverRepeticao,
   DialogoEscopo,

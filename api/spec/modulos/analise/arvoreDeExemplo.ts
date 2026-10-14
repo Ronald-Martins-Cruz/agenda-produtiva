@@ -55,7 +55,7 @@ export const d = (texto: string): DataCivil => dataCivil(texto);
 /** Uma ocorrencia de dia inteiro, ou com `horario` "HH:mm-HH:mm". */
 export function o(
   data: string,
-  categoriaId: number | null,
+  categoriaId: number,
   peso: number,
   concluida: boolean,
   horario?: string,

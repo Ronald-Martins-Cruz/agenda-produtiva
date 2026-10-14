@@ -36,7 +36,7 @@ configurações e celular. O que pode voltar um dia está no backlog (§12).
 | hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
 | término | `HH:mm`; **existe se e só se há hora**, e diferente dela. Menor que a hora quer dizer **no dia seguinte** (23:00 – 07:00). Sem informar, a hora + `DURACAO_PADRAO_MINUTOS` (23:30 → 00:30) |
 | peso | inteiro de **1 a 10**, padrão **5** |
-| categoria | uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
+| categoria | **obrigatória**, sem padrão: uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
 | concluída | sim ou não; guarda o instante da conclusão |
 
@@ -253,9 +253,6 @@ manhã no período seguinte.
   nenhuma ocorrência no período não aparecem.
 - **Igualdade com o painel:** as categorias somam exatamente o "N de M pontos"
   do painel do mesmo período: o concluído delas é o N, e o contam é o M.
-  (Enquanto a categoria da tarefa for opcional, até a fase 27, a tarefa sem
-  categoria entra só no total da Análise, e aí as categorias somam menos que
-  o painel.)
 - **Num período que já passou,** o planejado e o contam são iguais.
 - **Fatias** (as barras empilhadas do concluído): o período se fatia pelo
   tamanho, em dias contando as pontas: até `FATIA_DIARIA_MAXIMA_DIAS`, por dia
@@ -370,8 +367,9 @@ célula (`aria-current="date"`).
 
 Clicar num horário vazio (Dia e Semana) ou num dia (Mês) abre o
 **popover rápido**: título, data, **Início** e **Término** ou "dia inteiro",
-peso (padrão 5), descrição, "Mais opções" e "Salvar". "Mais opções" leva à
-página de edição com o que já foi digitado, o término incluído. O clique na
+**categoria**, peso (padrão 5), descrição, "Mais opções" e "Salvar". "Mais
+opções" leva à página de edição com o que já foi digitado, o término e a
+categoria incluídos. O clique na
 grade cria do começo do trecho de `MINUTOS_TRECHO_CLIQUE` clicado até
 `DURACAO_PADRAO_MINUTOS` depois (15:40 → 15:30 – 16:30); na faixa "dia
 inteiro" e no Mês, sem hora, e tirar o "Dia inteiro" põe o próximo horário
@@ -389,6 +387,17 @@ tarefa gravada).
   diferente do início." diz por quê. Nada disso é regra que grava: é o
   formulário, e quem decide o que vale é a API (§2).
 - O `POST` leva o término sempre que há hora.
+- **Categoria**, obrigatória e sem padrão: o campo começa vazio, com
+  "Escolha a categoria", e "Salvar" fica desabilitado sem ela, como sem
+  título. É uma caixa de combinação: o clique abre a lista das categorias e
+  subcategorias **ativas**, na ordem da árvore ("Saúde", "Saúde › Sono", …),
+  cada uma com a cor, e um filtro em cima. Digitar filtra por um trecho em
+  qualquer parte do caminho, sem diferença de maiúsculas e acentos: "sau"
+  traz "Saúde" e as filhas; "so" traz "Saúde › Sono", e também "FAR ›
+  Habilidades sociais" e "Carreira › Concursos". O clique, as setas e o Enter
+  escolhem (o Enter que escolhe não salva o popover); Esc fecha só a lista.
+  As arquivadas não estão na lista, e criar uma categoria se faz só na tela
+  Categorias (§5.10).
 
 ### 5.6 Detalhes
 
@@ -435,9 +444,17 @@ repetida pergunta o escopo (§3.1).
 - Só a repetição que o **usuário** mudou tira "Esta tarefa" do escopo. Mudar
   só a data (e com ela o atalho ou a regra da série) oferece os três; com
   "Esta tarefa", só essa ocorrência anda e a regra da série não muda.
+- A categoria é o mesmo campo do popover rápido (§5.5). A página abre com a
+  da ocorrência (a da edição "Esta tarefa", se houver); na tarefa nova, vazia,
+  e "Salvar" espera por ela. A categoria que foi arquivada depois aparece como
+  valor, "Saúde › Sono (arquivada)", mas não está na lista: salvar outro campo
+  a mantém, e trocar só se troca por uma ativa. Numa repetida, mudar a
+  categoria oferece os três escopos, como o peso (§3.1), e o `PATCH` só leva a
+  `categoriaId` quando ela mudou: com "Esta e as seguintes" e "Todas", a que
+  não vai é a da série.
 - Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva (mudar só
-  o término também conta; com "Dia inteiro", o início e o término dos campos
-  não contam) pergunta se descarta.
+  o término ou a categoria também conta; com "Dia inteiro", o início e o
+  término dos campos não contam) pergunta se descarta.
 - Depois de salvar, volta à visão de onde veio, na data da tarefa.
 
 ### 5.8 Arrastar e soltar
@@ -610,10 +627,9 @@ alternador Pontos | Horas e a tabela das categorias. Os números são os do
   tom pastel no claro, um tom apagado no escuro), e o texto é o
   `--tarefa-concluida-foreground` de antes; o contraste entre eles vai de
   4,95 (amarelo, no escuro) a 9,15 (amarelo, no claro), 4,5:1 ou mais nas dez
-  cores, nos dois temas. Sem categoria (o `categoriaId` nulo, só até a fase
-  27) ou antes de as categorias chegarem, a tarefa fica com a cor neutra de
-  antes (`--tarefa`, e `--tarefa-concluida` na concluída), como o fantasma
-  da criação.
+  cores, nos dois temas. Antes de as categorias chegarem (ou se a carga
+  delas falhou), a tarefa fica com a cor neutra de antes (`--tarefa`, e
+  `--tarefa-concluida` na concluída), como o fantasma da criação.
 - **Sem conferência por print:** nenhuma fase compara a tela com prints, e
   ninguém confere o visual à mão durante a construção. O que é comportamento
   (o tema aplicado, a posição do bloco, os textos) é testado no E2E. Se algo
@@ -671,7 +687,7 @@ tarefa                      uma tarefa avulsa ou uma série
   peso            smallint  1..10
   regra           text      RRULE (subconjunto, §3); nula = avulsa
   concluida_em    timestamptz  só avulsa
-  categoria_id              a categoria ou subcategoria; nula até a fase 27
+  categoria_id              a categoria ou subcategoria; obrigatória (007)
   criado_em, atualizado_em
 
 ocorrencia                  o que difere da série, por ocorrência
@@ -680,7 +696,8 @@ ocorrencia                  o que difere da série, por ocorrência
   concluida_em    timestamptz
   editada         boolean   true = os campos abaixo valem no lugar da série
   titulo, descricao, data, hora, hora_fim, peso, categoria_id
-                            (hora_fim com as mesmas regras da tarefa)
+                            (hora_fim com as mesmas regras da tarefa;
+                            categoria_id obrigatória na editada, 007)
 
 categoria                   dois níveis: categoria e subcategoria (v2, fase 20)
   id, usuario_id
@@ -699,11 +716,10 @@ alteracao                   diário do desfazer (fase 07)
                             criadas  ids das tarefas que a operação criou
 ```
 
-A categoria de `tarefa` e de `ocorrencia` (só na editada) tem chave
-estrangeira `on delete restrict`: o banco não deixa apagar uma categoria em
-uso. A API grava a categoria da ocorrência em toda linha editada, como o
-peso: na editada, `categoria_id` nulo quer dizer "sem categoria", e não "a da
-série". Excluir a ocorrência com "Esta tarefa" tira dela a edição (a linha
+A categoria é obrigatória em `tarefa` e na `ocorrencia` editada (migração
+007), e só existe na editada. Ela tem chave estrangeira `on delete
+restrict`: o banco não deixa apagar uma categoria em uso. A API grava a
+categoria da ocorrência em toda linha editada, como o peso. Excluir a ocorrência com "Esta tarefa" tira dela a edição (a linha
 fica só excluída, com a conclusão), para a ocorrência que não aparece não
 prender a categoria. Que a categoria seja do usuário, a API confere (a chave
 é simples). Desfazer uma alteração cuja imagem aponta para uma categoria
@@ -713,6 +729,12 @@ dele. Que a subcategoria não tenha filhas, a API garante. Todo
 usuário nasce com a lista inicial, pela função `criar_categorias_iniciais`
 (migração 005), que o `POST /usuarios` e o `pnpm usuario:criar` chamam na
 transação do insert.
+
+A migração 007 (fase 27) só roda na agenda sem tarefas (a v2 começa vazia,
+com as categorias prontas): com qualquer tarefa no banco, ela falha com uma
+mensagem que diz quantas há e o que fazer, e não muda nada. Sem tarefas, ela
+torna a categoria obrigatória e apaga o diário `alteracao`, cujas imagens
+antigas podiam ter tarefas sem categoria.
 
 Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
 ids. Só a última alteração do usuário, ainda não desfeita, pode ser desfeita,

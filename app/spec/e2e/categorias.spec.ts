@@ -364,28 +364,19 @@ test.describe("excluir", () => {
   test("excluir uma categoria com tarefa é recusado com a mensagem da API", async ({
     page,
   }) => {
-    // A massa ainda não põe tarefa em categoria (fase 22): a recusa da API
-    // vem pela rota, com o corpo e a mensagem que ela dá (handoff 20).
-    await page.route("**/categorias/*", (rota) =>
-      rota.request().method() === "DELETE"
-        ? rota.fulfill({
-            status: 409,
-            json: {
-              codigo: "RegraNegocioException",
-              errors: ['"Sono" tem tarefas e não pode ser excluída.'],
-            },
-          })
-        : rota.continue(),
-    );
+    // A massa põe tarefas do usuário em "Atividade física" (B, a Caminhada e
+    // as da api/sql/teste/040): a API recusa, com a mensagem dela (handoff 22).
     const pagina = await abrir(page);
     const { dialogo } = pagina;
 
-    await pagina.acao("Sono", "Excluir");
+    await pagina.acao("Atividade física", "Excluir");
     await dialogo.excluir.click();
-    await expect(dialogo.erro).toHaveText('"Sono" tem tarefas e não pode ser excluída.');
+    await expect(dialogo.erro).toHaveText(
+      '"Atividade física" tem tarefas e não pode ser excluída.',
+    );
     await dialogo.cancelar.click();
     await dialogo.esperarFechar();
-    await expect(pagina.linha("Sono")).toBeVisible();
+    await expect(pagina.linha("Atividade física")).toBeVisible();
   });
 });
 

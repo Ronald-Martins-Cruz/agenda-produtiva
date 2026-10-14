@@ -2,9 +2,10 @@
 
 O popover rápido de criação (design §5.5): título (com o foco), data, o par
 "Início" e "Término" (`CamposHorario`, de `@/entities/tarefa`) ou "Dia
-inteiro", peso (padrão `PESO_PADRAO`) e descrição, com "Salvar" desabilitado
-enquanto o título está vazio (ou só com espaços) ou o término é igual ao
-início. Esc, clique fora e Fechar descartam. Enquanto ele está aberto, as grades desenham o
+inteiro", a categoria (`CampoCategoria`, de `@/entities/tarefa`, fase 27;
+começa vazia, sem padrão), peso (padrão `PESO_PADRAO`) e descrição, com
+"Salvar" desabilitado enquanto o título está vazio (ou só com espaços), falta
+a categoria ou o término é igual ao início. Esc, clique fora e Fechar descartam. Enquanto ele está aberto, as grades desenham o
 fantasma da tarefa (o `rascunho`).
 
 ## Interface pública
@@ -32,13 +33,17 @@ fantasma da tarefa (o `rascunho`).
   (`alert`) e continua aberto.
 - "Mais opções" (fase 13, `_BotaoMaisOpcoes`): navega para `/tarefas/nova`
   com o estado `{ voltar: <caminho desta agenda>, digitado: <o formulário
-  como está> }`; a página completa abre com o que já foi digitado.
+  como está> }`; a página completa abre com o que já foi digitado, a
+  categoria incluída.
 
 ## Segmentos
 
-- `model/`: `FormularioCriacao` (com o `horaFim`, o texto do término),
+- `model/`: `FormularioCriacao` (com o `horaFim`, o texto do término, e a
+  `categoriaId`, `null` até a escolha),
   `formularioInicial`, `rascunhoDo` (o `horaFim` do fantasma; `null` enquanto
   o término está incompleto), `dadosDaTarefa` (o corpo, com o `horaFim`
-  sempre que há hora, ou `null` se não dá para salvar), `PESOS`,
+  sempre que há hora e a `categoriaId`, ou `null` se não dá para salvar),
+  `PESOS`,
   `proximaHoraCheia`. Puro.
-- `ui/`: o hook, o popover e os campos (`_CamposQuando`, `_CampoPeso`).
+- `ui/`: o hook, o popover e os campos (`_CamposQuando`, `_CampoPeso`,
+  `_CampoDescricao`).

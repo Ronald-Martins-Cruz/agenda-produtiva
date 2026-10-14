@@ -68,15 +68,19 @@ const peso = z
     error: `peso deve ser no maximo ${String(PESO_MAXIMO)}`,
   });
 
-// A categoria ou subcategoria (fase 22), opcional ate a fase 27. Aqui so o
+// A categoria ou subcategoria, obrigatoria em toda tarefa (fase 27). Aqui so o
 // formato: existir, ser do usuario e nao estar arquivada, o gestor decide. No
-// PATCH, `null` nao tira a categoria (a tarefa sempre tem uma, na fase 27).
+// POST, ausente ou nula e 422; no PATCH, ausente nao muda e nula e 422.
 const categoriaId = z
   .number({
-    error: (issue) =>
-      issue.input === null
+    error: (issue) => {
+      if (issue.input === undefined) {
+        return "categoriaId e obrigatorio";
+      }
+      return issue.input === null
         ? "categoriaId deve ser o id de uma categoria"
-        : "categoriaId deve ser um numero",
+        : "categoriaId deve ser um numero";
+    },
   })
   .int({ error: "categoriaId deve ser um numero inteiro" })
   .positive({ error: "categoriaId deve ser maior que zero" })
@@ -96,8 +100,7 @@ const criarTarefaSchema = z.object(
     hora: hora.default(null),
     horaFim: horaFim.optional(),
     peso: peso.default(PESO_PADRAO),
-    // Nula vale como ausente: a tarefa fica sem categoria.
-    categoriaId: categoriaId.nullable().default(null),
+    categoriaId,
     repeticao: esquemaRepeticao.nullable().default(null),
   },
   { error: "Dados da tarefa devem formar um objeto" },

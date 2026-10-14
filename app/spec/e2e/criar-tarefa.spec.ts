@@ -54,6 +54,7 @@ test.describe("criar pelo clique num horário vazio", () => {
     await criacao.titulo.fill("Ligar para o dentista");
     await criacao.peso.selectOption("7");
     await criacao.descricao.fill("Remarcar a consulta");
+    await criacao.escolherCategoriaPadrao();
     await criacao.salvar.click();
 
     await expect(criacao.dialogo).toHaveCount(0);
@@ -179,6 +180,7 @@ test("no Mês, o clique num dia abre a criação sem hora naquele dia, com a lin
   await expect(mes.fantasma(celula)).toHaveAccessibleName("Nova tarefa: (Sem título)");
   await criacao.titulo.fill("Pagar o condominio");
   await criacao.peso.selectOption("3");
+  await criacao.escolherCategoriaPadrao();
   await criacao.salvar.click();
 
   await expect(mes.fantasma(mes.grade)).toHaveCount(0);
@@ -219,6 +221,8 @@ test("com o título vazio ou só com espaços, Salvar fica desabilitado", async 
   const criacao = new PopoverCriacao(page);
 
   await new GradeHorarios(page).clicarNoHorario(QUA_07, minutos("15:40"));
+  // Com a categoria escolhida, só o título decide (sem ela, ver categoria-tarefa.spec.ts).
+  await criacao.escolherCategoriaPadrao();
   await expect(criacao.salvar).toBeDisabled();
   await criacao.titulo.fill("   ");
   await expect(criacao.salvar).toBeDisabled();

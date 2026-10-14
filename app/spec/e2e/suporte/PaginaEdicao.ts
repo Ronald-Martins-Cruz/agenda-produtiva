@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { CampoCategoria, CATEGORIA_PADRAO_DOS_TESTES } from "./CampoCategoria";
 import { AVISO_DO_TERMINO, TEXTO_DIA_SEGUINTE } from "./PopoverCriacao";
 
 /** O texto da opção do seletor de repetição que abre o diálogo "Repetição personalizada". */
@@ -20,7 +21,8 @@ export const NAO_SE_REPETE = "Não se repete";
  *   do design §3 ("Não se repete", "Diariamente", "Semanal: cada
  *   terça-feira"… "Personalizar…"); o valor de cada opção é o próprio texto,
  *   então `toHaveValue` confere o que aparece selecionado;
- * - "Peso" (1 a 10) e "Descrição".
+ * - "Categoria" (`CampoCategoria`, fase 27; a arquivada aparece com
+ *   "(arquivada)"), "Peso" (1 a 10) e "Descrição".
  *
  * Sair com mudança não salva (o "Fechar", ou o voltar do navegador) abre o
  * diálogo "Descartar alterações não salvas?", com "Continuar editando" e
@@ -38,6 +40,7 @@ export class PaginaEdicao {
   readonly avisoDoTermino: Locator;
   readonly diaInteiro: Locator;
   readonly repeticao: Locator;
+  readonly categoria: CampoCategoria;
   readonly peso: Locator;
   readonly descricao: Locator;
   readonly erro: Locator;
@@ -63,6 +66,7 @@ export class PaginaEdicao {
       name: "Repetição",
       exact: true,
     });
+    this.categoria = new CampoCategoria(page, this.pagina);
     this.peso = this.pagina.getByRole("combobox", { name: "Peso", exact: true });
     this.descricao = this.pagina.getByRole("textbox", {
       name: "Descrição",
@@ -86,6 +90,14 @@ export class PaginaEdicao {
   /** Espera a página carregada (o título já preenchido com o da tarefa, se houver). */
   async esperar(): Promise<void> {
     await expect(this.titulo).toBeVisible();
+  }
+
+  /**
+   * Escolhe a categoria padrão dos testes (`CATEGORIA_PADRAO_DOS_TESTES`): a
+   * tarefa nova só salva com uma.
+   */
+  async escolherCategoriaPadrao(): Promise<void> {
+    await this.categoria.escolher(CATEGORIA_PADRAO_DOS_TESTES);
   }
 
   /** Os textos das opções do seletor de repetição, na ordem. */

@@ -104,13 +104,13 @@ export class SomaDasFatias {
   private readonly tipo: TipoDeFatia;
   private readonly periodos: Periodo[];
   /** Por fatia, o concluido de cada categoria da ocorrencia. */
-  private readonly somas: Map<number | null, Concluido>[];
+  private readonly somas: Map<number, Concluido>[];
 
   constructor(de: DataCivil, ate: DataCivil) {
     const { tipo, fatias } = fatiar(de, ate);
     this.tipo = tipo;
     this.periodos = fatias;
-    this.somas = fatias.map(() => new Map<number | null, Concluido>());
+    this.somas = fatias.map(() => new Map<number, Concluido>());
   }
 
   somar(data: DataCivil, campos: CamposContaveis, concluida: boolean): void {

@@ -10,7 +10,9 @@ import type { Repeticao } from "./Repeticao";
  * é "dia inteiro". A `hora` e o `horaFim` (o término) vão juntos quando
  * qualquer um dos dois mudou (fase 25, handoff 21): só o término, com "Esta e
  * as seguintes" ou "Todas", juntaria a hora da série ao término da
- * ocorrência. Sem campo nenhum, não há o que salvar.
+ * ocorrência. A `categoriaId` vai só quando mudou (fase 27): com "Esta e as
+ * seguintes" e "Todas", a que não vai é a da série. Sem campo nenhum, não há
+ * o que salvar.
  */
 export type MudancasTarefa = {
   titulo?: string;
@@ -19,5 +21,6 @@ export type MudancasTarefa = {
   hora?: string | null;
   horaFim?: string | null;
   peso?: number;
+  categoriaId?: number;
   repeticao?: Repeticao | null;
 };

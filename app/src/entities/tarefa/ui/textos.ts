@@ -1,5 +1,16 @@
 import { atravessaMeiaNoite, type Escopo, type Rascunho } from "../model";
 
+/** O que o campo Categoria mostra enquanto não há categoria escolhida (fase 27). */
+export const ESCOLHA_A_CATEGORIA = "Escolha a categoria";
+
+/**
+ * A categoria como o campo a mostra: o caminho ("Saúde › Sono"), com
+ * "(arquivada)" quando ela é a da tarefa e foi arquivada depois.
+ */
+export function textoDaCategoria(categoria: { caminho: string; arquivada: boolean }): string {
+  return categoria.arquivada ? `${categoria.caminho} (arquivada)` : categoria.caminho;
+}
+
 /** O que vem depois do término que atravessa a meia-noite (fase 25). */
 export const TEXTO_DIA_SEGUINTE = "(dia seguinte)";
 

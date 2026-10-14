@@ -34,7 +34,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * Os campos da página de edição, como estão na tela: a data, a hora (o
  * "Início") e o término (`horaFim`) são o texto dos campos (podem estar
  * vazios ou incompletos enquanto o usuário digita); com `diaInteiro`, a hora
- * e o término são ignorados.
+ * e o término são ignorados. A categoria (fase 27) é a da tarefa (a da
+ * ocorrência, numa série), ou `null` na tarefa nova até o usuário escolher.
  *
  * A repetição não fica guardada: ela sai da `escolha` do seletor (ver
  * `EscolhaRepeticao`) e da data do formulário, então ir e voltar na data
@@ -48,6 +49,7 @@ export type FormularioEdicao = {
   hora: string;
   horaFim: string;
   diaInteiro: boolean;
+  categoriaId: number | null;
   peso: number;
   descricao: string;
   escolha: EscolhaRepeticao;
@@ -57,7 +59,14 @@ export type FormularioEdicao = {
 /** O que vem digitado do popover rápido ("Mais opções"). */
 export type CamposDigitados = Pick<
   FormularioEdicao,
-  "titulo" | "data" | "hora" | "horaFim" | "diaInteiro" | "peso" | "descricao"
+  | "titulo"
+  | "data"
+  | "hora"
+  | "horaFim"
+  | "diaInteiro"
+  | "categoriaId"
+  | "peso"
+  | "descricao"
 >;
 
 /** O que a tarefa vai ter ao salvar, já validado. */
@@ -69,6 +78,7 @@ export type DadosFormulario = {
   /** O término; `null` sem hora. */
   horaFim: string | null;
   peso: number;
+  categoriaId: number;
   repeticao: Repeticao | null;
 };
 
@@ -93,7 +103,7 @@ export function inicioPadrao(agora: Agora): InicioTarefa {
 /**
  * O formulário de uma tarefa que já existe. Numa série, os campos são os da
  * `ocorrencia` (que pode ter sido editada ou movida sozinha), inclusive o
- * término; sem ela, os da série na `dataOriginal`. `horaSugerida` e o
+ * término e a categoria; sem ela, os da série na `dataOriginal`. `horaSugerida` e o
  * término dela (`terminoPadrao`) ficam nos campos de uma tarefa de dia
  * inteiro, para quando o usuário desmarcar "Dia inteiro".
  */
@@ -111,6 +121,7 @@ export function formularioDaTarefa(
     hora,
     horaFim: fonte.horaFim ?? terminoPadrao(hora),
     diaInteiro: fonte.hora === null,
+    categoriaId: fonte.categoriaId,
     peso: fonte.peso,
     descricao: fonte.descricao,
     escolha: escolhaInicial(
@@ -124,8 +135,8 @@ export function formularioDaTarefa(
 
 /**
  * O formulário de uma tarefa nova: o que veio digitado do popover rápido
- * ("Mais opções", com o término), ou vazio em `inicio`, com o término 1 h
- * depois. Começa sem repetição.
+ * ("Mais opções", com o término e a categoria), ou vazio em `inicio`, com o
+ * término 1 h depois e sem categoria. Começa sem repetição.
  */
 export function formularioNovo(
   digitado: CamposDigitados | null,
@@ -143,6 +154,7 @@ export function formularioNovo(
     hora,
     horaFim: terminoPadrao(hora),
     diaInteiro: inicio.hora === null,
+    categoriaId: null,
     peso: PESO_PADRAO,
     descricao: "",
     escolha: semRepeticao(inicio.data),
@@ -211,15 +223,20 @@ export function repeticaoAoSalvar(
 
 /**
  * O que a tarefa vai ter ao salvar, ou `null` se ainda não dá: o título
- * vazio (ou só com espaços), a data inválida ou, sem "Dia inteiro", o início
- * e o término incompletos ou iguais.
+ * vazio (ou só com espaços), sem categoria, a data inválida ou, sem "Dia
+ * inteiro", o início e o término incompletos ou iguais.
  */
 export function dadosDoFormulario(
   formulario: FormularioEdicao,
 ): DadosFormulario | null {
   const titulo = formulario.titulo.trim();
-  const { data, hora, horaFim, diaInteiro } = formulario;
-  if (titulo === "" || !ehDataCivil(data) || (!diaInteiro && !horarioValido(formulario))) {
+  const { data, hora, horaFim, diaInteiro, categoriaId } = formulario;
+  if (
+    titulo === "" ||
+    categoriaId === null ||
+    !ehDataCivil(data) ||
+    (!diaInteiro && !horarioValido(formulario))
+  ) {
     return null;
   }
   return {
@@ -229,6 +246,7 @@ export function dadosDoFormulario(
     hora: diaInteiro ? null : hora,
     horaFim: diaInteiro ? null : horaFim,
     peso: formulario.peso,
+    categoriaId,
     repeticao: repeticaoDoFormulario(formulario),
   };
 }
@@ -247,6 +265,7 @@ export function formularioMudou(
     inicial.diaInteiro === atual.diaInteiro,
     atual.diaInteiro || inicial.hora === atual.hora,
     atual.diaInteiro || inicial.horaFim === atual.horaFim,
+    inicial.categoriaId === atual.categoriaId,
     inicial.peso === atual.peso,
     inicial.descricao === atual.descricao,
     !repeticaoMudou(inicial, atual),

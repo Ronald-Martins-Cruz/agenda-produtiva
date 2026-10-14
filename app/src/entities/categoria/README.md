@@ -29,6 +29,9 @@ nada decide, só mostra.
 - `ResumoCategoria`: `{ id, nome, caminho, cor, arquivada, paiId }`. `caminho` é "Saúde" ou "Saúde › Sono"
   (`SEPARADOR_DO_CAMINHO`); `cor` é sempre uma cor da paleta, e na subcategoria é a da categoria.
   `resumirCategorias(arvore)` é a função pura por trás.
+- `filtrarCategorias(categorias, trecho)` (fase 27, o filtro do campo Categoria): as que têm o trecho em
+  qualquer parte do `caminho`, sem diferença de maiúsculas e acentos, na ordem recebida ("sau" → "Saúde" e as
+  filhas; "so" → "Carreira › Concursos", "FAR › Habilidades sociais" e "Saúde › Sono"). Sem trecho, todas.
 - A paleta:
   - `NOME_DA_COR[cor]`: o nome em pt-BR ("Verde");
   - `tokensDaCor(cor)` → `{ fundo: "var(--categoria-verde)", texto: "var(--categoria-verde-foreground)" }`, para
@@ -38,12 +41,12 @@ nada decide, só mostra.
   - `useCorDaTarefa({ categoriaId, concluida })` → `CorDaTarefa` (`{ fundo, texto }`, valores CSS para `style`;
     uma `Ocorrencia` serve como argumento). É `buscar(categoriaId).cor` (na subcategoria, a do pai) passada por
     `tokensDaCor`; na concluída, o fundo é a cor esmaecida, `color-mix(in srgb, <cor> 25%, var(--background))`, e
-    o texto é `var(--tarefa-concluida-foreground)`. Sem categoria (o `categoriaId` nulo, só até a fase 27) ou
-    antes de as categorias chegarem, a cor neutra de antes (`--tarefa`, `--tarefa-concluida`). As grades, o
+    o texto é `var(--tarefa-concluida-foreground)`. Antes de as categorias chegarem (ou se a carga delas falhou),
+    a cor neutra de antes (`--tarefa`, `--tarefa-concluida`). As grades, o
     fantasma do arraste e os detalhes usam este hook; nenhuma feature tem tabela de cores;
   - `useCategoriaDaTarefa(categoriaId)` → `ResumoCategoria | null`: a categoria da tarefa (ativa ou arquivada),
-    para o caminho nos detalhes. É o único lugar que trata o `categoriaId` nulo: quando a fase 27 o tornar
-    obrigatório, sai a checagem daqui, e o ramo neutro fica só para "as categorias ainda não chegaram".
+    para o caminho nos detalhes. `null` só enquanto as categorias não chegaram: o `categoriaId` é obrigatório
+    desde a fase 27, e o ramo da tarefa sem categoria saiu.
 
 ## Os tokens (`index.css`)
 
@@ -56,6 +59,7 @@ temas (design §6).
 
 ## Segmentos
 
-- `model/`: `Categoria`, `CorCategoria`, `resumirCategorias` e os corpos dos pedidos. Sem React.
+- `model/`: `Categoria`, `CorCategoria`, `resumirCategorias`, `filtrarCategorias` e os corpos dos pedidos. Sem
+  React.
 - `api/`: `categoriaService`.
 - `ui/`: o provedor, o hook, a paleta e a amostra.

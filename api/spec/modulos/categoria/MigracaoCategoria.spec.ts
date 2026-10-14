@@ -19,7 +19,7 @@ const sonoDoUsuario2 = 14;
 // Lista inicial do usuario 1.
 const saudeDoUsuario1 = 1;
 
-type ErroPg = { code?: string; constraint?: string };
+type ErroPg = { code?: string; constraint?: string; column?: string };
 type LinhaCategoria = {
   id: string;
   usuario_id: string;
@@ -254,7 +254,7 @@ describe("005-categoria", () => {
   });
 
   describe("tarefa e ocorrencia", () => {
-    async function criarTarefa(categoriaId: number | null): Promise<number> {
+    async function criarTarefa(categoriaId: number): Promise<number> {
       const { rows } = await exigirPool().query<{ id: string }>(
         `insert into tarefa (usuario_id, titulo, data, regra, categoria_id)
          values ($1, 'Tarefa da migracao', '2028-02-07',
@@ -266,14 +266,22 @@ describe("005-categoria", () => {
       return Number(rows[0]?.id);
     }
 
-    it("a categoria da tarefa nasce nula", async () => {
-      const id = await criarTarefa(null);
-
-      const { rows } = await exigirPool().query<{ categoria_id: string | null }>(
-        "select categoria_id from tarefa where id = $1",
-        [id],
+    // A 005 criou a coluna nula; a 007 (fase 27) a tornou obrigatoria.
+    it("recusa a tarefa sem categoria (007)", async () => {
+      const erro = await erroAo(
+        `insert into tarefa (usuario_id, titulo, data, regra, categoria_id)
+         values ($1, 'Tarefa da migracao', '2028-02-07',
+                 'FREQ=DAILY;INTERVAL=1;WKST=SU', null)`,
+        [usuario],
       );
-      expect(rows[0]?.categoria_id).toBeNull();
+
+      expect(erro).toEqual(
+        expect.objectContaining({
+          // not_null_violation
+          code: "23502",
+          column: "categoria_id",
+        }),
+      );
     });
 
     it("nao deixa apagar uma categoria usada por uma tarefa", async () => {

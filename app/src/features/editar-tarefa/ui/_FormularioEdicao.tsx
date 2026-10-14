@@ -1,5 +1,6 @@
 import { TextAlignStart } from "lucide-react";
 
+import { CampoCategoria } from "@/entities/tarefa";
 import { DESCRICAO_MAXIMA } from "@/shared/config/constantes";
 import { Separator } from "@/shared/shadcn/separator";
 import { Textarea } from "@/shared/shadcn/textarea";
@@ -32,7 +33,7 @@ type PropsFormularioEdicao = {
 /**
  * Os campos da página, no molde da página "Mais opções" do Google: o topo
  * (fechar, título, salvar), a data e a hora ou "Dia inteiro", a repetição e,
- * abaixo de uma linha, o peso e a descrição.
+ * abaixo de uma linha, a categoria, o peso e a descrição.
  */
 export function FormularioEdicao({
   formulario,
@@ -77,6 +78,12 @@ export function FormularioEdicao({
           aoPersonalizar={aoPersonalizar}
         />
         <Separator />
+        <CampoCategoria
+          categoriaId={formulario.categoriaId}
+          aoMudar={(categoriaId) => {
+            alterar({ categoriaId });
+          }}
+        />
         <CampoPeso
           peso={formulario.peso}
           aoMudar={(peso) => {

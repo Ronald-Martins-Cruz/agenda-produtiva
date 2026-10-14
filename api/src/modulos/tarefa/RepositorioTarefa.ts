@@ -21,7 +21,7 @@ export type DadosTarefa = {
   horaFim: string | null;
   peso: number;
   /** A categoria ou subcategoria (fase 22), ja conferida pelo gestor. */
-  categoriaId: number | null;
+  categoriaId: number;
   repeticao: Repeticao | null;
 };
 

@@ -890,15 +890,15 @@ export class GestorTarefa {
   /**
    * A categoria pedida (fase 22) existe e e do usuario (422 senao, como a de
    * outro usuario) e nao esta arquivada (409), a menos que ja seja uma das
-   * `atuais`: a da tarefa ou a da ocorrencia. Sem categoria pedida (ausente,
-   * ou nula na criacao), nao ha o que conferir.
+   * `atuais`: a da tarefa ou a da ocorrencia. Sem categoria pedida (ausente no
+   * PATCH), nao ha o que conferir.
    */
   private async exigirCategoria(
     usuarioId: number,
-    categoriaId: number | null | undefined,
-    atuais: readonly (number | null)[],
+    categoriaId: number | undefined,
+    atuais: readonly number[],
   ): Promise<void> {
-    if (categoriaId === undefined || categoriaId === null) {
+    if (categoriaId === undefined) {
       return;
     }
 

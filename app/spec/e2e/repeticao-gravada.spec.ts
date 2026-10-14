@@ -67,6 +67,7 @@ async function criarSerie(
   await edicao.data.fill(data);
   await repetir(edicao);
   await expect(edicao.repeticao).toHaveValue(texto);
+  await edicao.escolherCategoriaPadrao();
   await edicao.salvar.click();
   await new Casca(page).esperar();
 }

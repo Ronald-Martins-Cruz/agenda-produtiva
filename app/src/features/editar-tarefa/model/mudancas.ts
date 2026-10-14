@@ -34,8 +34,9 @@ function repeticaoVai(
  * (emenda da fase 05). `data` só quando a data mudou; a `hora` e o
  * `horaFim` juntos quando qualquer um dos dois mudou (handoff 21: só o
  * término, com "seguintes" ou "todas", juntaria a hora da série ao término
- * novo; no dia inteiro, os dois nulos); e a `repeticao` como diz
- * `repeticaoVai`. Vazio quando nada mudou, e aí não há o que salvar.
+ * novo; no dia inteiro, os dois nulos); a `categoriaId` só quando mudou
+ * (fase 27: a que não vai, em "seguintes" e "todas", é a da série); e a
+ * `repeticao` como diz `repeticaoVai`. Vazio quando nada mudou, e aí não há o que salvar.
  * `regraDaSerie`: a repetição mostrada é a regra da série, que a API anda
  * sozinha com a data (a escolha fixa com que a página abriu).
  */
@@ -60,6 +61,9 @@ export function mudancasEntre(
   }
   if (atual.peso !== inicial.peso) {
     mudancas.peso = atual.peso;
+  }
+  if (atual.categoriaId !== inicial.categoriaId) {
+    mudancas.categoriaId = atual.categoriaId;
   }
   if (repeticaoVai(inicial, atual, regraDaSerie)) {
     mudancas.repeticao = atual.repeticao;

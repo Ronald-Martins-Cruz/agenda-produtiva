@@ -973,7 +973,7 @@ describe("GestorTarefa", () => {
       expect(await totalDeTarefas()).toBe(antes);
     });
 
-    // Fase 22: a categoria da tarefa, opcional ate a fase 27.
+    // Fase 22: a categoria da tarefa (obrigatoria desde a fase 27).
     it("guarda a categoria e a devolve na resposta, no buscarPorId e em cada ocorrencia", async () => {
       const sono = categoriaDe(usuario, "Sono");
       const { tarefa } = await criarGestor().criar(usuario, {
@@ -994,20 +994,25 @@ describe("GestorTarefa", () => {
       ]);
     });
 
-    it("cria sem categoria, ausente ou nula: a categoria fica nula", async () => {
-      const ausente = await criarGestor().criar(usuario, {
-        titulo: "Sem categoria",
-        data: dataDeTeste,
-      });
-      const nula = await criarGestor().criar(usuario, {
-        categoriaId: null,
-        titulo: "Categoria nula",
-        data: dataDeTeste,
-      });
+    // Fase 27: a categoria e obrigatoria (era opcional na fase 22).
+    it.each([
+      ["ausente", {}, "categoriaId: categoriaId e obrigatorio"],
+      ["nula", { categoriaId: null }, "categoriaId: categoriaId deve ser o id de uma categoria"],
+    ])("responde 422 para a categoria %s, sem criar nada", async (_nome, categoria, mensagem) => {
+      const antes = await totalDeTarefas();
+      const diario = await ultimaAlteracao(usuario);
 
-      expect(ausente.tarefa.categoriaId).toBeNull();
-      expect(nula.tarefa.categoriaId).toBeNull();
-      expect(await categoriaGravada(nula.tarefa.id)).toBeNull();
+      await esperarEntradaInvalida(
+        criarGestor().criar(usuario, {
+          ...categoria,
+          titulo: "Sem categoria",
+          data: dataDeTeste,
+          repeticao: diariaVezes(2),
+        }),
+        mensagem,
+      );
+      expect(await totalDeTarefas()).toBe(antes);
+      expect(await ultimaAlteracao(usuario)).toBe(diario);
     });
 
     it.each([

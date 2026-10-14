@@ -383,6 +383,7 @@ test.describe('o "Mais opções" do popover rápido', () => {
     await criacao.titulo.fill("Dentista");
     await criacao.peso.selectOption("7");
     await criacao.descricao.fill("Remarcar");
+    await criacao.escolherCategoriaPadrao();
     await criacao.dialogo.getByRole("button", { name: "Mais opções", exact: true }).click();
 
     const edicao = new PaginaEdicao(page);

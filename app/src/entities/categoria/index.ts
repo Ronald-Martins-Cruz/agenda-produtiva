@@ -1,6 +1,7 @@
 export {
   Categoria,
   ehCorDaPaleta,
+  filtrarCategorias,
   resumirCategorias,
   SEPARADOR_DO_CAMINHO,
 } from "./model";

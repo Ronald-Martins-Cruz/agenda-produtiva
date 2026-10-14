@@ -11,8 +11,8 @@ type DadosTarefa = {
   /** Design 2: existe se e so se `hora` existe; menor que ela = no dia seguinte. */
   horaFim: string | null;
   peso: number;
-  /** A categoria ou subcategoria (fase 22); nula so na tarefa que ainda nao tem. */
-  categoriaId: number | null;
+  /** A categoria ou subcategoria (fase 22), obrigatoria (fase 27). */
+  categoriaId: number;
   concluidaEm: Date | null;
   repeticao: Repeticao | null;
 };
@@ -31,7 +31,7 @@ export class Tarefa {
   readonly hora: string | null;
   readonly horaFim: string | null;
   readonly peso: number;
-  readonly categoriaId: number | null;
+  readonly categoriaId: number;
   readonly concluidaEm: Date | null;
   readonly repeticao: Repeticao | null;
 

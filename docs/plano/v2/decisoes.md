@@ -461,6 +461,74 @@ por ele.
 
 ---
 
+## Fase 27 — Categoria obrigatória
+
+**O filtro do campo procura o trecho em qualquer parte do caminho.**
+*(Decisão do subcoordenador.)* Sem diferença de maiúsculas e acentos, em
+"Saúde › Sono", e não só no nome: é o caminho que faz "sau" trazer as filhas
+de Saúde, como o contrato pede. Por isso "so" traz também "FAR › Habilidades
+sociais" e "Carreira › Concursos", e o E2E afirma a lista exata. A regra é a
+função pura `filtrarCategorias`, em `entities/categoria/model`; o filtro
+difuso do `cmdk` fica desligado.
+
+**O campo é o Combobox do shadcn para Radix: um botão que abre um `Popover`
+com o `Command` (cmdk).** *(Construtor, aceito pelo revisor.)* Digitar filtra
+dentro da lista aberta, e não no gatilho. Setas e Enter vêm do `cmdk`, sem
+teclado próprio (o `CLAUDE.md` tirou a acessibilidade do escopo). O Esc fecha
+só a lista porque o Radix fecha só a camada mais alta. O Enter que escolhe não
+salva o popover porque o `cmdk` cancela o evento e a lista abre num portal,
+fora do `<form>`. O `combobox` novo do shadcn traz o `@base-ui/react`, e o Esc
+dele fecharia o popover de criação junto. O `command.tsx` e o
+`input-group.tsx` foram vendorizados à mão, a partir do `--view` da CLI: o
+`add` queria sobrescrever quatro vendorizados e escrevia
+`import { cn } from "cn"`. Dependência nova: `cmdk` 1.1.1.
+
+**Primeiro import de uma entidade em outra no app.** *(Construtor, anotado
+pelo revisor.)* O `CampoCategoria`, em `entities/tarefa/ui`, lê
+`@/entities/categoria` pela fachada (`useCategorias`, `filtrarCategorias`, a
+amostra da cor). Nem o lint nem a skill de FSD proíbem, e é consequência de
+"os campos novos dos formulários moram num lugar só" (montagem): o campo
+precisa das categorias e mora na entidade da tarefa. A dependência vai só da
+tarefa para a categoria.
+
+**A categoria padrão dos testes é "Saúde › Alimentação".** *(Construtor, na
+regra do subcoordenador.)* O `criar(titulo)` do `PopoverCriacao` e o
+`escolherCategoriaPadrao()` do popover e da página a escolhem
+(`CATEGORIA_PADRAO_DOS_TESTES`). Ela é uma das sete em que a massa do usuário 1
+pode ter tarefa, porque o `categorias.spec.ts` exclui Carreira, as filhas
+dela e Sono esperando sucesso.
+
+**O `POST` sem categoria responde 422 `categoriaId e obrigatorio`; com
+`null`, a mesma mensagem do `PATCH`.** *(Construtor.)* Em ASCII, como os 422
+das tarefas.
+
+**Sair da página com só a categoria mudada pergunta se descarta.**
+*(Construtor.)* Como o término: a categoria conta em `formularioMudou`.
+
+**O 409 da categoria arquivada não tem tratamento próprio no app.**
+*(Construtor, aceito pelo revisor.)* A lista não oferece arquivada, e salvar
+outro campo não manda a categoria, então ele só viria de uma corrida (a
+categoria arquivada entre abrir e salvar). Se vier, o formulário mostra o
+"Não foi possível salvar a tarefa." de sempre, sem uma terceira cópia da
+frase.
+
+**O seed dos testes para num banco que ainda tem a massa da 006.**
+*(Achado do construtor.)* O `popular-dados-teste.cjs` aplica as migrações
+pendentes antes de limpar a massa, e a guarda da 007 o barra. Num banco de
+testes que está na 006 com a massa (o da worktree principal e o de cada vaga
+que rebasear sobre a 27), rode `pnpm -C api db:recriar:teste` uma vez. Depois
+disso o seed volta a funcionar como antes.
+
+**Saíram os ramos da tarefa sem categoria que a 28 e a 29 deixaram.**
+*(Emendas do contrato, feitas no rebase sobre as duas.)* Na Análise, a
+ocorrência sem categoria que entrava só no total, com o teste dela e a
+ressalva do design §4.4. Na agenda, a linha do `categoriaId` nulo em
+`useCategoriaDaTarefa.ts`, e com ela a frase do design §6. O `COR_NEUTRA`
+ficou: é a cor enquanto as categorias da sessão não chegaram ou quando a carga
+falhou.
+
+---
+
 ## Fase 28 — A cor da categoria na agenda
 
 **A cor da tarefa sai de um hook da entidade de categorias.**
@@ -481,7 +549,7 @@ sem token novo. Os 25 % são medida visual, em `paleta.ts`, e não no design
 linha só, em `useCategoriaDaTarefa.ts`. Quando a fase 27 torna o tipo não
 nulo, sai só essa linha. O `COR_NEUTRA` de `corDaTarefa` fica, porque é a cor
 de uma tarefa cujo id o `buscar` não acha: a árvore da sessão ainda não
-chegou, ou a carga falhou.
+chegou, ou a carga falhou. *(A fase 27 tirou a linha.)*
 
 **No Mês, o ponto da cor substitui o ícone na tarefa com hora.**
 *(Construtor, aceito pelo revisor.)* É o "ponto antes da hora" do Google. A
@@ -533,7 +601,8 @@ aceito pelo subcoordenador.)* Não há linha "sem categoria", e nesse intervalo
 as categorias deixam de somar o painel quando existe uma (o design §4.4
 ressalva). O banco de desenvolvimento não tem tarefas até a v2 acabar, então
 isso só aparece nos testes. O contrato 27 foi emendado para tirar o ramo, o
-teste dele e a ressalva quando a categoria virar obrigatória.
+teste dele e a ressalva quando a categoria virar obrigatória. *(Feito na
+fase 27.)*
 
 ---
 

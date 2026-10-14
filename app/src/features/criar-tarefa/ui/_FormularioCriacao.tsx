@@ -1,12 +1,13 @@
-import { TextAlignStart, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { Ref } from "react";
 
-import { DESCRICAO_MAXIMA, TITULO_MAXIMO } from "@/shared/config/constantes";
+import { CampoCategoria } from "@/entities/tarefa";
+import { TITULO_MAXIMO } from "@/shared/config/constantes";
 import { Button } from "@/shared/shadcn/button";
-import { Textarea } from "@/shared/shadcn/textarea";
 
 import { dadosDaTarefa, type FormularioCriacao as Formulario } from "../model";
 import { BotaoMaisOpcoes } from "./_BotaoMaisOpcoes";
+import { CampoDescricao } from "./_CampoDescricao";
 import { CampoPeso } from "./_CampoPeso";
 import { CamposQuando } from "./_CamposQuando";
 import { useSalvarTarefa } from "./_useSalvarTarefa";
@@ -20,9 +21,10 @@ type PropsFormularioCriacao = {
 
 /**
  * Os campos do popover rápido, no molde do Google: o título grande no topo,
- * a data, o início e o término (ou "Dia inteiro"), o peso, a descrição e
- * "Salvar", que fica desabilitado enquanto o título está vazio ou o término
- * é igual ao início (`dadosDaTarefa`). Enter no título salva.
+ * a data, o início e o término (ou "Dia inteiro"), a categoria, o peso, a
+ * descrição e "Salvar", que fica desabilitado enquanto o título está vazio,
+ * falta a categoria ou o término é igual ao início (`dadosDaTarefa`). Enter
+ * no título salva; o Enter que escolhe na lista da categoria, não.
  */
 export function FormularioCriacao({
   formulario,
@@ -66,28 +68,24 @@ export function FormularioCriacao({
         className="ml-9 border-b-2 border-linha bg-transparent pb-1 text-[22px] leading-8 outline-none placeholder:text-muted-foreground focus:border-primary"
       />
       <CamposQuando formulario={formulario} alterar={alterar} />
+      <CampoCategoria
+        categoriaId={formulario.categoriaId}
+        aoMudar={(categoriaId) => {
+          alterar({ categoriaId });
+        }}
+      />
       <CampoPeso
         peso={formulario.peso}
         aoMudar={(peso) => {
           alterar({ peso });
         }}
       />
-      <div className="flex items-start gap-4">
-        <TextAlignStart
-          aria-hidden
-          className="mt-2 size-5 shrink-0 text-muted-foreground"
-        />
-        <Textarea
-          aria-label="Descrição"
-          placeholder="Adicionar descrição"
-          maxLength={DESCRICAO_MAXIMA}
-          value={formulario.descricao}
-          onChange={(evento) => {
-            alterar({ descricao: evento.target.value });
-          }}
-          className="max-h-40 min-h-10"
-        />
-      </div>
+      <CampoDescricao
+        descricao={formulario.descricao}
+        aoMudar={(descricao) => {
+          alterar({ descricao });
+        }}
+      />
       {falhou ? (
         <p role="alert" className="text-sm text-destructive">
           Não foi possível salvar a tarefa.

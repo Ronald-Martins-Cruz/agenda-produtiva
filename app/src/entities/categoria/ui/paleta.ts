@@ -49,9 +49,9 @@ const PORCENTAGEM_DA_COR_NA_CONCLUIDA = 25;
 const TEXTO_DA_CONCLUIDA = "var(--tarefa-concluida-foreground)";
 
 /**
- * A cor neutra de antes das categorias, com a concluída dela. Vale para a
- * tarefa sem categoria (só até a fase 27, enquanto o `categoriaId` pode ser
- * nulo) e enquanto as categorias da sessão não chegaram.
+ * A cor neutra de antes das categorias, com a concluída dela. Vale enquanto
+ * as categorias da sessão não chegaram (ou se a carga delas falhou): toda
+ * tarefa tem categoria (fase 27).
  */
 const COR_NEUTRA: CorDaTarefa = {
   fundo: "var(--tarefa)",

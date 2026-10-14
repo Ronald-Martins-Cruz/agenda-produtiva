@@ -19,6 +19,15 @@ Fica fora de escopo: varios calendarios, eventos (talvez no futuro) e
 feriados. Uso pessoal: um usuario, nesta maquina, por `pnpm dev`. O
 comportamento completo esta em [docs/design.md](docs/design.md).
 
+Acessibilidade tambem fica fora: o sistema e para um usuario que enxerga e usa
+o mouse. Nao escreva codigo para navegacao por teclado (foco, Tab, Enter ou
+Espaco em elemento proprio) nem para leitor de tela (texto `sr-only`,
+`aria-live`, nome da cor no nome acessivel), e nao faca auditoria de
+acessibilidade, mesmo que uma skill peca. Continuam o que a biblioteca ja da
+ou exige (Radix, shadcn), os papeis e nomes acessiveis que o E2E usa para
+achar a tela (`getByRole`, `getByLabel`) e o contraste do texto, que e
+legibilidade.
+
 ## Convencoes compartilhadas
 
 - Identificadores e nomes de arquivo em portugues.
@@ -63,12 +72,12 @@ protocolo em [docs/plano/README.md](docs/plano/README.md). Cada versao tem o
 seu plano em `docs/plano/vN/` (`ESTADO.md`, `decisoes.md`, `fases/`,
 `handoffs/`), e a numeracao das fases continua de uma versao para a outra.
 
-**Versao atual: v1.1**, em [docs/plano/v1.1/](docs/plano/v1.1/), com o
-escopo em [escopo.md](docs/plano/v1.1/escopo.md): so as correcoes da virada
-da meia-noite e da repeticao editada com "Todas" (fases 17 a 19). Depois dela
-vem a v2, em [docs/plano/v2/](docs/plano/v2/), com o escopo decidido e o plano
-ainda nao montado (comeca na fase 20). A v1 esta concluida em
-[docs/plano/v1/](docs/plano/v1/), tag `v1.0`.
+**Versao atual: v2**, em [docs/plano/v2/](docs/plano/v2/), com o escopo em
+[escopo.md](docs/plano/v2/escopo.md): categorias, horario de termino e a tela
+de Analise (fases 20 a 32). Ate ela terminar, o [docs/design.md](docs/design.md)
+descreve o sistema como esta, e cada fase reescreve as secoes que muda. A v1
+esta concluida em [docs/plano/v1/](docs/plano/v1/), tag `v1.0`, e a v1.1 em
+[docs/plano/v1.1/](docs/plano/v1.1/), tag `v1.1`.
 
 > Se o usuario disser **"continue com o plano"** (ou variacao), siga
 > [.claude/commands/continuar.md](.claude/commands/continuar.md).

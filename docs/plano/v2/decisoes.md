@@ -1,0 +1,190 @@
+# Decisões tomadas durante a construção — v2
+
+Decisões que o `docs/design.md` não previa, ou que o contradizem. O design
+continua sendo a fonte da verdade sobre **o que o sistema faz**. Este arquivo
+registra o que mudou **ao construí-lo**, e por quê. As das versões anteriores
+estão em [../v1/decisoes.md](../v1/decisoes.md) e
+[../v1.1/decisoes.md](../v1.1/decisoes.md).
+
+Uma entrada por decisão, com a fase em que foi tomada. Se uma decisão mudar o
+design de forma permanente, atualize também o `design.md` e anote aqui que
+fez isso.
+
+---
+
+## Antes da fase 20 — decisões do usuário (13/10/2026)
+
+As perguntas *(produto)* do [escopo.md](escopo.md) §10, e uma dúvida da lista
+inicial.
+
+| # | Pergunta | Decisão |
+|---|---|---|
+| 21 | Excluir uma categoria com subcategorias | **Exclui junto**: a categoria e as subcategorias saem juntas, desde que nenhuma delas tenha tarefa. Se alguma tiver, a ação é recusada e diz qual. |
+| 22 | Desfazer na tela Categorias | **Não há desfazer.** Excluir pede confirmação num diálogo. Arquivar se reverte desarquivando; renomear, trocar a cor e mover se refazem à mão. |
+| 23 | A gaveta de navegação | **Como a barra lateral de hoje:** começa aberta, empurrando o conteúdo; o ≡ recolhe e mostra; o estado vale para as três telas. Na Análise e em Categorias ela mostra só a lista de telas. |
+| 24 | O nome da categoria FAR na lista inicial | **"FAR"**, só a sigla. |
+
+---
+
+## Antes da fase 20 — decisões técnicas da montagem do plano
+
+Tomadas ao detalhar as fases, sem pergunta (escopo §10, os itens sem
+*(produto)*).
+
+**Treze fases, com a API e a tela separadas, como na v1.**
+A categoria e o término mexem nos mesmos arquivos da tarefa na API
+(`GestorTarefa`, `RepositorioTarefaEmBDR`, o validador, a montagem das
+ocorrências). Por isso as fases de API que tocam a tarefa vão em fila: o
+término (21) e depois a categoria na tarefa (22). O módulo de categorias (20)
+e a gaveta (23) não tocam a tarefa e rodam ao lado delas. A Análise tem a
+regra na API (29) e a tela em duas fases (30 e 31), porque gráficos, período e
+tabela não cabem num contexto só.
+
+**A categoria fica obrigatória só na fase 27, junto com o campo na tela.**
+Se a API passasse a exigir a categoria antes de a tela mandá-la, todo E2E que
+cria tarefa quebraria, e nenhuma fase pode commitar com a verificação
+falhando. Então a coluna nasce nula (migração 005), a API a aceita opcional
+(fase 22), e a 27 faz as três coisas juntas: a migração que a torna
+obrigatória, a API que a exige e o campo no popover e na página.
+
+**Três migrações, e a guarda do escopo fica na última.**
+
+- `005` (fase 20): a tabela `categoria`, a lista inicial de cada usuário e as
+  colunas `categoria_id`, nulas, em `tarefa` e `ocorrencia`. Coluna nula não
+  quebra uma imagem antiga do diário.
+- `006` (fase 21): `hora_fim` em `tarefa` e `ocorrencia`. Preenche as tarefas
+  que já existirem com o início + 1 h e limpa o diário `alteracao`, porque uma
+  imagem sem `hora_fim` voltaria com a hora preenchida e o término nulo.
+- `007` (fase 27): a guarda do escopo §7 (qualquer tarefa no banco → falha com
+  mensagem clara, sem mudar nada), `categoria_id` obrigatória e o diário
+  limpo.
+
+A 005 e a 006 não dependem uma da outra: o migrador aplica as pendentes em
+ordem de nome, e as duas podem chegar à `main` em qualquer ordem.
+
+**A lista inicial é uma função SQL da migração 005.**
+A migração a chama para cada usuário que já existe. O `pnpm usuario:criar`
+(que grava direto no banco), o `POST /usuarios` e a massa de teste a chamam
+para o usuário novo. É um lugar só para a lista. Cores: Saúde verde, FAR rosa,
+Carreira azul.
+
+**A paleta tem dez cores, guardadas por nome.**
+`vermelho`, `laranja`, `amarelo`, `verde`, `turquesa`, `azul`, `anil`,
+`roxo`, `rosa` e `cinza`. A API guarda e valida o nome; o app transforma cada
+nome em dois tokens CSS, um por tema. A fase 26 escolhe os valores, com
+contraste de pelo menos 4,5:1 entre o texto do bloco e o fundo nos dois
+temas.
+
+**O nome da categoria tem de 1 a 40 caracteres, sem os espaços das pontas.**
+Nomes iguais entre irmãs não valem, sem diferença de maiúsculas, contando as
+arquivadas (desarquivar não pode criar um par repetido). Em pais diferentes,
+valem ("Geral" em Saúde e em Carreira).
+
+**Arquivar guarda o instante, e desarquivar devolve o que saiu junto.**
+Arquivar uma categoria arquiva, no mesmo instante, as subcategorias ativas
+dela. Desarquivá-la devolve ela e as subcategorias com esse mesmo instante; uma
+subcategoria arquivada antes, sozinha, continua arquivada. Desarquivar uma
+subcategoria de categoria arquivada é recusado.
+
+**Mover vale só para a subcategoria, de uma categoria para outra.**
+Uma subcategoria não vira categoria, e uma categoria não vira subcategoria.
+Mover para uma categoria arquivada é recusado.
+
+**A categoria arquivada só é aceita se já é a da tarefa.**
+Criar uma tarefa numa categoria arquivada, ou trocar para uma, é recusado.
+Editar outro campo de uma tarefa que já está numa arquivada continua valendo, e
+"Esta e as seguintes" leva a categoria dela para a série nova.
+
+**Desfazer que esbarra numa categoria excluída responde 409.**
+Excluir uma tarefa, excluir a categoria (agora vazia) e desfazer a exclusão da
+tarefa traria de volta uma linha que aponta para uma categoria que não existe.
+O desfazer recusa ("Não foi possível desfazer"), como já faz com a alteração
+que não é a última.
+
+**O término ausente na API vem do padrão, e mover mantém a duração.**
+`POST /tarefas` com hora e sem `horaFim` grava o início +
+`DURACAO_PADRAO_MINUTOS`. `PATCH` com hora nova e sem `horaFim` mantém a
+duração que a tarefa tinha (ou usa o padrão, se ela era de dia inteiro). É a
+regra do mover (escopo §3) e fica na API (design §8.1). De quebra, a tela
+continua funcionando entre a fase 21 e a 25, antes de ter o campo.
+
+**`GET /ocorrencias` traz a véspera que atravessa a meia-noite, e a
+produtividade não muda.** A tarefa conta inteira no dia do início (escopo §2):
+a ocorrência da véspera vem na lista só para a grade desenhar a parte da
+manhã, e nenhuma soma a conta no período.
+
+**A altura mínima do bloco é de 30 minutos, e a sobreposição usa o bloco
+desenhado.** O `MINUTOS_BLOCO_TAREFA` vira `MINUTOS_MINIMOS_BLOCO`. Uma tarefa
+de 10 min ocupa 30 min na grade, para caber o título. Duas tarefas cujos blocos
+desenhados se cruzam ficam lado a lado, como no Google; para tarefas de 30 min
+ou mais, isso é a duração real.
+
+**A parte da manhã de uma tarefa que atravessa a meia-noite não se arrasta.**
+Um clique nela abre os detalhes. O arraste começa pela parte do dia do início.
+Arrastar as duas pedia duas âncoras para a mesma ocorrência.
+
+**Os campos da criação se chamam "Início" e "Término".**
+O "Hora" de hoje vira "Início", e o término vem ao lado, como no Google.
+
+**Os campos novos dos formulários moram num lugar só.**
+O popover rápido e a página de edição repetem os campos de data, hora e peso
+(pendência da fase 13). O término e a categoria nascem uma vez, em
+`entities/tarefa/ui`, e as duas features os usam.
+
+**Salvar sem categoria fica desabilitado, como sem título.**
+É o comportamento que o popover já tem para o título.
+
+**As URLs.**
+
+| Tela | URL |
+|---|---|
+| Categorias | `/categorias` |
+| Análise, Semana, Mês e Ano | `/analise/semana/2026/10/6`, `/analise/mes/2026/10/6`, `/analise/ano/2026/10/6` (a data de referência, como na agenda) |
+| Análise, Personalizado | `/analise/personalizado/2026-10-01/2026-10-06` |
+| Análise sem período | `/analise` → a semana de hoje |
+
+A Análise abre no período da agenda: Dia e Semana → a semana daquele dia;
+Mês → o mês. O link "Agenda" da gaveta volta à última visão da agenda aberta
+na aba (ou à raiz). O alternador Pontos | Horas e a categoria aberta no
+detalhe não vão para a URL.
+
+**A fatia das barras sai do tamanho do período, e a API decide.**
+Até `FATIA_DIARIA_MAXIMA_DIAS` (14) dias, por dia; até
+`FATIA_SEMANAL_MAXIMA_DIAS` (92), por semana de domingo a sábado; acima, por
+mês. As semanas e os meses são cortados nas bordas do período. A Semana cai
+por dia, o Mês por semana e o Ano por mês, como o escopo pede; o
+Personalizado segue a mesma regra.
+
+**Os gráficos usam o `Chart` do shadcn (Recharts).**
+É o que a skill do shadcn manda para gráficos, e ele dá pronto o tooltip com o
+valor, o eixo e a grade, além dos casos de borda (fatia de 100%, fatias
+minúsculas, escala das barras). O que o E2E precisa passa pelo `<Cell>`: no
+Recharts 3, as props dele chegam ao `<path>` da fatia e ao retângulo do
+segmento, então `aria-label` e `role` dão a cada um o nome acessível
+("Saúde: 40 pontos, 35%"), e o `onClick` do `Pie` e do `Bar` abre o detalhe.
+A animação fica desligada (`isAnimationActive={false}`), para o teste não
+esperar a transição. O peso da biblioteca não conta num app local. *(14/10/2026:
+substitui o "SVG próprio, sem biblioteca" da montagem, que se apoiava na
+navegação por teclado em cada fatia; o `CLAUDE.md` tirou a acessibilidade do
+escopo.)*
+
+**A casca fica acima das rotas.**
+Para o estado da gaveta valer nas três telas, a casca vira a moldura comum da
+Agenda, da Análise e de Categorias (rota de layout), e cada tela põe no
+cabeçalho os controles dela.
+
+**O cabeçalho da Análise mostra o indicador de produtividade do período dela;
+o de Categorias não mostra nenhum.** A produtividade "sempre exposta" é a de um
+período, e Categorias não tem período.
+
+**Horas viajam em minutos inteiros.** A API soma minutos; a tela escreve
+"12 h 30".
+
+**Os tons das subcategorias são calculados no app.** É apresentação: a mesma
+cor da categoria, mais clara ou mais escura por subcategoria, nos dois temas.
+
+**O bloco fantasma da criação fica com a cor neutra de hoje.** A cor da
+categoria pinta as tarefas gravadas (fase 28); o fantasma não espera a
+escolha.
+
+**A tag da versão é `v2.0`.** A pasta não tem ponto (README do plano).

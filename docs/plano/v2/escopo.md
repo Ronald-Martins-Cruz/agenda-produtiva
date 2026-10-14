@@ -2,10 +2,13 @@
 
 > **Decidida, ainda não construída** (sessão de grill de 12/10/2026). O
 > [design.md](../../design.md) continua descrevendo o sistema como está; este
-> arquivo descreve o que vem. Antes desta versão vem a v1.1, só de correções
+> arquivo descreve o que vem. Antes desta versão veio a v1.1, só de correções
 > (§8). Quando as fases desta versão terminarem, o conteúdo daqui entra no
 > design.md, nas seções que o §11 lista, e este arquivo fica como o registro
 > do que a v2 pediu e por quê.
+>
+> *(13/10/2026: plano montado, com as fases 20 a 32, em [ESTADO.md](ESTADO.md).
+> As respostas do §10 estão no [decisoes.md](decisoes.md).)*
 
 O objetivo é ver **no que você tem se empenhado mais**, medido pelo peso das
 tarefas: cada tarefa ganha uma categoria, e uma tela nova, a **Análise**,
@@ -232,6 +235,12 @@ ocorrencia                  + categoria_id, + hora_fim nos campos da editada
 Quem montar o plano **pergunta ao usuário** os itens marcados *(produto)*,
 como na sessão de grill. Os demais decide sozinho e registra em
 `docs/plano/v2/decisoes.md`, como na montagem do primeiro plano.
+
+*(13/10/2026: todos respondidos no [decisoes.md](decisoes.md). As do
+usuário: excluir uma categoria leva as subcategorias junto, se nenhuma tiver
+tarefa; a tela Categorias não tem desfazer, e excluir confirma; a gaveta
+funciona como a barra lateral de hoje e, fora da Agenda, mostra só as telas.
+A categoria da lista inicial se chama "FAR".)*
 
 - *(produto)* Excluir uma categoria com subcategorias: se exclui junto e
   quando é permitido.

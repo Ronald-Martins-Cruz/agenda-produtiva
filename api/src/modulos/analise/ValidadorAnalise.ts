@@ -20,6 +20,7 @@ const fatiasSchema = z.intersection(ocorrenciasSchema, z.object({ categoria }));
 
 type ConsultaAnalise = z.infer<typeof consultaProdutividadeSchema>;
 type ConsultaFatias = z.infer<typeof fatiasSchema>;
+type ConsultaDias = z.infer<typeof ocorrenciasSchema>;
 
 export class ValidadorAnalise {
   consulta(brutos: unknown): ConsultaAnalise {
@@ -28,5 +29,10 @@ export class ValidadorAnalise {
 
   fatias(brutos: unknown): ConsultaFatias {
     return parsearEntrada(fatiasSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  /** A carga dos dias: so o periodo, sem `hoje` (o planejado nao depende dele). */
+  dias(brutos: unknown): ConsultaDias {
+    return parsearEntrada(ocorrenciasSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 }

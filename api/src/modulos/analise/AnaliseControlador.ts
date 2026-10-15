@@ -22,6 +22,12 @@ export class AnaliseControlador {
     return res.json(fatias);
   }
 
+  async dosDias(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
+    const dias = await this.gestorAnalise.dosDias(this.usuarioId(req), req.query);
+
+    return res.json(dias);
+  }
+
   // Defesa em profundidade, como nas tarefas: sem o dono nao ha como filtrar.
   private usuarioId(req: RequisicaoAutenticada): number {
     if (req.usuarioIdAutenticado === undefined) {

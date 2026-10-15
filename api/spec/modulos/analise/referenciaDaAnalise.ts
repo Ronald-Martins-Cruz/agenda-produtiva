@@ -318,3 +318,26 @@ export function fatiasIngenuas(
     })),
   };
 }
+
+/**
+ * O que `GET /analise/dias` deve responder: cada dia do periodo com alguma
+ * ocorrencia, de qualquer estado, com os pesos, as duracoes das com hora e as
+ * de dia inteiro.
+ */
+export function cargaIngenua(cenario: CenarioDaAnalise): unknown {
+  const doDia = porDia(cenario);
+  const dias: { data: string; pontos: number; minutos: number; diaInteiro: number }[] = [];
+  for (let i = indiceDe(cenario.de); i <= indiceDe(cenario.ate); i++) {
+    const dia = textoDe(i);
+    const ocorrencias = doDia.get(dia) ?? [];
+    if (ocorrencias.length === 0) continue;
+    const carga = { data: dia, pontos: 0, minutos: 0, diaInteiro: 0 };
+    for (const o of ocorrencias) {
+      carga.pontos += o.peso;
+      if (o.minutos === null) carga.diaInteiro += 1;
+      else carga.minutos += o.minutos;
+    }
+    dias.push(carga);
+  }
+  return dias;
+}

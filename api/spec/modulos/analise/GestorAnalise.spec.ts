@@ -8,6 +8,7 @@ import { GestorConexao } from "../../../src/conexao/GestorConexao.js";
 import { EntradaInvalidaException } from "../../../src/excecoes/EntradaInvalidaException.js";
 import { NaoEncontradoException } from "../../../src/excecoes/NaoEncontradoException.js";
 import { Analise, type Numeros } from "../../../src/modulos/analise/Analise.js";
+import { CargaDoDia } from "../../../src/modulos/analise/Carga.js";
 import { FatiasDaAnalise } from "../../../src/modulos/analise/Fatias.js";
 import { GestorAnalise } from "../../../src/modulos/analise/GestorAnalise.js";
 import { ValidadorAnalise } from "../../../src/modulos/analise/ValidadorAnalise.js";
@@ -298,6 +299,83 @@ describe("GestorAnalise", () => {
       expect(await mensagensDe(criarGestor().dasFatias(usuario, { de: "2026-10-04", categoria: "0" }))).toEqual([
         "ate: ate deve ser uma data no formato AAAA-MM-DD",
         "categoria: categoria deve ser maior que zero",
+      ]);
+    });
+  });
+
+  describe("dosDias", () => {
+    it("da a carga de cada dia da semana do design 4.1, com as concluidas e sem os dias vazios", async () => {
+      const dias = await criarGestor().dosDias(usuario, { de: semana.de, ate: semana.ate });
+
+      expect(dias[0]).toBeInstanceOf(CargaDoDia);
+      // A, C e E concluidas; D com hora (14:00 - 14:30) junto da C, sem hora,
+      // na terca; F futura. Sabado e domingo seguinte (09 e 10/10) sem nada.
+      expect(dias).toEqual([
+        { data: "2026-10-04", pontos: 5, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-05", pontos: 3, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-06", pontos: 10, minutos: 30, diaInteiro: 1 },
+        { data: "2026-10-07", pontos: 5, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-08", pontos: 10, minutos: 0, diaInteiro: 1 },
+      ]);
+    });
+
+    it("conta inteira no dia do inicio a que atravessa a meia-noite, tambem no ultimo dia, e nao conta a vespera", async () => {
+      // A semana da duracao (040): o Plantao de quarta e a Viagem de onibus de
+      // sabado 27/06, as duas das 23:00 as 07:00.
+      const daSemana = await criarGestor().dosDias(usuario, { de: "2026-06-21", ate: "2026-06-27" });
+      const daSeguinte = await criarGestor().dosDias(usuario, { de: "2026-06-28", ate: "2026-07-04" });
+
+      expect(daSemana).toEqual([
+        { data: "2026-06-22", pontos: 5, minutos: 150, diaInteiro: 0 },
+        { data: "2026-06-23", pontos: 10, minutos: 150, diaInteiro: 0 },
+        { data: "2026-06-24", pontos: 15, minutos: 600, diaInteiro: 0 },
+        { data: "2026-06-25", pontos: 15, minutos: 85, diaInteiro: 0 },
+        { data: "2026-06-26", pontos: 5, minutos: 180, diaInteiro: 0 },
+        { data: "2026-06-27", pontos: 5, minutos: 480, diaInteiro: 0 },
+      ]);
+      // A manha da Viagem fica no domingo 28/06, mas a tarefa e de sabado.
+      expect(daSeguinte).toEqual([{ data: "2026-06-28", pontos: 5, minutos: 0, diaInteiro: 1 }]);
+    });
+
+    it("tira a excluida e conta a movida na data nova, tambem a que vem de fora do periodo", async () => {
+      // A Caminhada (020), 07:00 - 07:30, peso 3: a de 30/09 movida para 02/10,
+      // a de 01/10 excluida, a de 02/10 concluida e a de 03/10 pendente.
+      const dias = await criarGestor().dosDias(usuario, { de: "2026-09-30", ate: "2026-10-03" });
+      const semAOrigem = await criarGestor().dosDias(usuario, { de: "2026-10-02", ate: "2026-10-03" });
+
+      expect(dias).toEqual([
+        { data: "2026-09-30", pontos: 5, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-01", pontos: 4, minutos: 0, diaInteiro: 1 },
+        // A Reuniao (6, 30 min) e as duas Caminhadas.
+        { data: "2026-10-02", pontos: 12, minutos: 90, diaInteiro: 0 },
+        { data: "2026-10-03", pontos: 3, minutos: 30, diaInteiro: 0 },
+      ]);
+      expect(semAOrigem).toEqual(dias.slice(2));
+    });
+
+    it("soma o planejado da Analise do mesmo periodo, com as series e as futuras", async () => {
+      const outubro = { de: "2026-10-01", ate: "2026-10-31" };
+      const { total } = await criarGestor().doPeriodo(usuario, { ...outubro, hoje });
+
+      const dias = await criarGestor().dosDias(usuario, outubro);
+
+      expect({
+        pontos: dias.reduce((soma, dia) => soma + dia.pontos, 0),
+        minutos: dias.reduce((soma, dia) => soma + dia.minutos, 0),
+        diaInteiro: dias.reduce((soma, dia) => soma + dia.diaInteiro, 0),
+      }).toEqual({ pontos: 114, minutos: total.minutos.planejado, diaInteiro: total.diaInteiro });
+      expect(total.pontos.planejado).toBe(114);
+    });
+
+    it("responde 422 com as mensagens do periodo, sem pedir o hoje", async () => {
+      expect(await mensagensDe(criarGestor().dosDias(usuario, { de: "2026-10-10", ate: "2026-10-04" }))).toEqual([
+        "de deve ser anterior ou igual a ate",
+      ]);
+      expect(await mensagensDe(criarGestor().dosDias(usuario, { de: "2026-10-04" }))).toEqual([
+        "ate: ate deve ser uma data no formato AAAA-MM-DD",
+      ]);
+      expect(await mensagensDe(criarGestor().dosDias(usuario, { de: "2026-01-01", ate: "2036-01-10" }))).toEqual([
+        "o periodo deve ter no maximo 3660 dias",
       ]);
     });
   });

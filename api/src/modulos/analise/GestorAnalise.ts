@@ -7,6 +7,7 @@ import { percorrerContaveis } from "../tarefa/MontagemOcorrencias.js";
 import { type RepositorioTarefa } from "../tarefa/RepositorioTarefa.js";
 import { STATUS_ENTRADA_INVALIDA } from "../tarefa/ValidadorTarefa.js";
 import { type Analise, SomaDaAnalise } from "./Analise.js";
+import { type CargaDoDia, SomaDaCarga } from "./Carga.js";
 import { type FatiasDaAnalise, SomaDasFatias } from "./Fatias.js";
 import { type ValidadorAnalise } from "./ValidadorAnalise.js";
 
@@ -16,8 +17,8 @@ type Soma = Pick<SomaDaAnalise, "somar" | "somarVarias">;
  * A Analise do usuario (design 4.4). Le as ocorrencias do periodo exato pelo
  * mesmo caminho da produtividade (sem a vespera que atravessa a meia-noite:
  * a tarefa pertence ao dia do inicio) e a arvore atual das categorias, e soma
- * pelas regras puras de `Analise.ts` e `Fatias.ts`. O "hoje" vem do navegador,
- * por parametro.
+ * pelas regras puras de `Analise.ts`, `Fatias.ts` e `Carga.ts`. O "hoje" vem
+ * do navegador, por parametro.
  */
 export class GestorAnalise {
   constructor(
@@ -43,6 +44,15 @@ export class GestorAnalise {
     await this.somarOcorrencias(usuarioId, de, ate, soma);
 
     return soma.resultado(categorias, pedida);
+  }
+
+  /** A carga planejada de cada dia: o planejado, que nao depende do "hoje". */
+  async dosDias(usuarioId: number, consultaBruta: unknown): Promise<CargaDoDia[]> {
+    const { de, ate } = this.validadorAnalise.dias(consultaBruta);
+    const soma = new SomaDaCarga();
+    await this.somarOcorrencias(usuarioId, de, ate, soma);
+
+    return soma.resultado();
   }
 
   /** As ocorrencias de `[de, ate]`, como na produtividade, sem montar a lista. */

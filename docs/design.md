@@ -282,6 +282,16 @@ manhã no período seguinte.
   acima, por mês (o Ano: 12). O Personalizado segue a mesma regra. Cada fatia
   traz o concluído de cada categoria, em pontos e em minutos; no detalhe de uma
   categoria, o de cada subcategoria dela e o da "geral".
+- **Carga por dia** (escopo v2.1 §2): o planejado, dia a dia. Para cada dia
+  do período com alguma ocorrência, as ocorrências são as do planejado: todas
+  as do dia, de qualquer estado (as concluídas inclusive), sem as excluídas,
+  na data efetiva. Os **pontos** somam os pesos; os **minutos**, as durações
+  das que têm hora, inteiras no dia do início (a da véspera não entra, e a do
+  último dia entra inteira); e **dia inteiro** conta as que não têm hora, que
+  entram nos pontos e ficam fora das horas. O dia sem nada não vem, e a carga
+  não depende de hoje. **Igualdade com a Análise:** no mesmo período, os dias
+  somam o planejado do total, em pontos e em horas, e a contagem de dia
+  inteiro dele.
 
 **Exemplo.** Semana de 04 a 10/10/2026, hoje é terça. Carreira tem 100 pontos
 na semana, 80 deles até hoje, e 50 concluídos: planejado **100**, concluído
@@ -850,6 +860,7 @@ repeticao: {
 | `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
 | `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas de dia inteiro ficaram fora das horas |
 | `GET /analise/fatias?de&ate[&categoria]` | o tipo de fatia (`dia`, `semana` ou `mes`) e, em cada fatia do período, o concluído por categoria em pontos e em minutos; com `categoria`, por subcategoria dela, com a "geral" |
+| `GET /analise/dias?de&ate` | a carga planejada de cada dia com alguma ocorrência (§4.4), sem `hoje`: os pontos, os minutos das que têm hora e quantas de dia inteiro ficaram fora deles |
 | `POST /alteracoes/:id/desfazer` | desfaz a última alteração do usuário |
 | `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |

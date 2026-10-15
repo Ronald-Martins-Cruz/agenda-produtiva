@@ -162,6 +162,15 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     },
   );
 
+  // A carga planejada de cada dia (design 4.4): o planejado, sem o "hoje".
+  app.get(
+    "/analise/dias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await analiseControlador.dosDias(req, res);
+    },
+  );
+
   // Desfazer (design 5.9): so a ultima alteracao do usuario, ainda nao
   // desfeita. Toda rota que altera tarefas responde o `alteracaoId`.
   app.post(

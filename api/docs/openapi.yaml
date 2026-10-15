@@ -893,6 +893,69 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /analise/dias:
+    get:
+      tags:
+        - Analise
+      operationId: calcularCargaPorDia
+      summary: Calcula a carga planejada de cada dia de um periodo
+      description: >
+        Uma entrada por dia do periodo de `de` a `ate` que tenha alguma
+        ocorrencia, em ordem de data; os dias sem nada nao aparecem. As
+        ocorrencias sao as do `planejado` de `GET /analise`: todas as do dia,
+        de qualquer estado (as concluidas inclusive), sem as excluidas, cada
+        uma na sua data efetiva, e sem a da vespera que atravessa a meia-noite
+        (a tarefa pertence inteira ao dia do inicio, tambem no ultimo dia do
+        periodo). `pontos` soma os pesos; `minutos`, as duracoes das que tem
+        hora; `diaInteiro` conta as que nao tem hora, que entram nos pontos e
+        ficam fora dos minutos. No mesmo periodo, os dias somam o `planejado`
+        do `total` de `GET /analise`, em pontos e em minutos, e o `diaInteiro`
+        dele. O planejado nao depende do dia de hoje: `hoje` nao e pedido (se
+        vier, e ignorado).
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/PeriodoDe"
+        - $ref: "#/components/parameters/PeriodoAte"
+      responses:
+        "200":
+          description: >
+            A carga de cada dia com alguma ocorrencia (lista vazia se o periodo
+            nao tiver nenhuma).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CargaDoDia"
+              example:
+                - data: "2026-10-04"
+                  pontos: 5
+                  minutos: 0
+                  diaInteiro: 1
+                - data: "2026-10-05"
+                  pontos: 3
+                  minutos: 0
+                  diaInteiro: 1
+                - data: "2026-10-06"
+                  pontos: 10
+                  minutos: 30
+                  diaInteiro: 1
+                - data: "2026-10-07"
+                  pontos: 5
+                  minutos: 0
+                  diaInteiro: 1
+                - data: "2026-10-08"
+                  pontos: 10
+                  minutos: 0
+                  diaInteiro: 1
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaPeriodo"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
   /alteracoes/{id}/desfazer:
     post:
       tags:
@@ -1391,6 +1454,27 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "de deve ser anterior ou igual a ate"
+    EntradaInvalidaPeriodo:
+      description: >
+        Consulta invalida: `de` ou `ate` ausentes, repetidos ou que nao sao
+        datas validas `AAAA-MM-DD`, `de` depois de `ate`, ou periodo acima de
+        3660 dias entre `de` e `ate`. Cada problema vem numa mensagem; as do
+        periodo saem sem o nome do campo.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            semAte:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "ate: ate deve ser uma data no formato AAAA-MM-DD"
+            periodo:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "de deve ser anterior ou igual a ate"
     AlteracaoNaoEncontrada:
       description: >
         A alteracao nao existe, ja saiu do diario (so as 50 mais recentes de
@@ -1749,6 +1833,35 @@ components:
                 type: array
                 items:
                   $ref: "#/components/schemas/ConcluidoNaFatia"
+    CargaDoDia:
+      type: object
+      required:
+        - data
+        - pontos
+        - minutos
+        - diaInteiro
+      properties:
+        data:
+          type: string
+          format: date
+          example: "2026-10-06"
+        pontos:
+          type: integer
+          minimum: 1
+          description: A soma dos pesos de todas as ocorrencias do dia.
+          example: 10
+        minutos:
+          type: integer
+          minimum: 0
+          description: >
+            A soma das duracoes das ocorrencias do dia que tem hora, do inicio
+            ao termino, inteiras no dia do inicio.
+          example: 30
+        diaInteiro:
+          type: integer
+          minimum: 0
+          description: Quantas ocorrencias do dia nao tem hora.
+          example: 1
     Tarefa:
       type: object
       required:

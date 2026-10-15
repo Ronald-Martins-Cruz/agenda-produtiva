@@ -26,6 +26,7 @@ import {
 } from "../produtividade/massaGerada.js";
 import {
   analiseIngenua,
+  cargaIngenua,
   type CenarioDaAnalise,
   fatiasIngenuas,
   gerarCenarioDaAnalise,
@@ -428,6 +429,87 @@ describe("AnaliseControlador", () => {
         cenarios.map((c) => (fatiasIngenuas(c, idsDoCenario(c), null) as { tipo: string }).tipo),
       );
       expect([...tipos].sort()).toEqual(["dia", "mes", "semana"]);
+    }, 60_000);
+  });
+
+  describe("dosDias", () => {
+    type CargaDoDia = { data: string; pontos: number; minutos: number; diaInteiro: number };
+
+    it("GET /analise/dias sem sessao responde 401", async () => {
+      const { status, corpo } = await chamar("/analise/dias?de=2026-10-04&ate=2026-10-10", null);
+
+      expect(status).toBe(401);
+      expect(corpo).toEqual({
+        codigo: "SessaoInvalidaException",
+        errors: ["Sessao invalida ou expirada"],
+      });
+    });
+
+    it("responde 200 com a carga dos dias da semana do design 4.1, sem o hoje", async () => {
+      const { status, corpo } = await chamar("/analise/dias?de=2026-10-04&ate=2026-10-10");
+
+      expect(status).toBe(200);
+      expect(corpo).toEqual([
+        { data: "2026-10-04", pontos: 5, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-05", pontos: 3, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-06", pontos: 10, minutos: 30, diaInteiro: 1 },
+        { data: "2026-10-07", pontos: 5, minutos: 0, diaInteiro: 1 },
+        { data: "2026-10-08", pontos: 10, minutos: 0, diaInteiro: 1 },
+      ]);
+    });
+
+    it("responde 422 no envelope de erro", async () => {
+      const { status, corpo } = await chamar("/analise/dias?de=2026-10-10&ate=2026-10-04");
+
+      expect(status).toBe(422);
+      expect(corpo).toEqual({
+        codigo: "EntradaInvalidaException",
+        errors: ["de deve ser anterior ou igual a ate"],
+      });
+    });
+
+    it(`confere com a referencia ingenua em ${String(CENARIOS)} cenarios aleatorios`, async () => {
+      const divergencias: Divergencia[] = [];
+      for (const cenario of cenarios) {
+        const { status, corpo } = await chamar(
+          `/analise/dias?de=${cenario.de}&ate=${cenario.ate}`,
+          cenario.usuarioId,
+        );
+        const esperado = cargaIngenua(cenario);
+        if (status !== 200 || !iguais(corpo, esperado)) {
+          divergencias.push({ cenario, esperado, obtido: { status, corpo } });
+        }
+      }
+
+      semDivergencias(divergencias);
+    }, 60_000);
+
+    it(`os dias somam o planejado da Analise do mesmo periodo nos ${String(CENARIOS)} cenarios`, async () => {
+      const divergencias: Divergencia[] = [];
+      for (const cenario of cenarios) {
+        const periodo = `de=${cenario.de}&ate=${cenario.ate}`;
+        const analise = (await chamar(`/analise?${periodo}&hoje=${cenario.hoje}`, cenario.usuarioId))
+          .corpo as CorpoAnalise;
+        const { status, corpo } = await chamar(`/analise/dias?${periodo}`, cenario.usuarioId);
+        const dias = status === 200 ? (corpo as CargaDoDia[]) : [];
+        const somados = {
+          status,
+          pontos: dias.reduce((soma, dia) => soma + dia.pontos, 0),
+          minutos: dias.reduce((soma, dia) => soma + dia.minutos, 0),
+          diaInteiro: dias.reduce((soma, dia) => soma + dia.diaInteiro, 0),
+        };
+        const planejado = {
+          status: 200,
+          pontos: analise.total.pontos.planejado,
+          minutos: analise.total.minutos.planejado,
+          diaInteiro: analise.total.diaInteiro,
+        };
+        if (!iguais(somados, planejado)) {
+          divergencias.push({ cenario, esperado: planejado, obtido: somados });
+        }
+      }
+
+      semDivergencias(divergencias);
     }, 60_000);
   });
 });

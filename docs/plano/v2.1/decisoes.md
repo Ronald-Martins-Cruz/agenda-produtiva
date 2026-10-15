@@ -146,3 +146,23 @@ mês. Se a carga falha, a raiz abre a Semana. Salvar as recarrega, e sair as
 descarta.
 
 ---
+
+## Fase 35 — Carga planejada na API
+
+**A carga é uma lista sem envelope: `[{ data, pontos, minutos, diaInteiro }]`.**
+*(Construtor, aceito pelo revisor.)* Como o `GET /produtividade/dias`, com
+os nomes da Análise, um item por dia com alguma ocorrência, em ordem de data.
+A fase 36 consome esse formato (handoff 35).
+
+**A regra da carga só agrupa por dia: não corta nas bordas nem lê a
+conclusão.** *(Construtor, aceito pelo revisor.)* O que entra no período é
+decidido pelo percurso da Análise (`somarOcorrencias`), e uma checagem de
+borda na regra pura seria a cópia do "está no período" que o contrato
+proíbe. A soma da carga recebe a data e os campos, e não o estado da
+ocorrência, então o "Não fiz" da fase 33 não a muda: o planejado soma todas.
+
+**A versão do `openapi.yaml` não subiu.** *(Construtor.)* A 33, a 35 e a 37
+mexem no contrato ao mesmo tempo, e três aumentos da mesma linha dariam
+conflito no rebase. Fica para o coordenador subir uma vez ao integrar.
+
+---

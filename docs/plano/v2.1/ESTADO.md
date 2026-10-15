@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** — · **Vagas:** a montar (removidas no fim da v2)
-**Última atualização:** 15/10/2026 · **Último commit integrado:** `90e6061` (fim da v2)
+**Em andamento:** 33 (vaga 1), 35 (vaga 2) e 37 (vaga 3) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
+**Última atualização:** 15/10/2026 · **Último commit integrado:** `6324b89` (montagem do plano da v2.1; o fim da v2 é `90e6061`)
 
 ---
 
@@ -34,11 +34,11 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
-| 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | ⬜ a fazer | — | — | — |
+| 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | 🔄 em andamento | 1 | — | — |
 | 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | ⬜ a fazer | — | — | — |
-| 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ⬜ a fazer | — | — | — |
+| 35 | [Carga planejada na API](fases/35-carga-api.md) | — | 🔄 em andamento | 2 | — | — |
 | 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | ⬜ a fazer | — | — | — |
-| 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | ⬜ a fazer | — | — | — |
+| 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | 🔄 em andamento | 3 | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -68,9 +68,9 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 33 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 35 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 37 |
 
 ---
 

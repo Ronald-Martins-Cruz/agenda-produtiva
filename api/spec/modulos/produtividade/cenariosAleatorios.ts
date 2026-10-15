@@ -12,9 +12,9 @@ import {
 
 /**
  * Cenarios aleatorios do teste de referencia: um usuario com avulsas e series,
- * e linhas de `ocorrencia` sorteadas (conclusoes, exclusoes, edicoes no lugar,
- * movidas para dentro e para fora do periodo, e linhas orfas). Tudo e
- * deterministico a partir do sorteio.
+ * e linhas de `ocorrencia` sorteadas (conclusoes, "Nao fiz" da fase 33,
+ * exclusoes, edicoes no lugar, movidas para dentro e para fora do periodo, e
+ * linhas orfas). Tudo e deterministico a partir do sorteio.
  */
 
 export type Cenario = CenarioGravado & {
@@ -98,13 +98,17 @@ function sortearExcecoes(
   for (const texto of escolhidas) {
     const dataOriginal = dataCivil(texto);
     const r = s.inteiro(0, 99);
-    if (r < 30) {
-      excecoes.push({ ...base, dataOriginal, excluida: false, concluida: true, edicao: null });
-    } else if (r < 50) {
-      excecoes.push({ ...base, dataOriginal, excluida: true, concluida: chance(0.2), edicao: null });
-    } else if (r < 60) {
+    let excecao: ExcecaoGerada;
+    if (r < 25) {
+      excecao = { ...base, dataOriginal, excluida: false, concluida: true, edicao: null };
+    } else if (r < 40) {
+      // Fase 33: a linha so com o "Nao fiz".
+      excecao = { ...base, dataOriginal, excluida: false, concluida: false, naoFeita: true, edicao: null };
+    } else if (r < 55) {
+      excecao = { ...base, dataOriginal, excluida: true, concluida: chance(0.2), edicao: null };
+    } else if (r < 65) {
       const edicao = { titulo: "Editada", data: dataOriginal, hora: null, peso: inteiro(1, 10) };
-      excecoes.push({ ...base, dataOriginal, excluida: false, concluida: chance(0.5), edicao });
+      excecao = { ...base, dataOriginal, excluida: false, concluida: chance(0.5), edicao };
     } else {
       const passo = inteiro(1, MOVIMENTO_MAXIMO_DIAS) * (chance(0.5) ? 1 : -1);
       const edicao = {
@@ -113,8 +117,11 @@ function sortearExcecoes(
         hora: chance(0.5) ? "09:30" : null,
         peso: inteiro(1, 10),
       };
-      excecoes.push({ ...base, dataOriginal, excluida: chance(0.1), concluida: chance(0.5), edicao });
+      excecao = { ...base, dataOriginal, excluida: chance(0.1), concluida: chance(0.5), edicao };
     }
+    // Fase 33: a nao concluida (excluida, editada ou movida tambem) pode ser "Nao fiz".
+    excecao.naoFeita ??= !excecao.concluida && chance(0.25);
+    excecoes.push(excecao);
   }
 
   // A linha orfa (data original que nao e da serie) nunca aparece, nem movida.
@@ -126,11 +133,13 @@ function sortearExcecoes(
       const edicao = chance(0.6)
         ? { titulo: "Orfa", data: d(inteiro(iDe, iAte)), hora: null, peso: inteiro(1, 10) }
         : null;
+      const concluida = chance(0.5);
       excecoes.push({
         ...base,
         dataOriginal: dataCivil(texto),
         excluida: false,
-        concluida: chance(0.5),
+        concluida,
+        naoFeita: !concluida && chance(0.5),
         edicao,
       });
       break;
@@ -172,7 +181,7 @@ export function gerarCenario(sorteio: () => number, usuarioId: number, primeiroI
   let id = primeiroId;
 
   for (let n = inteiro(0, 12); n > 0; n--) {
-    tarefas.push({
+    const avulsa: TarefaGerada = {
       id: id++,
       usuarioId,
       titulo: "Avulsa",
@@ -181,7 +190,10 @@ export function gerarCenario(sorteio: () => number, usuarioId: number, primeiroI
       peso: inteiro(1, 10),
       repeticao: null,
       concluida: chance(0.5),
-    });
+    };
+    // Fase 33: a avulsa nao concluida pode ser "Nao fiz".
+    avulsa.naoFeita = !avulsa.concluida && chance(0.3);
+    tarefas.push(avulsa);
   }
 
   for (let n = inteiro(0, 5); n > 0; n--) {

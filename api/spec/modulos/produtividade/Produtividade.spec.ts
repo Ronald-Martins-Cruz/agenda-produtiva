@@ -13,6 +13,14 @@ const o = (data: string, peso: number, concluida: boolean): OcorrenciaContavel =
   data: d(data),
   peso,
   concluida,
+  naoFeita: false,
+});
+/** Fase 33: uma ocorrencia marcada "Nao fiz" (fechada, nao concluida). */
+const naoFeita = (data: string, peso: number): OcorrenciaContavel => ({
+  data: d(data),
+  peso,
+  concluida: false,
+  naoFeita: true,
 });
 
 // Design 4.1: semana de dom 04 a sab 10/10/2026, hoje e terca, 06/10.
@@ -30,6 +38,26 @@ describe("Produtividade", () => {
   describe("calcular", () => {
     it("da 18 de 23, 78%, no exemplo do design 4.1", () => {
       expect(calcular(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual({
+        pontosConcluidos: 18,
+        pontosTotais: 23,
+        percentual: 78,
+      });
+    });
+
+    it("a futura nao feita conta e fica fora das concluidas: a F leva a semana a 54%", () => {
+      const comF = exemploDoDesign.map((x) => (x.peso === 10 ? naoFeita("2026-10-08", 10) : x));
+
+      expect(calcular(comF, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual({
+        pontosConcluidos: 18,
+        pontosTotais: 33,
+        percentual: 54,
+      });
+    });
+
+    it("a atrasada nao feita ja contava: a B deixa a semana em 78%", () => {
+      const comB = exemploDoDesign.map((x) => (x.peso === 3 ? naoFeita("2026-10-05", 3) : x));
+
+      expect(calcular(comB, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual({
         pontosConcluidos: 18,
         pontosTotais: 23,
         percentual: 78,
@@ -175,6 +203,14 @@ describe("Produtividade", () => {
       ]);
     });
 
+    it("a futura nao feita nao aparece por dia", () => {
+      const comF = exemploDoDesign.map((x) => (x.peso === 10 ? naoFeita("2026-10-08", 10) : x));
+
+      expect(porDia(comF, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual(
+        porDia(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), hoje),
+      );
+    });
+
     it("hoje antes do periodo da lista vazia", () => {
       expect(porDia(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), d("2026-10-03"))).toEqual([]);
     });
@@ -190,7 +226,7 @@ describe("Produtividade", () => {
       "no periodo, soma como uma a uma (concluida: %s)",
       (concluida) => {
         const varias = new SomaDoPeriodo(de, ate, hoje);
-        varias.somarVarias(datas, 3, concluida);
+        varias.somarVarias(datas, 3, concluida, false);
 
         expect(varias.resultado()).toEqual(
           calcular(datas.map((data) => o(data, 3, concluida)), de, ate, hoje),
@@ -202,7 +238,7 @@ describe("Produtividade", () => {
       "por dia, soma como uma a uma (concluida: %s)",
       (concluida) => {
         const varias = new SomaPorDia(de, ate, hoje);
-        varias.somarVarias(datas, 3, concluida);
+        varias.somarVarias(datas, 3, concluida, false);
 
         expect(varias.resultado()).toEqual(
           porDia(datas.map((data) => o(data, 3, concluida)), de, ate, hoje),
@@ -210,11 +246,28 @@ describe("Produtividade", () => {
       },
     );
 
+    it("no periodo, as nao feitas somam como uma a uma", () => {
+      const varias = new SomaDoPeriodo(de, ate, hoje);
+      varias.somarVarias(datas, 3, false, true);
+
+      expect(varias.resultado()).toEqual(
+        calcular(datas.map((data) => naoFeita(data, 3)), de, ate, hoje),
+      );
+    });
+
+    it("nao feitas contam ate o fim do periodo, como as concluidas, e ficam fora das concluidas", () => {
+      const naoFeitas = new SomaDoPeriodo(de, ate, hoje);
+      naoFeitas.somarVarias(datas, 3, false, true);
+
+      // 01, 05, 06, 07 e 31/10: o periodo inteiro, nenhuma concluida.
+      expect(naoFeitas.resultado()).toEqual({ pontosConcluidos: 0, pontosTotais: 15, percentual: 0 });
+    });
+
     it("pendentes contam ate hoje; concluidas, ate o fim do periodo", () => {
       const pendentes = new SomaDoPeriodo(de, ate, hoje);
-      pendentes.somarVarias(datas, 3, false);
+      pendentes.somarVarias(datas, 3, false, false);
       const concluidas = new SomaDoPeriodo(de, ate, hoje);
-      concluidas.somarVarias(datas, 3, true);
+      concluidas.somarVarias(datas, 3, true, false);
 
       // 01, 05 e 06/10 ate hoje; mais 07 e 31/10 quando concluidas.
       expect(pendentes.resultado()).toEqual({ pontosConcluidos: 0, pontosTotais: 9, percentual: 0 });

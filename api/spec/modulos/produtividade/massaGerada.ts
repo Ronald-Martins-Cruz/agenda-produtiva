@@ -13,7 +13,8 @@ import { type Repeticao } from "../../../src/modulos/repeticao/ValidadorRepetica
  * Toda tarefa e toda editada ficam na categoria `CATEGORIA_GERADA` do dono
  * (fase 22), da lista inicial que o usuario gerado ganha como qualquer outro.
  * Os cenarios da Analise (fase 29) dao o termino e a categoria (pelo nome) de
- * cada uma, nos campos opcionais `horaFim` e `categoria`.
+ * cada uma, nos campos opcionais `horaFim` e `categoria`. O "Nao fiz" (fase 33)
+ * e o campo opcional `naoFeita`, nunca junto com `concluida`.
  */
 
 const CATEGORIA_GERADA = "Trabalho";
@@ -40,6 +41,8 @@ export type TarefaGerada = {
   repeticao: Repeticao | null;
   /** So a avulsa: a conclusao da serie e por ocorrencia. */
   concluida: boolean;
+  /** Fase 33: so a avulsa, e nunca junto com `concluida`. */
+  naoFeita?: boolean;
   /** Fase 29: o termino e a categoria (pelo nome); sem eles, os padroes acima. */
   horaFim?: string | null;
   categoria?: string;
@@ -59,11 +62,15 @@ export type ExcecaoGerada = {
   dataOriginal: DataCivil;
   excluida: boolean;
   concluida: boolean;
+  /** Fase 33: nunca junto com `concluida`. */
+  naoFeita?: boolean;
   edicao: EdicaoGerada | null;
 };
 
 /** Um instante qualquer: a regra so olha se ha conclusao, nao quando. */
 const CONCLUIDA_EM = "2026-10-06T12:00:00.000Z";
+/** Fase 33: o mesmo para o "Nao fiz". */
+const NAO_FEITA_EM = "2026-10-06T12:30:00.000Z";
 
 export async function gravarUsuarios(pool: Pool, ids: number[]): Promise<void> {
   await pool.query(
@@ -86,17 +93,19 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
     `
       insert into tarefa
         (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, regra, concluida_em,
-         categoria_id)
+         categoria_id, nao_feita_em)
       select id, usuario_id, titulo, descricao, data, hora,
              coalesce(hora_fim, hora + interval '30 minutes'),
              peso, regra, concluida_em,
              (select c.id from categoria c
-              where c.usuario_id = u.usuario_id and c.nome = coalesce(u.categoria, $10))
+              where c.usuario_id = u.usuario_id and c.nome = coalesce(u.categoria, $10)),
+             nao_feita_em
       from unnest(
         $1::bigint[], $2::bigint[], $3::text[], $4::text[], $5::date[],
-        $6::time[], $7::smallint[], $8::text[], $9::timestamptz[], $11::time[], $12::text[]
+        $6::time[], $7::smallint[], $8::text[], $9::timestamptz[], $11::time[], $12::text[],
+        $13::timestamptz[]
       ) as u(id, usuario_id, titulo, descricao, data, hora, peso, regra, concluida_em,
-             hora_fim, categoria)
+             hora_fim, categoria, nao_feita_em)
     `,
     [
       tarefas.map((t) => t.id),
@@ -111,6 +120,7 @@ export async function gravarTarefas(pool: Pool, tarefas: TarefaGerada[]): Promis
       CATEGORIA_GERADA,
       tarefas.map((t) => t.horaFim ?? null),
       tarefas.map((t) => t.categoria ?? null),
+      tarefas.map((t) => (t.repeticao === null && t.naoFeita ? NAO_FEITA_EM : null)),
     ],
   );
 }
@@ -125,18 +135,20 @@ export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Pro
     `
       insert into ocorrencia
         (tarefa_id, data_original, excluida, concluida_em, editada,
-         titulo, descricao, data, hora, hora_fim, peso, categoria_id)
+         titulo, descricao, data, hora, hora_fim, peso, categoria_id, nao_feita_em)
       select tarefa_id, data_original, excluida, concluida_em, editada,
              titulo, descricao, data, hora, coalesce(hora_fim, hora + interval '30 minutes'), peso,
              case when editada then (
                select c.id from categoria c join tarefa t on t.usuario_id = c.usuario_id
                where t.id = u.tarefa_id and c.nome = coalesce(u.categoria, $11)
-             ) end
+             ) end,
+             nao_feita_em
       from unnest(
         $1::bigint[], $2::date[], $3::boolean[], $4::timestamptz[], $5::boolean[],
-        $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[], $12::time[], $13::text[]
+        $6::text[], $7::text[], $8::date[], $9::time[], $10::smallint[], $12::time[], $13::text[],
+        $14::timestamptz[]
       ) as u(tarefa_id, data_original, excluida, concluida_em, editada,
-             titulo, descricao, data, hora, peso, hora_fim, categoria)
+             titulo, descricao, data, hora, peso, hora_fim, categoria, nao_feita_em)
     `,
     [
       excecoes.map((e) => e.tarefaId),
@@ -152,6 +164,7 @@ export async function gravarExcecoes(pool: Pool, excecoes: ExcecaoGerada[]): Pro
       CATEGORIA_GERADA,
       excecoes.map((e) => e.edicao?.horaFim ?? null),
       excecoes.map((e) => e.edicao?.categoria ?? null),
+      excecoes.map((e) => (e.naoFeita ? NAO_FEITA_EM : null)),
     ],
   );
 }

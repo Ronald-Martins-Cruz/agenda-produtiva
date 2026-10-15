@@ -146,6 +146,16 @@ const conclusaoSchema = z.object(
   { error: "Dados da conclusao devem formar um objeto" },
 );
 
+// O "Nao fiz" (fase 33), como a conclusao: a `dataOriginal` segue a mesma
+// regra, decidida pelo gestor.
+const naoFeitaSchema = z.object(
+  {
+    naoFeita: z.boolean({ error: "naoFeita deve ser verdadeiro ou falso" }),
+    dataOriginal: dataValida("dataOriginal").optional(),
+  },
+  { error: "Dados do nao fiz devem formar um objeto" },
+);
+
 // Query string do DELETE. Obrigatorios na repetida e proibidos na avulsa (o
 // gestor decide).
 const exclusaoSchema = z.object(
@@ -175,6 +185,7 @@ type DadosCriarTarefa = z.infer<typeof criarTarefaSchema>;
 export type DadosEditarTarefa = z.infer<typeof editarTarefaSchema>;
 type ParametrosTarefa = z.infer<typeof parametrosTarefaSchema>;
 type DadosConclusao = z.infer<typeof conclusaoSchema>;
+type DadosNaoFeita = z.infer<typeof naoFeitaSchema>;
 type DadosExclusao = z.infer<typeof exclusaoSchema>;
 type FiltroOcorrencias = z.infer<typeof ocorrenciasSchema>;
 
@@ -197,6 +208,10 @@ export class ValidadorTarefa {
 
   conclusao(brutos: unknown): DadosConclusao {
     return parsearEntrada(conclusaoSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  naoFeita(brutos: unknown): DadosNaoFeita {
+    return parsearEntrada(naoFeitaSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 
   exclusao(brutos: unknown): DadosExclusao {

@@ -33,6 +33,7 @@ type LinhaTarefa = {
   categoriaId: string | number;
   regra: string | null;
   concluidaEm: Date | null;
+  naoFeitaEm: Date | null;
 };
 
 type LinhaExcecao = {
@@ -40,6 +41,7 @@ type LinhaExcecao = {
   dataOriginal: string;
   excluida: boolean;
   concluidaEm: Date | null;
+  naoFeitaEm: Date | null;
   editada: boolean;
   titulo: string | null;
   descricao: string | null;
@@ -62,7 +64,8 @@ const COLUNAS_TAREFA = `
   peso,
   categoria_id as "categoriaId",
   regra,
-  concluida_em as "concluidaEm"
+  concluida_em as "concluidaEm",
+  nao_feita_em as "naoFeitaEm"
 `;
 
 const COLUNAS_EXCECAO = `
@@ -70,6 +73,7 @@ const COLUNAS_EXCECAO = `
   o.data_original as "dataOriginal",
   o.excluida,
   o.concluida_em as "concluidaEm",
+  o.nao_feita_em as "naoFeitaEm",
   o.editada,
   o.titulo,
   o.descricao,
@@ -239,13 +243,17 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
   ): Promise<Tarefa | null> {
     try {
       // Concluir uma tarefa ja concluida preserva o instante original
-      // (idempotencia); desmarcar zera.
+      // (idempotencia) e tira o "Nao fiz"; desmarcar zera so a conclusao.
       const { rows } = await this.consultar<LinhaTarefa>(
         `
           update tarefa
           set concluida_em = case
                 when $3::timestamptz is null then null
                 else coalesce(concluida_em, $3::timestamptz)
+              end,
+              nao_feita_em = case
+                when $3::timestamptz is null then nao_feita_em
+                else null
               end,
               atualizado_em = $4
           where id = $1 and usuario_id = $2
@@ -257,6 +265,39 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       return this.mapearPrimeiraLinha(rows);
     } catch (error) {
       throw new RepositorioException("Erro ao concluir tarefa", error);
+    }
+  }
+
+  async definirNaoFeita(
+    usuarioId: number,
+    id: number,
+    naoFeitaEm: Date | null,
+    agora: Date,
+  ): Promise<Tarefa | null> {
+    try {
+      // Como a conclusao: marcar de novo preserva o instante original e tira
+      // a conclusao; desmarcar zera so o "Nao fiz".
+      const { rows } = await this.consultar<LinhaTarefa>(
+        `
+          update tarefa
+          set nao_feita_em = case
+                when $3::timestamptz is null then null
+                else coalesce(nao_feita_em, $3::timestamptz)
+              end,
+              concluida_em = case
+                when $3::timestamptz is null then concluida_em
+                else null
+              end,
+              atualizado_em = $4
+          where id = $1 and usuario_id = $2
+          returning ${COLUNAS_TAREFA}
+        `,
+        [id, usuarioId, naoFeitaEm, agora],
+      );
+
+      return this.mapearPrimeiraLinha(rows);
+    } catch (error) {
+      throw new RepositorioException("Erro ao marcar tarefa como nao feita", error);
     }
   }
 
@@ -326,14 +367,16 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     const valores = [usuarioId, tarefaId, dataOriginal];
     try {
       if (concluidaEm) {
-        // Como na avulsa, concluir de novo preserva o instante original.
+        // Como na avulsa, concluir de novo preserva o instante original, e
+        // concluir tira o "Nao fiz".
         await this.consultar(
           `
             insert into ocorrencia (tarefa_id, data_original, concluida_em)
             select t.id, $3, $4 from tarefa t
             where t.id = $2 and t.usuario_id = $1
             on conflict (tarefa_id, data_original) do update
-              set concluida_em = coalesce(ocorrencia.concluida_em, excluded.concluida_em)
+              set concluida_em = coalesce(ocorrencia.concluida_em, excluded.concluida_em),
+                  nao_feita_em = null
           `,
           [...valores, concluidaEm],
         );
@@ -348,20 +391,48 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
         `,
         valores,
       );
-      // So vira linha o que difere da serie: a que ficou igual a ela sai.
+      await this.apagarLinhaIgualASerie(valores);
+    } catch (error) {
+      throw new RepositorioException("Erro ao concluir ocorrencia", error);
+    }
+  }
+
+  async definirNaoFeitaDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    naoFeitaEm: Date | null,
+  ): Promise<void> {
+    const valores = [usuarioId, tarefaId, dataOriginal];
+    try {
+      if (naoFeitaEm) {
+        // Como a conclusao: marcar de novo preserva o instante original, e
+        // marcar tira a conclusao.
+        await this.consultar(
+          `
+            insert into ocorrencia (tarefa_id, data_original, nao_feita_em)
+            select t.id, $3, $4 from tarefa t
+            where t.id = $2 and t.usuario_id = $1
+            on conflict (tarefa_id, data_original) do update
+              set nao_feita_em = coalesce(ocorrencia.nao_feita_em, excluded.nao_feita_em),
+                  concluida_em = null
+          `,
+          [...valores, naoFeitaEm],
+        );
+        return;
+      }
+
       await this.consultar(
         `
-          delete from ocorrencia o
-          using tarefa t
+          update ocorrencia o set nao_feita_em = null
+          from tarefa t
           where ${DA_OCORRENCIA_DO_USUARIO}
-            and not o.excluida
-            and not o.editada
-            and o.concluida_em is null
         `,
         valores,
       );
+      await this.apagarLinhaIgualASerie(valores);
     } catch (error) {
-      throw new RepositorioException("Erro ao concluir ocorrencia", error);
+      throw new RepositorioException("Erro ao marcar ocorrencia como nao feita", error);
     }
   }
 
@@ -481,11 +552,11 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       // Os arrays vao como parametros (nada de `date[]` volta do banco).
       await this.consultar(
         `
-          insert into ocorrencia (tarefa_id, data_original, excluida, concluida_em)
-          select t.id, e.data_original, e.excluida, e.concluida_em
+          insert into ocorrencia (tarefa_id, data_original, excluida, concluida_em, nao_feita_em)
+          select t.id, e.data_original, e.excluida, e.concluida_em, e.nao_feita_em
           from tarefa t
-          cross join unnest($3::date[], $4::boolean[], $5::timestamptz[])
-            as e(data_original, excluida, concluida_em)
+          cross join unnest($3::date[], $4::boolean[], $5::timestamptz[], $6::timestamptz[])
+            as e(data_original, excluida, concluida_em, nao_feita_em)
           where t.id = $2 and t.usuario_id = $1
         `,
         [
@@ -494,6 +565,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           estados.map((e) => e.dataOriginal),
           estados.map((e) => e.excluida),
           estados.map((e) => e.concluidaEm),
+          estados.map((e) => e.naoFeitaEm),
         ],
       );
     } catch (error) {
@@ -582,6 +654,26 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     }
   }
 
+  /**
+   * So vira linha o que difere da serie: a que ficou igual a ela (sem
+   * exclusao, edicao, conclusao nem "Nao fiz") sai. `valores` = usuario,
+   * tarefa e data original.
+   */
+  private async apagarLinhaIgualASerie(valores: unknown[]): Promise<void> {
+    await this.consultar(
+      `
+        delete from ocorrencia o
+        using tarefa t
+        where ${DA_OCORRENCIA_DO_USUARIO}
+          and not o.excluida
+          and not o.editada
+          and o.concluida_em is null
+          and o.nao_feita_em is null
+      `,
+      valores,
+    );
+  }
+
   private consultar<L extends QueryResultRow>(
     texto: string,
     valores: unknown[],
@@ -624,6 +716,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       peso: linha.peso,
       categoriaId: Number(linha.categoriaId),
       concluidaEm: linha.concluidaEm,
+      naoFeitaEm: linha.naoFeitaEm,
       repeticao: linha.regra === null ? null : deRrule(linha.regra),
     });
   }
@@ -655,6 +748,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       dataOriginal: dataCivil(linha.dataOriginal),
       excluida: linha.excluida,
       concluidaEm: linha.concluidaEm,
+      naoFeitaEm: linha.naoFeitaEm,
       edicao,
     });
   }

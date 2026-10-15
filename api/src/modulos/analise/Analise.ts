@@ -22,7 +22,7 @@ import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
 /** O que a Analise le de uma ocorrencia ja montada. */
 export type OcorrenciaDaAnalise = Pick<
   Ocorrencia,
-  "data" | "peso" | "categoriaId" | "hora" | "horaFim" | "concluida"
+  "data" | "peso" | "categoriaId" | "hora" | "horaFim" | "concluida" | "naoFeita"
 >;
 
 /** Os tres numeros de uma grandeza (pontos ou minutos), antes do cumprimento. */
@@ -75,7 +75,7 @@ export function analisar(
 ): Analise {
   const soma = new SomaDaAnalise(de, ate, hoje);
   for (const ocorrencia of ocorrencias) {
-    soma.somar(ocorrencia.data, ocorrencia, ocorrencia.concluida);
+    soma.somar(ocorrencia.data, ocorrencia, ocorrencia.concluida, ocorrencia.naoFeita);
   }
   return soma.resultado(categorias);
 }
@@ -110,13 +110,18 @@ export class SomaDaAnalise {
     private readonly hoje: DataCivil,
   ) {}
 
-  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean): void {
-    this.daCategoria(campos.categoriaId).somar(data, campos, concluida);
+  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean, naoFeita: boolean): void {
+    this.daCategoria(campos.categoriaId).somar(data, campos, concluida, naoFeita);
   }
 
   /** Como `somar` em cada uma; as `datas` vem em ordem crescente. */
-  somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
-    this.daCategoria(campos.categoriaId).somarVarias(datas, campos, concluida);
+  somarVarias(
+    datas: readonly DataCivil[],
+    campos: CamposContaveis,
+    concluida: boolean,
+    naoFeita: boolean,
+  ): void {
+    this.daCategoria(campos.categoriaId).somarVarias(datas, campos, concluida, naoFeita);
   }
 
   resultado(categorias: readonly Categoria[]): Analise {
@@ -188,23 +193,28 @@ class SomaDaCategoria {
     this.diaInteiro = new SomaDoPeriodo(de, ate, ate);
   }
 
-  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean): void {
-    this.pontos.somar(data, campos.peso, concluida);
+  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean, naoFeita: boolean): void {
+    this.pontos.somar(data, campos.peso, concluida, naoFeita);
     const minutos = minutosDe(campos);
     if (minutos === null) {
-      this.diaInteiro.somar(data, UMA_OCORRENCIA, concluida);
+      this.diaInteiro.somar(data, UMA_OCORRENCIA, concluida, naoFeita);
     } else {
-      this.minutos.somar(data, minutos, concluida);
+      this.minutos.somar(data, minutos, concluida, naoFeita);
     }
   }
 
-  somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
-    this.pontos.somarVarias(datas, campos.peso, concluida);
+  somarVarias(
+    datas: readonly DataCivil[],
+    campos: CamposContaveis,
+    concluida: boolean,
+    naoFeita: boolean,
+  ): void {
+    this.pontos.somarVarias(datas, campos.peso, concluida, naoFeita);
     const minutos = minutosDe(campos);
     if (minutos === null) {
-      this.diaInteiro.somarVarias(datas, UMA_OCORRENCIA, concluida);
+      this.diaInteiro.somarVarias(datas, UMA_OCORRENCIA, concluida, naoFeita);
     } else {
-      this.minutos.somarVarias(datas, minutos, concluida);
+      this.minutos.somarVarias(datas, minutos, concluida, naoFeita);
     }
   }
 
@@ -232,14 +242,19 @@ class SomaDeUmaGrandeza {
     this.todas = new SomaDoPeriodo(de, ate, ate);
   }
 
-  somar(data: DataCivil, valor: number, concluida: boolean): void {
-    this.ateHoje.somar(data, valor, concluida);
-    this.todas.somar(data, valor, concluida);
+  somar(data: DataCivil, valor: number, concluida: boolean, naoFeita: boolean): void {
+    this.ateHoje.somar(data, valor, concluida, naoFeita);
+    this.todas.somar(data, valor, concluida, naoFeita);
   }
 
-  somarVarias(datas: readonly DataCivil[], valor: number, concluida: boolean): void {
-    this.ateHoje.somarVarias(datas, valor, concluida);
-    this.todas.somarVarias(datas, valor, concluida);
+  somarVarias(
+    datas: readonly DataCivil[],
+    valor: number,
+    concluida: boolean,
+    naoFeita: boolean,
+  ): void {
+    this.ateHoje.somarVarias(datas, valor, concluida, naoFeita);
+    this.todas.somarVarias(datas, valor, concluida, naoFeita);
   }
 
   somas(): Somas {

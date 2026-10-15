@@ -31,7 +31,8 @@ export function montarOcorrencias(
 /**
  * As mesmas ocorrencias de `montarOcorrencias`, pelas mesmas regras, so com o
  * que se soma de cada uma: a data efetiva, os campos contaveis (os da edicao
- * "Esta tarefa", se houver) e a conclusao. Sem montar a ocorrencia inteira,
+ * "Esta tarefa", se houver), a conclusao e o "Nao fiz" (fase 33). Sem montar
+ * a ocorrencia inteira,
  * sem lista e sem ordem. E o que a produtividade (fase 06) e a Analise (fase
  * 29) somam, sem pagar a lista e a ordenacao de centenas de milhares de
  * ocorrencias num periodo de 10 anos.
@@ -51,10 +52,16 @@ export function percorrerContaveis(
         dataEfetiva(tarefa, dataOriginal, excecao),
         camposDe(tarefa, excecao),
         concluida(tarefa, excecao),
+        naoFeita(tarefa, excecao),
       );
     },
     (tarefa, datas) => {
-      contaveis.varias(datas, tarefa, concluida(tarefa, undefined));
+      contaveis.varias(
+        datas,
+        tarefa,
+        concluida(tarefa, undefined),
+        naoFeita(tarefa, undefined),
+      );
     },
   );
 }
@@ -65,11 +72,16 @@ export type CamposContaveis = Pick<Tarefa, "peso" | "categoriaId" | "hora" | "ho
 /**
  * Quem recebe as ocorrencias: uma por vez, ou as de uma serie que nao tem
  * linha de `ocorrencia`, todas de uma vez (as datas em ordem crescente, todas
- * no intervalo, com os mesmos campos e a mesma conclusao).
+ * no intervalo, com os mesmos campos, a mesma conclusao e o mesmo "Nao fiz").
  */
 type VisitaDeContaveis = {
-  uma(data: DataCivil, campos: CamposContaveis, concluida: boolean): void;
-  varias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void;
+  uma(data: DataCivil, campos: CamposContaveis, concluida: boolean, naoFeita: boolean): void;
+  varias(
+    datas: readonly DataCivil[],
+    campos: CamposContaveis,
+    concluida: boolean,
+    naoFeita: boolean,
+  ): void;
 };
 
 /**
@@ -216,6 +228,7 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     peso: tarefa.peso,
     categoriaId: tarefa.categoriaId,
     concluida: concluida(tarefa, undefined),
+    naoFeita: naoFeita(tarefa, undefined),
     repetida: false,
   });
 }
@@ -239,6 +252,7 @@ function ocorrenciaDaSerie(
     peso: campos.peso,
     categoriaId: campos.categoriaId,
     concluida: concluida(tarefa, excecao),
+    naoFeita: naoFeita(tarefa, excecao),
     repetida: true,
   });
 }
@@ -269,4 +283,12 @@ function concluida(tarefa: Tarefa, excecao: ExcecaoOcorrencia | undefined): bool
     return tarefa.concluidaEm !== null;
   }
   return (excecao?.concluidaEm ?? null) !== null;
+}
+
+/** O "Nao fiz" (fase 33), como a conclusao: a avulsa pela tarefa, a ocorrencia pela linha. */
+function naoFeita(tarefa: Tarefa, excecao: ExcecaoOcorrencia | undefined): boolean {
+  if (tarefa.repeticao === null) {
+    return tarefa.naoFeitaEm !== null;
+  }
+  return (excecao?.naoFeitaEm ?? null) !== null;
 }

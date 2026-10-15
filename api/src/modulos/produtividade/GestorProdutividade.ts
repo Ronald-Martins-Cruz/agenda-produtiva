@@ -55,11 +55,11 @@ export class GestorProdutividade {
     const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
 
     percorrerContaveis(dados, de, ate, {
-      uma: (data, { peso }, concluida) => {
-        soma.somar(data, peso, concluida);
+      uma: (data, { peso }, concluida, naoFeita) => {
+        soma.somar(data, peso, concluida, naoFeita);
       },
-      varias: (datas, { peso }, concluida) => {
-        soma.somarVarias(datas, peso, concluida);
+      varias: (datas, { peso }, concluida, naoFeita) => {
+        soma.somarVarias(datas, peso, concluida, naoFeita);
       },
     });
   }

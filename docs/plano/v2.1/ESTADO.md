@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 33 (vaga 1), 36 (vaga 2) e 37 (vaga 3) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
-**Última atualização:** 15/10/2026 · **Último commit integrado:** `41073e4` (fase 35)
+**Em andamento:** 33 (vaga 1) e 36 (vaga 2) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
+**Última atualização:** 15/10/2026 · **Último commit integrado:** `199431a` (fase 37)
 
 ---
 
@@ -38,7 +38,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | ⬜ a fazer | — | — | — |
 | 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ✅ concluída | — | `41073e4` | [35](handoffs/35-carga-api.md) |
 | 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | 🔄 em andamento | 2 | — | — |
-| 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | 🔄 em andamento | 3 | — | — |
+| 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | ✅ concluída | — | `199431a` | [37](handoffs/37-preferencias.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -70,7 +70,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 33 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 36 |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 37 |
+| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
 
@@ -104,6 +104,16 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
   massa do usuário 1 em outubro (114 pontos, a semana de 04 a 10/10). Se a 33
   acrescentar tarefas nessa massa, esses testes mudam no rebase, junto com os
   da Análise.
+- **Diálogo de Preferências com a carga falhada** (fase 37, revisor): se o
+  `GET /preferencias` falhou ou ainda não chegou, o diálogo marca Semana. O
+  Salvar manda sempre o campo, então salvar nesse estado sobrescreve o que
+  estava gravado (`features/preferencias/ui/_FormularioPreferencias.tsx`).
+- **Recarga depois de salvar** (fase 37, revisor): se o `PATCH` passa e o
+  `GET` do `recarregar` falha, o diálogo fecha como sucesso. Até recarregar a
+  página, `/` abre a visão antiga (`_useSalvarPreferencias.ts`).
+- **Logs das vagas no mesmo scratchpad** (fase 37): o scratchpad é um só para
+  as três vagas, e um log de E2E da vaga 1 sobrescreveu o da vaga 3. Os
+  subcoordenadores passaram a nomear os logs com a vaga (`vaga3-*.log`).
 
 **Da v2:**
 

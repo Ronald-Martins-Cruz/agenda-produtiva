@@ -113,6 +113,7 @@ describe("TarefaControlador", () => {
       ["PATCH", "/tarefas/1"],
       ["DELETE", "/tarefas/1"],
       ["PUT", "/tarefas/1/conclusao"],
+      ["PUT", "/tarefas/1/nao-feita"],
     ])("%s %s sem sessao responde 401", async (metodo, caminho) => {
       const corpoDaChamada = metodo === "GET" ? undefined : {};
       const { status, corpo } = await chamar(
@@ -153,6 +154,7 @@ describe("TarefaControlador", () => {
         categoriaId: categoriaDe(usuario),
         concluida: false,
         concluidaEm: null,
+        naoFeita: false,
         repeticao: null,
       });
       const caminho = `/tarefas/${String(tarefa.id)}`;
@@ -293,9 +295,95 @@ describe("TarefaControlador", () => {
           peso: 3,
           categoriaId: categoriaDe(usuario, "Atividade física"),
           concluida: false,
+          naoFeita: false,
           repetida: false,
         },
       ]);
+    });
+
+    it("marca e desmarca o nao fiz (200) de uma avulsa e de uma ocorrencia, com o alteracaoId", async () => {
+      const avulsa = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
+        titulo: "Nao fiz pelo HTTP",
+        data: "2027-05-17",
+      });
+      const serie = await chamar("POST", "/tarefas", {
+        categoriaId: categoriaDe(usuario),
+        titulo: "Serie do nao fiz pelo HTTP",
+        data: "2027-05-17",
+        repeticao: { frequencia: "diaria", intervalo: 1, termino: { tipo: "apos", ocorrencias: 2 } },
+      });
+      const idAvulsa = (avulsa.corpo as { tarefa: { id: number } }).tarefa.id;
+      const idSerie = (serie.corpo as { tarefa: { id: number } }).tarefa.id;
+
+      const marcada = await chamar("PUT", `/tarefas/${String(idAvulsa)}/nao-feita`, {
+        naoFeita: true,
+      });
+      const daOcorrencia = await chamar("PUT", `/tarefas/${String(idSerie)}/nao-feita`, {
+        naoFeita: true,
+        dataOriginal: "2027-05-18",
+      });
+      const lista = await chamar("GET", "/ocorrencias?de=2027-05-17&ate=2027-05-18");
+      const desmarcada = await chamar("PUT", `/tarefas/${String(idAvulsa)}/nao-feita`, {
+        naoFeita: false,
+      });
+
+      expect(marcada.status).toBe(200);
+      expect(marcada.corpo).toEqual({
+        tarefa: expect.objectContaining({ id: idAvulsa, concluida: false, naoFeita: true }) as unknown,
+        alteracaoId: expect.any(Number) as number,
+      });
+      expect(daOcorrencia.status).toBe(200);
+      expect(daOcorrencia.corpo).toEqual({
+        tarefa: expect.objectContaining({ id: idSerie, naoFeita: false }) as unknown,
+        alteracaoId: expect.any(Number) as number,
+      });
+      expect(
+        (lista.corpo as { tarefaId: number; dataOriginal: string | null; naoFeita: boolean }[])
+          .filter((o) => o.tarefaId === idAvulsa || o.tarefaId === idSerie)
+          .map((o) => [o.tarefaId, o.dataOriginal, o.naoFeita]),
+      ).toEqual([
+        [idAvulsa, null, true],
+        [idSerie, "2027-05-17", false],
+        [idSerie, "2027-05-18", true],
+      ]);
+      expect(desmarcada.status).toBe(200);
+      expect((desmarcada.corpo as { tarefa: { naoFeita: boolean } }).tarefa.naoFeita).toBe(false);
+    });
+
+    it("responde 404 e 422 com o envelope de erro no nao fiz", async () => {
+      const deOutro = await chamar("PUT", `/tarefas/${String(idTarefaDoOutroUsuario)}/nao-feita`, {
+        naoFeita: true,
+      });
+      const semMarca = await chamar("PUT", "/tarefas/4/nao-feita", {});
+      const naSerieSemData = await chamar("PUT", "/tarefas/21/nao-feita", { naoFeita: true });
+      const foraDaRegra = await chamar("PUT", "/tarefas/21/nao-feita", {
+        naoFeita: true,
+        dataOriginal: "2026-10-13",
+      });
+
+      expect(deOutro).toEqual({
+        status: 404,
+        corpo: { codigo: "NaoEncontradoException", errors: ["Tarefa nao encontrada"] },
+      });
+      expect(semMarca).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["naoFeita: naoFeita deve ser verdadeiro ou falso"],
+        },
+      });
+      expect(naSerieSemData).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["dataOriginal: dataOriginal e obrigatoria na tarefa repetida"],
+        },
+      });
+      expect(foraDaRegra).toEqual({
+        status: 404,
+        corpo: { codigo: "NaoEncontradoException", errors: ["Ocorrencia nao encontrada"] },
+      });
     });
 
     it("cria uma serie (201), conclui uma ocorrencia e exclui outra pela query string", async () => {

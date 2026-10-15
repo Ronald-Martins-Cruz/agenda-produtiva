@@ -18,7 +18,9 @@ import { ValidadorCategoria } from "../../../src/modulos/categoria/ValidadorCate
 import { GestorProdutividade } from "../../../src/modulos/produtividade/GestorProdutividade.js";
 import { ValidadorProdutividade } from "../../../src/modulos/produtividade/ValidadorProdutividade.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
+import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
+import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -221,6 +223,37 @@ describe("GestorAnalise", () => {
         ]);
       } finally {
         await categorias.editar(usuario, { id: String(FAR) }, { arquivada: false });
+      }
+    });
+
+    it("a futura nao feita entra no contam e fica fora do concluido; o planejado nao muda", async () => {
+      if (!pool) {
+        throw new Error("Pool PostgreSQL nao inicializado");
+      }
+      // Fase 33: a F (qui 08, peso 10, Aparência) marcada "Nao fiz".
+      const gestorTarefa = new GestorTarefa(
+        new RepositorioTarefaEmBDR(pool),
+        new RepositorioCategoriaEmBDR(pool),
+        new ValidadorTarefa(),
+        { agora: () => new Date("2026-10-06T12:00:00.000Z") },
+      );
+      const painel = new GestorProdutividade(new RepositorioTarefaEmBDR(pool), new ValidadorProdutividade());
+      try {
+        await gestorTarefa.definirNaoFeita(usuario, { id: "6" }, { naoFeita: true });
+
+        const analise = await criarGestor().doPeriodo(usuario, semana);
+
+        const far = analise.categorias.find((c) => c.id === FAR);
+        expect(far?.pontos).toEqual(n(20, 8, 20, 40));
+        expect(far?.subcategorias.find((s) => s.id === APARENCIA)?.pontos).toEqual(n(10, 0, 10, 0));
+        expect(analise.total.pontos).toEqual(n(33, 18, 33, 54));
+        expect(await painel.doPeriodo(usuario, semana)).toEqual({
+          pontosConcluidos: 18,
+          pontosTotais: 33,
+          percentual: 54,
+        });
+      } finally {
+        await gestorTarefa.definirNaoFeita(usuario, { id: "6" }, { naoFeita: false });
       }
     });
 

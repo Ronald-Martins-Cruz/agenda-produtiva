@@ -92,6 +92,8 @@ type OcorrenciaIngenua = {
   data: string;
   peso: number;
   concluida: boolean;
+  /** Fase 33. */
+  naoFeita: boolean;
   categoria: string;
   minutos: number | null;
 };
@@ -135,7 +137,12 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
       minutos: minutosIngenuos(tarefa.hora, tarefa.horaFim ?? null),
     };
     if (tarefa.repeticao === null) {
-      saida.push({ data: tarefa.data, concluida: tarefa.concluida, ...daTarefa });
+      saida.push({
+        data: tarefa.data,
+        concluida: tarefa.concluida,
+        naoFeita: tarefa.naoFeita ?? false,
+        ...daTarefa,
+      });
       continue;
     }
     const inicio = indiceDe(tarefa.data);
@@ -148,6 +155,7 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
       saida.push({
         data: edicao?.data ?? dataOriginal,
         concluida: excecao?.concluida ?? false,
+        naoFeita: excecao?.naoFeita ?? false,
         ...(edicao
           ? {
               peso: edicao.peso,
@@ -183,7 +191,8 @@ function somar(linha: Linha, o: OcorrenciaIngenua, conta: boolean): void {
   if (o.minutos === null) linha.diaInteiro += 1;
   else grandezas.push([linha.minutos, o.minutos]);
   for (const [somas, valor] of grandezas) {
-    // Planejado: todas do periodo. Contam: ate hoje e as futuras concluidas.
+    // Planejado: todas do periodo. Contam: ate hoje e as futuras fechadas
+    // (concluidas ou "Nao fiz").
     somas.planejado += valor;
     if (conta) somas.contam += valor;
     if (o.concluida) somas.concluido += valor;
@@ -215,7 +224,7 @@ export function analiseIngenua(cenario: CenarioDaAnalise, ids: Map<string, numbe
   for (let i = indiceDe(cenario.de); i <= indiceDe(cenario.ate); i++) {
     const dia = textoDe(i);
     for (const o of doDia.get(dia) ?? []) {
-      const conta = dia <= cenario.hoje || o.concluida;
+      const conta = dia <= cenario.hoje || o.concluida || o.naoFeita;
       const linha = linhas.get(o.categoria) ?? novaLinha();
       linhas.set(o.categoria, linha);
       somar(linha, o, conta);

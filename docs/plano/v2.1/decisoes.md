@@ -147,6 +147,69 @@ descarta.
 
 ---
 
+## Fase 33 — "Não fiz" na API
+
+**A resposta traz só o `naoFeita` boolean, sem `naoFeitaEm`.** *(Construtor,
+aceito pelo revisor.)* O contrato pede o boolean. O instante fica no banco,
+carimbado pela API, e ninguém o lê. A `concluidaEm` continua na resposta,
+como antes.
+
+**O banco garante que o "Não fiz" da `tarefa` só existe na avulsa, com a
+restrição `tarefa_nao_feita_so_avulsa`.** *(Construtor, aceito pelo
+revisor.)* A `concluida_em` não tem restrição igual: a regra dela só está no
+comentário da `002`. O contrato pedia que o banco garantisse, então o "Não
+fiz" ficou mais protegido que a conclusão. Por isso, pôr repetição numa
+avulsa "Não fiz" zera o `nao_feita_em` da tarefa antes do `update` que grava
+a regra, e a marca passa para a linha da primeira ocorrência. As outras duas
+restrições da `008` (`tarefa_nao_feita_sem_conclusao` e
+`ocorrencia_nao_feita_sem_conclusao`) copiam a regra de que os dois estados
+não convivem. O design §8.3 descreve a regra das três.
+
+**Desmarcar a conclusão de uma ocorrência não apaga a linha de uma "Não
+fiz".** *(Construtor, aceito pelo revisor.)* A linha de `ocorrencia` que
+fica igual à série é apagada, como antes, mas agora só se também não tiver o
+"Não fiz" (`apagarLinhaIgualASerie`). O comportamento da ocorrência
+concluída não mudou.
+
+**A fase 33 mexeu em `analise/GestorAnalise.ts`, fora da lista do
+contrato.** *(Construtor, aceito pelo revisor.)* Foram 4 linhas: as duas
+visitas do percurso repassam o `naoFeita` à soma. Sem elas, a soma da Análise
+não o recebe. A visita de `percorrerContaveis` tem agora quatro argumentos
+(`data, campos, concluida, naoFeita`). Um visitante com três parâmetros
+compila sem aviso, como o de `Fatias.ts`, que não precisa da marca. Quem
+consome o percurso não pode contar com o compilador para achar onde o
+`naoFeita` precisa chegar. Já chamar `SomaDoPeriodo` ou `SomaDaAnalise` sem o
+quarto argumento não compila, de propósito.
+
+**O que conta é decidido num lugar só.** *(Construtor.)* `SomaDoPeriodo`
+tem o privado `ultimoDiaQueConta(concluida, naoFeita)`, que `somar` e
+`somarVarias` chamam. Isso fecha a pendência "Regra duplicada na soma" (fase
+06): as duas cópias continuam, mas nenhuma decide sozinha o que conta.
+
+**Os cenários aleatórios da produtividade e da Análise sorteiam o "Não
+fiz".** *(Construtor.)* As sementes são as de antes (20261006 e 20261014),
+mas os cenários mudaram, porque o sorteio ganhou passos. O teste da
+produtividade exige mais de 3 cenários com uma futura "Não fiz" no período.
+As invariantes sorteiam o "Não fiz" num fluxo próprio (`semente +
+2 000 000`), para não mudar as operações que já sorteavam.
+
+**A etapa vermelha foi reconstruída plantando erros.** *(Subcoordenador.)* O
+primeiro construtor caiu por rede sem handoff, depois de escrever o código e
+os testes, e não há como saber a ordem em que os escreveu. O segundo plantou
+11 erros, um por linha da regra, e viu os testes falharem pelo comportamento
+(tabela no handoff 33). Ficaram sem vermelha plantada o spec da migração e a
+imagem do diário anterior à `008`: o revisor conferiu, lendo, que eles só
+passam com a restrição e com a coluna zerada. Aceitei como etapa vermelha
+registrada. Que o fluxo foi seguido na ordem, não dá para afirmar.
+
+**O texto do hover do cumprimento na Análise ficou para a fase 34.**
+*(Subcoordenador.)* O hover diz "só as que já venceram e as futuras já
+concluídas" e, desde a 33, a futura "Não fiz" também conta. É texto de tela,
+e a 33 não muda o app. Emendei o contrato da 34 (tarefa 8) com o texto
+novo: "… e as futuras já concluídas ou marcadas 'Não fiz'."
+
+---
+
 ## Fase 35 — Carga planejada na API
 
 **A carga é uma lista sem envelope: `[{ data, pontos, minutos, diaInteiro }]`.**

@@ -441,6 +441,92 @@ describe("GestorTarefa", () => {
     ]);
   }
 
+  /** Fase 33: marca ou desmarca o "Nao fiz" (`dataOriginal` na repetida), do usuario 3 por padrao. */
+  async function definirNaoFeita(
+    id: number,
+    corpo: Record<string, unknown>,
+    dono = usuarioSemTarefas,
+    agora = agoraDoTeste,
+  ): Promise<ResultadoTarefa> {
+    return criarGestor(agora).definirNaoFeita(dono, { id: String(id) }, corpo);
+  }
+
+  /** Fase 33: conclui ou desmarca a conclusao, do usuario 3. */
+  async function definirConclusaoDe2026(
+    id: number,
+    corpo: Record<string, unknown>,
+    agora = agoraDoTeste,
+  ): Promise<ResultadoTarefa> {
+    return criarGestor(agora).definirConclusao(usuarioSemTarefas, { id: String(id) }, corpo);
+  }
+
+  /** Fase 33: uma avulsa de dia inteiro do usuario 3, que nao tem tarefa na massa. */
+  async function criarAvulsaDe2026(data: string): Promise<number> {
+    const { tarefa } = await criarGestor().criar(usuarioSemTarefas, {
+      categoriaId: categoriaDe(usuarioSemTarefas),
+      titulo: "Avulsa do nao fiz",
+      data,
+      peso: 6,
+    });
+
+    return tarefa.id;
+  }
+
+  /** Fase 33: `[concluida_em, nao_feita_em]` gravados na linha de `tarefa`, em ISO. */
+  async function marcasDaTarefa(id: number): Promise<(string | null)[]> {
+    const { rows } = await exigirPool().query<{
+      concluida_em: Date | null;
+      nao_feita_em: Date | null;
+    }>("select concluida_em, nao_feita_em from tarefa where id = $1", [id]);
+
+    return [rows[0]?.concluida_em?.toISOString() ?? null, rows[0]?.nao_feita_em?.toISOString() ?? null];
+  }
+
+  /** Fase 33: `[data_original, excluida, concluida_em, nao_feita_em]` de cada linha de `ocorrencia`. */
+  async function marcasDasOcorrencias(tarefaId: number): Promise<(string | boolean | null)[][]> {
+    const { rows } = await exigirPool().query<{
+      data_original: string;
+      excluida: boolean;
+      concluida_em: Date | null;
+      nao_feita_em: Date | null;
+    }>(
+      `select data_original, excluida, concluida_em, nao_feita_em
+       from ocorrencia where tarefa_id = $1 order by data_original`,
+      [tarefaId],
+    );
+
+    return rows.map((r) => [
+      r.data_original,
+      r.excluida,
+      r.concluida_em?.toISOString() ?? null,
+      r.nao_feita_em?.toISOString() ?? null,
+    ]);
+  }
+
+  /** Fase 33: `[dataOriginal, data, concluida, naoFeita]` das ocorrencias da tarefa do usuario 3. */
+  async function situacoesDe2026(
+    id: number,
+    de: string,
+    ate: string,
+  ): Promise<(string | boolean | null)[][]> {
+    return daTarefa(await listar(de, ate, usuarioSemTarefas), id).map((o) => [
+      o.dataOriginal,
+      o.data,
+      o.concluida,
+      o.naoFeita,
+    ]);
+  }
+
+  /** Fase 33: quantas alteracoes do usuario 3 vieram depois da `desde` (o diario poda as antigas). */
+  async function alteracoesDoUsuario3Depois(desde: number | null): Promise<number> {
+    const { rows } = await exigirPool().query<{ total: string }>(
+      "select count(*) as total from alteracao where usuario_id = $1 and id > $2",
+      [usuarioSemTarefas, desde ?? 0],
+    );
+
+    return Number(rows[0]?.total);
+  }
+
   function daTarefa(ocorrencias: Ocorrencia[], id: number): Ocorrencia[] {
     return ocorrencias.filter((o) => o.tarefaId === id);
   }
@@ -1138,6 +1224,7 @@ describe("GestorTarefa", () => {
         categoriaId: categoriaDe(usuario, "Saúde"),
         concluida: false,
         concluidaEm: null,
+        naoFeita: false,
         repeticao: {
           frequencia: "semanal",
           intervalo: 1,
@@ -2796,6 +2883,131 @@ describe("GestorTarefa", () => {
         expect.objectContaining({ repeticao: null, categoriaId: categoriaDe(usuario) }),
       );
     });
+
+    it("seguintes leva o nao fiz para a serie nova, andando com a data, como as conclusoes", async () => {
+      const serie = await criarSerie(diariaVezes(5), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-05" });
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-07" });
+      await definirConclusaoDe2026(serie.id, { concluida: true, dataOriginal: "2026-10-08" });
+
+      const { tarefa } = await editarPlantao(serie.id, {
+        escopo: "seguintes",
+        dataOriginal: "2026-10-06",
+        data: "2026-10-07",
+      });
+
+      expect(tarefa.id).not.toBe(serie.id);
+      expect(await situacoesDe2026(serie.id, "2026-10-01", "2026-10-31")).toEqual([
+        ["2026-10-05", "2026-10-05", false, true],
+      ]);
+      expect(await situacoesDe2026(tarefa.id, "2026-10-01", "2026-10-31")).toEqual([
+        ["2026-10-07", "2026-10-07", false, false],
+        ["2026-10-08", "2026-10-08", false, true],
+        ["2026-10-09", "2026-10-09", true, false],
+        ["2026-10-10", "2026-10-10", false, false],
+      ]);
+      expect(await marcasDasOcorrencias(tarefa.id)).toEqual([
+        ["2026-10-08", false, null, agoraDoTeste],
+        ["2026-10-09", false, agoraDoTeste, null],
+      ]);
+    });
+
+    it("todas com a data andada anda o nao fiz d dias, como as conclusoes", async () => {
+      const serie = await criarSerie(diariaVezes(5), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-07" });
+
+      const { tarefa } = await editarPlantao(serie.id, {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        data: "2026-10-08",
+      });
+
+      expect(tarefa.id).toBe(serie.id);
+      expect(await situacoesDe2026(serie.id, "2026-10-01", "2026-10-31")).toEqual([
+        ["2026-10-07", "2026-10-07", false, false],
+        ["2026-10-08", "2026-10-08", false, false],
+        ["2026-10-09", "2026-10-09", false, true],
+        ["2026-10-10", "2026-10-10", false, false],
+        ["2026-10-11", "2026-10-11", false, false],
+      ]);
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([
+        ["2026-10-09", false, null, agoraDoTeste],
+      ]);
+    });
+
+    it("por repeticao numa avulsa nao feita faz a primeira ocorrencia nascer nao feita, no mesmo instante", async () => {
+      const id = await criarAvulsaDe2026("2026-10-06");
+      await definirNaoFeita(id, { naoFeita: true });
+
+      const { tarefa } = await editarPlantao(id, { repeticao: diariaVezes(3) });
+
+      expect(tarefa).toEqual(expect.objectContaining({ id, concluida: false, naoFeita: false }));
+      expect(await marcasDaTarefa(id)).toEqual([null, null]);
+      expect(await marcasDasOcorrencias(id)).toEqual([["2026-10-06", false, null, agoraDoTeste]]);
+      expect(await situacoesDe2026(id, "2026-10-01", "2026-10-31")).toEqual([
+        ["2026-10-06", "2026-10-06", false, true],
+        ["2026-10-07", "2026-10-07", false, false],
+        ["2026-10-08", "2026-10-08", false, false],
+      ]);
+    });
+
+    it("tirar a repeticao de todas numa serie cuja primeira ocorrencia e nao feita: a avulsa nasce nao feita", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-05" });
+
+      const { tarefa } = await editarPlantao(serie.id, {
+        escopo: "todas",
+        dataOriginal: "2026-10-06",
+        repeticao: null,
+      });
+
+      expect(tarefa).toEqual(
+        expect.objectContaining({
+          id: serie.id,
+          data: "2026-10-05",
+          repeticao: null,
+          concluida: false,
+          naoFeita: true,
+        }),
+      );
+      expect(await marcasDaTarefa(serie.id)).toEqual([null, agoraDoTeste]);
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([]);
+    });
+
+    it("tirar a repeticao de esta e as seguintes numa ocorrencia nao feita: a avulsa nasce nao feita", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-06" });
+
+      const { tarefa } = await editarPlantao(serie.id, {
+        escopo: "seguintes",
+        dataOriginal: "2026-10-06",
+        repeticao: null,
+      });
+
+      expect(tarefa).toEqual(
+        expect.objectContaining({ data: "2026-10-06", repeticao: null, naoFeita: true }),
+      );
+      expect(await marcasDaTarefa(tarefa.id)).toEqual([null, agoraDoTeste]);
+      expect(await situacoesDe2026(serie.id, "2026-10-01", "2026-10-31")).toEqual([
+        ["2026-10-05", "2026-10-05", false, false],
+      ]);
+    });
+
+    it("mover uma avulsa nao feita, ou uma ocorrencia nao feita com esta, mantem o nao fiz", async () => {
+      const id = await criarAvulsaDe2026("2026-10-06");
+      await definirNaoFeita(id, { naoFeita: true });
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-06" });
+
+      const movida = await editarPlantao(id, { data: "2026-10-09" });
+      await editarPlantao(serie.id, { escopo: "esta", dataOriginal: "2026-10-06", data: "2026-10-09" });
+
+      expect(movida.tarefa).toEqual(expect.objectContaining({ data: "2026-10-09", naoFeita: true }));
+      expect(await marcasDaTarefa(id)).toEqual([null, agoraDoTeste]);
+      expect(await situacoesDe2026(serie.id, "2026-10-09", "2026-10-09")).toEqual([
+        ["2026-10-06", "2026-10-09", false, true],
+      ]);
+    });
   });
 
   describe("definirConclusao", () => {
@@ -3058,6 +3270,51 @@ describe("GestorTarefa", () => {
       );
     });
 
+    it("concluir uma nao feita a conclui e tira o nao fiz", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+      await definirNaoFeita(id, { naoFeita: true });
+
+      const resultado = await definirConclusaoDe2026(id, { concluida: true }, agoraDepois);
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ concluida: true, concluidaEm: agoraDepois, naoFeita: false }),
+      );
+      expect(await marcasDaTarefa(id)).toEqual([agoraDepois, null]);
+    });
+
+    it("desmarcar a conclusao de uma nao feita nao mexe no nao fiz", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+      await definirNaoFeita(id, { naoFeita: true });
+
+      const resultado = await definirConclusaoDe2026(id, { concluida: false }, agoraDepois);
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ concluida: false, naoFeita: true }),
+      );
+      expect(await marcasDaTarefa(id)).toEqual([null, agoraDoTeste]);
+    });
+
+    it("na ocorrencia, desmarcar a conclusao nao apaga a linha da nao feita, e concluir tira o nao fiz", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-06" });
+
+      await definirConclusaoDe2026(serie.id, { concluida: false, dataOriginal: "2026-10-06" });
+      const depoisDeDesmarcar = await marcasDasOcorrencias(serie.id);
+      await definirConclusaoDe2026(
+        serie.id,
+        { concluida: true, dataOriginal: "2026-10-06" },
+        agoraDepois,
+      );
+
+      expect(depoisDeDesmarcar).toEqual([["2026-10-06", false, null, agoraDoTeste]]);
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([
+        ["2026-10-06", false, agoraDepois, null],
+      ]);
+      expect(await situacoesDe2026(serie.id, "2026-10-06", "2026-10-06")).toEqual([
+        ["2026-10-06", "2026-10-06", true, false],
+      ]);
+    });
+
     it("responde 404 para a ocorrencia da serie de outro usuario, sem concluir", async () => {
       const serieDoOutro = await criarSerie(diariaSemFim, "2027-05-03", outroUsuario);
 
@@ -3070,6 +3327,220 @@ describe("GestorTarefa", () => {
         "Tarefa nao encontrada",
       );
       expect(await linhasDeOcorrencia(serieDoOutro.id)).toEqual([]);
+    });
+  });
+
+  describe("definirNaoFeita", () => {
+    it("marca a avulsa como nao feita, com o instante do relogio, e as respostas trazem naoFeita", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+
+      const resultado = await definirNaoFeita(id, { naoFeita: true });
+
+      expect(resultado).toBeInstanceOf(ResultadoTarefa);
+      expect(resultado.alteracaoId).toEqual(expect.any(Number));
+      expect(resultado.alteracaoId).toBe(await ultimaAlteracao(usuarioSemTarefas));
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ id, concluida: false, concluidaEm: null, naoFeita: true }),
+      );
+      expect(await marcasDaTarefa(id)).toEqual([null, agoraDoTeste]);
+      const lida = await criarGestor().buscarPorId(usuarioSemTarefas, { id: String(id) });
+      expect(lida.naoFeita).toBe(true);
+      expect(await situacoesDe2026(id, "2026-10-08", "2026-10-08")).toEqual([
+        [null, "2026-10-08", false, true],
+      ]);
+    });
+
+    it("e idempotente: marcar de novo preserva o instante da primeira marca", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+      await definirNaoFeita(id, { naoFeita: true });
+
+      const resultado = await definirNaoFeita(id, { naoFeita: true }, usuarioSemTarefas, agoraDepois);
+
+      expect(resultado.tarefa.naoFeita).toBe(true);
+      expect(await marcasDaTarefa(id)).toEqual([null, agoraDoTeste]);
+    });
+
+    it("desmarca: a tarefa volta a pendente, e desmarcar de novo nao falha", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+      await definirNaoFeita(id, { naoFeita: true });
+
+      const primeira = await definirNaoFeita(id, { naoFeita: false });
+      const segunda = await definirNaoFeita(id, { naoFeita: false });
+
+      expect(primeira.tarefa).toEqual(expect.objectContaining({ concluida: false, naoFeita: false }));
+      expect(segunda.tarefa).toEqual(expect.objectContaining({ concluida: false, naoFeita: false }));
+      expect(await marcasDaTarefa(id)).toEqual([null, null]);
+      expect(await situacoesDe2026(id, "2026-10-08", "2026-10-08")).toEqual([
+        [null, "2026-10-08", false, false],
+      ]);
+    });
+
+    it("marcar uma concluida tira a conclusao, numa alteracao so", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+      await definirConclusaoDe2026(id, { concluida: true });
+      const antes = await ultimaAlteracao(usuarioSemTarefas);
+
+      const resultado = await definirNaoFeita(id, { naoFeita: true }, usuarioSemTarefas, agoraDepois);
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ concluida: false, concluidaEm: null, naoFeita: true }),
+      );
+      expect(await marcasDaTarefa(id)).toEqual([null, agoraDepois]);
+      expect(await alteracoesDoUsuario3Depois(antes)).toBe(1);
+    });
+
+    it("desmarcar o nao fiz de uma concluida nao mexe na conclusao", async () => {
+      const id = await criarAvulsaDe2026("2026-10-08");
+      await definirConclusaoDe2026(id, { concluida: true });
+
+      const resultado = await definirNaoFeita(id, { naoFeita: false }, usuarioSemTarefas, agoraDepois);
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ concluida: true, concluidaEm: agoraDoTeste, naoFeita: false }),
+      );
+      expect(await marcasDaTarefa(id)).toEqual([agoraDoTeste, null]);
+    });
+
+    it("responde 404 para inexistente e para a de outro usuario, sem marcar", async () => {
+      await esperarNaoEncontrada(
+        definirNaoFeita(idInexistente, { naoFeita: true }, usuario),
+        "Tarefa nao encontrada",
+      );
+      await esperarNaoEncontrada(
+        definirNaoFeita(idTarefaDoOutroUsuario, { naoFeita: true }, usuario),
+        "Tarefa nao encontrada",
+      );
+
+      expect(await marcasDaTarefa(idTarefaDoOutroUsuario)).toEqual([null, null]);
+    });
+
+    it.each([
+      ["texto", { naoFeita: "true" }],
+      ["ausente", {}],
+      ["nulo", { naoFeita: null }],
+    ])("responde 422 quando naoFeita e %s, sem marcar", async (_nome, corpo) => {
+      await esperarEntradaInvalida(
+        definirNaoFeita(idTarefaD, corpo, usuario),
+        "naoFeita: naoFeita deve ser verdadeiro ou falso",
+      );
+      expect(await marcasDaTarefa(idTarefaD)).toEqual([null, null]);
+    });
+
+    it("marca so a ocorrencia pedida, ao lado de outra concluida", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirConclusaoDe2026(serie.id, { concluida: true, dataOriginal: "2026-10-05" });
+
+      const resultado = await definirNaoFeita(serie.id, {
+        naoFeita: true,
+        dataOriginal: "2026-10-06",
+      });
+
+      expect(resultado).toBeInstanceOf(ResultadoTarefa);
+      expect(resultado.alteracaoId).toBe(await ultimaAlteracao(usuarioSemTarefas));
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ id: serie.id, concluida: false, naoFeita: false }),
+      );
+      expect(await situacoesDe2026(serie.id, "2026-10-05", "2026-10-07")).toEqual([
+        ["2026-10-05", "2026-10-05", true, false],
+        ["2026-10-06", "2026-10-06", false, true],
+        ["2026-10-07", "2026-10-07", false, false],
+      ]);
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([
+        ["2026-10-05", false, agoraDoTeste, null],
+        ["2026-10-06", false, null, agoraDoTeste],
+      ]);
+      expect(await marcasDaTarefa(serie.id)).toEqual([null, null]);
+    });
+
+    it("e idempotente na ocorrencia, e desmarcar nao deixa linha vazia", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      const naDe06 = { dataOriginal: "2026-10-06" };
+      await definirNaoFeita(serie.id, { naoFeita: true, ...naDe06 });
+      await definirNaoFeita(serie.id, { naoFeita: true, ...naDe06 }, usuarioSemTarefas, agoraDepois);
+      const marcada = await marcasDasOcorrencias(serie.id);
+
+      await definirNaoFeita(serie.id, { naoFeita: false, ...naDe06 });
+      await definirNaoFeita(serie.id, { naoFeita: false, dataOriginal: "2026-10-07" });
+
+      expect(marcada).toEqual([["2026-10-06", false, null, agoraDoTeste]]);
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([]);
+      expect(await situacoesDe2026(serie.id, "2026-10-06", "2026-10-06")).toEqual([
+        ["2026-10-06", "2026-10-06", false, false],
+      ]);
+    });
+
+    it("marcar uma ocorrencia concluida tira a conclusao", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirConclusaoDe2026(serie.id, { concluida: true, dataOriginal: "2026-10-06" });
+
+      await definirNaoFeita(
+        serie.id,
+        { naoFeita: true, dataOriginal: "2026-10-06" },
+        usuarioSemTarefas,
+        agoraDepois,
+      );
+
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([
+        ["2026-10-06", false, null, agoraDepois],
+      ]);
+      expect(await situacoesDe2026(serie.id, "2026-10-06", "2026-10-06")).toEqual([
+        ["2026-10-06", "2026-10-06", false, true],
+      ]);
+    });
+
+    it("marca a ocorrencia movida pela data original, e desmarcar preserva a edicao", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await gravarOcorrenciaEditada(serie.id, "2026-10-06", {
+        titulo: "Movida",
+        descricao: "",
+        data: "2026-10-09",
+        hora: null,
+        peso: 4,
+      });
+
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-06" });
+      const marcada = await situacoesDe2026(serie.id, "2026-10-09", "2026-10-09");
+      await definirNaoFeita(serie.id, { naoFeita: false, dataOriginal: "2026-10-06" });
+
+      expect(marcada).toEqual([["2026-10-06", "2026-10-09", false, true]]);
+      expect(await linhasDeOcorrencia(serie.id)).toEqual([
+        expect.objectContaining({ data_original: "2026-10-06", editada: true }),
+      ]);
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([["2026-10-06", false, null, null]]);
+    });
+
+    it("responde 422 sem dataOriginal numa repetida e com dataOriginal numa avulsa", async () => {
+      await esperarEntradaInvalida(
+        definirNaoFeita(idAgua, { naoFeita: true }, usuario),
+        "dataOriginal: dataOriginal e obrigatoria na tarefa repetida",
+      );
+      await esperarEntradaInvalida(
+        definirNaoFeita(idTarefaD, { naoFeita: true, dataOriginal: "2026-10-06" }, usuario),
+        "dataOriginal: dataOriginal nao se aplica a tarefa avulsa",
+      );
+
+      expect(await marcasDaTarefa(idTarefaD)).toEqual([null, null]);
+    });
+
+    it("responde 404 para a dataOriginal fora da regra e para a ocorrencia excluida", async () => {
+      await esperarNaoEncontrada(
+        definirNaoFeita(idAgua, { naoFeita: true, dataOriginal: "2026-10-13" }, usuario),
+        ocorrenciaNaoEncontrada,
+      );
+      await esperarNaoEncontrada(
+        definirNaoFeita(idCaminhada, { naoFeita: true, dataOriginal: "2026-10-01" }, usuario),
+        ocorrenciaNaoEncontrada,
+      );
+    });
+
+    it("responde 404 para a ocorrencia da serie de outro usuario, sem marcar", async () => {
+      const serieDoOutro = await criarSerie(diariaSemFim, "2027-05-10", outroUsuario);
+
+      await esperarNaoEncontrada(
+        definirNaoFeita(serieDoOutro.id, { naoFeita: true, dataOriginal: "2027-05-10" }, usuario),
+        "Tarefa nao encontrada",
+      );
+      expect(await marcasDasOcorrencias(serieDoOutro.id)).toEqual([]);
     });
   });
 
@@ -3157,6 +3628,25 @@ describe("GestorTarefa", () => {
       expect(categorias(await listar("2029-12-03", "2029-12-06"), serie.id)).toEqual([
         ["2029-12-03", "2029-12-03", categoriaDe(usuario)],
         ["2029-12-05", "2029-12-05", categoriaDe(usuario)],
+      ]);
+    });
+
+    it("esta numa ocorrencia nao feita: a linha fica excluida e guarda a marca, como guarda a conclusao", async () => {
+      const serie = await criarSerie(diariaVezes(3), "2026-10-05", usuarioSemTarefas);
+      await definirNaoFeita(serie.id, { naoFeita: true, dataOriginal: "2026-10-06" });
+
+      await criarGestor().excluir(
+        usuarioSemTarefas,
+        { id: String(serie.id) },
+        { escopo: "esta", dataOriginal: "2026-10-06" },
+      );
+
+      expect(await marcasDasOcorrencias(serie.id)).toEqual([
+        ["2026-10-06", true, null, agoraDoTeste],
+      ]);
+      expect(await situacoesDe2026(serie.id, "2026-10-01", "2026-10-31")).toEqual([
+        ["2026-10-05", "2026-10-05", false, false],
+        ["2026-10-07", "2026-10-07", false, false],
       ]);
     });
 
@@ -3509,6 +3999,7 @@ describe("GestorTarefa", () => {
           peso: 8,
           categoriaId: categoriaDe(usuario, "Habilidades sociais"),
           concluida: true,
+          naoFeita: false,
           repetida: false,
         },
         {
@@ -3522,6 +4013,7 @@ describe("GestorTarefa", () => {
           peso: 2,
           categoriaId: categoriaDe(usuario, "Habilidades sociais"),
           concluida: false,
+          naoFeita: false,
           repetida: false,
         },
       ]);
@@ -3620,6 +4112,7 @@ describe("GestorTarefa", () => {
           peso: 4,
           categoriaId: categoriaDe(usuario, "FAR"),
           concluida: true,
+          naoFeita: false,
           repetida: false,
         },
         {
@@ -3633,6 +4126,7 @@ describe("GestorTarefa", () => {
           peso: 3,
           categoriaId: categoriaDe(usuario, "Atividade física"),
           concluida: false,
+          naoFeita: false,
           repetida: true,
         },
         {
@@ -3646,6 +4140,7 @@ describe("GestorTarefa", () => {
           peso: 3,
           categoriaId: categoriaDe(usuario, "Atividade física"),
           concluida: true,
+          naoFeita: false,
           repetida: true,
         },
         {
@@ -3659,6 +4154,7 @@ describe("GestorTarefa", () => {
           peso: 6,
           categoriaId: categoriaDe(usuario, "Habilidades sociais"),
           concluida: false,
+          naoFeita: false,
           repetida: false,
         },
         {
@@ -3672,6 +4168,7 @@ describe("GestorTarefa", () => {
           peso: 3,
           categoriaId: categoriaDe(usuario, "Atividade física"),
           concluida: false,
+          naoFeita: false,
           repetida: true,
         },
       ]);
@@ -3733,6 +4230,7 @@ describe("GestorTarefa", () => {
           peso: 9,
           categoriaId: categoriaDe(usuario, "Sono"),
           concluida: false,
+          naoFeita: false,
           repetida: true,
         },
       ]);
@@ -3837,6 +4335,7 @@ describe("GestorTarefa", () => {
         peso: 5,
         categoriaId: categoriaDe(usuarioSemTarefas),
         concluida: false,
+        naoFeita: false,
         repetida: false,
       });
     });

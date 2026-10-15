@@ -11,6 +11,7 @@ type DadosOcorrencia = {
   peso: number;
   categoriaId: number;
   concluida: boolean;
+  naoFeita: boolean;
   repetida: boolean;
 };
 
@@ -35,6 +36,11 @@ export class Ocorrencia {
    */
   readonly categoriaId: number;
   readonly concluida: boolean;
+  /**
+   * O "Nao fiz" (fase 33): fechada sem ser concluida. Nunca `true` junto com
+   * `concluida`.
+   */
+  readonly naoFeita: boolean;
   readonly repetida: boolean;
 
   constructor(dados: DadosOcorrencia) {
@@ -48,6 +54,7 @@ export class Ocorrencia {
     this.peso = dados.peso;
     this.categoriaId = dados.categoriaId;
     this.concluida = dados.concluida;
+    this.naoFeita = dados.naoFeita;
     this.repetida = dados.repetida;
   }
 }

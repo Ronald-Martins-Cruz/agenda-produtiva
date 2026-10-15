@@ -25,7 +25,7 @@ import {
   gravarUsuarios,
   type TarefaGerada,
 } from "./massaGerada.js";
-import { diasIngenuos, produtividadeIngenua } from "./referenciaIngenua.js";
+import { diasIngenuos, futurasNaoFeitas, produtividadeIngenua } from "./referenciaIngenua.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -223,6 +223,11 @@ describe("ProdutividadeControlador", () => {
       );
       expect(resultados.filter((r) => r.percentual === null).length).toBeGreaterThan(0);
       expect(resultados.filter((r) => r.percentual !== null).length).toBeGreaterThan(CENARIOS / 2);
+      // Fase 33: ha futuras "Nao fiz" no periodo, que contam por estarem fechadas.
+      const comFuturaNaoFeita = cenarios.filter(
+        (c) => futurasNaoFeitas(c, c.de, c.ate, c.hoje, c.limite) > 0,
+      );
+      expect(comFuturaNaoFeita.length).toBeGreaterThan(3);
     }, 60_000);
 
     it("mede o custo de PERIODO_MAXIMO_DIAS com a massa e 300 series", async () => {

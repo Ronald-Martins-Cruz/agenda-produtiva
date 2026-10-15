@@ -111,7 +111,7 @@ export function expandirIngenuo(r: Repeticao, inicio: number, de: number, ate: n
 // ---------------------------------------------------------------------------
 // A produtividade ao pe da letra do design 4.1.
 
-type OcorrenciaIngenua = { data: string; peso: number; concluida: boolean };
+type OcorrenciaIngenua = { data: string; peso: number; concluida: boolean; naoFeita: boolean };
 
 type ProdutividadeIngenua = {
   pontosConcluidos: number;
@@ -123,7 +123,8 @@ export type CenarioGravado = { tarefas: TarefaGerada[]; excecoes: ExcecaoGerada[
 
 /**
  * Todas as ocorrencias do cenario com data original ate `limite`, ja com as
- * excecoes: a excluida some; a editada vale com a data e o peso novos. Uma
+ * excecoes: a excluida some; a editada vale com a data e o peso novos; a
+ * conclusao e o "Nao fiz" sao os da linha (ou os da avulsa). Uma
  * linha cuja data original nao e da serie (orfa) nao corresponde a nenhuma
  * ocorrencia e por isso nao entra.
  */
@@ -131,7 +132,12 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
   const saida: OcorrenciaIngenua[] = [];
   for (const tarefa of cenario.tarefas) {
     if (tarefa.repeticao === null) {
-      saida.push({ data: tarefa.data, peso: tarefa.peso, concluida: tarefa.concluida });
+      saida.push({
+        data: tarefa.data,
+        peso: tarefa.peso,
+        concluida: tarefa.concluida,
+        naoFeita: tarefa.naoFeita ?? false,
+      });
       continue;
     }
     const inicio = indiceDe(tarefa.data);
@@ -144,6 +150,7 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
         data: excecao?.edicao?.data ?? dataOriginal,
         peso: excecao?.edicao?.peso ?? tarefa.peso,
         concluida: excecao?.concluida ?? false,
+        naoFeita: excecao?.naoFeita ?? false,
       });
     }
   }
@@ -176,8 +183,21 @@ export function produtividadeIngenua(
   const doPeriodo = ocorrenciasDoCenario(cenario, limite).filter(
     (o) => de <= o.data && o.data <= ate,
   );
-  // 2. Contam as de data ate hoje e as futuras ja concluidas.
-  return somar(doPeriodo.filter((o) => o.data <= hoje || o.concluida));
+  // 2. Contam as de data ate hoje e as futuras ja concluidas ou "Nao fiz".
+  return somar(doPeriodo.filter((o) => o.data <= hoje || o.concluida || o.naoFeita));
+}
+
+/** Fase 33: quantas ocorrencias futuras do periodo estao marcadas "Nao fiz". */
+export function futurasNaoFeitas(
+  cenario: CenarioGravado,
+  de: string,
+  ate: string,
+  hoje: string,
+  limite: string,
+): number {
+  return ocorrenciasDoCenario(cenario, limite).filter(
+    (o) => de <= o.data && o.data <= ate && o.data > hoje && o.naoFeita,
+  ).length;
 }
 
 export function diasIngenuos(

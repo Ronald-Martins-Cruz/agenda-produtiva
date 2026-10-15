@@ -30,8 +30,9 @@ tags:
     description: >
       Produtividade de um periodo: a soma dos pesos das ocorrencias concluidas
       dividida pela soma dos pesos de todas as que contam. Contam as
-      ocorrencias com data ate hoje, inclusive, e as futuras ja concluidas; o
-      "hoje" e o do cliente, enviado na consulta.
+      ocorrencias com data ate hoje, inclusive, e as futuras ja fechadas
+      (concluidas ou marcadas "Nao fiz"); o "hoje" e o do cliente, enviado na
+      consulta.
   - name: Analise
     description: >
       A produtividade separada por categoria e subcategoria, em pontos (pesos)
@@ -370,11 +371,11 @@ paths:
 
 
         **Avulsa:** `escopo` e `dataOriginal` sao recusados (422). Corpo vazio
-        nao altera nada, e a conclusao e preservada. `repeticao` ausente ou
-        nula mantem a avulsa; com uma `repeticao`, ela vira serie, com a
-        `data` normalizada para a primeira ocorrencia, e a conclusao dela
-        passa a ser a dessa primeira ocorrencia (a serie responde com
-        `concluida: false`).
+        nao altera nada, e a conclusao e o "Nao fiz" sao preservados.
+        `repeticao` ausente ou nula mantem a avulsa; com uma `repeticao`, ela
+        vira serie, com a `data` normalizada para a primeira ocorrencia, e a
+        conclusao ou o "Nao fiz" dela passa a ser o dessa primeira ocorrencia
+        (a serie responde com `concluida: false` e `naoFeita: false`).
 
 
         **Repetida:** `escopo` e `dataOriginal` sao obrigatorios (422 sem
@@ -389,19 +390,20 @@ paths:
         sexta.
 
         - `esta`: so a ocorrencia muda, com os campos dela (os da serie, ou os
-          da edicao anterior) mais as mudancas. A conclusao fica. Responde com a
-          serie. Mudar ou tirar a `repeticao` responde 422.
+          da edicao anterior) mais as mudancas. A conclusao e o "Nao fiz"
+          ficam. Responde com a serie. Mudar ou tirar a `repeticao` responde 422.
 
         - `seguintes`: a serie termina na vespera da ocorrencia e nasce uma
           serie nova na `data` pedida, com os valores novos e a regra que
           faltava (com COUNT, so as ocorrencias que restavam; os dias da semana
-          andam com a data), ou a `repeticao` nova. As conclusoes e exclusoes
-          dessa data em diante passam para a serie nova, andando os mesmos
+          andam com a data), ou a `repeticao` nova. As conclusoes, os "Nao
+          fiz" e as exclusoes dessa data em diante passam para a serie nova,
+          andando os mesmos
           dias, onde a data existe nela; as edicoes individuais sao
           descartadas. A serie original que fica sem ocorrencia visivel e
           apagada. Na primeira ocorrencia, e o mesmo que `todas`. Com
-          `repeticao: null`, a ocorrencia vira uma avulsa (concluida, se
-          estava). Responde com a serie nova (ou a avulsa).
+          `repeticao: null`, a ocorrencia vira uma avulsa (concluida ou "Nao
+          fiz", se estava). Responde com a serie nova (ou a avulsa).
 
         - `todas`: muda a serie, com a regra ancorada na ocorrencia, na data
           nova dela (`dataOriginal` mais *d*). Sem `repeticao`, a regra e a da
@@ -415,11 +417,12 @@ paths:
           ser a primeira data dessa regra que passa pela data nova e nao fica
           antes do inicio antigo andado *d* dias, e o COUNT conta a partir
           dele. Sem `repeticao` e sem mudar a `data`, a regra e o inicio ficam
-          como estao. As edicoes individuais sao descartadas; as conclusoes e
-          exclusoes andam os mesmos dias e so ficam onde a data continua
-          existindo na regra. Com `repeticao: null`, a serie vira uma avulsa
-          na data de inicio dela (andada *d* dias), concluida se a primeira
-          ocorrencia estava. Responde com a serie (ou a avulsa).
+          como estao. As edicoes individuais sao descartadas; as conclusoes,
+          os "Nao fiz" e as exclusoes andam os mesmos dias e so ficam onde a
+          data continua existindo na regra. Com `repeticao: null`, a serie
+          vira uma avulsa na data de inicio dela (andada *d* dias), concluida
+          ou "Nao fiz" se a primeira ocorrencia estava. Responde com a serie
+          (ou a avulsa).
 
 
         Uma `repeticao` que termina antes da primeira ocorrencia, uma serie
@@ -560,7 +563,9 @@ paths:
         muda (as outras nao); ela precisa ser uma ocorrencia da serie que nao
         foi excluida (senao, 404 `Ocorrencia nao encontrada`). A resposta traz
         a serie, cuja `concluida` e sempre falsa: o estado de cada ocorrencia
-        sai em `GET /ocorrencias`.
+        sai em `GET /ocorrencias`. Concluir uma tarefa ou ocorrencia marcada
+        "Nao fiz" tira a marca, na mesma alteracao; desmarcar
+        (`concluida: false`) nao mexe nela.
       security:
         - SessaoCookie: []
       parameters:
@@ -608,6 +613,91 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /tarefas/{id}/nao-feita:
+    put:
+      tags:
+        - Tarefas
+      operationId: definirNaoFeitaTarefa
+      summary: Marca ou desmarca o "Nao fiz" de uma tarefa ou de uma ocorrencia
+      description: >
+        O "Nao fiz" fecha a tarefa sem conclui-la: ela fica no dia dela e
+        conta como nao concluida; futura, ja conta na produtividade e no
+        `contam` da Analise, como a futura concluida. Espelha
+        `PUT /tarefas/{id}/conclusao`, com as mesmas regras de `dataOriginal`
+        e os mesmos erros. Idempotente: marcar de novo preserva o instante
+        original. `naoFeita: true` marca e, se a tarefa ou a ocorrencia estava
+        concluida, tira a conclusao na mesma alteracao. `naoFeita: false` tira
+        so o "Nao fiz" (a pendente volta a pendente; uma concluida continua
+        concluida). Numa repetida, so a ocorrencia da `dataOriginal` muda, e a
+        resposta traz a serie, cuja `naoFeita` e sempre falsa: o estado de
+        cada ocorrencia sai em `GET /ocorrencias`. Responde o `alteracaoId`,
+        que desfaz a marca (e a conclusao que ela tirou).
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdTarefa"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - naoFeita
+              properties:
+                naoFeita:
+                  type: boolean
+                dataOriginal:
+                  type: string
+                  format: date
+                  description: >
+                    Data original da ocorrencia. Obrigatoria numa repetida;
+                    recusada numa avulsa.
+            examples:
+              avulsa:
+                summary: Tarefa avulsa
+                value:
+                  naoFeita: true
+              ocorrencia:
+                summary: Ocorrencia de uma serie
+                value:
+                  naoFeita: true
+                  dataOriginal: "2026-10-14"
+              desmarcar:
+                summary: Volta a pendente
+                value:
+                  naoFeita: false
+      responses:
+        "200":
+          description: Estado do "Nao fiz" gravado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
+              example:
+                tarefa:
+                  id: 6
+                  titulo: F
+                  descricao: ""
+                  data: "2026-10-08"
+                  hora: null
+                  horaFim: null
+                  peso: 10
+                  categoriaId: 7
+                  concluida: false
+                  concluidaEm: null
+                  naoFeita: true
+                  repeticao: null
+                alteracaoId: 43
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
   /ocorrencias:
     get:
       tags:
@@ -618,7 +708,8 @@ paths:
         Ocorrencias do usuario da sessao com data de `de` a `ate` (os dois
         inclusos): as tarefas avulsas e as ocorrencias de cada serie, ja
         expandidas. Uma ocorrencia excluida nao aparece; uma concluida vem com
-        `concluida` verdadeira; uma editada vem com os proprios campos,
+        `concluida` verdadeira, e uma marcada "Nao fiz", com `naoFeita`
+        verdadeira (nunca as duas); uma editada vem com os proprios campos,
         inclusive data e hora, e aparece pela data nova (a movida para dentro
         do intervalo aparece, mesmo com a serie fora dele; a movida para fora,
         nao). A ordem e `data`, `hora` (as sem hora primeiro), `titulo` (em
@@ -680,8 +771,10 @@ paths:
         `de` a `ate` (os dois inclusos): as avulsas e as ocorrencias das
         series, sem as excluidas, cada uma na sua data efetiva (a movida conta
         no dia novo, nao no original). Contam as de data ate `hoje`, inclusive,
-        e as futuras ja concluidas; as pendentes futuras nao contam. O
-        `percentual` e `pontosConcluidos` / `pontosTotais` em inteiro
+        e as futuras ja fechadas, concluidas ou marcadas "Nao fiz"; as
+        pendentes futuras nao contam. `pontosConcluidos` so soma as
+        concluidas. O `percentual` e `pontosConcluidos` / `pontosTotais` em
+        inteiro
         arredondado para baixo (100 so quando tudo o que conta esta
         concluido), ou nulo quando nada conta.
       security:
@@ -727,7 +820,8 @@ paths:
         Uma entrada por dia do periodo, de `de` ate `hoje` (ou ate `ate`, se
         vier antes), em ordem de data, so para os dias que tem alguma
         ocorrencia que conta. Os dias depois de `hoje` nunca aparecem, nem com
-        uma tarefa concluida. Cada dia segue a mesma regra de
+        uma tarefa concluida ou marcada "Nao fiz" (que conta no periodo de
+        `GET /produtividade`). Cada dia segue a mesma regra de
         `GET /produtividade`.
       security:
         - SessaoCookie: []
@@ -779,7 +873,8 @@ paths:
         inicio, inteira). Para cada grandeza, `planejado` soma todas as
         ocorrencias do periodo, inclusive as futuras pendentes; `concluido`, as
         concluidas; `contam`, as que contam na produtividade (data ate `hoje`
-        e as futuras ja concluidas); e `cumprimento` e `concluido` / `contam`
+        e as futuras ja concluidas ou marcadas "Nao fiz", que ficam fora do
+        `concluido`); e `cumprimento` e `concluido` / `contam`
         em inteiro arredondado para baixo, ou nulo quando nada conta. Em
         `minutos`, so entram as tarefas com hora, com a duracao inteira no dia
         do inicio; `diaInteiro` conta as que ficaram de fora. Cada categoria
@@ -969,7 +1064,8 @@ paths:
       description: >
         Volta exatamente ao estado de antes da alteracao `id` (o
         `alteracaoId` devolvido por `POST /tarefas`, `PATCH /tarefas/{id}`,
-        `PUT /tarefas/{id}/conclusao` e `DELETE /tarefas/{id}`): as linhas que
+        `PUT /tarefas/{id}/conclusao`, `PUT /tarefas/{id}/nao-feita` e
+        `DELETE /tarefas/{id}`): as linhas que
         ela tocou voltam com os mesmos ids, e as tarefas que ela criou (a serie
         nova de "esta e as seguintes", por exemplo) somem. So a ultima
         alteracao do usuario, ainda nao desfeita, pode ser desfeita (409
@@ -1767,7 +1863,7 @@ components:
         contam:
           type: integer
           minimum: 0
-          description: As que contam na produtividade (ate hoje e as futuras concluidas).
+          description: As que contam na produtividade (ate hoje e as futuras concluidas ou "Nao fiz").
           example: 80
         cumprimento:
           type:
@@ -1963,6 +2059,7 @@ components:
         - categoriaId
         - concluida
         - concluidaEm
+        - naoFeita
         - repeticao
       properties:
         id:
@@ -2011,10 +2108,17 @@ components:
             - "null"
           format: date-time
           example: null
+        naoFeita:
+          type: boolean
+          description: >
+            Marcada "Nao fiz" (`PUT /tarefas/{id}/nao-feita`): fechada sem ser
+            concluida. Nunca verdadeira junto com `concluida`.
+          example: false
         repeticao:
           description: >
-            Nula numa avulsa. Numa repetida, `data` e a primeira ocorrencia e
-            `concluida` e sempre falsa (a conclusao e de cada ocorrencia).
+            Nula numa avulsa. Numa repetida, `data` e a primeira ocorrencia, e
+            `concluida` e `naoFeita` sao sempre falsas (as duas sao de cada
+            ocorrencia).
           oneOf:
             - $ref: "#/components/schemas/Repeticao"
             - type: "null"
@@ -2183,6 +2287,7 @@ components:
         - peso
         - categoriaId
         - concluida
+        - naoFeita
         - repetida
       properties:
         tarefaId:
@@ -2231,6 +2336,13 @@ components:
         concluida:
           type: boolean
           example: true
+        naoFeita:
+          type: boolean
+          description: >
+            Marcada "Nao fiz": fechada sem ser concluida. Nunca verdadeira
+            junto com `concluida`. Conta como nao concluida e, futura, ja conta
+            na produtividade.
+          example: false
         repetida:
           type: boolean
           description: Verdadeira numa ocorrencia de serie.

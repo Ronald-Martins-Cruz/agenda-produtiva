@@ -37,6 +37,9 @@ aparência do bloco que anda), `app/src/features/desfazer-tarefa/**`,
 `app/src/entities/ocorrencia/**`, `app/src/entities/alteracao/**`,
 `app/src/entities/tarefa/**` (só a chamada da rota, se ela morar lá),
 `app/spec/e2e/**`. No `docs/design.md`, os §5.3, §5.4, §5.6, §5.9 e §6.
+Também, só pela tarefa 8, `app/src/features/analise/ui/_textosDaAnalise.ts`,
+o comentário de `app/src/entities/analise/model/NumerosDaAnalise.ts` e o
+hover do cumprimento no §5.11 do design. *(Emenda depois da fase 33.)*
 
 ## Tarefas
 
@@ -77,6 +80,14 @@ aparência do bloco que anda), `app/src/features/desfazer-tarefa/**`,
 7. **Design:** no §5.3 e no §5.4, o contorno; no §5.6, a ação e os textos;
    no §5.9, o "Não fiz" entre as ações com desfazer; no §6, o contorno e o
    contraste do texto.
+8. **O hover do cumprimento na Análise** diz o que conta, e desde a fase 33
+   a futura "Não fiz" conta. O texto passa de "O concluído sobre o que conta:
+   só as que já venceram e as futuras já concluídas." para "O concluído sobre
+   o que conta: só as que já venceram e as futuras já concluídas ou marcadas
+   'Não fiz'.", em `_textosDaAnalise.ts`, nos dois testes de
+   `analise.spec.ts` que o conferem e no §5.11 do design. Corrija também o
+   comentário de `NumerosDaAnalise.ts` que repete a regra antiga. Os números
+   da Análise não mudam no app: vêm da API. *(Emenda depois da fase 33.)*
 
 ## Critério de aceite
 
@@ -88,7 +99,8 @@ aparência do bloco que anda), `app/src/features/desfazer-tarefa/**`,
 
 ## Fora de escopo
 
-- O "Não fiz" na Análise, que não muda (decisão 5).
+- O "Não fiz" na Análise, que não muda (decisão 5), fora o texto do hover
+  do cumprimento (tarefa 8).
 - Avisar ao mover ou excluir uma atrasada (decisão 4).
 - A carga no cabeçalho (fase 36).
 

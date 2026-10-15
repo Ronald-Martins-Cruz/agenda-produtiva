@@ -132,6 +132,15 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     },
   );
 
+  // O "Nao fiz" (fase 33), como a conclusao.
+  app.put(
+    "/tarefas/:id/nao-feita",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.definirNaoFeita(req, res);
+    },
+  );
+
   // Produtividade (design 4). Protegidas; o "hoje" vem do navegador na query.
   app.get(
     "/produtividade",

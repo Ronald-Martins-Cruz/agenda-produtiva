@@ -14,7 +14,8 @@ const ULTIMO_DIA = diaAbsoluto(dataCivil("9999-12-31"));
 
 /**
  * O que as `excecoes` viram numa serie nova (design 3.1, "seguintes" e
- * "todas"): cada conclusao e cada exclusao anda `dias` e so fica se a data
+ * "todas"): cada conclusao, cada "Nao fiz" (fase 33) e cada exclusao anda
+ * `dias` e so fica se a data
  * deslocada for uma ocorrencia da serie (`repeticao` a partir de `inicio`). A
  * edicao e descartada, e a linha que so tinha edicao some. O `deslocar` da
  * fase 03 nem sempre e um deslocamento exato: aqui nada supoe que a data
@@ -28,7 +29,8 @@ export function migrarExcecoes(
 ): EstadoOcorrencia[] {
   const marcadas = excecoes.flatMap((excecao) => {
     const dia = diaAbsoluto(excecao.dataOriginal) + dias;
-    const temMarca = excecao.excluida || excecao.concluidaEm !== null;
+    const temMarca =
+      excecao.excluida || excecao.concluidaEm !== null || excecao.naoFeitaEm !== null;
     // Uma data fora do calendario representavel nao existe em regra nenhuma.
     if (!temMarca || dia < PRIMEIRO_DIA || dia > ULTIMO_DIA) {
       return [];
@@ -47,8 +49,9 @@ export function migrarExcecoes(
   );
   return marcadas.flatMap(({ excecao, dia }) => {
     const dataOriginal = dataDoDiaAbsoluto(dia);
+    const { excluida, concluidaEm, naoFeitaEm } = excecao;
     return existentes.has(dataOriginal)
-      ? [{ dataOriginal, excluida: excecao.excluida, concluidaEm: excecao.concluidaEm }]
+      ? [{ dataOriginal, excluida, concluidaEm, naoFeitaEm }]
       : [];
   });
 }

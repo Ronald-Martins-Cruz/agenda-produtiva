@@ -3,9 +3,10 @@ import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import { type Tarefa } from "./Tarefa.js";
 
 /**
- * Representacao HTTP da tarefa: sem `usuarioId`, com `concluida` derivada.
- * Numa serie, `data` e a primeira ocorrencia e `concluida` e sempre falsa (a
- * conclusao e de cada ocorrencia, em `GET /ocorrencias`).
+ * Representacao HTTP da tarefa: sem `usuarioId`, com `concluida` e `naoFeita`
+ * derivadas. Numa serie, `data` e a primeira ocorrencia e `concluida` e
+ * `naoFeita` sao sempre falsas (as duas sao de cada ocorrencia, em
+ * `GET /ocorrencias`).
  */
 export class TarefaDto {
   readonly id: number;
@@ -20,6 +21,8 @@ export class TarefaDto {
   readonly categoriaId: number;
   readonly concluida: boolean;
   readonly concluidaEm: string | null;
+  /** O "Nao fiz" (fase 33): nunca `true` junto com `concluida`. */
+  readonly naoFeita: boolean;
   /** Estruturada (design 8.3); nula numa avulsa. */
   readonly repeticao: Repeticao | null;
 
@@ -34,13 +37,15 @@ export class TarefaDto {
     this.categoriaId = tarefa.categoriaId;
     this.concluida = tarefa.concluidaEm !== null;
     this.concluidaEm = tarefa.concluidaEm?.toISOString() ?? null;
+    this.naoFeita = tarefa.naoFeitaEm !== null;
     this.repeticao = tarefa.repeticao;
   }
 }
 
 /**
- * Resposta das rotas que criam, editam, movem, concluem e desmarcam: a tarefa
- * e o `alteracaoId`, a chave de `POST /alteracoes/:id/desfazer`.
+ * Resposta das rotas que criam, editam, movem, concluem, marcam "Nao fiz" e
+ * desmarcam: a tarefa e o `alteracaoId`, a chave de
+ * `POST /alteracoes/:id/desfazer`.
  */
 export class ResultadoTarefa {
   readonly tarefa: TarefaDto;

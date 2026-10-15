@@ -119,6 +119,8 @@ type Linha = {
   dataOriginal: DataCivil;
   excluida: boolean;
   concluidaEm: string | null;
+  /** Fase 33. */
+  naoFeitaEm: string | null;
   editada: boolean;
 };
 
@@ -139,6 +141,7 @@ type Estado = {
 type Operacao =
   | { tipo: "criar"; corpo: Record<string, unknown> }
   | { tipo: "concluir"; tarefaId: number; dataOriginal: DataCivil; concluida: boolean }
+  | { tipo: "naoFeita"; tarefaId: number; dataOriginal: DataCivil; naoFeita: boolean }
   | { tipo: "excluir"; tarefaId: number; dataOriginal: DataCivil }
   | {
       tipo: "editar";
@@ -224,7 +227,7 @@ function dataDaChave(k: string): string {
   return k.split("|")[1] ?? "";
 }
 
-/** As conclusoes e exclusoes que a serie `alvo` deve ter depois da migracao. */
+/** As conclusoes, os "Nao fiz" e as exclusoes que a serie `alvo` deve ter depois da migracao. */
 function migracaoEsperada(
   linhas: Linha[],
   dias: number,
@@ -232,7 +235,7 @@ function migracaoEsperada(
 ): string[] {
   const repeticao = deRrule(alvo.regra);
   return linhas
-    .filter((l) => l.excluida || l.concluidaEm !== null)
+    .filter((l) => l.excluida || l.concluidaEm !== null || l.naoFeitaEm !== null)
     .flatMap((l) => {
       let nova: DataCivil;
       try {
@@ -241,7 +244,7 @@ function migracaoEsperada(
         return [];
       }
       return ocorrenciaExiste(repeticao, alvo.data, nova)
-        ? [JSON.stringify([nova, l.excluida, l.concluidaEm])]
+        ? [JSON.stringify([nova, l.excluida, l.concluidaEm, l.naoFeitaEm])]
         : [];
     });
 }
@@ -313,9 +316,10 @@ describe("GestorTarefa", () => {
       data_original: string;
       excluida: boolean;
       concluida_em: Date | null;
+      nao_feita_em: Date | null;
       editada: boolean;
     }>(
-      `select o.tarefa_id, o.data_original, o.excluida, o.concluida_em, o.editada
+      `select o.tarefa_id, o.data_original, o.excluida, o.concluida_em, o.nao_feita_em, o.editada
        from ocorrencia o join tarefa t on t.id = o.tarefa_id
        where t.usuario_id = $1
        order by o.tarefa_id, o.data_original`,
@@ -338,6 +342,7 @@ describe("GestorTarefa", () => {
         dataOriginal: dataCivil(l.data_original),
         excluida: l.excluida,
         concluidaEm: l.concluida_em?.toISOString() ?? null,
+        naoFeitaEm: l.nao_feita_em?.toISOString() ?? null,
         editada: l.editada,
       })),
       tarefas: tarefas.rows.map((t) => ({
@@ -358,6 +363,13 @@ describe("GestorTarefa", () => {
     for (const o of depois.ocorrencias) {
       if ((o.hora === null) !== (o.horaFim === null) || (o.hora !== null && o.hora === o.horaFim)) {
         violacoes.push(`horario invalido: ${JSON.stringify(o)}`);
+      }
+    }
+
+    // Fase 33: a conclusao e o "Nao fiz" nunca convivem.
+    for (const o of depois.ocorrencias) {
+      if (o.concluida && o.naoFeita) {
+        violacoes.push(`concluida e nao feita juntas: ${JSON.stringify(o)}`);
       }
     }
 
@@ -539,7 +551,7 @@ describe("GestorTarefa", () => {
     if (resultado?.regra != null) {
       const esperadas = migracaoEsperada(migram, dias, { ...resultado, regra: resultado.regra });
       const obtidas = doResultado.map((l) =>
-        JSON.stringify([l.dataOriginal, l.excluida, l.concluidaEm]),
+        JSON.stringify([l.dataOriginal, l.excluida, l.concluidaEm, l.naoFeitaEm]),
       );
       if (JSON.stringify(esperadas) !== JSON.stringify(obtidas)) {
         violacoes.push(
@@ -568,9 +580,84 @@ describe("GestorTarefa", () => {
       if (avulsa && avulsa.concluida !== (deOrigem?.concluidaEm != null)) {
         violacoes.push(`${escopo} sem repeticao nao herdou a conclusao certa`);
       }
+      // Fase 33: e "Nao fiz", se a de origem estava.
+      if (avulsa && avulsa.naoFeita !== (deOrigem?.naoFeitaEm != null)) {
+        violacoes.push(`${escopo} sem repeticao nao herdou o nao fiz certo`);
+      }
     }
 
     return violacoes;
+  }
+
+  /**
+   * Fase 33: concluir e o "Nao fiz" mudam so a ocorrencia pedida. Concluir tira
+   * o "Nao fiz" e marcar "Nao fiz" tira a conclusao; desmarcar uma nao mexe na
+   * outra.
+   */
+  function conferirMarca(
+    operacao: Extract<Operacao, { tipo: "concluir" | "naoFeita" }>,
+    antes: Estado,
+    depois: Estado,
+  ): string[] {
+    const violacoes: string[] = [];
+    const alvo = chave(operacao.tarefaId, operacao.dataOriginal);
+    for (const item of diferencas(porChave(antes.ocorrencias), porChave(depois.ocorrencias), (k) => k !== alvo).slice(0, 5)) {
+      violacoes.push(`${operacao.tipo} mudou outra ocorrencia: ${item}`);
+    }
+    for (const item of diferencas(linhasPorChave(antes.linhas), linhasPorChave(depois.linhas), (k) => k !== alvo).slice(0, 5)) {
+      violacoes.push(`${operacao.tipo} mudou outra linha: ${item}`);
+    }
+    if (JSON.stringify(antes.tarefas) !== JSON.stringify(depois.tarefas)) {
+      violacoes.push(`${operacao.tipo} mudou uma tarefa`);
+    }
+    const anterior = antes.ocorrencias.find((o) => chave(o.tarefaId, o.dataOriginal) === alvo);
+    const obtida = depois.ocorrencias.find((o) => chave(o.tarefaId, o.dataOriginal) === alvo);
+    if (anterior === undefined) {
+      return violacoes;
+    }
+    const esperada =
+      operacao.tipo === "concluir"
+        ? {
+            ...anterior,
+            concluida: operacao.concluida,
+            naoFeita: operacao.concluida ? false : anterior.naoFeita,
+          }
+        : {
+            ...anterior,
+            concluida: operacao.naoFeita ? false : anterior.concluida,
+            naoFeita: operacao.naoFeita,
+          };
+    if (JSON.stringify(obtida) !== JSON.stringify(esperada)) {
+      violacoes.push(
+        `${operacao.tipo} nao marcou como pedido: esperada ${JSON.stringify(esperada)}, obtida ${JSON.stringify(obtida)}`,
+      );
+    }
+    return violacoes;
+  }
+
+  /**
+   * Fase 33: um "Nao fiz" sorteado no fluxo `sn`, numa das ocorrencias que as
+   * operacoes escolhem: muitas vezes troca a marca, as vezes repete a que ja
+   * tem.
+   */
+  function sortearNaoFeita(sn: Sorteio, estado: Estado): Operacao | null {
+    const candidatas = estado.ocorrencias.filter(
+      (o) =>
+        o.repetida &&
+        o.dataOriginal !== null &&
+        comparar(o.data, nucleoAte) <= 0 &&
+        comparar(o.dataOriginal, nucleoAte) <= 0,
+    );
+    if (candidatas.length === 0) {
+      return null;
+    }
+    const escolhida = sn.escolher(candidatas);
+    return {
+      tipo: "naoFeita",
+      tarefaId: escolhida.tarefaId,
+      dataOriginal: dataCivil(escolhida.dataOriginal ?? ""),
+      naoFeita: sn.chance(0.1) ? escolhida.naoFeita : !escolhida.naoFeita,
+    };
   }
 
   // Ancoras conferidas na tela (fora do termino e dentro da janela).
@@ -726,6 +813,13 @@ describe("GestorTarefa", () => {
             { concluida: operacao.concluida, dataOriginal: operacao.dataOriginal },
           );
           return operacao.tarefaId;
+        case "naoFeita":
+          await gestor.definirNaoFeita(
+            usuario,
+            { id: String(operacao.tarefaId) },
+            { naoFeita: operacao.naoFeita, dataOriginal: operacao.dataOriginal },
+          );
+          return operacao.tarefaId;
         case "excluir":
           await gestor.excluir(
             usuario,
@@ -763,22 +857,34 @@ describe("GestorTarefa", () => {
         comTermino: 0,
         // Fase 22: edicoes aplicadas com `categoriaId` no corpo.
         comCategoria: 0,
+        // Fase 33: "Nao fiz" aplicados, e os que migraram em "seguintes" e "todas".
+        naoFeitas: 0,
+        migradasNaoFeitas: 0,
       };
 
       for (let sequencia = 0; sequencia < SEQUENCIAS; sequencia++) {
         const semente = SEMENTE + sequencia;
         const s = criarSorteio(semente);
         const sc = criarSorteio(semente + 1_000_000);
+        // Fase 33: o "Nao fiz" vem num fluxo proprio, entre as operacoes de
+        // `s`, que continuam as de antes dele.
+        const sn = criarSorteio(semente + 2_000_000);
         const historico: Operacao[] = [];
         await exigirPool().query("delete from tarefa where usuario_id = $1", [usuario]);
 
         let estado = await lerEstado();
-        for (let passo = 0; passo < OPERACOES_POR_SEQUENCIA; passo++) {
-          const operacao = sortearOperacao(s, sc, estado);
+        let passo = 0;
+        let marcasNoPasso = 0;
+        while (passo < OPERACOES_POR_SEQUENCIA) {
+          const extra = sn.chance(0.3) ? sortearNaoFeita(sn, estado) : null;
+          const operacao = extra ?? sortearOperacao(s, sc, estado);
+          marcasNoPasso = extra === null ? 0 : marcasNoPasso + 1;
           historico.push(operacao);
           // Cada operacao num instante proprio: uma conclusao trocada de
-          // lugar aparece no `concluidaEm`.
-          const agora = new Date(Date.UTC(2026, 9, 6, 12, passo, sequencia));
+          // lugar aparece no `concluidaEm` (e um "Nao fiz", no `naoFeitaEm`).
+          const agora = new Date(
+            Date.UTC(2026, 9, 6, 12, passo, sequencia, 100 * marcasNoPasso),
+          );
           const resultadoId = await aplicar(operacao, agora);
           const depois = await lerEstado();
 
@@ -792,11 +898,20 @@ describe("GestorTarefa", () => {
                   ...(operacao.tipo === "editar"
                     ? conferirEdicao(operacao, estado, depois, resultadoId)
                     : []),
+                  ...(operacao.tipo === "concluir" || operacao.tipo === "naoFeita"
+                    ? conferirMarca(operacao, estado, depois)
+                    : []),
                 ];
+          if (extra === null) {
+            passo++;
+          }
           if (resultadoId === null) {
             contagem.recusadas++;
           } else {
             contagem.aplicadas++;
+            if (operacao.tipo === "naoFeita") {
+              contagem.naoFeitas++;
+            }
             if (operacao.tipo === "editar") {
               contagem[operacao.escopo]++;
               if ("horaFim" in operacao.corpo) {
@@ -808,6 +923,9 @@ describe("GestorTarefa", () => {
               if (operacao.escopo !== "esta") {
                 contagem.migradas += depois.linhas.filter(
                   (l) => l.tarefaId === resultadoId,
+                ).length;
+                contagem.migradasNaoFeitas += depois.linhas.filter(
+                  (l) => l.tarefaId === resultadoId && l.naoFeitaEm !== null,
                 ).length;
               }
               if (
@@ -821,7 +939,7 @@ describe("GestorTarefa", () => {
           if (violacoes.length > 0) {
             falhas.push(
               [
-                `semente ${String(semente)}, operacao ${String(passo + 1)} de ${String(OPERACOES_POR_SEQUENCIA)}:`,
+                `semente ${String(semente)}, operacao ${String(historico.length)} (passo ${String(passo)} de ${String(OPERACOES_POR_SEQUENCIA)}):`,
                 ...violacoes.map((v) => `  - ${v}`),
                 `  sequencia: ${JSON.stringify(historico)}`,
               ].join("\n"),
@@ -845,6 +963,9 @@ describe("GestorTarefa", () => {
       expect(contagem.migradas).toBeGreaterThan(50);
       expect(contagem.comTermino).toBeGreaterThan(20);
       expect(contagem.comCategoria).toBeGreaterThan(40);
+      // Fase 33: o "Nao fiz" precisa ser marcado, desmarcado e migrado de fato.
+      expect(contagem.naoFeitas).toBeGreaterThan(100);
+      expect(contagem.migradasNaoFeitas).toBeGreaterThan(50);
     }, 120_000);
   });
 });

@@ -58,6 +58,12 @@ type CamposTarefa = Pick<
   "titulo" | "descricao" | "hora" | "horaFim" | "peso" | "categoriaId"
 >;
 
+/** Como a conclusao ou o "Nao fiz" (fase 33) se grava, na avulsa e na ocorrencia. */
+type GravacaoDaMarca = {
+  naAvulsa: (repositorio: RepositorioTarefa) => Promise<Tarefa | null>;
+  naOcorrencia: (repositorio: RepositorioTarefa, dataOriginal: DataCivil) => Promise<void>;
+};
+
 /** O horario de quem ainda nao existe: a criacao parte dele. */
 const SEM_HORARIO: Horario = { hora: null, horaFim: null };
 
@@ -254,6 +260,7 @@ export class GestorTarefa {
   /**
    * Avulsa: conclui ou desmarca a tarefa. Repetida: conclui ou desmarca so a
    * ocorrencia da `dataOriginal`, que precisa existir e nao estar excluida.
+   * Concluir tira o "Nao fiz"; desmarcar nao mexe nele.
    */
   async definirConclusao(
     usuarioId: number,
@@ -266,6 +273,49 @@ export class GestorTarefa {
     const agora = this.relogio.agora();
     const concluidaEm = concluida ? agora : null;
 
+    return this.marcar(usuarioId, id, dataOriginal, agora, {
+      naAvulsa: (repositorio) =>
+        repositorio.definirConclusao(usuarioId, id, concluidaEm, agora),
+      naOcorrencia: (repositorio, data) =>
+        repositorio.definirConclusaoDaOcorrencia(usuarioId, id, data, concluidaEm),
+    });
+  }
+
+  /**
+   * O "Nao fiz" (fase 33), como a conclusao: na avulsa, a tarefa; na
+   * repetida, so a ocorrencia da `dataOriginal`. Marcar tira a conclusao;
+   * desmarcar devolve a tarefa a pendente.
+   */
+  async definirNaoFeita(
+    usuarioId: number,
+    parametrosBrutos: unknown,
+    corpoBruto: unknown,
+  ): Promise<ResultadoTarefa> {
+    const { id } = this.validadorTarefa.parametros(parametrosBrutos);
+    const { naoFeita, dataOriginal } = this.validadorTarefa.naoFeita(corpoBruto);
+    const agora = this.relogio.agora();
+    const naoFeitaEm = naoFeita ? agora : null;
+
+    return this.marcar(usuarioId, id, dataOriginal, agora, {
+      naAvulsa: (repositorio) =>
+        repositorio.definirNaoFeita(usuarioId, id, naoFeitaEm, agora),
+      naOcorrencia: (repositorio, data) =>
+        repositorio.definirNaoFeitaDaOcorrencia(usuarioId, id, data, naoFeitaEm),
+    });
+  }
+
+  /**
+   * A conclusao e o "Nao fiz": na avulsa, `naAvulsa` grava a tarefa; na
+   * repetida, `naOcorrencia` grava so a linha da ocorrencia da `dataOriginal`,
+   * que precisa existir e nao estar excluida. Uma alteracao so no diario.
+   */
+  private async marcar(
+    usuarioId: number,
+    id: number,
+    dataOriginal: DataCivil | undefined,
+    agora: Date,
+    gravar: GravacaoDaMarca,
+  ): Promise<ResultadoTarefa> {
     const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
       async (repositorio) => {
         const atual = this.exigirTarefa(
@@ -275,9 +325,7 @@ export class GestorTarefa {
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ dataOriginal }, "tarefa avulsa");
           return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, async () =>
-            this.exigirTarefa(
-              await repositorio.definirConclusao(usuarioId, id, concluidaEm, agora),
-            ),
+            this.exigirTarefa(await gravar.naAvulsa(repositorio)),
           );
         }
 
@@ -292,12 +340,7 @@ export class GestorTarefa {
           { ocorrencias: [{ tarefaId: id, dataOriginal }] },
           agora,
           async () => {
-            await repositorio.definirConclusaoDaOcorrencia(
-              usuarioId,
-              id,
-              dataOriginal,
-              concluidaEm,
-            );
+            await gravar.naOcorrencia(repositorio, dataOriginal);
             return atual;
           },
         );
@@ -462,8 +505,8 @@ export class GestorTarefa {
 
   /**
    * Sem `repeticao`, edita os campos. Com ela, a avulsa vira a primeira
-   * ocorrencia da serie, no inicio normalizado, e a conclusao dela passa a
-   * ser a dessa ocorrencia (design 3.1).
+   * ocorrencia da serie, no inicio normalizado, e a conclusao ou o "Nao fiz"
+   * dela passa a ser o dessa ocorrencia (design 3.1).
    */
   private async editarAvulsa(
     repositorio: RepositorioTarefa,
@@ -487,20 +530,23 @@ export class GestorTarefa {
     }
 
     const inicio = this.inicioDaSerie(repeticao, data);
-    // A serie nao guarda conclusao propria: ela mora na ocorrencia.
+    // A serie nao guarda conclusao nem "Nao fiz" proprios: eles moram na
+    // ocorrencia.
     await repositorio.definirConclusao(usuarioId, avulsa.id, null, agora);
+    await repositorio.definirNaoFeita(usuarioId, avulsa.id, null, agora);
     const serie = await repositorio.atualizar(
       usuarioId,
       avulsa.id,
       { ...campos, data: inicio, repeticao },
       agora,
     );
+    const { concluidaEm, naoFeitaEm } = avulsa;
     await repositorio.substituirExcecoes(
       usuarioId,
       avulsa.id,
-      avulsa.concluidaEm === null
+      concluidaEm === null && naoFeitaEm === null
         ? []
-        : [{ dataOriginal: inicio, excluida: false, concluidaEm: avulsa.concluidaEm }],
+        : [{ dataOriginal: inicio, excluida: false, concluidaEm, naoFeitaEm }],
     );
     return this.exigirTarefa(serie);
   }
@@ -535,10 +581,10 @@ export class GestorTarefa {
    * "Esta e as seguintes": a serie original termina na vespera (e e apagada
    * se nao sobra nada visivel), e nasce uma serie nova na data da ocorrencia
    * mais o deslocamento, com a regra que faltava (`restanteApos`, deslocada)
-   * ou a nova. As conclusoes e exclusoes de dali em diante andam junto, onde a
-   * data deslocada existe; as edicoes sao descartadas. Sem repeticao, a
-   * ocorrencia vira avulsa, concluida se estava. Na primeira ocorrencia, e o
-   * mesmo que "todas".
+   * ou a nova. As conclusoes, os "Nao fiz" e as exclusoes de dali em diante
+   * andam junto, onde a data deslocada existe; as edicoes sao descartadas. Sem
+   * repeticao, a ocorrencia vira avulsa, concluida ou "Nao fiz" se estava. Na
+   * primeira ocorrencia, e o mesmo que "todas".
    */
   private async editarSeguintes(
     repositorio: RepositorioTarefa,
@@ -597,13 +643,7 @@ export class GestorTarefa {
       const daOcorrencia = seguintes.find(
         (e) => e.dataOriginal === pedido.dataOriginal,
       );
-      return this.herdarConclusao(
-        repositorio,
-        usuarioId,
-        avulsa,
-        daOcorrencia?.concluidaEm ?? null,
-        agora,
-      );
+      return this.herdarMarca(repositorio, usuarioId, avulsa, daOcorrencia, agora);
     }
 
     const criada = await repositorio.criar(
@@ -617,10 +657,10 @@ export class GestorTarefa {
 
   /**
    * "Todas": muda a serie, com a regra ancorada na ocorrencia, na data nova
-   * dela (`serieAncorada`). As edicoes sao descartadas; as conclusoes e
-   * exclusoes andam *d* e ficam so onde a data continua existindo. Sem
-   * repeticao, a serie vira avulsa na data de inicio dela andada *d*, com a
-   * conclusao da primeira ocorrencia.
+   * dela (`serieAncorada`). As edicoes sao descartadas; as conclusoes, os "Nao
+   * fiz" e as exclusoes andam *d* e ficam so onde a data continua existindo.
+   * Sem repeticao, a serie vira avulsa na data de inicio dela andada *d*, com a
+   * conclusao ou o "Nao fiz" da primeira ocorrencia.
    */
   private async editarTodas(
     repositorio: RepositorioTarefa,
@@ -645,13 +685,7 @@ export class GestorTarefa {
           agora,
         ),
       );
-      return this.herdarConclusao(
-        repositorio,
-        usuarioId,
-        avulsa,
-        primeira?.concluidaEm ?? null,
-        agora,
-      );
+      return this.herdarMarca(repositorio, usuarioId, avulsa, primeira, agora);
     }
 
     const repeticaoPedida = pedido.repeticao;
@@ -743,21 +777,29 @@ export class GestorTarefa {
     return { repeticao, inicio, estados };
   }
 
-  /** A avulsa que vem de uma ocorrencia concluida nasce concluida, no mesmo instante. */
-  private async herdarConclusao(
+  /**
+   * A avulsa que vem de uma ocorrencia concluida nasce concluida, e a que vem
+   * de uma "Nao fiz" nasce "Nao fiz" (fase 33), no mesmo instante.
+   */
+  private async herdarMarca(
     repositorio: RepositorioTarefa,
     usuarioId: number,
     avulsa: Tarefa,
-    concluidaEm: Date | null,
+    origem: Pick<ExcecaoOcorrencia, "concluidaEm" | "naoFeitaEm"> | undefined,
     agora: Date,
   ): Promise<Tarefa> {
-    if (concluidaEm === null) {
-      return avulsa;
+    if (origem?.concluidaEm) {
+      return this.exigirTarefa(
+        await repositorio.definirConclusao(usuarioId, avulsa.id, origem.concluidaEm, agora),
+      );
+    }
+    if (origem?.naoFeitaEm) {
+      return this.exigirTarefa(
+        await repositorio.definirNaoFeita(usuarioId, avulsa.id, origem.naoFeitaEm, agora),
+      );
     }
 
-    return this.exigirTarefa(
-      await repositorio.definirConclusao(usuarioId, avulsa.id, concluidaEm, agora),
-    );
+    return avulsa;
   }
 
   /**

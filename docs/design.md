@@ -55,15 +55,23 @@ voltar um dia está no backlog (§12).
 | categoria | **obrigatória**, sem padrão: uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
 | concluída | sim ou não; guarda o instante da conclusão |
+| "Não fiz" | sim ou não, **nunca junto com concluída**; guarda o instante da marca (v2.1, fase 33) |
 
 - **Duração** = término − hora, dando a volta na meia-noite: de 1 min a
   23 h 59. A tarefa que atravessa a meia-noite **pertence ao dia do início**,
   inteira: é nele que ela conta na produtividade (§4.1). A tarefa sem hora
   fica na faixa "dia inteiro", sem término. Como a grade desenha a tarefa
   com hora está no §5.3.
-- **Atrasada** (data antes de hoje e não concluída) continua no dia dela.
-  Nunca rola para hoje.
+- **Atrasada** (data antes de hoje, pendente) continua no dia dela. Nunca
+  rola para hoje. Marcada "Não fiz", ela fica fechada no dia dela, e deixa
+  de ser atrasada.
 - **Concluída** continua visível, riscada.
+- **"Não fiz"** fecha a tarefa sem concluí-la: ela fica no dia dela e conta
+  como não concluída, como a pendente; futura, já conta (§4.1). Desmarcar a
+  devolve à pendente. Os dois estados não convivem: concluir uma "Não fiz"
+  a deixa concluída, e marcar "Não fiz" numa concluída tira a conclusão.
+  Na repetida, vale por ocorrência, como a conclusão, sem perguntar o
+  escopo. O desfazer cobre a ação (§5.9).
 - **Excluir** apaga, com desfazer (§5.9).
 
 ## 3. Repetição
@@ -169,6 +177,13 @@ série nova, mesmo arquivada.
   vira uma tarefa avulsa na data de início dela.
 - **Pôr repetição numa avulsa:** ela vira a primeira ocorrência da série.
   Se estava concluída, a primeira ocorrência nasce concluída.
+- **O "Não fiz" anda como a conclusão** (v2.1), em todo escopo: "Esta e as
+  seguintes" o passa para a série nova, "Todas" o anda *d* dias e ele fica
+  onde a data continua existindo, e mover a tarefa ou a ocorrência o leva
+  junto. Pôr repetição numa avulsa "Não fiz" faz a primeira ocorrência
+  nascer "Não fiz"; tirar a repetição faz a avulsa nascer "Não fiz" se a
+  ocorrência de onde ela vem estava. Excluir com "Esta tarefa" guarda a
+  marca na linha da ocorrência, como guarda a conclusão.
 
 O motivo de preservar as conclusões em "Esta e as seguintes" é a
 produtividade: editar uma tarefa diária a partir de uma data no passado não
@@ -185,9 +200,10 @@ navegador):
    repetidas, menos as excluídas, cuja data efetiva cai no período. A data
    efetiva de uma ocorrência movida é a data nova.
 2. **Contam:** as de data até hoje, inclusive, e as futuras **já
-   concluídas**. Pendentes futuras não contam.
+   fechadas**: concluídas ou marcadas "Não fiz" (§2). Pendentes futuras não
+   contam.
 3. **Produtividade** = soma dos pesos das concluídas que contam ÷ soma dos
-   pesos de todas as que contam.
+   pesos de todas as que contam. A "Não fiz" entra só no divisor.
 4. Nenhuma conta → **"—"**.
 5. O percentual é inteiro, **arredondado para baixo**: 100% só quando tudo o
    que conta está concluído.
@@ -209,6 +225,12 @@ pendências dele.
 
 Concluídas 5 + 8 + 5 = 18; total 5 + 3 + 8 + 2 + 5 = 23; 18 ÷ 23 = 78,26%,
 exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
+
+**O "Não fiz" no exemplo** (v2.1). Marcar "Não fiz" na F (quinta, peso 10,
+futura) a faz contar: 18 ÷ 33 = 54,55%, exibido como **54%**. Marcar "Não
+fiz" na B (segunda, peso 3, atrasada) deixa a semana em **78%**: ela já
+contava. O % por dia (§4.3) continua só nos dias até hoje: a futura "Não
+fiz" conta no período e não aparece no dia dela.
 
 ### 4.2 Os períodos
 
@@ -264,7 +286,7 @@ manhã no período seguinte.
 |---|---|---|
 | **planejado** | soma dos pesos de **todas** as ocorrências do período, inclusive as futuras pendentes | soma das durações das que têm hora |
 | **concluído** | soma dos pesos das concluídas | soma das durações das concluídas com hora |
-| **contam** | soma dos pesos das que contam (§4.1, 2: até hoje e as futuras já concluídas) | o mesmo, em duração |
+| **contam** | soma dos pesos das que contam (§4.1, 2: até hoje e as futuras já concluídas ou marcadas "Não fiz") | o mesmo, em duração |
 | **cumprimento** | concluído ÷ contam, inteiro arredondado para baixo, e "—" quando nada conta: é a produtividade da categoria | o mesmo, em duração |
 
 - **Horas:** a duração vai do início ao término (§2), em minutos inteiros, e
@@ -275,6 +297,9 @@ manhã no período seguinte.
   está direto nela é a linha "geral" do detalhe ("Saúde (geral)"). As
   arquivadas com tarefas no período aparecem normalmente; as categorias sem
   nenhuma ocorrência no período não aparecem.
+- **O "Não fiz"** (v2.1) conta como não concluída: a futura marcada entra no
+  contam e fica fora do concluído. O planejado e as fatias não mudam, e o
+  efeito aparece só no cumprimento.
 - **Igualdade com o painel:** as categorias somam exatamente o "N de M pontos"
   do painel do mesmo período: o concluído delas é o N, e o contam é o M.
 - **Num período que já passou,** o planejado e o contam são iguais.
@@ -797,7 +822,7 @@ abre a Semana.
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27 e 37)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33 e 37)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -810,6 +835,7 @@ tarefa                      uma tarefa avulsa ou uma série
   peso            smallint  1..10
   regra           text      RRULE (subconjunto, §3); nula = avulsa
   concluida_em    timestamptz  só avulsa
+  nao_feita_em    timestamptz  o "Não fiz"; só avulsa, nunca com concluida_em (008)
   categoria_id              a categoria ou subcategoria; obrigatória (007)
   criado_em, atualizado_em
 
@@ -817,6 +843,7 @@ ocorrencia                  o que difere da série, por ocorrência
   tarefa_id, data_original  (chave)
   excluida        boolean
   concluida_em    timestamptz
+  nao_feita_em    timestamptz  o "Não fiz"; nunca com concluida_em (008)
   editada         boolean   true = os campos abaixo valem no lugar da série
   titulo, descricao, data, hora, hora_fim, peso, categoria_id
                             (hora_fim com as mesmas regras da tarefa;
@@ -870,6 +897,13 @@ mensagem que diz quantas há e o que fazer, e não muda nada. Sem tarefas, ela
 torna a categoria obrigatória e apaga o diário `alteracao`, cujas imagens
 antigas podiam ter tarefas sem categoria.
 
+A migração 008 (fase 33) acrescenta o "Não fiz", `nao_feita_em`, nulo, em
+`tarefa` e em `ocorrencia`. As restrições garantem que ele nunca convive com
+`concluida_em` e que, na `tarefa`, só existe na avulsa: o da série mora na
+linha de cada ocorrência, como a conclusão. O instante é carimbado pela API.
+Ela só acrescenta, e o diário fica: uma imagem gravada antes dela volta com
+`nao_feita_em` nulo, que era o estado da tarefa naquela época.
+
 Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
 ids. Só a última alteração do usuário, ainda não desfeita, pode ser desfeita,
 e a API guarda as `ALTERACOES_GUARDADAS` mais recentes.
@@ -899,7 +933,8 @@ repeticao: {
 | `POST /tarefas` | cria (avulsa ou repetida) |
 | `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal`; a hora nova sem `horaFim` mantém a duração (§5.8) |
 | `DELETE /tarefas/:id` | exclui; numa repetida exige `escopo` e `dataOriginal` |
-| `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida) |
+| `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida); concluir tira o "Não fiz" |
+| `PUT /tarefas/:id/nao-feita` | marca ou desmarca o "Não fiz" (`{ naoFeita }`, `dataOriginal` numa repetida); marcar tira a conclusão |
 | `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
 | `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
 | `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas de dia inteiro ficaram fora das horas |
@@ -1004,8 +1039,8 @@ iguais, e a API é a autoridade.
 
 ### v1 (sessão de grill de 06/10/2026)
 
-As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte. A
-marcada com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)).
+As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte, e as
+marcadas com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)).
 
 | # | Decisão |
 |---|---|
@@ -1015,7 +1050,7 @@ marcada com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)).
 | 4 | Repetição completa como no Google: atalhos, Personalizar e os três escopos. |
 | 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. *(v2: ele mora na Análise, que o mostra por categoria; v2 11.)* |
 | 6 | Na visão Mês, só os dias do mês contam. |
-| 7 | Contam as tarefas até hoje e as futuras já concluídas. |
+| 7 | Contam as tarefas até hoje e as futuras já concluídas. *(v2.1: e as futuras marcadas "Não fiz"; v2.1 2.)* |
 | 8 | Produtividade no cabeçalho e num painel ao lado da agenda, com a calculadora de período. *(v2: o painel fica na gaveta, e a calculadora foi para a Análise; v2 8 e 9.)* |
 | 9 | A atrasada fica no dia dela e, concluída depois, conta normalmente. |
 | 10 | Extras: arrastar e soltar e desfazer. Sem atalhos de teclado e sem pesquisa. |
@@ -1066,6 +1101,25 @@ as perguntas de produto que o usuário respondeu na montagem do plano
 
 As decisões técnicas da montagem e da construção da v2 estão em
 [plano/v2/decisoes.md](plano/v2/decisoes.md).
+
+### v2.1 (decisões de 15/10/2026)
+
+As do [escopo da v2.1](plano/v2.1/escopo.md) (§6).
+
+| # | Decisão |
+|---|---|
+| 1 | A v2.1 traz o "Não fiz", a carga planejada nos dias e as preferências, começando pela visão em que a agenda abre. |
+| 2 | A futura marcada "Não fiz" conta já, como a futura concluída. |
+| 3 | Sem "Adiar": mover é adiar, e a tarefa pesa uma vez. Uma cópia a faria pesar duas vezes. |
+| 4 | Mover e excluir a atrasada continuam como estão, sem aviso. |
+| 5 | A Análise não muda: o "Não fiz" aparece só no cumprimento. |
+| 6 | A "Não fiz" aparece em contorno: fundo vazio, borda na cor da categoria e ✕ antes do título. |
+| 7 | Hoje mostra a carga planejada, não o %. O % por dia fica nos dias até ontem. |
+| 8 | A carga mostra pontos e horas ("12 pts · 5 h"), só no Dia e na Semana. |
+| 9 | As preferências ficam num diálogo aberto pelo menu do avatar. A primeira é a visão em que a agenda abre. |
+
+As decisões técnicas da montagem e da construção da v2.1 estão em
+[plano/v2.1/decisoes.md](plano/v2.1/decisoes.md).
 
 ## 12. Backlog
 

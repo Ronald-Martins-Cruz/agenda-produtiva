@@ -403,6 +403,15 @@ describe("GestorAlteracao", () => {
     );
   }
 
+  /** Fase 33: marca ou desmarca o "Nao fiz" no preparo. */
+  async function marcarNaoFeita(id: number, dataOriginal?: string, naoFeita = true): Promise<void> {
+    await gestorTarefa().definirNaoFeita(
+      usuario,
+      { id: String(id) },
+      dataOriginal === undefined ? { naoFeita } : { naoFeita, dataOriginal },
+    );
+  }
+
   async function excluirEsta(id: number, dataOriginal: string): Promise<void> {
     await gestorTarefa().excluir(
       usuario,
@@ -447,6 +456,11 @@ describe("GestorAlteracao", () => {
 
   function excluir(id: number, consulta: Record<string, unknown> = {}): Promise<unknown> {
     return operar().excluir(usuario, { id: String(id) }, consulta);
+  }
+
+  /** Fase 33: o "Nao fiz" sob teste. */
+  function naoFeita(id: number, corpo: Record<string, unknown>): Promise<unknown> {
+    return operar().definirNaoFeita(usuario, { id: String(id) }, corpo);
   }
 
   function serieApagada(id: number): () => Promise<void> {
@@ -832,6 +846,99 @@ describe("GestorAlteracao", () => {
         };
       },
     },
+    // Fase 33: o "Nao fiz" (marcar, desmarcar e concluir uma "Nao fiz") e as
+    // operacoes que o carregam, como carregam a conclusao.
+    {
+      nome: "marcar uma avulsa como não feita",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-08-01");
+        return { operar: () => naoFeita(id, { naoFeita: true }) };
+      },
+    },
+    {
+      nome: "marcar uma avulsa concluída como não feita (tira a conclusão)",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-08-03");
+        await concluir(id);
+        return { operar: () => naoFeita(id, { naoFeita: true }) };
+      },
+    },
+    {
+      nome: "desmarcar o não fiz de uma avulsa",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-08-05");
+        await marcarNaoFeita(id);
+        return { operar: () => naoFeita(id, { naoFeita: false }) };
+      },
+    },
+    {
+      nome: "concluir uma avulsa não feita (tira o não fiz)",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-08-07");
+        await marcarNaoFeita(id);
+        return { operar: () => conclusao(id, { concluida: true }) };
+      },
+    },
+    {
+      nome: "marcar uma ocorrência como não feita",
+      preparar: naSerie("2030-08-09", ({ id, d }) => ({
+        operar: () => naoFeita(id, { naoFeita: true, dataOriginal: d[0] }),
+      })),
+    },
+    {
+      nome: "marcar uma ocorrência concluída como não feita",
+      preparar: naSerie("2030-08-17", ({ id, d }) => ({
+        operar: () => naoFeita(id, { naoFeita: true, dataOriginal: d[1] }),
+      })),
+    },
+    {
+      nome: "desmarcar o não fiz de uma ocorrência (a linha some)",
+      preparar: async () => {
+        const serie = await serieComExcecoes("2030-08-25");
+        await marcarNaoFeita(serie.id, serie.d[5]);
+        return {
+          operar: () => naoFeita(serie.id, { naoFeita: false, dataOriginal: serie.d[5] }),
+          conferir: async () => {
+            expect((await linhasCruas(serie.id)).ocorrencias).toHaveLength(4);
+          },
+        };
+      },
+    },
+    {
+      nome: "concluir uma ocorrência não feita (tira o não fiz)",
+      preparar: async () => {
+        const serie = await serieComExcecoes("2030-09-02");
+        await marcarNaoFeita(serie.id, serie.d[0]);
+        return { operar: () => conclusao(serie.id, { concluida: true, dataOriginal: serie.d[0] }) };
+      },
+    },
+    {
+      nome: "pôr repetição numa avulsa não feita",
+      preparar: async () => {
+        const id = await criarAvulsa("2030-09-10");
+        await marcarNaoFeita(id);
+        return { operar: () => editar(id, { repeticao: diariaVezes(3) }) };
+      },
+    },
+    {
+      nome: "mover todas, com uma ocorrência não feita",
+      preparar: async () => {
+        const serie = await serieComExcecoes("2030-09-18");
+        await marcarNaoFeita(serie.id, serie.d[5]);
+        return {
+          operar: () =>
+            editar(serie.id, { escopo: "todas", dataOriginal: "2030-09-18", data: "2030-09-19" }),
+        };
+      },
+    },
+    {
+      nome: "tirar a repetição de todas, com a primeira ocorrência não feita (vira avulsa não feita)",
+      preparar: async () => {
+        const id = await criarSerie(diariaVezes(3), "2030-09-26");
+        await marcarNaoFeita(id, "2030-09-26");
+        return { operar: () => editar(id, { escopo: "todas", dataOriginal: "2030-09-27", repeticao: null }) };
+      },
+    },
   ];
 
   describe("desfazer", () => {
@@ -848,6 +955,68 @@ describe("GestorAlteracao", () => {
       await desfazer(alteracaoId);
 
       expect(await retrato()).toEqual(antes);
+    });
+
+    it("uma imagem gravada antes da 008, sem a coluna nao_feita_em, volta com o nao fiz nulo", async () => {
+      const banco = exigirPool();
+      /** A imagem como as gravadas antes da 008: as linhas sem a chave `nao_feita_em`. */
+      const tirarColuna = async (alteracaoId: number): Promise<void> => {
+        await banco.query(
+          `update alteracao
+           set antes = jsonb_set(
+             jsonb_set(antes, '{tarefas}', coalesce(
+               (select jsonb_agg(t - 'nao_feita_em') from jsonb_array_elements(antes -> 'tarefas') t),
+               '[]'::jsonb)),
+             '{ocorrencias}', coalesce(
+               (select jsonb_agg(o - 'nao_feita_em') from jsonb_array_elements(antes -> 'ocorrencias') o),
+               '[]'::jsonb))
+           where id = $1`,
+          [alteracaoId],
+        );
+        const { rows } = await banco.query<{ tem: boolean }>(
+          "select antes::text like '%nao_feita_em%' as tem from alteracao where id = $1",
+          [alteracaoId],
+        );
+        expect(rows[0]?.tem).toBe(false);
+      };
+      const avulsa = await criarAvulsa("2030-10-05");
+      const serie = await criarSerie(diariaVezes(3), "2030-10-05");
+      await concluir(serie, "2030-10-06");
+
+      // A avulsa: a imagem da edicao, sem a coluna; depois, um "Nao fiz" que a
+      // imagem nao conhece (posto direto no banco, sem diario).
+      const naAvulsa = alteracaoIdDe(await editar(avulsa, { titulo: "Depois da 008" }));
+      await tirarColuna(naAvulsa);
+      await banco.query("update tarefa set nao_feita_em = now() where id = $1", [avulsa]);
+      await desfazer(naAvulsa);
+      const avulsaDesfeita = await banco.query<{ titulo: string; nao_feita_em: Date | null }>(
+        "select titulo, nao_feita_em from tarefa where id = $1",
+        [avulsa],
+      );
+
+      // A serie: a imagem de "todas" leva a linha da ocorrencia concluida.
+      const naSerie = alteracaoIdDe(
+        await editar(serie, { escopo: "todas", dataOriginal: "2030-10-05", titulo: "Depois da 008" }),
+      );
+      await tirarColuna(naSerie);
+      await banco.query(
+        `update ocorrencia set concluida_em = null, nao_feita_em = now()
+         where tarefa_id = $1 and data_original = '2030-10-06'`,
+        [serie],
+      );
+      await desfazer(naSerie);
+      const ocorrenciaDesfeita = await banco.query<{
+        concluida_em: Date | null;
+        nao_feita_em: Date | null;
+      }>(
+        "select concluida_em, nao_feita_em from ocorrencia where tarefa_id = $1",
+        [serie],
+      );
+
+      expect(avulsaDesfeita.rows).toEqual([{ titulo: "Avulsa do desfazer", nao_feita_em: null }]);
+      expect(ocorrenciaDesfeita.rows).toEqual([
+        { concluida_em: new Date(agoraDoPreparo), nao_feita_em: null },
+      ]);
     });
 
     it("desfaz a ultima alteracao e responde com o id e o instante do relogio", async () => {

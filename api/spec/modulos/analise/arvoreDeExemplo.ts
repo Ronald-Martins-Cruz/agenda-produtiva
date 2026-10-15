@@ -61,5 +61,5 @@ export function o(
   horario?: string,
 ): OcorrenciaDaAnalise {
   const [hora = null, horaFim = null] = horario?.split("-") ?? [];
-  return { data: d(data), categoriaId, peso, concluida, hora, horaFim };
+  return { data: d(data), categoriaId, peso, concluida, naoFeita: false, hora, horaFim };
 }

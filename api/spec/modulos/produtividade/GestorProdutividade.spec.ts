@@ -31,6 +31,9 @@ const usuarioSemTarefas = 3;
 const hoje = "2026-10-06";
 /** Exemplo do design 4.1. */
 const semana = { de: "2026-10-04", ate: "2026-10-10", hoje };
+/** Fase 33: a B (seg 05, peso 3, atrasada) e a F (qui 08, peso 10, futura). */
+const idTarefaB = 2;
+const idTarefaF = 6;
 
 type Consulta = { de?: unknown; ate?: unknown; hoje?: unknown };
 
@@ -149,6 +152,52 @@ describe("GestorProdutividade", () => {
         pontosTotais: 23,
         percentual: 78,
       });
+    });
+
+    it("a F (futura) marcada nao fiz leva a semana a 54%; a B (atrasada), deixa em 78%", async () => {
+      const gestorTarefa = criarGestorTarefa("2026-10-06T12:00:00.000Z");
+      try {
+        await gestorTarefa.definirNaoFeita(usuario, { id: String(idTarefaF) }, { naoFeita: true });
+        const comF = await criarGestor().doPeriodo(usuario, semana);
+        await gestorTarefa.definirNaoFeita(usuario, { id: String(idTarefaF) }, { naoFeita: false });
+        await gestorTarefa.definirNaoFeita(usuario, { id: String(idTarefaB) }, { naoFeita: true });
+        const comB = await criarGestor().doPeriodo(usuario, semana);
+
+        expect(comF).toEqual({ pontosConcluidos: 18, pontosTotais: 33, percentual: 54 });
+        expect(comB).toEqual({ pontosConcluidos: 18, pontosTotais: 23, percentual: 78 });
+      } finally {
+        for (const id of [idTarefaF, idTarefaB]) {
+          await gestorTarefa.definirNaoFeita(usuario, { id: String(id) }, { naoFeita: false });
+        }
+      }
+    });
+
+    it("a ocorrencia futura nao feita de uma serie conta no periodo", async () => {
+      // 26 a 31/10: a Agua (21) em 26, 28 e 30/10 (peso 2), pendentes e futuras;
+      // as Financas (22) em 30/10 e a 15 em 31/10, tambem.
+      const gestorTarefa = criarGestorTarefa("2026-10-06T12:00:00.000Z");
+      const periodo = { de: "2026-10-26", ate: "2026-10-31", hoje };
+      const antes = await criarGestor().doPeriodo(usuario, periodo);
+      try {
+        await gestorTarefa.definirNaoFeita(
+          usuario,
+          { id: "21" },
+          { naoFeita: true, dataOriginal: "2026-10-28" },
+        );
+
+        expect(antes).toEqual({ pontosConcluidos: 0, pontosTotais: 0, percentual: null });
+        expect(await criarGestor().doPeriodo(usuario, periodo)).toEqual({
+          pontosConcluidos: 0,
+          pontosTotais: 2,
+          percentual: 0,
+        });
+      } finally {
+        await gestorTarefa.definirNaoFeita(
+          usuario,
+          { id: "21" },
+          { naoFeita: false, dataOriginal: "2026-10-28" },
+        );
+      }
     });
 
     it("periodo sem tarefas da percentual nulo", async () => {
@@ -348,6 +397,18 @@ describe("GestorProdutividade", () => {
         { data: "2026-10-02", pontosConcluidos: 3, pontosTotais: 12, percentual: 25 },
         { data: "2026-10-03", pontosConcluidos: 0, pontosTotais: 3, percentual: 0 },
       ]);
+    });
+
+    it("a futura nao feita conta no periodo e nao aparece por dia", async () => {
+      const gestorTarefa = criarGestorTarefa("2026-10-06T12:00:00.000Z");
+      const antes = await criarGestor().dosDias(usuario, semana);
+      try {
+        await gestorTarefa.definirNaoFeita(usuario, { id: String(idTarefaF) }, { naoFeita: true });
+
+        expect(await criarGestor().dosDias(usuario, semana)).toEqual(antes);
+      } finally {
+        await gestorTarefa.definirNaoFeita(usuario, { id: String(idTarefaF) }, { naoFeita: false });
+      }
     });
 
     it("nao devolve dias futuros, nem com tarefa concluida", async () => {

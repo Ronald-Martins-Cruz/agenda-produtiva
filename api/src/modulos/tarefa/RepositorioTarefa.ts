@@ -27,12 +27,14 @@ export type DadosTarefa = {
 
 /**
  * O que sobrevive de uma ocorrencia quando a serie muda com "seguintes" ou
- * "todas" (design 3.1): a exclusao e a conclusao. A edicao e descartada.
+ * "todas" (design 3.1): a exclusao, a conclusao e o "Nao fiz" (fase 33). A
+ * edicao e descartada.
  */
 export type EstadoOcorrencia = {
   dataOriginal: DataCivil;
   excluida: boolean;
   concluidaEm: Date | null;
+  naoFeitaEm: Date | null;
 };
 
 /**
@@ -73,11 +75,25 @@ export interface RepositorioTarefa {
     dados: DadosTarefa,
     agora: Date,
   ): Promise<Tarefa | null>;
-  /** Avulsa. Idempotente: concluir de novo preserva o instante original. */
+  /**
+   * Avulsa. Idempotente: concluir de novo preserva o instante original.
+   * Concluir tira o "Nao fiz"; desmarcar (`null`) tira so a conclusao.
+   */
   definirConclusao(
     usuarioId: number,
     id: number,
     concluidaEm: Date | null,
+    agora: Date,
+  ): Promise<Tarefa | null>;
+  /**
+   * Avulsa, o "Nao fiz" (fase 33), como `definirConclusao`: marcar de novo
+   * preserva o instante original, marcar tira a conclusao, e desmarcar
+   * (`null`) tira so o "Nao fiz".
+   */
+  definirNaoFeita(
+    usuarioId: number,
+    id: number,
+    naoFeitaEm: Date | null,
     agora: Date,
   ): Promise<Tarefa | null>;
   excluir(usuarioId: number, id: number): Promise<boolean>;
@@ -92,14 +108,25 @@ export interface RepositorioTarefa {
     tarefaId: number,
   ): Promise<ExcecaoOcorrencia[]>;
   /**
-   * Conclui (idempotente, como a avulsa) ou desmarca uma ocorrencia. Desmarcar
-   * nao deixa linha vazia: a linha sem nada que difira da serie e apagada.
+   * Conclui (idempotente, como a avulsa, e tirando o "Nao fiz") ou desmarca
+   * uma ocorrencia. Desmarcar nao deixa linha vazia: a linha sem nada que
+   * difira da serie e apagada.
    */
   definirConclusaoDaOcorrencia(
     usuarioId: number,
     tarefaId: number,
     dataOriginal: DataCivil,
     concluidaEm: Date | null,
+  ): Promise<void>;
+  /**
+   * O "Nao fiz" de uma ocorrencia (fase 33), como `definirConclusaoDaOcorrencia`:
+   * marcar tira a conclusao, e desmarcar nao deixa linha vazia.
+   */
+  definirNaoFeitaDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    naoFeitaEm: Date | null,
   ): Promise<void>;
   /**
    * Marca a ocorrencia como excluida ("esta"). Se ela era editada, deixa de

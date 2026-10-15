@@ -19,6 +19,7 @@ arquivos e corrija os links entre eles e a tabela abaixo.
 | 07 | [Comparação com o período anterior](07-comparacao-periodo-anterior.md) | ideia |
 | 08 | [Duplicar tarefa](08-duplicar-tarefa.md) | ideia |
 | 09 | [Metas por categoria](09-metas-por-categoria.md) | ideia |
+| 10 | [Insights gerados por IA](10-insights-por-ia.md) | ideia, sem desenho |
 
 **Ideia** ainda não foi decidida. **Intenção** já foi decidida e ainda não foi
 feita.

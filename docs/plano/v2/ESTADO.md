@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 27 (vaga 2), 31 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `d950875` (fase 30)
+**Em andamento:** 31 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `b79d1ff` (fase 27)
 
 ---
 
@@ -42,7 +42,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 24 | [A grade desenha a duração](fases/24-grade-duracao.md) | 20, 21 | ✅ concluída | — | `104fd35` | [24](handoffs/24-grade-duracao.md) |
 | 25 | [Término no popover, na página e nos detalhes](fases/25-termino-tela.md) | 24 | ✅ concluída | — | `45d1b59` | [25](handoffs/25-termino-tela.md) |
 | 26 | [Tela de Categorias](fases/26-tela-categorias.md) | 20, 23 | ✅ concluída | — | `948010a` | [26](handoffs/26-tela-categorias.md) |
-| 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | 🔄 em andamento | 2 | — | — |
+| 27 | [Categoria obrigatória](fases/27-categoria-obrigatoria.md) | 22, 25, 26 | ✅ concluída | — | `b79d1ff` | [27](handoffs/27-categoria-obrigatoria.md) |
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ✅ concluída | — | `67214ba` | [28](handoffs/28-cores-agenda.md) |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ✅ concluída | — | `e75f25f` | [29](handoffs/29-analise-api.md) |
 | 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ✅ concluída | — | `d950875` | [30](handoffs/30-analise-tela.md) |
@@ -74,7 +74,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 31 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 27 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
@@ -132,8 +132,14 @@ foi resolvido, a partir do relatório do subcoordenador)*
   se mistura com `--background`, mas os popovers do "+N mais" e dos detalhes
   usam `--popover`. No escuro, o bloco concluído fica mais escuro que o fundo
   do popover. Só visual.
-- **`lerTokenDaCategoria` duplicado** (fase 28): `app/spec/e2e/suporte/cor.ts`
-  repete o `PaginaCategorias.lerToken`. Junte quando a 27 terminar.
+- **Bancos de teste parados na 006 com a massa** (fase 27): o seed aplica as
+  migrações antes de limpar a massa, e a guarda da 007 o barra. Rode
+  `pnpm -C api db:recriar:teste` uma vez em cada cópia que passar pela 27
+  (a principal já foi recriada).
+- **Spec da API com erro de tipo fora da verificação** (fase 27):
+  `tsc -p api/spec/tsconfig.json` aponta um `TS2352` antigo em
+  `api/spec/modulos/alteracao/GestorAlteracao.spec.ts:421`. O Vitest e o
+  `check:static` não conferem os tipos dos specs.
 - **A duração se perde quando o Início passa por vazio** (fase 25, revisor):
   numa tarefa de 14:00 a 16:30, apagar a hora do Início e digitar "15" dá
   15:00 a 16:00, e não 15:00 a 17:30 (`entities/tarefa/model/horario.ts`,
@@ -158,10 +164,6 @@ foi resolvido, a partir do relatório do subcoordenador)*
   O conserto é ler pela conexão da transação.
 - **Frase do 409 da arquivada duplicada** (fase 22): igual em `GestorTarefa`
   e em `GestorCategoria`. Quem mudar uma muda a outra, ou exporta uma comum.
-- **Excluir com "Esta tarefa" limpa a edição** (fase 22, muda a fase 05):
-  antes, a ocorrência excluída prendia a categoria e a exclusão da categoria
-  era recusada. O design §8.3 já descreve isso. `PATCH` com
-  `categoriaId: null` já responde 422; a 27 só torna obrigatório no `POST`.
 
 Vêm da v1 e da v1.1 e continuam valendo, copiadas na montagem do plano. As
 que uma fase da v2 resolve dizem qual.
@@ -174,7 +176,8 @@ que uma fase da v2 resolve dizem qual.
   os de data e hora e o início padrão repetem os de `features/criar-tarefa`.
   *As fases 25 e 27 põem o término e a categoria num lugar só; a duplicação
   que já existe continua. O par Início/Término já está uma vez só, em
-  `entities/tarefa/ui/CamposHorario.tsx` (fase 25).*
+  `entities/tarefa/ui/CamposHorario.tsx` (fase 25), e a categoria em
+  `entities/tarefa/ui/CampoCategoria.tsx` (fase 27).*
 - **Spec do migrador com lacunas** (fase 00, revisor): o caso "migração que
   falha não deixa rastro" passaria sem o `begin`/`rollback`; o caso "em
   ordem" não detecta a falta do `sort`; e nenhum teste fixa que o hash de um

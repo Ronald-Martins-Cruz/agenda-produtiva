@@ -16,6 +16,10 @@ type PropsLinhaDaTabela = {
   numeros: NumerosDaAnalise;
   unidade: Unidade;
   nivel: "categoria" | "subcategoria" | "total";
+  /** A categoria aberta no detalhe dos gráficos (`aria-current`). */
+  marcada?: boolean;
+  /** Na categoria, abre o detalhe dela. */
+  aoClicar?: (() => void) | undefined;
 };
 
 const CELULA = "px-4 py-2 text-right tabular-nums";
@@ -23,7 +27,8 @@ const CELULA = "px-4 py-2 text-right tabular-nums";
 /**
  * Uma linha da tabela: o nome (com a cor, na categoria; recuado, na
  * subcategoria), o planejado, o concluído e o cumprimento, com o detalhe do
- * cumprimento no hover ("50 de 80 pontos").
+ * cumprimento no hover ("50 de 80 pontos"). A da categoria se clica (abre o
+ * detalhe dos gráficos) e, aberta, fica marcada.
  */
 export function LinhaDaTabela({
   nome,
@@ -31,12 +36,18 @@ export function LinhaDaTabela({
   numeros,
   unidade,
   nivel,
+  marcada = false,
+  aoClicar,
 }: PropsLinhaDaTabela) {
   return (
     <tr
+      aria-current={marcada ? "true" : undefined}
+      onClick={aoClicar}
       className={cn(
         nivel === "subcategoria" ? "text-muted-foreground" : "font-medium",
         nivel === "total" && "border-t border-linha",
+        aoClicar !== undefined && "cursor-pointer hover:bg-sobreposicao",
+        marcada && "bg-selecao text-selecao-foreground hover:bg-selecao",
       )}
     >
       <th

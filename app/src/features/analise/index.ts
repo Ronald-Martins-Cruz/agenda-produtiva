@@ -1,1 +1,1 @@
-export { ControlesDaAnalise, TelaAnalise } from "./ui";
+export { ControlesDaAnalise, PlanejadoNaGaveta, TelaAnalise } from "./ui";

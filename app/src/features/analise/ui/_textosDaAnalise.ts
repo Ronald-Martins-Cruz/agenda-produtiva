@@ -4,7 +4,11 @@ import {
   textoDoPercentual,
   textoDosPontos,
 } from "@/entities/produtividade";
-import type { TipoComReferencia, TipoDePeriodo } from "@/entities/visao";
+import type {
+  TipoComReferencia,
+  TipoDePeriodo,
+  Visao,
+} from "@/entities/visao";
 
 import type { Unidade } from "../model";
 
@@ -38,6 +42,13 @@ const DO_PERIODO: Record<TipoDePeriodo, string> = {
   personalizado: "do período",
 };
 
+/** "do dia", "da semana", "do mês": o período da agenda, na pizza da gaveta. */
+const DA_VISAO: Record<Visao, string> = {
+  dia: "do dia",
+  semana: "da semana",
+  mes: "do mês",
+};
+
 /** As colunas de números da tabela, na ordem. */
 export const COLUNAS = ["planejado", "concluido", "cumprimento"] as const;
 
@@ -61,22 +72,32 @@ export function detalheDaColuna(
   unidade: Unidade,
   diaInteiro: number,
 ): string {
-  const doPeriodo = DO_PERIODO[tipo];
-  const base: Record<Coluna, string> = {
-    planejado: `Todas as tarefas ${doPeriodo}, inclusive as futuras.`,
-    concluido: `As tarefas concluídas ${doPeriodo}, inclusive as adiantadas.`,
-    cumprimento:
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas.",
-  };
+  const base = baseDaColuna(coluna, DO_PERIODO[tipo]);
   if (unidade === "pontos") {
-    return base[coluna];
+    return base;
   }
   const fora =
     diaInteiro > 0 ? ` (${String(diaInteiro)} de dia inteiro fora)` : "";
-  return `${base[coluna]} Só tarefas com horário${fora}.`;
+  return `${base} Só tarefas com horário${fora}.`;
 }
 
-const MINUTOS_NA_HORA = 60;
+/** O detalhe do planejado da gaveta, no período da agenda (só em pontos). */
+export function detalheDoPlanejadoDaAgenda(visao: Visao): string {
+  return baseDaColuna("planejado", DA_VISAO[visao]);
+}
+
+function baseDaColuna(coluna: Coluna, doPeriodo: string): string {
+  switch (coluna) {
+    case "planejado":
+      return `Todas as tarefas ${doPeriodo}, inclusive as futuras.`;
+    case "concluido":
+      return `As tarefas concluídas ${doPeriodo}, inclusive as adiantadas.`;
+    case "cumprimento":
+      return "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas.";
+  }
+}
+
+export const MINUTOS_NA_HORA = 60;
 const DIGITOS_DOS_MINUTOS = 2;
 
 /** "12 h 30", "12 h", "45 min" e "0 min" (design §5.11). */

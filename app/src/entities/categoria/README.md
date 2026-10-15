@@ -26,7 +26,8 @@ nada decide, só mostra.
   - `carregando`, `falhou`;
   - `recarregar()`: o ponto único de "recarregar"; chame depois de toda ação que muda as categorias. Estável e
     nunca rejeita.
-- `ResumoCategoria`: `{ id, nome, caminho, cor, arquivada, paiId }`. `caminho` é "Saúde" ou "Saúde › Sono"
+- `ResumoCategoria`: `{ id, nome, caminho, cor, arquivada, paiId, posicao }`. `posicao` é a da
+  subcategoria entre as irmãs, na ordem da árvore (a partir de 0; nula na categoria). `caminho` é "Saúde" ou "Saúde › Sono"
   (`SEPARADOR_DO_CAMINHO`); `cor` é sempre uma cor da paleta, e na subcategoria é a da categoria.
   `resumirCategorias(arvore)` é a função pura por trás.
 - `filtrarCategorias(categorias, trecho)` (fase 27, o filtro do campo Categoria): as que têm o trecho em
@@ -36,7 +37,10 @@ nada decide, só mostra.
   - `NOME_DA_COR[cor]`: o nome em pt-BR ("Verde");
   - `tokensDaCor(cor)` → `{ fundo: "var(--categoria-verde)", texto: "var(--categoria-verde-foreground)" }`, para
     `style` (`backgroundColor`, `color`) e para `fill` de SVG. Seguem o tema sozinhos;
-  - `<AmostraCor cor className? />`: o círculo da cor (12 px; `data-testid="amostra-cor"`).
+  - `<AmostraCor cor className? />`: o círculo da cor (12 px; `data-testid="amostra-cor"`);
+  - `tomDaCor(cor, posicao)`: a cor de uma linha do detalhe nos gráficos da Análise. Sem posição (a
+    "geral"), a cor cheia; com a `posicao` da subcategoria, um tom dela: a mesma cor em outra luminosidade
+    (OKLCH), quatro tons por categoria, diferentes entre si e da cor cheia nos dois temas (design §5.11).
 - A cor das tarefas na agenda (fase 28), o **ponto único** de onde ela sai:
   - `useCorDaTarefa({ categoriaId, concluida })` → `CorDaTarefa` (`{ fundo, texto }`, valores CSS para `style`;
     uma `Ocorrencia` serve como argumento). É `buscar(categoriaId).cor` (na subcategoria, a do pai) passada por

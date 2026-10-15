@@ -1,8 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { Grafico } from "./Grafico";
+
 export type NomePeriodo = "Semana" | "Mês" | "Ano" | "Personalizado";
 export type NomeUnidade = "Pontos" | "Horas";
 export type NomeColuna = "Planejado" | "Concluído" | "Cumprimento";
+export type NomePizza = "Planejado" | "Concluído";
 
 /** A ordem das colunas de números na tabela (depois da coluna da categoria). */
 const COLUNAS: readonly NomeColuna[] = ["Planejado", "Concluído", "Cumprimento"];
@@ -20,7 +23,15 @@ const COLUNAS: readonly NomeColuna[] = ["Planejado", "Concluído", "Cumprimento"
  *   "Carreira (geral)", "Concursos", "Total"), com as colunas Planejado,
  *   Concluído e Cumprimento; o detalhe de cada coluna e o de cada
  *   cumprimento ficam no `title`;
- * - o texto do período sem tarefas e o da carga que falhou.
+ * - o texto do período sem tarefas e o da carga que falhou;
+ * - os gráficos (page object `Grafico`): as pizzas do planejado e do
+ *   concluído, lado a lado ("Planejado · 4–10 out.", "Concluído · 4–10
+ *   out."), e as barras do concluído pelo período ("Concluído por dia ·
+ *   4–10 out."), com as fatias e os segmentos clicáveis (`button`) no nível
+ *   das categorias;
+ * - o detalhe de uma categoria: as pizzas e as barras passam às
+ *   subcategorias dela (as marcas viram `img`), "Todas as categorias" volta,
+ *   e a linha da categoria na tabela fica marcada (`aria-current`).
  */
 export class PaginaAnalise {
   readonly seletorPeriodo: Locator;
@@ -32,6 +43,8 @@ export class PaginaAnalise {
   readonly de: Locator;
   readonly ate: Locator;
   readonly erro: Locator;
+  readonly barras: Grafico;
+  readonly todasAsCategorias: Locator;
 
   constructor(private readonly page: Page) {
     this.seletorPeriodo = page
@@ -51,6 +64,23 @@ export class PaginaAnalise {
     this.de = this.personalizado.getByLabel("De", { exact: true });
     this.ate = this.personalizado.getByLabel("Até", { exact: true });
     this.erro = this.personalizado.getByRole("alert");
+    const main = page.getByRole("main");
+    this.barras = new Grafico(
+      main.getByRole("figure", { name: /^Concluído por / }),
+    );
+    this.todasAsCategorias = main.getByRole("button", {
+      name: "Todas as categorias",
+      exact: true,
+    });
+  }
+
+  /** A pizza do planejado ou a do concluído, no painel da Análise. */
+  pizza(nome: NomePizza): Grafico {
+    return new Grafico(
+      this.page
+        .getByRole("main")
+        .getByRole("figure", { name: new RegExp(`^${nome} · `) }),
+    );
   }
 
   /** Abre o seletor de período, escolhe e confere que o menu fechou. */

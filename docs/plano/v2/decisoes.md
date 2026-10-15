@@ -666,3 +666,63 @@ do subcoordenador.)* O `virada-do-dia.spec.ts` e o passo 8 da
 `jornada.spec.ts` usavam a calculadora do painel e passaram ao Personalizado
 da Análise, afirmando os mesmos números. O `gaveta.spec.ts` afirmava o título
 provisório "Análise" da fase 23 e o cabeçalho só com ele.
+
+---
+
+## Fase 31 — Gráficos da Análise e pizza da barra lateral
+
+**A parte da fatia é o valor sobre o total da API, arredondado ao inteiro
+mais próximo; o segmento da barra não tem parte.** *(Decisão do
+subcoordenador.)* O total é o que a API já dá para aquela pizza: o `total` no
+nível das categorias e os números da própria categoria no detalhe. O
+percentual do segmento pediria somar a coluna no app, e o contrato proíbe
+soma no app. As partes podem não somar 100 por causa do arredondamento. O
+app faz duas contas de apresentação. Uma é a parte da fatia. A outra são as
+barras em Horas, desenhadas em horas (os minutos sobre 60), para as marcas
+do eixo caírem em horas cheias. Por isso o design §5.11 diz "sem somar", e
+não mais "sem somar nem dividir".
+
+**O tom de uma subcategoria é a cor da categoria em outra luminosidade, e
+vem da posição dela na árvore.** *(Construtor; a posição na árvore por
+decisão do subcoordenador, aceita pelo revisor.)* O `tomDaCor(cor, posicao)`
+mora em `entities/categoria`. A "geral" fica com a cor cheia. Cada
+subcategoria fica com o mesmo matiz e croma
+(`oklch(from var(--categoria-<cor>) …)`), e a luminosidade anda 0,11 por
+posição numa faixa de 0,35 a 0,90. A posição é a da subcategoria entre as
+irmãs na árvore da sessão (`ResumoCategoria.posicao`, contando as
+arquivadas), e não a posição na resposta do período. Assim, trocar o
+período ou a unidade não repinta as subcategorias que continuam na tela. O
+tom não se mistura com nenhum fundo, para não repetir a pendência da
+concluída nos popovers. Da quinta subcategoria em diante, os tons se
+repetem.
+
+**O vão entre as marcas tem a cor da superfície onde o gráfico está.**
+*(Decisão do subcoordenador.)* É `--background` na Análise e `--superficie`
+na gaveta.
+
+**A fatia e o segmento são `button` quando abrem o detalhe e `img` quando
+não abrem.** *(Construtor, aceito pelo revisor.)* No detalhe e na gaveta
+eles não têm clique.
+
+**O provedor da pizza da gaveta mora num arquivo da rota.** *(Construtor,
+aceito pelo revisor.)* O arquivo `routes/agenda/_ProvedorAnaliseDaRota.tsx`
+fica fora do "Você possui". Ele lê a `versao` do `useOcorrencias()`, que só
+existe dentro do `ProvedorOcorrencias` da `RotaAgenda`, no molde do
+`_ProvedorProdutividadeDaRota`. A Agenda passa a pedir também
+`GET /analise` a cada carga.
+
+**O `Chart` entrou sem o pacote `cn`.** *(Construtor, aceito pelo
+revisor.)* O `shadcn add chart` trouxe o `recharts` 3.8.0 e também o `cn`,
+que o `chart.tsx` do registro importava. O import passou para
+`@/shared/lib/tailwind`, e o `cn` saiu. Um `shadcn add chart --overwrite`
+desfaz isso. O `react-is` não entrou, porque o pnpm não pediu: o peer foi
+satisfeito pelo 16.13.1 que já estava na árvore. Com esse `react-is`, um
+`<Cell>` dentro de fragmento é descartado sem erro.
+
+**O rótulo do mês nas barras leva o ano quando o período passa por mais de
+um ano.** *(Construtor, aceito pelo revisor.)* Fica "out. 2025", para que
+um Personalizado longo não tenha dois "out.".
+
+**A pizza da gaveta tem um spec só dela.** *(Construtor, aceito pelo
+revisor.)* É o `pizza-da-gaveta.spec.ts`. O `gaveta.spec.ts` não altera
+tarefas, e o cenário da criação altera e depois restaura a massa.

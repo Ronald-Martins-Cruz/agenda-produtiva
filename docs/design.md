@@ -215,12 +215,20 @@ exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
   barra e "18 de 23 pontos" do período exibido. O período personalizado não
   fica mais aqui: é o Personalizado da Análise (§5.11), com as mesmas
   validações da calculadora que o painel tinha.
+- **Pizza do planejado** na gaveta da Agenda, abaixo do painel: o planejado
+  do período exibido (no Mês, do dia 1 ao último, como o painel), por
+  categoria, só em pontos, com o rótulo "Planejado · 4–10 out." ("6 out." no
+  Dia, "out. 2026" no Mês), o detalhe no hover ("Todas as tarefas da semana,
+  inclusive as futuras.") e a legenda embaixo, com o nome e os pontos de cada
+  categoria. As fatias são as da Análise (§5.11: o nome acessível, o tooltip,
+  a parte da pizza e a cor), sem detalhe ao clicar, e o vão entre elas é o
+  fundo da gaveta. Sem tarefas no período: "Nenhuma tarefa neste período.".
 - **Por dia, nas grades:** um % discreto no cabeçalho de cada coluna (Dia e
   Semana) e em cada célula (Mês). Só aparece nos dias até hoje que têm alguma
   tarefa que conta. Dias futuros não mostram.
 
-Tudo atualiza na hora, depois de criar, concluir, editar, mover, excluir e
-desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
+Tudo atualiza na hora (a pizza do planejado também), depois de criar,
+concluir, editar, mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
 a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
 `CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
 o destaque de hoje, a produtividade, o % por dia, os números da Análise e o
@@ -298,7 +306,8 @@ remonta.
   telas (trocar de tela, de visão ou de data não o perde; recarregar a página
   a mostra de novo). No topo, os links **Agenda**, **Análise** e
   **Categorias**, com o da tela aberta marcado. Na Agenda, abaixo deles, o
-  painel Produtividade (§4.3); na Análise e em Categorias, só os links.
+  painel Produtividade e, abaixo dele, a pizza do planejado do período
+  exibido (§4.3); na Análise e em Categorias, só os links.
   - **Agenda** volta à última visão e data da agenda aberta na aba (em
     memória), ou à raiz;
   - **Análise** abre o período da agenda: Dia e Semana → a semana daquele
@@ -537,8 +546,11 @@ repetido, excluir só sem tarefa) é da API (§8.1).
 ### 5.11 Análise
 
 `/analise/...` (URL no §5.2): no cabeçalho, o período; no painel, o
-alternador Pontos | Horas e a tabela das categorias. Os números são os do
-§4.4, todos da API: a tela só os formata, sem somar nem dividir.
+alternador Pontos | Horas, os gráficos e a tabela das categorias. Os números
+são os do §4.4, todos da API: a tela só os formata, sem somar. As únicas
+contas da tela são de apresentação: a parte de cada fatia na pizza (abaixo)
+e, nas barras em Horas, a altura em horas (os minutos da API sobre 60, para
+as marcas do eixo caírem em horas cheias).
 
 - **O período** (§4.2): Semana, Mês, Ano ou Personalizado, no seletor do
   cabeçalho. Trocar guarda a data de referência (a do Personalizado é o
@@ -582,9 +594,60 @@ alternador Pontos | Horas e a tabela das categorias. Os números são os do
   05"), "12 h" na hora cheia, "45 min" abaixo de uma hora e "0 min" quando
   nenhuma tarefa com horário entra.
 - **O cumprimento:** "62%", ou "—" quando nada conta.
-- **Sem tarefa no período:** "Nenhuma tarefa neste período.", sem tabela. Se a
-  carga falha, "Não foi possível carregar a Análise.", sem os números de
-  outro período.
+- **Sem tarefa no período:** "Nenhuma tarefa neste período.", sem gráficos e
+  sem tabela. Se a carga falha, "Não foi possível carregar a Análise.", sem
+  os números de outro período.
+- **Os gráficos**, acima da tabela, no `Chart` do shadcn (Recharts), na
+  unidade do alternador e sem animação:
+  - duas **pizzas** lado a lado, **Planejado** e **Concluído**, com o rótulo
+    da coluna da tabela ("Planejado · 4–10 out.", o detalhe no hover), uma
+    fatia por categoria na cor dela, no sentido do relógio a partir do topo,
+    e a legenda embaixo, em texto, com o nome e o valor de cada fatia;
+  - as **barras** empilhadas do concluído pelo período ("Concluído por dia ·
+    4–10 out.", "por semana", "por mês"): uma coluna por fatia da API
+    (§4.4), com o rótulo dela embaixo ("dom 4" no dia; "4–10 out." na
+    semana, e "1–3 out." na cortada; "out." no mês, "out. 2026" quando o
+    período passa por mais de um ano), cada uma empilhada por categoria na
+    ordem da tabela, com o eixo vertical, as linhas de grade e a legenda
+    embaixo (as categorias que concluíram algo). Em Horas, as marcas do eixo
+    caem em horas cheias ("2 h", "4 h").
+- **O que cada marca diz:** a fatia diz o nome, o valor e a parte da pizza
+  ("Saúde: 9 pontos, 8%"; em Horas, "Saúde: 2 h 15, 16%"). A parte é o valor
+  da fatia sobre o total que a API dá para aquela pizza (o planejado ou o
+  concluído do Total; no detalhe, os da própria categoria), arredondado ao
+  inteiro mais próximo (por isso as partes podem não somar 100). O segmento diz a
+  categoria, a fatia e o valor, sem a parte, que pediria somar a coluna
+  ("Carreira, dom 4: 20 pontos"). Passar o mouse numa fatia ou num segmento
+  mostra o mesmo texto no tooltip. Fatia ou segmento de valor zero não
+  aparece. A pizza sem nada diz isso em texto, sem fatia: "Nada concluído
+  neste período." (em Horas, "Nenhuma tarefa com horário concluída neste
+  período."; no planejado em Horas, "Nenhuma tarefa com horário neste
+  período."), e as barras dizem o mesmo que a pizza do concluído.
+- **O vão:** entre as fatias e entre os segmentos empilhados, 2 px na cor da
+  superfície onde o gráfico está: o fundo do painel aqui, o da gaveta na
+  pizza da Agenda (§4.3). O texto dos gráficos fica nas cores de texto, e a
+  cor da série só nas marcas e nos quadradinhos da legenda.
+- **O detalhe:** clicar numa fatia, num segmento ou na linha de uma
+  categoria na tabela troca as pizzas e as barras para as subcategorias dela,
+  com a "geral" ("Carreira (geral)"), e as barras passam a vir das fatias
+  daquela categoria. Acima dos gráficos, "‹ Todas as categorias" volta, ao
+  lado do nome da categoria aberta, com a cor dela. A tabela continua com os
+  dois níveis e marca a linha da categoria aberta. No detalhe, as fatias e
+  os segmentos não se clicam. A categoria aberta fica fora da URL, ao lado
+  do alternador e independente dele (trocar a unidade não a fecha). Trocar o
+  período mantém o detalhe se a categoria aparece no período novo; senão,
+  ele volta para todas, e voltar ao período anterior não o reabre. Sair da
+  Análise o fecha.
+- **Os tons das subcategorias:** a "geral" fica com a cor cheia da
+  categoria; cada subcategoria, com um tom dela: a mesma cor (o matiz e o
+  croma em OKLCH) em outra luminosidade, que anda 0,11 por subcategoria
+  numa faixa de 0,35 a 0,90 e dá a volta no fim. O tom sai da posição da
+  subcategoria entre as irmãs na árvore das categorias (a ordem de pt-BR,
+  arquivadas inclusive), e não do lugar dela no período: trocar o período ou
+  a unidade não repinta quem continua na tela. As dez cores ficam dentro da
+  faixa nos dois temas, então os tons de uma categoria diferem entre si e
+  da cor cheia em pelo menos um passo de luminosidade; da quinta
+  subcategoria em diante, os tons se repetem (a legenda as separa).
 
 ## 6. Visual
 

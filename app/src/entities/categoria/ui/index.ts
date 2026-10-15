@@ -2,6 +2,7 @@ export { AmostraCor } from "./AmostraCor";
 export { NOME_DA_COR, tokensDaCor } from "./paleta";
 export type { CorDaTarefa, TokensDaCor } from "./paleta";
 export { ProvedorCategorias } from "./ProvedorCategorias";
+export { tomDaCor } from "./tons";
 export { useCategoriaDaTarefa } from "./useCategoriaDaTarefa";
 export { useCategorias } from "./useCategorias";
 export { useCorDaTarefa } from "./useCorDaTarefa";

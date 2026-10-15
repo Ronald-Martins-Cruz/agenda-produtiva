@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { lerCor, lerTokenDaCategoria } from "./suporte/cor";
+import type { Grafico } from "./suporte/Grafico";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PaginaCategorias } from "./suporte/PaginaCategorias";
 import { Produtividade } from "./suporte/Produtividade";
@@ -518,3 +520,436 @@ test.describe("o Personalizado: datas que não existem ou que a tela não exibe"
     });
   }
 });
+
+// Os gráficos (fase 31), sobre a mesma massa. A parte de cada fatia é o
+// valor dela sobre o total da pizza, arredondada ao inteiro mais próximo:
+// Planejado 114 (Carreira 100 = 88%, FAR 5 = 4%, Saúde 9 = 8%); Concluído
+// 59 (Carreira 50 = 85%, Saúde 9 = 15%). Em horas, Planejado 25 h 45
+// (Carreira 22 h 30 = 87%, FAR 1 h = 4%, Saúde 2 h 15 = 9%) e Concluído
+// 13 h 45 (Carreira 11 h 30 = 84%, Saúde 2 h 15 = 16%).
+// O concluído por dia da semana: dom 4 Carreira 20 (3 h) e Saúde 4 (1 h 30);
+// seg 5 Carreira 20 (6 h 30); ter 6 Carreira 10 (2 h) e Saúde 3 (45 min);
+// qua 7 Saúde 2 (Exames, de dia inteiro: 0 min); de qui 8 a sáb 10, nada.
+const PLANEJADO_DA_SEMANA = [
+  "Carreira: 100 pontos, 88%",
+  "FAR: 5 pontos, 4%",
+  "Saúde: 9 pontos, 8%",
+] as const;
+const CONCLUIDO_DA_SEMANA = [
+  "Carreira: 50 pontos, 85%",
+  "Saúde: 9 pontos, 15%",
+] as const;
+const DIAS_DA_SEMANA = /^(dom|seg|ter|qua|qui|sex|sáb) \d+$/;
+
+test.describe("as pizzas", () => {
+  test("o planejado e o concluído, lado a lado, mostram cada categoria com o valor e a parte da pizza, na cor dela, e a legenda", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+    const planejado = analise.pizza("Planejado");
+    const concluido = analise.pizza("Concluído");
+
+    await planejado.esperarMarcas("button", PLANEJADO_DA_SEMANA);
+    // FAR não concluiu nada: a fatia de zero não aparece.
+    await concluido.esperarMarcas("button", CONCLUIDO_DA_SEMANA);
+    await expect(planejado.texto("Planejado · 4–10 out.")).toHaveAttribute(
+      "title",
+      "Todas as tarefas da semana, inclusive as futuras.",
+    );
+    await expect(concluido.texto("Concluído · 4–10 out.")).toHaveAttribute(
+      "title",
+      "As tarefas concluídas da semana, inclusive as adiantadas.",
+    );
+    await expect(planejado.itensDaLegenda()).toHaveText([
+      "Carreira100",
+      "FAR5",
+      "Saúde9",
+    ]);
+    await expect(concluido.itensDaLegenda()).toHaveText(["Carreira50", "Saúde9"]);
+
+    // Lado a lado: o concluído à direita do planejado, na mesma altura.
+    const caixaDoPlanejado = await planejado.figura.boundingBox();
+    const caixaDoConcluido = await concluido.figura.boundingBox();
+    expect(caixaDoConcluido?.x).toBeGreaterThan(
+      (caixaDoPlanejado?.x ?? 0) + (caixaDoPlanejado?.width ?? 0) - 1,
+    );
+    expect(caixaDoConcluido?.y).toBe(caixaDoPlanejado?.y);
+
+    // A cor de cada fatia é a da categoria, e o vão entre elas é o fundo do painel.
+    const fundoDoPainel = await lerCor(page, "var(--background)");
+    for (const [nome, cor] of [
+      ["Carreira: 100 pontos, 88%", "azul"],
+      ["FAR: 5 pontos, 4%", "rosa"],
+      ["Saúde: 9 pontos, 8%", "verde"],
+    ] as const) {
+      expect(await planejado.cores(planejado.marca(nome))).toEqual({
+        preenchimento: (await lerTokenDaCategoria(page, cor)).fundo,
+        contorno: fundoDoPainel,
+      });
+    }
+  });
+
+  test("em Horas, as pizzas mostram as durações, e a parte é a das horas", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+    await analise.pizza("Planejado").esperarMarcas("button", PLANEJADO_DA_SEMANA);
+
+    await analise.mostrar("Horas");
+
+    await analise
+      .pizza("Planejado")
+      .esperarMarcas("button", [
+        "Carreira: 22 h 30, 87%",
+        "FAR: 1 h, 4%",
+        "Saúde: 2 h 15, 9%",
+      ]);
+    await analise
+      .pizza("Concluído")
+      .esperarMarcas("button", ["Carreira: 11 h 30, 84%", "Saúde: 2 h 15, 16%"]);
+    await expect(analise.pizza("Planejado").itensDaLegenda()).toHaveText([
+      "Carreira22 h 30",
+      "FAR1 h",
+      "Saúde2 h 15",
+    ]);
+  });
+
+});
+
+test.describe("as pizzas: sem nada e o tooltip", () => {
+  test("uma pizza sem nada concluído diz isso em texto, sem fatia, e as barras também", async ({
+    page,
+  }) => {
+    // De 18 a 24/10, só a Prova (Concursos, 8, futura).
+    const { analise } = await entrarNaAnalise(page, "/analise/semana/2026/10/20");
+
+    await analise
+      .pizza("Planejado")
+      .esperarMarcas("button", ["Carreira: 8 pontos, 100%"]);
+    const concluido = analise.pizza("Concluído");
+    await expect(concluido.texto("Nada concluído neste período.")).toBeVisible();
+    await expect(concluido.marcas).toHaveCount(0);
+    await expect(analise.barras.texto("Nada concluído neste período.")).toBeVisible();
+    await expect(analise.barras.marcas).toHaveCount(0);
+  });
+
+  test("um período sem tarefas não tem gráficos, só o aviso", async ({ page }) => {
+    const { analise } = await entrarNaAnalise(page, "/analise/semana/2026/10/13");
+
+    await expect(analise.vazio).toBeVisible();
+    await expect(page.getByRole("main").getByRole("figure")).toHaveCount(0);
+  });
+
+  test("passar o mouse numa fatia mostra o tooltip com o mesmo texto do nome dela", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+    const concluido = analise.pizza("Concluído");
+    await concluido.esperarMarcas("button", CONCLUIDO_DA_SEMANA);
+    await expect(concluido.texto("Saúde: 9 pontos, 15%")).toHaveCount(0);
+
+    await concluido.marca("Saúde: 9 pontos, 15%").hover();
+
+    await expect(concluido.texto("Saúde: 9 pontos, 15%")).toBeVisible();
+  });
+});
+
+test.describe("as barras: a Semana", () => {
+  test("na Semana, uma coluna por dia, empilhada por categoria, com a cor dela; em Horas, as marcas do eixo caem em horas cheias", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+    const { barras } = analise;
+
+    await expect(barras.texto("Concluído por dia · 4–10 out.")).toBeVisible();
+    await expect(barras.rotulosDasColunas(DIAS_DA_SEMANA)).toHaveText([
+      "dom 4",
+      "seg 5",
+      "ter 6",
+      "qua 7",
+      "qui 8",
+      "sex 9",
+      "sáb 10",
+    ]);
+    await barras.esperarMarcas("button", [
+      "Carreira, dom 4: 20 pontos",
+      "Carreira, seg 5: 20 pontos",
+      "Carreira, ter 6: 10 pontos",
+      "Saúde, dom 4: 4 pontos",
+      "Saúde, ter 6: 3 pontos",
+      "Saúde, qua 7: 2 pontos",
+    ]);
+    await expect(barras.itensDaLegenda()).toHaveText(["Carreira", "Saúde"]);
+    const fundoDoPainel = await lerCor(page, "var(--background)");
+    expect(await barras.cores(barras.marca("Saúde, dom 4: 4 pontos"))).toEqual({
+      preenchimento: (await lerTokenDaCategoria(page, "verde")).fundo,
+      contorno: fundoDoPainel,
+    });
+
+    // Passar o mouse num segmento mostra o mesmo texto.
+    await barras.marca("Carreira, seg 5: 20 pontos").hover();
+    await expect(barras.texto("Carreira, seg 5: 20 pontos")).toBeVisible();
+
+    await analise.mostrar("Horas");
+
+    // Exames é de dia inteiro: em Horas, o segmento de quarta some.
+    await barras.esperarMarcas("button", [
+      "Carreira, dom 4: 3 h",
+      "Carreira, seg 5: 6 h 30",
+      "Carreira, ter 6: 2 h",
+      "Saúde, dom 4: 1 h 30",
+      "Saúde, ter 6: 45 min",
+    ]);
+    await expect(barras.rotulosDasColunas(/^\d+ h$/)).toHaveText([
+      "0 h",
+      "2 h",
+      "4 h",
+      "6 h",
+      "8 h",
+    ]);
+  });
+
+});
+
+test.describe("as barras: o Mês e o Ano", () => {
+  test("no Mês, uma coluna por semana, cortada nas bordas, e no Ano, uma por mês", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page, "/analise/mes/2026/10/6");
+    const { barras } = analise;
+
+    await expect(barras.texto("Concluído por semana · out. 2026")).toBeVisible();
+    await expect(barras.rotulosDasColunas(/^\d+–\d+ out\.$/)).toHaveText([
+      "1–3 out.",
+      "4–10 out.",
+      "11–17 out.",
+      "18–24 out.",
+      "25–31 out.",
+    ]);
+    await barras.esperarMarcas("button", [
+      "Carreira, 4–10 out.: 50 pontos",
+      "Saúde, 4–10 out.: 9 pontos",
+    ]);
+
+    await analise.escolherPeriodo("Ano");
+
+    await expect(barras.texto("Concluído por mês · 2026")).toBeVisible();
+    await expect(barras.rotulosDasColunas(/^[a-zç]{3}\.$/)).toHaveText([
+      "jan.",
+      "fev.",
+      "mar.",
+      "abr.",
+      "mai.",
+      "jun.",
+      "jul.",
+      "ago.",
+      "set.",
+      "out.",
+      "nov.",
+      "dez.",
+    ]);
+    await barras.esperarMarcas("button", [
+      "Carreira, mar.: 6 pontos",
+      "Carreira, out.: 50 pontos",
+      "Saúde, out.: 9 pontos",
+    ]);
+  });
+
+  test("num Personalizado que passa por mais de um ano, a coluna do mês leva o ano", async ({
+    page,
+  }) => {
+    // De 01/10/2025 a 31/03/2026 (182 dias): por mês; só a Matrícula, em março.
+    const { analise } = await entrarNaAnalise(
+      page,
+      "/analise/personalizado/2025-10-01/2026-03-31",
+    );
+    const { barras } = analise;
+
+    await expect(barras.texto("Concluído por mês · 1 out. 2025–31 mar. 2026")).toBeVisible();
+    await expect(barras.rotulosDasColunas(/^[a-zç]{3}\. \d{4}$/)).toHaveText([
+      "out. 2025",
+      "nov. 2025",
+      "dez. 2025",
+      "jan. 2026",
+      "fev. 2026",
+      "mar. 2026",
+    ]);
+    await barras.esperarMarcas("button", ["Carreira, mar. 2026: 6 pontos"]);
+  });
+});
+
+// O detalhe de Carreira na semana: (geral) 20, Concursos 30, Faculdade 30 e
+// Trabalho 20 planejados (de 100); 10, 20, 10 e 10 concluídos (de 50). O de
+// Saúde: (geral) 2, Atividade física 3 e Sono 4, tudo concluído (de 9).
+const PLANEJADO_DE_SAUDE = [
+  "Saúde (geral): 2 pontos, 22%",
+  "Atividade física: 3 pontos, 33%",
+  "Sono: 4 pontos, 44%",
+] as const;
+const PLANEJADO_DE_CARREIRA = [
+  "Carreira (geral): 20 pontos, 20%",
+  "Concursos: 30 pontos, 30%",
+  "Faculdade: 30 pontos, 30%",
+  "Trabalho: 20 pontos, 20%",
+] as const;
+
+test.describe("o detalhe de uma categoria: pela fatia", () => {
+  test("clicar numa fatia troca as pizzas e as barras para as subcategorias, a tabela marca a categoria, e Todas as categorias volta", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+    await analise.pizza("Planejado").esperarMarcas("button", PLANEJADO_DA_SEMANA);
+    await expect(analise.todasAsCategorias).toHaveCount(0);
+
+    await analise.pizza("Planejado").marca("Saúde: 9 pontos, 8%").click();
+
+    await analise.pizza("Planejado").esperarMarcas("img", PLANEJADO_DE_SAUDE);
+    await analise.pizza("Concluído").esperarMarcas("img", PLANEJADO_DE_SAUDE);
+    await analise.barras.esperarMarcas("img", [
+      "Saúde (geral), qua 7: 2 pontos",
+      "Atividade física, ter 6: 3 pontos",
+      "Sono, dom 4: 4 pontos",
+    ]);
+    await expect(analise.barras.itensDaLegenda()).toHaveText([
+      "Saúde (geral)",
+      "Atividade física",
+      "Sono",
+    ]);
+    await expect(analise.linha("Saúde")).toHaveAttribute("aria-current", "true");
+    await expect(analise.linha("Carreira")).not.toHaveAttribute("aria-current");
+    // A tabela continua com os dois níveis.
+    await expect(analise.nomesDasLinhas()).toHaveCount(12);
+
+    await analise.todasAsCategorias.click();
+
+    await analise.pizza("Planejado").esperarMarcas("button", PLANEJADO_DA_SEMANA);
+    await analise.pizza("Concluído").esperarMarcas("button", CONCLUIDO_DA_SEMANA);
+    await expect(analise.linha("Saúde")).not.toHaveAttribute("aria-current");
+    await expect(analise.todasAsCategorias).toHaveCount(0);
+  });
+
+});
+
+test.describe("o detalhe de uma categoria: pelo segmento e pela tabela", () => {
+  test("clicar num segmento das barras abre o detalhe da categoria dele", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+
+    await analise.barras.marca("Carreira, seg 5: 20 pontos").click();
+
+    await analise.pizza("Planejado").esperarMarcas("img", PLANEJADO_DE_CARREIRA);
+    await analise
+      .pizza("Concluído")
+      .esperarMarcas("img", [
+        "Carreira (geral): 10 pontos, 20%",
+        "Concursos: 20 pontos, 40%",
+        "Faculdade: 10 pontos, 20%",
+        "Trabalho: 10 pontos, 20%",
+      ]);
+    await analise.barras.esperarMarcas("img", [
+      "Carreira (geral), dom 4: 10 pontos",
+      "Concursos, dom 4: 10 pontos",
+      "Concursos, ter 6: 10 pontos",
+      "Faculdade, seg 5: 10 pontos",
+      "Trabalho, seg 5: 10 pontos",
+    ]);
+    await expect(analise.linha("Carreira")).toHaveAttribute("aria-current", "true");
+  });
+
+  test("clicar na linha da categoria abre o detalhe; trocar o período o mantém se a categoria está no período novo, e senão volta para todas", async ({
+    page,
+  }) => {
+    const { casca, analise } = await entrarNaAnalise(page);
+
+    await analise.linha("Carreira").click();
+    await analise.pizza("Planejado").esperarMarcas("img", PLANEJADO_DE_CARREIRA);
+
+    // Outubro tem Carreira: o detalhe fica, agora com a Prova em Concursos.
+    await analise.escolherPeriodo("Mês");
+    await analise
+      .pizza("Planejado")
+      .esperarMarcas("img", [
+        "Carreira (geral): 20 pontos, 19%",
+        "Concursos: 38 pontos, 35%",
+        "Faculdade: 30 pontos, 28%",
+        "Trabalho: 20 pontos, 19%",
+      ]);
+    // O alternador não fecha o detalhe.
+    await analise.mostrar("Horas");
+    await analise
+      .pizza("Concluído")
+      .esperarMarcas("img", [
+        "Carreira (geral): 1 h, 9%",
+        "Concursos: 4 h, 35%",
+        "Faculdade: 2 h 30, 22%",
+        "Trabalho: 4 h, 35%",
+      ]);
+    await analise.mostrar("Pontos");
+
+    // Novembro não tem nada: volta para todas, e voltar a outubro não reabre.
+    await casca.cabecalho.proximo.click();
+    await expect(analise.vazio).toBeVisible();
+    await casca.cabecalho.anterior.click();
+    await analise
+      .pizza("Planejado")
+      .esperarMarcas("button", [
+        "Carreira: 108 pontos, 89%",
+        "FAR: 5 pontos, 4%",
+        "Saúde: 9 pontos, 7%",
+      ]);
+    await expect(analise.todasAsCategorias).toHaveCount(0);
+    await expect(analise.linha("Carreira")).not.toHaveAttribute("aria-current");
+  });
+});
+
+/** Os preenchimentos computados das fatias de uma pizza, pelo nome. */
+async function preenchimentos(
+  pizza: Grafico,
+  nomes: readonly string[],
+): Promise<string[]> {
+  return Promise.all(
+    nomes.map(async (nome) => (await pizza.cores(pizza.marca(nome))).preenchimento),
+  );
+}
+
+for (const tema of ["light", "dark"] as const) {
+  test.describe(`os tons das subcategorias, com o sistema em ${tema}`, () => {
+    test.use({ colorScheme: tema });
+
+    test("a geral tem a cor da categoria e cada subcategoria um tom dela, diferente dos outros, que acompanha a subcategoria quando o período e a unidade mudam", async ({
+      page,
+    }) => {
+      const { analise } = await entrarNaAnalise(page);
+      await analise.linha("Carreira").click();
+      const planejado = analise.pizza("Planejado");
+      await planejado.esperarMarcas("img", PLANEJADO_DE_CARREIRA);
+
+      const [geral, concursos, faculdade, trabalho] = await preenchimentos(
+        planejado,
+        PLANEJADO_DE_CARREIRA,
+      );
+      expect(geral).toBe((await lerTokenDaCategoria(page, "azul")).fundo);
+      expect(new Set([geral, concursos, faculdade, trabalho]).size).toBe(4);
+      // As barras usam os mesmos tons.
+      const segmento = analise.barras.marca("Faculdade, seg 5: 10 pontos");
+      expect((await analise.barras.cores(segmento)).preenchimento).toBe(faculdade);
+
+      await analise.mostrar("Horas");
+      expect(await preenchimentos(planejado, ["Faculdade: 7 h 30, 33%"])).toEqual([
+        faculdade,
+      ]);
+      await analise.mostrar("Pontos");
+
+      // De janeiro a março, Carreira só tem a Matrícula, em Faculdade: ela é a
+      // única subcategoria na pizza, e o tom continua o dela.
+      await analise.escolherPeriodo("Ano");
+      await analise.escolherPeriodo("Personalizado");
+      await analise.ate.fill("31/03/2026");
+      await planejado.esperarMarcas("img", ["Faculdade: 6 pontos, 100%"]);
+      expect(await preenchimentos(planejado, ["Faculdade: 6 pontos, 100%"])).toEqual([
+        faculdade,
+      ]);
+    });
+  });
+}

@@ -17,4 +17,6 @@ export type ValorAnalise = {
   de: DataCivil;
   ate: DataCivil;
   hoje: DataCivil;
+  /** A `versao` do provedor: as fatias recarregam junto com a Análise. */
+  versao: number;
 };

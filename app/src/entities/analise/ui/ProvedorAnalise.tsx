@@ -68,8 +68,9 @@ export function ProvedorAnalise({
       de,
       ate,
       hoje,
+      versao,
     }),
-    [atual, de, ate, hoje],
+    [atual, de, ate, hoje, versao],
   );
 
   return (

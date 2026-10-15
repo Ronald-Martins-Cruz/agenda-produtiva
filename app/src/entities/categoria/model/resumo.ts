@@ -22,6 +22,12 @@ export type ResumoCategoria = {
   arquivada: boolean;
   /** A categoria da subcategoria; nulo na categoria. */
   paiId: number | null;
+  /**
+   * A posição da subcategoria entre as irmãs, na ordem da árvore (pt-BR,
+   * arquivadas inclusive), a partir de 0; nula na categoria. É o que escolhe
+   * o tom dela nos gráficos (`tomDaCor`).
+   */
+  posicao: number | null;
 };
 
 /**
@@ -41,15 +47,17 @@ export function resumirCategorias(
       cor,
       arquivada: categoria.arquivada,
       paiId: null,
+      posicao: null,
     };
     const dasSubcategorias = categoria.subcategorias.map(
-      (subcategoria): ResumoCategoria => ({
+      (subcategoria, posicao): ResumoCategoria => ({
         id: subcategoria.id,
         nome: subcategoria.nome,
         caminho: `${categoria.nome}${SEPARADOR_DO_CAMINHO}${subcategoria.nome}`,
         cor,
         arquivada: subcategoria.arquivada,
         paiId: categoria.id,
+        posicao,
       }),
     );
     return [daCategoria, ...dasSubcategorias];

@@ -1,4 +1,6 @@
+export { categoriaQueFica } from "./categoriaAberta";
 export { formatarDataDigitada, lerDataDigitada } from "./dataDigitada";
+export { parteDoTotal } from "./parteDoTotal";
 export {
   camposDizem,
   camposDoPeriodo,

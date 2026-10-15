@@ -17,6 +17,7 @@ export {
   NOME_DA_COR,
   ProvedorCategorias,
   tokensDaCor,
+  tomDaCor,
   useCategoriaDaTarefa,
   useCategorias,
   useCorDaTarefa,

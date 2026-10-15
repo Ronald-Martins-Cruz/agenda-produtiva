@@ -1,8 +1,8 @@
 import { useAnalise } from "@/entities/analise";
-import { ehCorDaPaleta, type CorCategoria } from "@/entities/categoria";
 import { periodoCurtoDaAnalise, type PeriodoAnalise } from "@/entities/visao";
 
 import { numerosNa, type Unidade } from "../model";
+import { corDaCategoria, nomeDaSubcategoria } from "./_dadosDosGraficos";
 import { LinhaDaTabela } from "./_LinhaDaTabela";
 import {
   COLUNAS,
@@ -13,10 +13,11 @@ import {
 type PropsTabelaAnalise = {
   periodo: PeriodoAnalise;
   unidade: Unidade;
+  /** A categoria aberta no detalhe dos gráficos: a linha dela fica marcada. */
+  aberta: number | null;
+  /** Clicar na linha de uma categoria abre o detalhe dela. */
+  aoAbrirCategoria: (id: number) => void;
 };
-
-/** A API sempre manda uma cor da paleta; esta só cobre o tipo. */
-const COR_SEM_PALETA: CorCategoria = "cinza";
 
 const AVISO = "text-sm text-muted-foreground";
 
@@ -26,9 +27,16 @@ const AVISO = "text-sm text-muted-foreground";
  * na ordem da API; as colunas Planejado, Concluído e Cumprimento, cada uma
  * com o período ("Planejado · 4–10 out.") e o que calcula no hover; e o
  * Total, que em Pontos é o painel. Os números vêm da API: aqui só se
- * formatam. Sem tarefa no período, só o aviso.
+ * formatam. Sem tarefa no período, só o aviso. Clicar na linha de uma
+ * categoria abre o detalhe dela nos gráficos; a tabela continua com os dois
+ * níveis e marca a linha da categoria aberta.
  */
-export function TabelaAnalise({ periodo, unidade }: PropsTabelaAnalise) {
+export function TabelaAnalise({
+  periodo,
+  unidade,
+  aberta,
+  aoAbrirCategoria,
+}: PropsTabelaAnalise) {
   const { analise, falhou } = useAnalise();
   if (falhou) {
     return <p className={AVISO}>Não foi possível carregar a Análise.</p>;
@@ -73,19 +81,19 @@ export function TabelaAnalise({ periodo, unidade }: PropsTabelaAnalise) {
         <tbody key={categoria.id} className="border-b border-linha">
           <LinhaDaTabela
             nome={categoria.nome}
-            cor={ehCorDaPaleta(categoria.cor) ? categoria.cor : COR_SEM_PALETA}
+            cor={corDaCategoria(categoria)}
             numeros={numerosNa(unidade, categoria)}
             unidade={unidade}
             nivel="categoria"
+            marcada={categoria.id === aberta}
+            aoClicar={() => {
+              aoAbrirCategoria(categoria.id);
+            }}
           />
           {categoria.subcategorias.map((subcategoria) => (
             <LinhaDaTabela
               key={subcategoria.id}
-              nome={
-                subcategoria.geral
-                  ? `${categoria.nome} (geral)`
-                  : subcategoria.nome
-              }
+              nome={nomeDaSubcategoria(categoria, subcategoria)}
               numeros={numerosNa(unidade, subcategoria)}
               unidade={unidade}
               nivel="subcategoria"

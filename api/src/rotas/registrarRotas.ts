@@ -8,6 +8,7 @@ import { AlteracaoControlador } from "../modulos/alteracao/AlteracaoControlador.
 import { AnaliseControlador } from "../modulos/analise/AnaliseControlador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
 import { CategoriaControlador } from "../modulos/categoria/CategoriaControlador.js";
+import { PreferenciaControlador } from "../modulos/preferencia/PreferenciaControlador.js";
 import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
 import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
 import { UsuarioControlador } from "../modulos/usuario/UsuarioControlador.js";
@@ -212,6 +213,28 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await categoriaControlador.excluir(req, res);
+    },
+  );
+
+  // Preferencias (escopo v2.1 3). Protegidas; valem sempre para o usuario da
+  // sessao. Sem `alteracaoId`: nao ha desfazer.
+  const preferenciaControlador = new PreferenciaControlador(
+    instanciador.getGestorPreferencia(),
+  );
+
+  app.get(
+    "/preferencias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await preferenciaControlador.buscar(req, res);
+    },
+  );
+
+  app.patch(
+    "/preferencias",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await preferenciaControlador.editar(req, res);
     },
   );
 

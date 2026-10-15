@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 33 (vaga 1), 35 (vaga 2) e 37 (vaga 3) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
-**Última atualização:** 15/10/2026 · **Último commit integrado:** `6324b89` (montagem do plano da v2.1; o fim da v2 é `90e6061`)
+**Em andamento:** 33 (vaga 1), 36 (vaga 2) e 37 (vaga 3) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
+**Última atualização:** 15/10/2026 · **Último commit integrado:** `41073e4` (fase 35)
 
 ---
 
@@ -36,8 +36,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 |---|---|---|---|---|---|---|
 | 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | 🔄 em andamento | 1 | — | — |
 | 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | ⬜ a fazer | — | — | — |
-| 35 | [Carga planejada na API](fases/35-carga-api.md) | — | 🔄 em andamento | 2 | — | — |
-| 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | ⬜ a fazer | — | — | — |
+| 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ✅ concluída | — | `41073e4` | [35](handoffs/35-carga-api.md) |
+| 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | 🔄 em andamento | 2 | — | — |
 | 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | 🔄 em andamento | 3 | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -69,7 +69,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 33 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 35 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 36 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | 37 |
 
 ---
@@ -92,6 +92,18 @@ foi resolvido, a partir do relatório do subcoordenador)*
 
 Vêm da v2 e das versões anteriores e continuam valendo, copiadas na montagem
 do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
+
+**Da v2.1:**
+
+- **Versão do `openapi.yaml`** (fase 35): ficou em `0.10.0` de propósito,
+  porque a 33, a 35 e a 37 mexem no contrato ao mesmo tempo. Sobe uma vez,
+  na última fase da v2.1 que tocar o contrato. O `openapi.html` continua sem
+  regenerar, como antes.
+- **Números da massa fixos** (fase 35): os testes `dosDias` de
+  `GestorAnalise.spec.ts` e `AnaliseControlador.spec.ts` fixam números da
+  massa do usuário 1 em outubro (114 pontos, a semana de 04 a 10/10). Se a 33
+  acrescentar tarefas nessa massa, esses testes mudam no rebase, junto com os
+  da Análise.
 
 **Da v2:**
 

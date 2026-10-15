@@ -1,0 +1,1 @@
+export { DialogoPreferencias } from "./DialogoPreferencias";

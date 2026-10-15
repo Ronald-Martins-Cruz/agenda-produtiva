@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { usePreferencias } from "@/entities/preferencias";
 import { DialogoEscopo, type AlvoOcorrencia } from "@/entities/tarefa";
 
 import {
@@ -48,11 +49,12 @@ export function EdicaoTarefa({ nome, alvo, inicial, voltar }: PropsEdicaoTarefa)
     formularioMudou(base, formulario) ||
     (alvo === null && formulario.titulo.trim() !== "");
   const { bloqueio, sair, sairSalvo } = useSaida(protegida);
+  const { visaoInicial } = usePreferencias().preferencias;
   const salvamento = useSalvarEdicao({
     alvo,
     inicial: alvo === null ? null : dadosDoFormulario(base),
     aoSalvar: (data) => {
-      sairSalvo(destinoAoSalvar(voltar, data));
+      sairSalvo(destinoAoSalvar(voltar, data, visaoInicial));
     },
   });
   const dados = dadosDoFormulario(formulario);
@@ -82,7 +84,7 @@ export function EdicaoTarefa({ nome, alvo, inicial, voltar }: PropsEdicaoTarefa)
           }
         }}
         aoFechar={() => {
-          sair(destinoAoFechar(voltar, base.dataValida));
+          sair(destinoAoFechar(voltar, base.dataValida, visaoInicial));
         }}
       />
       <DialogoPersonalizar

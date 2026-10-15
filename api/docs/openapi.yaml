@@ -48,6 +48,10 @@ tags:
       As categorias do usuario em dois niveis: a categoria, com uma cor da
       paleta, e a subcategoria, dentro dela e sem cor. Todo usuario nasce com
       a lista inicial. As acoes nao tem desfazer.
+  - name: Preferencias
+    description: >
+      As preferencias do usuario da sessao, como a visao em que a agenda abre.
+      Quem nunca salvou tem os padroes. Nao tem desfazer.
 
 paths:
   /login:
@@ -1176,6 +1180,66 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /preferencias:
+    get:
+      tags:
+        - Preferencias
+      operationId: buscarPreferencias
+      summary: Busca as preferencias do usuario
+      description: >
+        As preferencias inteiras do usuario da sessao. Quem nunca salvou
+        recebe os padroes (`visaoInicial: semana`).
+      security:
+        - SessaoCookie: []
+      responses:
+        "200":
+          description: As preferencias, com os padroes onde nada foi salvo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferencias"
+              example:
+                visaoInicial: semana
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+    patch:
+      tags:
+        - Preferencias
+      operationId: editarPreferencias
+      summary: Muda as preferencias do usuario
+      description: >
+        Leva so os campos que mudam; o ausente fica como esta. O primeiro
+        salvar grava as preferencias do usuario, que ate entao tinha os
+        padroes. O corpo sem campo nenhum nao grava nada. Responde as
+        preferencias inteiras. Nao ha desfazer.
+      security:
+        - SessaoCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditarPreferencias"
+            example:
+              visaoInicial: mes
+      responses:
+        "200":
+          description: As preferencias inteiras, depois da mudanca.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferencias"
+              example:
+                visaoInicial: mes
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaPreferencias"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
 components:
   securitySchemes:
     SessaoCookie:
@@ -1607,6 +1671,30 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - '"Saúde" não pode ser excluída: há tarefas em "Saúde", "Alimentação" e "Sono".'
+    EntradaInvalidaPreferencias:
+      description: >
+        Um valor fora da lista, um campo que nao existe, ou um corpo que nao e
+        objeto. Nada e gravado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            visaoForaDaLista:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "visaoInicial: visaoInicial deve ser dia, semana ou mes"
+            campoDesconhecido:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "campo desconhecido: tema"
+            corpoQueNaoEObjeto:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "Preferencias devem formar um objeto"
     ErroInterno:
       description: Erro interno.
       content:
@@ -2523,6 +2611,31 @@ components:
             `true` arquiva (a categoria leva as subcategorias ativas); `false`
             desarquiva (a categoria devolve as que sairam com ela).
           example: true
+
+    VisaoInicial:
+      type: string
+      enum:
+        - dia
+        - semana
+        - mes
+      description: A visao em que a raiz da agenda abre, na data de hoje.
+      example: semana
+    Preferencias:
+      type: object
+      required:
+        - visaoInicial
+      properties:
+        visaoInicial:
+          $ref: "#/components/schemas/VisaoInicial"
+    EditarPreferencias:
+      type: object
+      additionalProperties: false
+      description: >
+        So os campos que mudam; o ausente fica como esta. Campo desconhecido
+        e recusado.
+      properties:
+        visaoInicial:
+          $ref: "#/components/schemas/VisaoInicial"
 
     Erro:
       type: object

@@ -1,4 +1,4 @@
-import { LogOutIcon } from "lucide-react";
+import { LogOutIcon, SettingsIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/shared/shadcn/avatar";
 import { Button } from "@/shared/shadcn/button";
@@ -18,8 +18,19 @@ function inicialDoNome(nome: string): string {
   return nome.trim().charAt(0).toLocaleUpperCase("pt-BR");
 }
 
-/** O avatar com a inicial do nome; o menu dele mostra quem entrou e "Sair". */
-export function MenuUsuario() {
+type PropsMenuUsuario = {
+  /**
+   * "Preferências" no menu. O diálogo é de outra feature: quem compõe a
+   * casca o abre (uma feature não importa outra).
+   */
+  aoAbrirPreferencias: () => void;
+};
+
+/**
+ * O avatar com a inicial do nome; o menu dele mostra quem entrou,
+ * "Preferências" e "Sair".
+ */
+export function MenuUsuario({ aoAbrirPreferencias }: PropsMenuUsuario) {
   const { estado, sair } = useSessao();
   if (estado.tipo !== "autenticado") {
     return null;
@@ -53,6 +64,10 @@ export function MenuUsuario() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem className="px-2 py-2" onSelect={aoAbrirPreferencias}>
+            <SettingsIcon />
+            Preferências
+          </DropdownMenuItem>
           <DropdownMenuItem
             className="px-2 py-2"
             onSelect={() => {

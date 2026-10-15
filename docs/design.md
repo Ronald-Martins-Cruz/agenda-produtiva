@@ -33,11 +33,14 @@ planejado, o concluído e o cumprimento de um período, em pontos (o peso) ou
 em horas (a duração), em pizzas, barras empilhadas e numa tabela.
 
 São três telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia,
-Semana e Mês), **Análise** e **Categorias** (§5.2).
+Semana e Mês), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
+**Preferências**, um diálogo onde se escolhe a visão em que a agenda abre
+(§5.12).
 
 Fica de fora, de propósito: vários calendários (a lista "Os meus
-calendários"), eventos, feriados, pesquisa, atalhos de teclado, tela de
-configurações e celular. O que pode voltar um dia está no backlog (§12).
+calendários"), eventos, feriados, pesquisa, atalhos de teclado, uma tela de
+configurações (as preferências são só o diálogo, §5.12) e celular. O que pode
+voltar um dia está no backlog (§12).
 
 ## 2. A tarefa
 
@@ -315,7 +318,8 @@ cabeçalho, gaveta de navegação e o painel principal. Trocar de tela não a
 remonta.
 
 - **Cabeçalho:** em todas as telas, ≡ (recolhe e mostra a gaveta), ícone e
-  nome "Agenda" e o menu do usuário com "Sair". Entre eles, os controles da
+  nome "Agenda" e o menu do usuário (o avatar), com "Preferências" (§5.12) e
+  "Sair". Entre eles, os controles da
   tela aberta. Na Agenda: "Hoje", ‹ ›, título do período no formato do Google
   ("outubro de 2026", "set. – out. de 2026", "6 de outubro de 2026"),
   indicador de produtividade e seletor Dia / Semana / Mês. Na Análise, o
@@ -338,7 +342,8 @@ remonta.
     de hoje;
   - **Categorias** abre `/categorias`.
 - **URL:** reflete a tela, a visão e a data. Agenda: `/dia/2026/10/6`,
-  `/semana/2026/10/6`, `/mes/2026/10/6`; a raiz `/` abre a semana de hoje.
+  `/semana/2026/10/6`, `/mes/2026/10/6`; a raiz `/` abre a visão inicial das
+  Preferências no dia de hoje (a Semana, se nada foi escolhido; §5.12).
   Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
   `/analise/mes/2026/10/6` e `/analise/ano/2026/10/6` (a data de referência,
   como na agenda) e `/analise/personalizado/2026-10-01/2026-10-06`; sem
@@ -672,6 +677,33 @@ as marcas do eixo caírem em horas cheias).
   da cor cheia em pelo menos um passo de luminosidade; da quinta
   subcategoria em diante, os tons se repetem (a legenda as separa).
 
+### 5.12 Preferências
+
+No menu do usuário (o avatar do cabeçalho), "Preferências", com uma
+engrenagem, fica acima de "Sair" e abre um diálogo, e não uma tela. O
+diálogo é o lugar das preferências; por enquanto, há uma.
+
+- **"Abrir a agenda em" Dia, Semana ou Mês**, já marcado com o que está
+  gravado. Quem nunca salvou tem a Semana (`VISAO_INICIAL_PADRAO`).
+- **A visão inicial vale onde a raiz vale:** a raiz `/` abre essa visão, na
+  data de hoje. A raiz é o que abre o app, o link "Agenda" da gaveta quando
+  nenhuma agenda foi aberta na aba e a volta do login sem tela guardada. Vale
+  também na página de edição aberta pelo endereço (§5.7): sem origem, fechar
+  ou salvar volta a essa visão, na data da tarefa. "Hoje", ‹ › e o seletor
+  Dia / Semana / Mês não mudam.
+- **"Salvar" grava e fecha, sem mudar a tela aberta:** a escolha vale na
+  próxima vez que a agenda abrir. "Cancelar", Esc e o clique fora fecham sem
+  gravar. Sem desfazer.
+- **Se salvar falha,** o diálogo continua aberto, com "Não foi possível
+  salvar as preferências.".
+- **Fica guardada na API, com o usuário** (§8.3): vale em qualquer navegador
+  e sobrevive a limpar os dados do navegador.
+
+As preferências são carregadas uma vez por sessão, acima das rotas, como as
+categorias, e de novo depois de salvar; sair as descarta. A raiz espera por
+elas, para não abrir a semana e pular para o mês. Se a carga falha, a raiz
+abre a Semana.
+
 ## 6. Visual
 
 - **Parecido com o Google** em layout, espaçamentos, cores, tipografia,
@@ -725,11 +757,12 @@ as marcas do eixo caírem em horas cheias).
 
 - **Um usuário**, com o login que o template já tem (JWT em cookie
   `httpOnly`).
-- Toda rota de tarefa, categoria, produtividade, Análise e desfazer exige
-  sessão. Cada tarefa e cada categoria pertencem a um usuário. Tarefa ou
-  categoria de outro usuário responde 404, como se não existisse. Na criação
-  e na edição de uma tarefa, a `categoriaId` de outro usuário é entrada
-  inválida (422), como a de uma categoria que não existe.
+- Toda rota de tarefa, categoria, produtividade, Análise, preferências e
+  desfazer exige sessão. Cada tarefa e cada categoria pertencem a um usuário.
+  Tarefa ou categoria de outro usuário responde 404, como se não existisse. Na
+  criação e na edição de uma tarefa, a `categoriaId` de outro usuário é
+  entrada inválida (422), como a de uma categoria que não existe. As
+  preferências valem sempre para o usuário da sessão.
 - **Sessão longa por configuração:** `JWT_EXPIRACAO=30d` e
   `COOKIE_MAX_AGE_MS=2592000000` (30 dias) no `.env.development`, sem
   renovação. Vale o mais curto dos dois, então os dois precisam dos 30 dias.
@@ -764,7 +797,7 @@ as marcas do eixo caírem em horas cheias).
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22 e 27)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27 e 37)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -804,7 +837,18 @@ alteracao                   diário do desfazer (fase 07)
                             tarefas, ocorrencias  linhas cruas, como estavam
                             chaves   ocorrências tocadas uma a uma
                             criadas  ids das tarefas que a operação criou
+
+preferencia                 as preferências do usuário (v2.1, fase 37)
+  usuario_id                a chave; apagar o usuário apaga a linha
+  visao_inicial   text      dia, semana ou mes: a visão em que a raiz abre
+  atualizado_em   timestamptz
 ```
+
+A linha de `preferencia` nasce no primeiro salvar (`PATCH /preferencias`).
+Sem ela, valem os padrões da API (`VISAO_INICIAL_PADRAO`): por isso a
+migração 009 não cria linha para ninguém, e nem o `POST /usuarios` nem o
+`pnpm usuario:criar` a criam. Que a visão seja uma das três, o banco garante;
+a API grava sempre as preferências inteiras.
 
 A categoria é obrigatória em `tarefa` e na `ocorrencia` editada (migração
 007), e só existe na editada. Ela tem chave estrangeira `on delete
@@ -866,9 +910,11 @@ repeticao: {
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
 | `PATCH /categorias/:id` | renomeia, troca a cor, move a subcategoria (`paiId`), arquiva e desarquiva (`arquivada`) |
 | `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa |
+| `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
+| `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista ou campo desconhecido é 422 |
 
-Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria
-não têm desfazer.
+Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria e
+as de preferências não têm desfazer.
 
 ### 8.5 Bancos e migrações
 
@@ -928,6 +974,7 @@ iguais, e a API é a autoridade.
 | `NOME_CATEGORIA_MAXIMO` | 40 | escopo v2 §1, o nome da categoria, sem os espaços das pontas (fase 20) |
 | `PALETA_CATEGORIAS` | `vermelho`, `laranja`, `amarelo`, `verde`, `turquesa`, `azul`, `anil`, `roxo`, `rosa`, `cinza` | escopo v2 §1, as cores da categoria, guardadas por nome; o app dá a cada uma um token por tema (fase 20) |
 | `CADENCIA_RELOGIO_MS` | 60000 (um minuto) | §4.3 e §5.3, a tela relê o relógio do navegador: o hoje muda na virada do dia e a linha da hora anda (só no app; fase 17) |
+| `VISAO_INICIAL_PADRAO` | `semana` | escopo v2.1 §3 e §5.12, a visão em que a raiz abre enquanto o usuário não escolhe outra; no app, também quando as preferências não carregam (fase 37) |
 
 ## 10. Testes
 
@@ -957,7 +1004,8 @@ iguais, e a API é a autoridade.
 
 ### v1 (sessão de grill de 06/10/2026)
 
-As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte.
+As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte. A
+marcada com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)).
 
 | # | Decisão |
 |---|---|
@@ -973,7 +1021,7 @@ As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte.
 | 10 | Extras: arrastar e soltar e desfazer. Sem atalhos de teclado e sem pesquisa. |
 | 11 | Tema claro e escuro, seguindo o sistema. |
 | 12 | Aparência parecida com a do Google, sem fidelidade de pixel nem prints de referência (revista em 06/10/2026; antes, prints comparados pelo agente). Sem checkpoint humano. |
-| 13 | Sem tela de configurações: valores fixos (domingo, 24 h, pt-BR). |
+| 13 | Sem tela de configurações: valores fixos (domingo, 24 h, pt-BR). *(v2.1: o menu do usuário abre as Preferências, com a visão inicial.)* |
 | 14 | Uso diário por `pnpm dev`. Sem fase de build de produção nem instalação. |
 | 15 | Os bancos e os `.env` completos são criados pelo usuário antes da fase 00. |
 | 16 | Sessão longa pelo `.env` (30 dias), sem código. |
@@ -1026,8 +1074,8 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
 - Eventos (com duração, no mesmo calendário).
 - Pesquisa.
 - Atalhos de teclado.
-- Tela de configurações: primeiro dia da semana, ocultar concluídas, tema
-  manual.
+- As preferências que faltam no diálogo (§5.12): primeiro dia da semana,
+  ocultar concluídas e tema manual.
 - Celular e layout responsivo.
 - Lembretes e notificações.
 - Importar as tarefas do Google Tasks.

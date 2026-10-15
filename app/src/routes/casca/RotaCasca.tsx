@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import { Casca } from "@/features/casca";
+import { DialogoPreferencias } from "@/features/preferencias";
 import { MenuUsuario } from "@/features/sessao";
 import { useHoje } from "@/shared/hooks";
 
@@ -19,6 +21,9 @@ import { useUltimaAgenda } from "./_useUltimaAgenda";
  * Aqui mora o que os links da gaveta precisam saber: a tela aberta (pelo
  * caminho) e a última agenda aberta na aba. A tela põe no cabeçalho e na
  * gaveta o que é dela (`NoCabecalho`, `NaGaveta`).
+ *
+ * Aqui também se compõem o menu do avatar e o diálogo das Preferências, que
+ * são de features diferentes: "Preferências" no menu abre o diálogo.
  */
 export function RotaCasca() {
   const { pathname } = useLocation();
@@ -27,14 +32,29 @@ export function RotaCasca() {
   const agenda = useUltimaAgenda(
     tela === "agenda" ? agendaDoCaminho(pathname) : null,
   );
+  const [preferenciasAbertas, setPreferenciasAbertas] = useState(false);
 
   return (
-    <Casca
-      telaAtual={tela}
-      destinos={destinosDaGaveta({ tela, pathname, agenda, hoje })}
-      menuUsuario={<MenuUsuario />}
-    >
-      <Outlet />
-    </Casca>
+    <>
+      <Casca
+        telaAtual={tela}
+        destinos={destinosDaGaveta({ tela, pathname, agenda, hoje })}
+        menuUsuario={
+          <MenuUsuario
+            aoAbrirPreferencias={() => {
+              setPreferenciasAbertas(true);
+            }}
+          />
+        }
+      >
+        <Outlet />
+      </Casca>
+      <DialogoPreferencias
+        aberto={preferenciasAbertas}
+        aoFechar={() => {
+          setPreferenciasAbertas(false);
+        }}
+      />
+    </>
   );
 }

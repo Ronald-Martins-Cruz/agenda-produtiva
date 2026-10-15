@@ -71,3 +71,9 @@ export const PALETA_CATEGORIAS = [
   "rosa",
   "cinza",
 ] as const;
+
+/**
+ * Escopo v2.1 3: a visao em que a raiz `/` abre a agenda, enquanto o usuario
+ * nao escolhe outra nas Preferencias (sem linha em `preferencia`).
+ */
+export const VISAO_INICIAL_PADRAO = "semana";

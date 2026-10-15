@@ -166,3 +166,43 @@ mexem no contrato ao mesmo tempo, e três aumentos da mesma linha dariam
 conflito no rebase. Fica para o coordenador subir uma vez ao integrar.
 
 ---
+
+## Fase 37 — Preferências: a visão inicial
+
+**Retomada sem handoff.** O primeiro construtor caiu por falha de rede, com
+quase tudo no disco e sem handoff. Um segundo partiu do disco, conferiu a
+API (que estava certa e não mudou), fez o diálogo e o design. A etapa
+vermelha do que o primeiro fez não pôde ser observada. No lugar dela, o
+handoff registra mutações propositais, uma por comportamento, cada uma
+derrubando o teste certo. A vermelha do diálogo foi observada.
+
+**O `PATCH /preferencias` é estrito.** Campo desconhecido é 422 (o contrato
+pede), enquanto o `PATCH /categorias` ignora o que não conhece. O corpo `{}`
+não grava nada e devolve as preferências de agora, como o `PATCH` vazio das
+categorias.
+
+**O diálogo mora na casca.** O `MenuUsuario` (`features/sessao`) ganhou a
+prop obrigatória `aoAbrirPreferencias`, e o `RotaCasca` compõe o menu com o
+`DialogoPreferencias` (`features/preferencias`), porque uma feature não
+importa outra (tarefa 7 do contrato).
+
+**O provedor zera as preferências ao trocar de sessão, mesmo para o mesmo
+usuário.** As categorias guardam a árvore do mesmo usuário até a nova
+chegar. Aqui a raiz decide pelas preferências, e sair as descarta.
+
+**O Salvar manda sempre o campo marcado**, não só a diferença. Com a carga
+falhada, o diálogo mostra a Semana (os padrões) e não tenta recarregar ao
+abrir. Salvar nesse estado grava o que a tela mostra, e pode sobrescrever o
+gravado que não chegou (pendência da fase).
+
+**Um arquivo fora do "Você possui":**
+`features/editar-tarefa/ui/_EdicaoTarefa.tsx`. A assinatura de `saida.ts`
+ganhou a visão inicial, e o modelo puro não lê hook, então a página passa
+`usePreferencias().preferencias.visaoInicial`. Nenhuma outra fase da v2.1
+possui o arquivo.
+
+**O §7 do design, fora das seções da fase, foi acertado pelo
+subcoordenador:** as preferências entram entre as rotas que exigem sessão e
+valem sempre para o usuário dela. O título do §8.3 ganhou a 37.
+
+---

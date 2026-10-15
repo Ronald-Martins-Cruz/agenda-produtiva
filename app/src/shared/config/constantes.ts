@@ -102,3 +102,13 @@ export const PALETA_CATEGORIAS = [
   "rosa",
   "cinza",
 ] as const;
+
+/*
+ * Fase 37: as preferências (escopo v2.1 §3). Repete a API
+ * (`api/src/config/constantes.ts`), que é a autoridade.
+ */
+/**
+ * Escopo v2.1 §3: a visão em que a raiz `/` abre a agenda enquanto o usuário
+ * não escolhe outra nas Preferências, e também se elas não carregam.
+ */
+export const VISAO_INICIAL_PADRAO = "semana";

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { DialogoPreferencias } from "./DialogoPreferencias";
+
 export type NomeVisao = "Dia" | "Semana" | "Mês";
 
 /**
@@ -40,6 +42,15 @@ export class Cabecalho {
     await this.seletorVisao.click();
     await this.page.getByRole("menuitemradio", { name: nome }).click();
     await expect(this.page.getByRole("menu")).toHaveCount(0);
+  }
+
+  /** "Preferências" no menu do avatar; devolve o diálogo, já aberto. */
+  async abrirPreferencias(): Promise<DialogoPreferencias> {
+    await this.avatar.click();
+    await this.page.getByRole("menuitem", { name: "Preferências" }).click();
+    const dialogo = new DialogoPreferencias(this.page);
+    await expect(dialogo.dialogo).toBeVisible();
+    return dialogo;
   }
 
   /** "Sair" no menu do avatar. */

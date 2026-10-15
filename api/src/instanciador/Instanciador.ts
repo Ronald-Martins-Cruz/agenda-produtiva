@@ -25,6 +25,10 @@ import { GestorCategoria } from "../modulos/categoria/GestorCategoria.js";
 import { type RepositorioCategoria } from "../modulos/categoria/RepositorioCategoria.js";
 import { RepositorioCategoriaEmBDR } from "../modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { ValidadorCategoria } from "../modulos/categoria/ValidadorCategoria.js";
+import { GestorPreferencia } from "../modulos/preferencia/GestorPreferencia.js";
+import { type RepositorioPreferencia } from "../modulos/preferencia/RepositorioPreferencia.js";
+import { RepositorioPreferenciaEmBDR } from "../modulos/preferencia/RepositorioPreferenciaEmBDR.js";
+import { ValidadorPreferencia } from "../modulos/preferencia/ValidadorPreferencia.js";
 import { GestorProdutividade } from "../modulos/produtividade/GestorProdutividade.js";
 import { ValidadorProdutividade } from "../modulos/produtividade/ValidadorProdutividade.js";
 import { GestorRelogio } from "../modulos/relogio/GestorRelogio.js";
@@ -353,6 +357,40 @@ export class Instanciador {
     }
 
     return this.validadorCategoria;
+  }
+
+  // Preferencias (fase 37; escopo v2.1 3): uma linha por usuario, sem
+  // desfazer. Os campos ficam junto dos metodos, num bloco so.
+  private gestorPreferencia?: GestorPreferencia;
+  private repositorioPreferencia?: RepositorioPreferencia;
+  private validadorPreferencia?: ValidadorPreferencia;
+
+  getGestorPreferencia(): GestorPreferencia {
+    if (!this.gestorPreferencia) {
+      this.gestorPreferencia = new GestorPreferencia(
+        this.getRepositorioPreferencia(),
+        this.getValidadorPreferencia(),
+        this.getRelogio(),
+      );
+    }
+
+    return this.gestorPreferencia;
+  }
+
+  getRepositorioPreferencia(): RepositorioPreferencia {
+    if (!this.repositorioPreferencia) {
+      this.repositorioPreferencia = new RepositorioPreferenciaEmBDR(this.pool);
+    }
+
+    return this.repositorioPreferencia;
+  }
+
+  getValidadorPreferencia(): ValidadorPreferencia {
+    if (!this.validadorPreferencia) {
+      this.validadorPreferencia = new ValidadorPreferencia();
+    }
+
+    return this.validadorPreferencia;
   }
 
   // Adicione aqui gestores, repositórios e outras dependências da aplicação.

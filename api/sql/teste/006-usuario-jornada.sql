@@ -1,7 +1,9 @@
--- O usuario da jornada de ponta a ponta (fase 16,
--- `app/spec/e2e/jornada.spec.ts`): ativo e sem nenhuma tarefa, para a jornada
--- comecar da agenda vazia, como a de quem acabou de rodar `pnpm usuario:criar`.
--- Nenhum outro arquivo da massa cria tarefa para ele.
+-- O usuario das jornadas de ponta a ponta (fase 16,
+-- `app/spec/e2e/jornada.spec.ts`, e fase 32, `app/spec/e2e/jornada-v2.spec.ts`):
+-- ativo e sem nenhuma tarefa, para a jornada comecar da agenda vazia, como a
+-- de quem acabou de rodar `pnpm usuario:criar`, com a lista inicial de
+-- categorias (`007-categorias.sql`). Nenhum outro arquivo da massa cria tarefa
+-- para ele nem mexe nas categorias dele.
 --
 -- O hash e o mesmo do usuario 1 (`senha-correta`), publicado pelo seed em
 -- `app.senha_hash_usuario_teste` (ver `005-usuarios-login.sql`).

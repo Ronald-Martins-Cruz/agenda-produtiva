@@ -1,14 +1,15 @@
 # Agenda v2 — categorias, término e Análise
 
-> **Decidida, ainda não construída** (sessão de grill de 12/10/2026). O
-> [design.md](../../design.md) continua descrevendo o sistema como está; este
-> arquivo descreve o que vem. Antes desta versão veio a v1.1, só de correções
-> (§8). Quando as fases desta versão terminarem, o conteúdo daqui entra no
-> design.md, nas seções que o §11 lista, e este arquivo fica como o registro
-> do que a v2 pediu e por quê.
+> **Construída** (fases 20 a 32, de 13 a 15/10/2026). O
+> [design.md](../../design.md) é a referência do sistema como ele ficou: o
+> conteúdo daqui entrou nele, nas seções que o §11 lista, e as decisões do §9,
+> no registro de decisões dele (§11). Este arquivo fica como o registro do que
+> a v2 pediu e por quê, decidido na sessão de grill de 12/10/2026, e não é
+> mais atualizado. Antes desta versão veio a v1.1, só de correções (§8).
 >
 > *(13/10/2026: plano montado, com as fases 20 a 32, em [ESTADO.md](ESTADO.md).
-> As respostas do §10 estão no [decisoes.md](decisoes.md).)*
+> As respostas do §10 estão no [decisoes.md](decisoes.md). A conferência de
+> cada item, no [handoff da fase 32](handoffs/32-entrega.md).)*
 
 O objetivo é ver **no que você tem se empenhado mais**, medido pelo peso das
 tarefas: cada tarefa ganha uma categoria, e uma tela nova, a **Análise**,

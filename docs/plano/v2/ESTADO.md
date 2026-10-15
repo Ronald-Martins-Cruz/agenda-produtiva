@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 31 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `b79d1ff` (fase 27)
+**Em andamento:** 32 (vaga 1) · **Vagas:** montadas
+**Última atualização:** 14/10/2026 · **Último commit integrado:** `d150db0` (fase 31)
 
 ---
 
@@ -46,8 +46,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 28 | [A cor da categoria na agenda](fases/28-cores-agenda.md) | 22, 25, 26 | ✅ concluída | — | `67214ba` | [28](handoffs/28-cores-agenda.md) |
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ✅ concluída | — | `e75f25f` | [29](handoffs/29-analise-api.md) |
 | 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ✅ concluída | — | `d950875` | [30](handoffs/30-analise-tela.md) |
-| 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | 🔄 em andamento | 1 | — | — |
-| 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | ⬜ a fazer | — | — | — |
+| 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ✅ concluída | — | `d150db0` | [31](handoffs/31-analise-graficos.md) |
+| 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | 🔄 em andamento | 1 | — | — |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -73,7 +73,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 31 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 32 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -132,6 +132,19 @@ foi resolvido, a partir do relatório do subcoordenador)*
   se mistura com `--background`, mas os popovers do "+N mais" e dos detalhes
   usam `--popover`. No escuro, o bloco concluído fica mais escuro que o fundo
   do popover. Só visual.
+- **`react-is` emprestado** (fase 31, revisor): o peer do Recharts é
+  satisfeito pelo `react-is@16.13.1` que vem do `eslint-plugin-react`. Com
+  React 19, um `<Cell>` dentro de fragmento é descartado sem erro. Se alguém
+  precisar de fragmento num gráfico, `react-is@19` resolve.
+- **`chart.tsx` com o import trocado** (fase 31): um `shadcn add chart
+  --overwrite` volta ao `{ cn } from "cn"` e traz de novo o pacote `cn`.
+- **Tons que se repetem** (fase 31, revisor): o tom sai da posição da
+  subcategoria na árvore, num ciclo de quatro. Numa categoria com cinco ou
+  mais subcategorias, a 1ª e a 5ª têm o mesmo tom. A lista inicial tem no
+  máximo três.
+- **Sobras da fase 31:** o `app/VERSOES-INSTALADAS.md` não lista o `recharts`,
+  e a skill `web-design-guidelines` não foi aplicada porque não havia rede.
+- **A Agenda pede `GET /analise` a cada carga** (fase 31): é a pizza da gaveta.
 - **Bancos de teste parados na 006 com a massa** (fase 27): o seed aplica as
   migrações antes de limpar a massa, e a guarda da 007 o barra. Rode
   `pnpm -C api db:recriar:teste` uma vez em cada cópia que passar pela 27

@@ -18,6 +18,7 @@ Documento gerado automaticamente por `setup/app/02-inicializar-app-vite.sh` em 2
 | `react` | `19.3.0` |
 | `react-dom` | `19.3.0` |
 | `react-router-dom` | `7.18.4` |
+| `recharts` | `3.8.0` |
 | `shadcn` | `4.21.3` |
 | `tailwind-merge` | `3.7.0` |
 | `tailwindcss` | `4.3.3` |

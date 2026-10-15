@@ -13,7 +13,19 @@ produtividade**, sempre exposto na tela. Cada tarefa tem um peso (1 a 10). A
 produtividade de um periodo e uma media ponderada: a soma dos pesos das tarefas
 concluidas dividida pela soma dos pesos de todas as tarefas do periodo. Contam
 as tarefas ate hoje e as futuras ja concluidas. O periodo e o da visao exibida
-(Dia, Semana ou Mes) ou um periodo personalizado escolhido pelo usuario.
+(Dia, Semana ou Mes) ou, na Analise, a Semana, o Mes, o Ano ou um periodo
+personalizado escolhido pelo usuario.
+
+Cada tarefa fica numa **categoria** ou subcategoria (dois niveis,
+obrigatoria), e a cor da categoria pinta a tarefa na agenda. As categorias
+nascem de uma lista inicial e se ajustam na tela Categorias (criar, renomear,
+trocar a cor, mover, arquivar, excluir so sem tarefas). A tarefa com hora tem
+**termino**, que da o tamanho do bloco na grade e pode atravessar a
+meia-noite (a tarefa conta inteira no dia do inicio). A tela de **Analise**
+mostra, por categoria e subcategoria, o planejado, o concluido e o
+cumprimento do periodo, em pontos (o peso) ou em horas (a duracao), com
+pizzas, barras empilhadas e uma tabela. As tres telas (Agenda, Analise e
+Categorias) dividem a casca, com a gaveta de navegacao.
 
 Fica fora de escopo: varios calendarios, eventos (talvez no futuro) e
 feriados. Uso pessoal: um usuario, nesta maquina, por `pnpm dev`. O

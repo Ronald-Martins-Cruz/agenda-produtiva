@@ -726,3 +726,30 @@ um Personalizado longo não tenha dois "out.".
 **A pizza da gaveta tem um spec só dela.** *(Construtor, aceito pelo
 revisor.)* É o `pizza-da-gaveta.spec.ts`. O `gaveta.spec.ts` não altera
 tarefas, e o cenário da criação altera e depois restaura a massa.
+
+## Fase 32 — Ponta a ponta e entrega
+
+**A jornada da v2 é um spec novo, com o usuário 4.** *(Construtor, aceito
+pelo revisor.)* É o `jornada-v2.spec.ts`, e não passos na jornada da v1,
+cuja conta mudaria a cada passo novo. O relógio vai de segunda 05/10/2026
+às 08:00 a terça 06/10 às 08:00.
+
+**O título "5.5 Criar" fica no design.** *(Construtor, aceito pelo revisor
+e pelo subcoordenador.)* O critério de aceite ("nenhum 'Criar' no design")
+foi lido como o botão Criar, que a v2 tirou: o §5.5 é a ação de criar uma
+tarefa, e renomeá-lo quebraria a âncora `#55-criar`, que um documento do
+usuário fora do plano usa. A frase do §5.9 foi reescrita, e o §11 evita as
+palavras vetadas.
+
+**Fora do "Você possui":** a linha do `recharts` 3.8.0 no
+`app/VERSOES-INSTALADAS.md` (decisão do subcoordenador, a sobra da fase 31)
+e o comentário do topo de `api/sql/teste/006-usuario-jornada.sql` (a massa
+não mudou). Nenhum arquivo de produção mudou: a jornada não achou bug.
+
+**O design §7 ganhou a ressalva do 422.** *(Subcoordenador, da revisão.)*
+A `categoriaId` de outro usuário, na criação e na edição de uma tarefa, é
+entrada inválida (422), e não 404, como o resto do que é de outro usuário.
+O subcoordenador também corrigiu, no handoff, a frase do passo 7 (a jornada
+escolhe "Esta tarefa" e não confere os três escopos, que estão no
+`categoria-tarefa.spec.ts`) e acrescentou o veredito do "E2E intermitente".
+Só documentos: nenhum código mudou depois da verificação do construtor.

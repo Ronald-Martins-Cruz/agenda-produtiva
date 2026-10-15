@@ -2,12 +2,21 @@
 
 Uma agenda pessoal no molde do Google Agenda, só com **tarefas**, e com um
 número sempre à vista: a **produtividade** do período que você está olhando.
-Você vê o dia, a semana ou o mês; cria uma tarefa clicando num horário ou no
-botão **Criar**; marca como concluída, edita, arrasta para outro dia ou
-horário e exclui; repete tarefas (todo dia, nos dias úteis, toda semana, todo
-mês, todo ano, ou uma regra sua); e desfaz a última exclusão, movimentação ou
-conclusão pelo aviso que aparece no canto da tela. Cada tarefa tem um peso de
-1 a 10, e a produtividade mostra quanto do peso do período você já concluiu.
+Você vê o dia, a semana ou o mês; cria uma tarefa clicando num horário ou num
+dia; marca como concluída, edita, arrasta para outro dia ou horário e exclui;
+repete tarefas (todo dia, nos dias úteis, toda semana, todo mês, todo ano, ou
+uma regra sua); e desfaz a última exclusão, movimentação ou conclusão pelo
+aviso que aparece no canto da tela. Cada tarefa tem um peso de 1 a 10, e a
+produtividade mostra quanto do peso do período você já concluiu.
+
+Cada tarefa fica numa **categoria** (Saúde, FAR, Carreira e as subcategorias
+delas, que você ajusta na tela **Categorias**), e a cor da categoria pinta a
+tarefa na agenda. A tarefa com hora tem início e **término**, e o bloco na
+grade vai de um ao outro, inclusive passando da meia-noite. A tela de
+**Análise** mostra no que você tem se empenhado mais: por categoria, o
+planejado, o concluído e o cumprimento da semana, do mês, do ano ou de um
+período seu, em pontos ou em horas.
+
 Roda nesta máquina, para um usuário só, em português e no tema claro ou
 escuro do sistema.
 
@@ -36,11 +45,20 @@ duas coisas e crie o seu usuário:
 
    O `usuario:criar` roda **uma vez só**: não há tela de cadastro, e esse é o
    e-mail e a senha (8 caracteres ou mais) do login. Rodar de novo com o
-   mesmo e-mail é recusado.
+   mesmo e-mail é recusado. O usuário já nasce com a lista inicial de
+   categorias (abaixo, em "As categorias").
 
    A senha digitada nesse comando fica no histórico do terminal. No
    PowerShell, ele é o arquivo de `(Get-PSReadLineOption).HistorySavePath`:
    abra-o depois e apague a linha do `usuario:criar`.
+
+   **A migração `007` exige a agenda sem tarefas.** Na v2 toda tarefa tem
+   categoria, e a agenda começa vazia, com as categorias prontas. Se o banco
+   de desenvolvimento tiver alguma tarefa, o `pnpm db:migrar` para na `007`
+   com uma mensagem ("A migração 007 exige a agenda sem tarefas (v2): o banco
+   tem N tarefas…") e não muda nada. Nesse caso, apague as tarefas (`delete
+   from tarefa;`, as ocorrências vão junto) e rode `pnpm db:migrar` de novo.
+   A `006` e a `007` também apagam o histórico do desfazer.
 
 ### Pelo atalho
 
@@ -79,9 +97,11 @@ pnpm dev         # o app, na porta 4710
 ```
 
 Abra **http://localhost:4710** e entre com o e-mail e a senha do seu usuário.
-A agenda abre na semana de hoje. O endereço acompanha a visão e a data
-(`/semana/2026/10/6`, `/mes/2026/10/6`, `/dia/2026/10/6`), então dá para
-guardar nos favoritos e usar o voltar do navegador.
+A agenda abre na semana de hoje. O endereço acompanha a tela, a visão e a
+data (`/semana/2026/10/6`, `/mes/2026/10/6`, `/dia/2026/10/6`,
+`/analise/mes/2026/10/6`, `/analise/personalizado/2026-10-01/2026-10-06`,
+`/categorias`), então dá para guardar nos favoritos e usar o voltar do
+navegador.
 
 O `pnpm dev` usa o banco de `api/.env.development`: é a sua agenda de verdade.
 Os testes usam outro banco (`api/.env.test`) e outras portas (4001 e 4173), e
@@ -89,24 +109,84 @@ podem rodar com a agenda aberta.
 
 ### O que dá para fazer
 
-- **Criar:** clique num horário vazio (Dia e Semana), na faixa "dia inteiro",
-  num dia do Mês ou em **Criar**. O popover pede título, data, hora (ou dia
-  inteiro), peso e descrição; **Mais opções** abre a página completa, com a
-  repetição.
+- **Navegar:** o ≡ do cabeçalho mostra e esconde a gaveta da esquerda, com
+  as três telas: **Agenda**, **Análise** e **Categorias**. Na Agenda, a gaveta
+  tem também o painel Produtividade e a pizza do planejado do período na
+  tela, por categoria.
+- **Criar:** clique num horário vazio (Dia e Semana), na faixa "dia inteiro"
+  ou num dia do Mês. O popover pede título, data, **Início** e **Término** (ou
+  dia inteiro), **categoria**, peso e descrição. O clique num horário já põe
+  1 h de duração (15:40 → 15:30 – 16:30); mudar o início leva o término
+  junto, e o término antes do início é no dia seguinte (23:00 – 07:00, "(dia
+  seguinte)"). A categoria é obrigatória: digite um pedaço do nome para
+  filtrar ("so" → Saúde › Sono). **Mais opções** abre a página completa, com
+  a repetição.
 - **Ver e concluir:** clique numa tarefa para ver os detalhes, marcar como
   concluída (ou desmarcar), editar ou excluir. A concluída fica riscada; a
   atrasada continua no dia dela.
-- **Arrastar:** no Dia e na Semana, muda o dia e a hora em passos de 15 min
-  (para a faixa "dia inteiro", tira a hora); no Mês, muda o dia. Esc cancela.
+- **Arrastar:** no Dia e na Semana, muda o dia e a hora em passos de 15 min,
+  mantendo a duração (para a faixa "dia inteiro", tira a hora; da faixa para
+  a grade, 1 h); no Mês, muda o dia. Esc cancela. A tarefa que passa da
+  meia-noite aparece nos dois dias, e se arrasta pela parte do dia em que
+  começa.
 - **Repetir:** na página da tarefa, os atalhos do Google ("Diariamente",
   "Semanal: cada terça-feira", "Todos os dias úteis (segunda a sexta-feira)"…)
   ou **Personalizar…**. Mudar, mover ou excluir uma tarefa repetida pergunta:
   **Esta tarefa**, **Esta e as seguintes** ou **Todas as tarefas**. "Esta e
   as seguintes" a partir de uma data no passado não apaga o que você já
-  concluiu.
+  concluiu. A categoria e o término seguem os escopos como o peso e a hora:
+  dá para pôr um dia da série em outra categoria com "Esta tarefa".
 - **Desfazer:** depois de excluir, mover, concluir ou desmarcar, o aviso no
   canto inferior esquerdo oferece **Desfazer** por 8 segundos. Só a última
   alteração pode ser desfeita.
+
+## As categorias
+
+Toda tarefa fica numa categoria ou numa subcategoria dela, e a categoria soma
+o que está nela e nas subcategorias. A lista inicial, que todo usuário
+recebe:
+
+- **Saúde** (verde): Sono, Tratamento da dor, Atividade física, Alimentação;
+- **FAR** (família, amigos e relacionamentos; rosa): Aparência, Habilidades
+  sociais;
+- **Carreira** (azul): Faculdade, Concursos, Trabalho.
+
+O resto se ajusta pelo uso, na tela **Categorias** (o ⋮ de cada linha):
+nova categoria e nova subcategoria, renomear, trocar a cor (uma de dez, que
+funcionam nos dois temas; a subcategoria usa a da categoria), mover uma
+subcategoria para outra categoria, arquivar, desarquivar e excluir.
+
+- **Arquivar** tira a categoria (e as subcategorias dela) da lista da
+  criação. As tarefas que já estão nela continuam nela, com a cor dela, e
+  contam na Análise com o nome dela. As arquivadas ficam numa seção
+  recolhida, de onde se desarquivam.
+- **Excluir** só vale para a categoria sem nenhuma tarefa (as subcategorias
+  saem junto), e pede confirmação. A tela Categorias não tem desfazer.
+- **Mover** uma subcategoria leva o histórico junto: a Análise usa sempre a
+  árvore de agora.
+
+## A Análise
+
+Na gaveta, **Análise** abre o período que a agenda mostrava (a semana do Dia
+ou da Semana, o mês do Mês). No cabeçalho, **Semana**, **Mês**, **Ano** ou
+**Personalizado** (de / até, digitado ou escolhido no calendário), com Hoje e
+‹ ›. Para cada categoria e subcategoria:
+
+- **Planejado:** os pontos de **todas** as tarefas do período, inclusive as
+  futuras ainda pendentes;
+- **Concluído:** os pontos das concluídas do período;
+- **Cumprimento:** a produtividade da categoria, o concluído sobre o que
+  conta (a regra está em "A produtividade", abaixo).
+
+As categorias somam exatamente o painel da agenda: a linha **Total** é o "N
+de M pontos" do mesmo período. Duas pizzas lado a lado (o planejado e o
+concluído) mostram para onde o esforço foi, e as barras empilhadas mostram o
+concluído por dia (na Semana), por semana (no Mês) ou por mês (no Ano).
+Clicar numa fatia, numa barra ou numa linha abre as subcategorias daquela
+categoria ("‹ Todas as categorias" volta). O alternador **Pontos | Horas**
+troca tudo para a duração das tarefas com horário; as de dia inteiro ficam
+fora das horas, e a tarefa que passa da meia-noite conta inteira no dia em
+que começa. Passe o mouse num número para ver o que ele calcula.
 
 ## A produtividade
 
@@ -121,13 +201,13 @@ pontos que contam** no período.
   Por isso a produtividade de uma semana passada sobe quando você limpa as
   pendências dela.
 - O período é o da visão: o dia, a semana (de domingo a sábado) ou o mês (só
-  os dias do mês; os dos meses vizinhos que aparecem na grade não entram). Na
-  barra lateral, o painel **Produtividade** tem uma calculadora para qualquer
-  período (de / até).
+  os dias do mês; os dos meses vizinhos que aparecem na grade não entram).
+  Para qualquer outro período (de / até), use o **Personalizado** da Análise.
 - O número é arredondado **para baixo**: 100% só quando tudo o que conta está
   concluído. Sem nada que conte, aparece **"—"**.
-- O % aparece no cabeçalho, ao lado do título, no painel da barra lateral (com
-  os pontos: "18 de 23 pontos") e, discreto, em cada dia das grades até hoje.
+- O % aparece no cabeçalho, ao lado do título, no painel Produtividade da
+  gaveta (com os pontos: "18 de 23 pontos") e, discreto, em cada dia das
+  grades até hoje.
 
 **Exemplo.** Semana de 04 a 10/10/2026, hoje é terça, 06/10:
 
@@ -153,8 +233,7 @@ Sem marca do Google: o ícone e o nome são "Agenda", e a fonte é Roboto.
 **Backlog** (sem data; cada item vira uma fase nova): eventos com duração;
 pesquisa; atalhos de teclado; tela de configurações (primeiro dia da semana,
 ocultar concluídas, tema manual); celular e layout responsivo; lembretes e
-notificações; histórico da produtividade em gráfico; importar as tarefas do
-Google Tasks; subtarefas; build de produção e subir sozinha no logon; visões
+notificações; importar as tarefas do Google Tasks; subtarefas; build de produção e subir sozinha no logon; visões
 Ano, Programação e N dias.
 
 **Limites conhecidos** (registrados no plano, sem conserto por enquanto):

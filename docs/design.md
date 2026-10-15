@@ -3,7 +3,8 @@
 > Uma agenda pessoal no molde do Google Agenda, só com tarefas, e com um
 > número sempre à vista: a produtividade do período que você está olhando.
 
-Documento gerado a partir da sessão de grill de 06/10/2026. É a fonte da
+Documento gerado a partir da sessão de grill de 06/10/2026 e reescrito ao fim
+da v2 (categorias, término e Análise, grill de 12/10/2026). É a fonte da
 verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
 ficam no `decisoes.md` de cada versão do plano (`docs/plano/vN/`, como
 [plano/v1/decisoes.md](plano/v1/decisoes.md)); se uma delas mudar este
@@ -18,9 +19,21 @@ máquina, por `pnpm dev`
 ## 1. O que este sistema é
 
 Uma cópia do Google Agenda, **bastante fiel** na aparência e no
-comportamento, restrita a **tarefas**. A diferença é uma só: cada tarefa tem um
-**peso**, e a tela mostra a **produtividade** — quanto do peso das tarefas do
-período foi concluído.
+comportamento, restrita a **tarefas**. A diferença é a medida: cada tarefa tem
+um **peso**, e a tela mostra a **produtividade**, quanto do peso das tarefas
+do período foi concluído (§4).
+
+Cada tarefa fica numa **categoria** ou numa subcategoria dela ("Saúde",
+"Saúde › Sono"), obrigatória, e a cor da categoria pinta a tarefa na agenda.
+As categorias começam com uma lista inicial e se ajustam numa tela própria
+(§5.10). A tarefa com hora tem um **término**, que dá o tamanho do bloco na
+grade e pode atravessar a meia-noite (§2). A tela de **Análise** (§5.11) mostra
+no que você tem se empenhado mais: por categoria e por subcategoria, o
+planejado, o concluído e o cumprimento de um período, em pontos (o peso) ou
+em horas (a duração), em pizzas, barras empilhadas e numa tabela.
+
+São três telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia,
+Semana e Mês), **Análise** e **Categorias** (§5.2).
 
 Fica de fora, de propósito: vários calendários (a lista "Os meus
 calendários"), eventos, feriados, pesquisa, atalhos de teclado, tela de
@@ -499,8 +512,8 @@ canto inferior esquerdo ("Tarefa excluída · Desfazer") fica 8 s na tela.
 repetida. Uma ação nova substitui o aviso. Só a última alteração pode ser
 desfeita.
 
-Criar e editar não têm desfazer, mas fecham o aviso aberto: a alteração
-deles passa a ser a última, e o desfazer da anterior seria recusado. O mesmo
+A criação e a edição não têm desfazer, mas fecham o aviso aberto: a
+alteração delas passa a ser a última, e o desfazer da anterior seria recusado. O mesmo
 canto mostra as falhas ("Não foi possível desfazer", "Não foi possível mover
 a tarefa."), com "×" e pelo mesmo tempo, e há um aviso só por vez: o mais
 novo substitui o anterior.
@@ -702,9 +715,11 @@ as marcas do eixo caírem em horas cheias).
 
 - **Um usuário**, com o login que o template já tem (JWT em cookie
   `httpOnly`).
-- Toda rota de tarefa, produtividade e desfazer exige sessão. Cada tarefa
-  pertence a um usuário. Tarefa de outro usuário responde 404, como se não
-  existisse.
+- Toda rota de tarefa, categoria, produtividade, Análise e desfazer exige
+  sessão. Cada tarefa e cada categoria pertencem a um usuário. Tarefa ou
+  categoria de outro usuário responde 404, como se não existisse. Na criação
+  e na edição de uma tarefa, a `categoriaId` de outro usuário é entrada
+  inválida (422), como a de uma categoria que não existe.
 - **Sessão longa por configuração:** `JWT_EXPIRACAO=30d` e
   `COOKIE_MAX_AGE_MS=2592000000` (30 dias) no `.env.development`, sem
   renovação. Vale o mais curto dos dois, então os dois precisam dos 30 dias.
@@ -713,13 +728,15 @@ as marcas do eixo caírem em horas cheias).
 
 ### 8.1 Onde mora cada regra
 
-- **API:** validação, repetição (expansão e escopos), produtividade e
-  desfazer. É o único lugar com teste de unidade (Vitest), por regra do
+- **API:** validação, repetição (expansão e escopos), produtividade, a
+  árvore das categorias (dois níveis, arquivar, excluir), a Análise (as somas
+  por categoria e as fatias) e desfazer. É o único lugar com teste de unidade (Vitest), por regra do
   `CLAUDE.md`, e por isso toda regra com borda difícil mora aqui.
 - **App:** mostra e pede. Não expande repetição, não calcula produtividade e
-  não decide escopo. Faz só cálculo de apresentação: montar a grade de datas,
-  posicionar blocos, formatar textos e listar os atalhos de repetição de uma
-  data.
+  não decide escopo, nem soma a Análise. Faz só cálculo de apresentação:
+  montar a grade de datas, posicionar blocos, formatar textos, listar os
+  atalhos de repetição de uma data, filtrar a lista de categorias do campo e,
+  nos gráficos, a parte de cada fatia e os tons das subcategorias (§5.11).
 - **"Hoje" vem do navegador.** O app manda `hoje` (data civil local) nas
   consultas de produtividade. A API não lê o relógio para decidir regra. Ela
   só o lê para carimbar instantes (`concluida_em`, `criado_em`). Nos testes
@@ -737,7 +754,7 @@ as marcas do eixo caírem em horas cheias).
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (rascunho, fechado pelas fases 02, 04 e 07)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22 e 27)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -903,29 +920,44 @@ iguais, e a API é a autoridade.
 
 ## 10. Testes
 
-- **API:** Vitest. As regras puras (repetição, produtividade, `DataCivil`)
-  têm testes de exemplo e um **teste de referência**: uma implementação
-  ingênua, dia a dia, só nos testes, comparada com a real em dados aleatórios
-  com semente fixa.
+- **API:** Vitest. As regras puras (repetição, produtividade, Análise,
+  `DataCivil`) têm testes de exemplo e um **teste de referência**: uma
+  implementação ingênua, dia a dia, só nos testes, comparada com a real em
+  dados aleatórios com semente fixa.
 - **App:** Playwright E2E, com relógio fixo (`page.clock`), fuso
   `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
-  ancorada em outubro de 2026.
+  ancorada em outubro de 2026. Duas jornadas usam o sistema de ponta a ponta,
+  a da v1 (`jornada.spec.ts`) e a da v2 (`jornada-v2.spec.ts`), com o usuário
+  da massa que não tem tarefa nenhuma.
+- **A massa tem categorias:** cada usuário recebe a lista inicial pela mesma
+  função da migração 005 (`007-categorias.sql`, doze ids seguidos por
+  usuário, na ordem da função), e toda tarefa da massa tem uma, achada pelo
+  usuário e pelo nome (`select id from categoria where usuario_id = 1 and
+  nome = 'Sono'`). As do usuário 1 ficam fora de Carreira, das filhas dela e
+  de Sono, que o E2E da tela Categorias exclui esperando sucesso. A duração na
+  grade, com a meia-noite, tem a sua (`040-grade-duracao.sql`, junho de
+  2026), e a Análise tem um usuário só dela (`050-analise.sql`, o usuário 5,
+  com Trabalho e FAR arquivadas), onde o exemplo do §4.4 é literal.
 - **Prints:** o projeto Playwright `prints`, fora da suíte padrão, gera PNG das
   telas nos dois temas em `app/prints/`, que o git ignora. É ferramenta
   avulsa: nenhuma fase depende dele.
 
-## 11. Registro de decisões (sessão de grill de 06/10/2026)
+## 11. Registro de decisões
+
+### v1 (sessão de grill de 06/10/2026)
+
+As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte.
 
 | # | Decisão |
 |---|---|
 | 1 | Um usuário, com o login do template. Sem cadastro. |
-| 2 | Tarefa: título, descrição, data, hora opcional, peso e concluída. Sem duração. |
+| 2 | Tarefa: título, descrição, data, hora opcional, peso e concluída. *(v2: a tarefa com hora ganhou o término, e toda tarefa, a categoria; v2 3, 4 e 15.)* |
 | 3 | Peso de 1 a 10, padrão 5. |
 | 4 | Repetição completa como no Google: atalhos, Personalizar e os três escopos. |
-| 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. |
+| 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. *(v2: ele mora na Análise, que o mostra por categoria; v2 11.)* |
 | 6 | Na visão Mês, só os dias do mês contam. |
 | 7 | Contam as tarefas até hoje e as futuras já concluídas. |
-| 8 | Produtividade no cabeçalho e num painel na barra lateral, com a calculadora de período. |
+| 8 | Produtividade no cabeçalho e num painel ao lado da agenda, com a calculadora de período. *(v2: o painel fica na gaveta, e a calculadora foi para a Análise; v2 8 e 9.)* |
 | 9 | A atrasada fica no dia dela e, concluída depois, conta normalmente. |
 | 10 | Extras: arrastar e soltar e desfazer. Sem atalhos de teclado e sem pesquisa. |
 | 11 | Tema claro e escuro, seguindo o sistema. |
@@ -940,6 +972,42 @@ iguais, e a API é a autoridade.
 As decisões técnicas da montagem do plano, que não foram perguntadas, estão
 em [plano/v1/decisoes.md](plano/v1/decisoes.md).
 
+### v2 (sessão de grill de 12/10/2026)
+
+As 20 primeiras são as do [escopo da v2](plano/v2/escopo.md) (§9); as 21 a 24,
+as perguntas de produto que o usuário respondeu na montagem do plano
+([plano/v2/decisoes.md](plano/v2/decisoes.md)).
+
+| # | Decisão |
+|---|---|
+| 1 | O empenho se mede por pontos: planejado, concluído e cumprimento por categoria, com pizzas do planejado e do concluído lado a lado. |
+| 2 | O planejado é o período inteiro, inclusive as futuras pendentes. O cumprimento usa a regra da produtividade (só o que venceu). |
+| 3 | Dois níveis. A tarefa fica numa categoria ou numa subcategoria. |
+| 4 | Categoria obrigatória, sem valor padrão no popover. |
+| 5 | A lista inicial entra como o usuário escreveu e se ajusta pelo uso. |
+| 6 | As categorias se mantêm numa tela própria, com arquivar. Excluir só sem tarefas. |
+| 7 | Cor só na categoria, de uma paleta fixa. Ela pinta os blocos da agenda. |
+| 8 | O ≡ vira a gaveta de navegação (Agenda, Análise, Categorias). |
+| 9 | Saem da lateral da agenda o botão de criar, o calendário pequeno e a calculadora. Entra a pizza do planejado. |
+| 10 | Todo número diz o que calcula e de que período, com o detalhe no hover. |
+| 11 | Análise com Semana, Mês, Ano e Personalizado. Abre no período da agenda. |
+| 12 | Barras empilhadas do concluído, fatiado pelo período. |
+| 13 | Clicar numa categoria mostra as subcategorias dela nos gráficos. |
+| 14 | O término desenha o bloco e soma horas, com o alternador Pontos \| Horas na Análise. |
+| 15 | Término obrigatório quando há hora, com padrão de 1 h. |
+| 16 | As tarefas de dia inteiro ficam fora das horas. |
+| 17 | O término pode atravessar a meia-noite, e a tarefa conta inteira no dia do início. |
+| 18 | Nenhum gesto novo na grade (nem esticar o bloco, nem arrastar para criar). |
+| 19 | A migração para se houver tarefas no banco. |
+| 20 | Antes desta versão, as correções da meia-noite e da repetição com "Todas" (a v1.1). O desfazer fora de ordem fica para depois. |
+| 21 | Excluir uma categoria leva as subcategorias junto, desde que nenhuma tenha tarefa; senão, a recusa diz quais têm. |
+| 22 | A tela Categorias não tem desfazer. Excluir pede confirmação; arquivar se reverte desarquivando. |
+| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. |
+| 24 | A categoria "Família, amigos e relacionamentos" da lista inicial se chama "FAR". |
+
+As decisões técnicas da montagem e da construção da v2 estão em
+[plano/v2/decisoes.md](plano/v2/decisoes.md).
+
 ## 12. Backlog
 
 Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
@@ -951,7 +1019,6 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
   manual.
 - Celular e layout responsivo.
 - Lembretes e notificações.
-- Histórico da produtividade em gráfico.
 - Importar as tarefas do Google Tasks.
 - Subtarefas.
 - Build de produção e subir sozinha no logon.

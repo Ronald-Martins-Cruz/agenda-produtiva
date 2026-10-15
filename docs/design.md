@@ -261,16 +261,37 @@ fiz" conta no período e não aparece no dia dela.
   categoria. As fatias são as da Análise (§5.11: o nome acessível, o tooltip,
   a parte da pizza e a cor), sem detalhe ao clicar, e o vão entre elas é o
   fundo da gaveta. Sem tarefas no período: "Nenhuma tarefa neste período.".
-- **Por dia, nas grades:** um % discreto no cabeçalho de cada coluna (Dia e
-  Semana) e em cada célula (Mês). Só aparece nos dias até hoje que têm alguma
-  tarefa que conta. Dias futuros não mostram.
+- **Por dia, nas grades:** no canto do cabeçalho de cada coluna do Dia e da
+  Semana, um número discreto, que depende do dia:
+  - **antes de hoje**, o % do dia, se ele tem alguma tarefa que conta, com
+    "8 de 10 pontos" no hover;
+  - **de hoje em diante**, a **carga planejada** do dia (escopo v2.1 §2):
+    "12 pts · 5 h". Os números são o planejado da Análise (§4.4), dia a dia,
+    de `GET /analise/dias`: os pontos somam os pesos de todas as tarefas do
+    dia, concluídas ou não; as horas, as durações das que têm horário, e a
+    que atravessa a meia-noite conta inteira no dia do início. A de dia
+    inteiro entra nos pontos e fica fora das horas. As horas vêm no formato
+    da Análise (§5.11: "5 h 30", "45 min"), e um ponto é "1 pt". O dia só
+    com tarefas de dia inteiro mostra só os pontos ("3 pts"), e o dia sem
+    tarefa não mostra nada. O hover diz o que a carga soma: "Planejado: 12
+    pontos e 5 h. Horas: só tarefas com horário (2 de dia inteiro fora).",
+    sem o parêntese quando nenhuma é de dia inteiro, e sem a segunda frase
+    quando nenhuma tem horário. Quando não cabe numa linha ao lado do nome
+    do dia (a Semana a 1280 px, com a gaveta aberta), quebra em duas: os
+    pontos em cima e as horas embaixo, sem cobrir o nome nem o número.
 
-Tudo atualiza na hora (a pizza do planejado também), depois de criar,
+  No **Mês**, cada célula mostra o % do dia, inclusive a de hoje, nos dias
+  até hoje que têm alguma tarefa que conta; os futuros não mostram nada, e a
+  carga não vai para o Mês. A Análise não mostra nem o % por dia nem a carga,
+  e não os pede.
+
+Tudo atualiza na hora (a pizza do planejado e a carga também), depois de criar,
 concluir, editar, mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
 a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
 `CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
 o destaque de hoje, a produtividade, o % por dia, os números da Análise e o
-destino do "Hoje". A visão exibida fica onde está: quem olha a semana que
+destino do "Hoje". No Dia e na Semana, o dia que acabou passa da carga ao %,
+e o novo hoje passa a mostrar a carga. A visão exibida fica onde está: quem olha a semana que
 acabou continua nela, e o "Hoje" leva à nova.
 
 ### 4.4 Por categoria

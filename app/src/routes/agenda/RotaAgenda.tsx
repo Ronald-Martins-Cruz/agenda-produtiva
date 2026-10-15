@@ -51,7 +51,9 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * A produtividade pendura as cargas no `recarregar` das ocorrências
  * (`ProvedorProdutividadeDaRota`). O número do cabeçalho e do painel é o do
  * período da visão (no Mês, dia 1 ao último, sem os vizinhos); o % por dia
- * vem do intervalo que a grade carrega (no Mês, com os vizinhos). A pizza da
+ * vem do intervalo que a grade carrega (no Mês, com os vizinhos). No Dia e
+ * na Semana, a carga planejada de cada dia vem do período da visão, e o
+ * cabeçalho das colunas a mostra de hoje em diante; o Mês não a pede. A pizza da
  * gaveta pendura a Análise do período da visão no mesmo ponto
  * (`ProvedorAnaliseDaRota`).
  *
@@ -102,6 +104,7 @@ export function RotaAgenda({ visao }: { visao: Visao }) {
       <ProvedorProdutividadeDaRota
         periodo={periodoExibido}
         periodoDosDias={periodo}
+        periodoDaCarga={visao === "mes" ? null : periodo}
         hoje={dataDeHoje}
       >
         <NoCabecalho>

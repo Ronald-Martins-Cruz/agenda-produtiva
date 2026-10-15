@@ -1,6 +1,7 @@
-import { PercentualDoDia } from "@/entities/produtividade";
+import { PercentualDoDia, PlanejadoDoDia } from "@/entities/produtividade";
 import type { Visao } from "@/entities/visao";
 import {
+  comparar,
   dataPorExtenso,
   diaDaSemanaAbreviado,
   diaDaSemanaPorExtenso,
@@ -22,7 +23,9 @@ type PropsCabecalhoColunas = {
  * A linha de cabeçalho das colunas. No Dia e na Semana, cada coluna é um dia
  * (dia da semana e número; hoje destacado, com `aria-current="date"`), depois
  * de uma calha à esquerda para as horas. No Mês, as colunas são os dias da
- * semana. No Dia e na Semana, o número do dia abre a visão Dia.
+ * semana. No Dia e na Semana, o número do dia abre a visão Dia, e o canto
+ * de cada coluna mostra o % do dia (antes de hoje) ou a carga planejada (de
+ * hoje em diante, design §4.3).
  */
 export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
   const irPara = useIrPara();
@@ -84,8 +87,21 @@ export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
             >
               {numeroDoDia(dia)}
             </button>
-            {/* Fora do fluxo: não muda a altura do cabeçalho nem o alinhamento. */}
-            <PercentualDoDia dia={dia} className="absolute top-2 right-2" />
+            {/*
+              Fora do fluxo: não muda a altura do cabeçalho nem o alinhamento.
+              Antes de hoje, o %; de hoje em diante, a carga planejada, que
+              não passa da metade da coluna menos 1,5rem (a folga do canto e a
+              metade do nome do dia): não cobre o nome e, em duas linhas,
+              acaba acima do número.
+            */}
+            {comparar(dia, hoje) < 0 ? (
+              <PercentualDoDia dia={dia} className="absolute top-2 right-2" />
+            ) : (
+              <PlanejadoDoDia
+                dia={dia}
+                className="absolute top-2 right-2 max-w-[calc(50%-1.5rem)]"
+              />
+            )}
           </div>
         );
       })}

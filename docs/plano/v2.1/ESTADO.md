@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 33 (vaga 1) e 36 (vaga 2) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
-**Última atualização:** 15/10/2026 · **Último commit integrado:** `199431a` (fase 37)
+**Em andamento:** 34 (vaga 1) e 36 (vaga 2) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
+**Última atualização:** 15/10/2026 · **Último commit integrado:** `65587b8` (fase 33)
 
 ---
 
@@ -34,8 +34,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
-| 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | 🔄 em andamento | 1 | — | — |
-| 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | ⬜ a fazer | — | — | — |
+| 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | ✅ concluída | — | `65587b8` | [33](handoffs/33-nao-fiz-api.md) |
+| 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | 🔄 em andamento | 1 | — | — |
 | 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ✅ concluída | — | `41073e4` | [35](handoffs/35-carga-api.md) |
 | 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | 🔄 em andamento | 2 | — | — |
 | 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | ✅ concluída | — | `199431a` | [37](handoffs/37-preferencias.md) |
@@ -68,7 +68,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 33 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 34 |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 36 |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -244,11 +244,12 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
   tarefas sem hora num dia ela aperta a grade, e com ~31 a grade some.
 - **Teste de custo da produtividade com folga curta** (fase 06): a folga é de
   ~1,8× e pode reprovar sob a carga de E2E de outras vagas. Se reprovar, rode
-  de novo e registre; não afrouxe o limite. *A fase 33 mexe na soma e mede de
-  novo.*
-- **Regra duplicada na soma** (fase 06, reduzida na 29): o que conta no
-  período tem duas cópias em `SomaDoPeriodo` (`somar` e `somarVarias`). *A
-  fase 33 muda as duas.*
+  de novo e registre; não afrouxe o limite. *A fase 33 mexeu na soma e mediu
+  de novo (números no handoff 33: 45,6 ms na produtividade e 65,3 ms na
+  Análise com a máquina livre; sob o E2E de outras vagas reprovou em 6 de 9
+  rodadas, e a `main` também reprovou uma vez). Continua aberta.*
+- ~~**Regra duplicada na soma**~~ (fase 06, reduzida na 29): *fechada pela
+  fase 33*: `somar` e `somarVarias` chamam uma decisão só, `ultimoDiaQueConta`.
 - **Teste de custo da Análise copiado** (fase 29, revisor):
   `AnaliseControlador.spec.ts` repete umas 70 linhas do teste de custo da
   produtividade, com os mesmos ids 10000 a 10299. Hoje não colide

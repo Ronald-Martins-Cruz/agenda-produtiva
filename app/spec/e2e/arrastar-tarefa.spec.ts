@@ -480,14 +480,17 @@ test.describe("repetida: cancelar", () => {
 });
 
 test.describe("depois de soltar", () => {
-  test("mover uma tarefa concluída de hoje para amanhã muda a produtividade do dia", async ({
+  test("mover uma tarefa concluída de hoje para amanhã leva os pontos dela para a carga de amanhã, e a semana não muda", async ({
     page,
   }) => {
+    // Hoje e amanhã mostram a carga planejada, não o % (fase 36).
     const casca = await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
-    const doDia = produtividade.doDia(casca.areaPrincipal.coluna(TER_06));
-    await expect(doDia).toHaveText("80%");
+    const hoje = produtividade.planejadoDoDia(casca.areaPrincipal.coluna(TER_06));
+    const amanha = produtividade.planejadoDoDia(casca.areaPrincipal.coluna(QUA_07));
+    await expect(hoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
+    await expect(amanha).toHaveAccessibleName("Planejado do dia: 5 pts");
 
     await arrastar(
       page,
@@ -498,9 +501,10 @@ test.describe("depois de soltar", () => {
     await expect(grade.tarefa(grade.diaInteiro(QUA_07), "C")).toHaveAccessibleName(
       "C, concluída",
     );
-    // Hoje fica só D (0 de 2). A semana não muda: C, futura e concluída,
-    // ainda conta.
-    await expect(doDia).toHaveText("0%");
+    // Hoje fica só D (2, das 14:00 às 14:30), e amanhã ganha os 8 da C. A
+    // semana não muda: C, futura e concluída, ainda conta.
+    await expect(hoje).toHaveAccessibleName("Planejado do dia: 2 pts · 30 min");
+    await expect(amanha).toHaveAccessibleName("Planejado do dia: 13 pts");
     await expect(produtividade.indicador).toHaveText("78%");
   });
 

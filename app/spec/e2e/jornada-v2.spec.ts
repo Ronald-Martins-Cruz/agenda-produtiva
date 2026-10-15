@@ -166,9 +166,17 @@ class Jornada {
   readonly naColuna = (dia: string, titulo: string): Locator =>
     this.grade.tarefa(this.grade.coluna(dia), titulo);
 
-  /** O % do dia no cabeçalho da coluna. */
+  /** O % do dia no cabeçalho da coluna (só antes de hoje). */
   readonly doDia = (dia: string): Locator =>
     this.produtividade.doDia(this.casca.areaPrincipal.coluna(dia));
+
+  /**
+   * A carga planejada no cabeçalho da coluna (de hoje em diante, fase 36):
+   * todas as tarefas do dia; a que atravessa a meia-noite, inteira no dia do
+   * início.
+   */
+  readonly planejado = (dia: string): Locator =>
+    this.produtividade.planejadoDoDia(this.casca.areaPrincipal.coluna(dia));
 
   /** O percentual do cabeçalho e o do painel, e os pontos do painel. */
   readonly esperarProdutividade = async (percentual: string, pontos: string): Promise<void> => {
@@ -212,11 +220,12 @@ class Jornada {
 
   /**
    * A semana como a jornada a deixa, com hoje = terça: a produtividade, as
-   * tarefas de cada dia e o % de cada dia. Segunda: 6 + 4 + 2 = 12 de 12;
-   * terça: a aula (5) e o alongamento (2) pendentes, 0 de 7.
+   * tarefas de cada dia e o % dos dias antes de hoje. Segunda: 6 + 4 + 2 =
+   * 12 de 12. Terça é hoje e mostra a carga: a aula (5, 1 h 30) e o
+   * alongamento (2, 30 min), sem a manhã do Dormir, que conta na segunda.
    */
   readonly esperarSemana = async (): Promise<void> => {
-    const { grade, doDia, esperarProdutividade, esperarTarefas } = this;
+    const { grade, doDia, planejado, esperarProdutividade, esperarTarefas } = this;
     await esperarProdutividade("66%", "14 de 21 pontos");
     await expect(grade.tarefasEm(grade.coluna(DOM_04))).toHaveCount(0);
     await esperarTarefas(grade.coluna(SEG_05), [
@@ -240,8 +249,8 @@ class Jornada {
     }
     await expect(doDia(DOM_04)).toHaveCount(0);
     await expect(doDia(SEG_05)).toHaveText("100%");
-    await expect(doDia(TER_06)).toHaveText("0%");
-    for (const dia of SEMANA.slice(3)) {
+    await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
+    for (const dia of SEMANA.slice(2)) {
       await expect(doDia(dia)).toHaveCount(0);
     }
   };
@@ -427,7 +436,7 @@ async function passo4({ casca, grade, mes, criacao, esperarProdutividade }: Jorn
 }
 
 /** Passo 5: concluir duas de segunda e uma de quinta, adiantada. */
-async function passo5({ detalhes, naColuna, doDia, esperarProdutividade }: Jornada): Promise<void> {
+async function passo5({ detalhes, naColuna, doDia, planejado, esperarProdutividade }: Jornada): Promise<void> {
   await naColuna(SEG_05, ALONGAMENTO).click();
   await detalhes.concluir.click();
   await expect(naColuna(SEG_05, ALONGAMENTO)).toHaveAccessibleName(
@@ -439,9 +448,12 @@ async function passo5({ detalhes, naColuna, doDia, esperarProdutividade }: Jorna
   await naColuna(SEG_05, ESTUDAR).click();
   await detalhes.concluir.click();
   await expect(naColuna(SEG_05, ESTUDAR)).toHaveAccessibleName(`${ESTUDAR}, 14:00, concluída`);
-  // 2 + 6 = 8 de 12: 66,67% → 66%. A segunda tem as mesmas.
+  // 2 + 6 = 8 de 12: 66,67% → 66%. A segunda é hoje e mostra a carga, que
+  // soma as concluídas: 6 + 4 + 2 pontos, 2 h 30 + 8 h (o Dormir inteiro,
+  // no dia do início) + 30 min.
   await esperarProdutividade("66%", "8 de 12 pontos");
-  await expect(doDia(SEG_05)).toHaveText("66%");
+  await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 12 pts · 11 h");
+  await expect(doDia(SEG_05)).toHaveCount(0);
 
   // Quinta é futura: concluída adiantada, passa a contar.
   await naColuna(QUI_08, ALONGAMENTO).click();
@@ -449,22 +461,25 @@ async function passo5({ detalhes, naColuna, doDia, esperarProdutividade }: Jorna
   await expect(naColuna(QUI_08, ALONGAMENTO)).toHaveAccessibleName(
     `${ALONGAMENTO}, 06:00, concluída`,
   );
-  // 8 + 2 = 10 de 12 + 2 = 14: 71,43% → 71%. O dia futuro não mostra %.
+  // 8 + 2 = 10 de 12 + 2 = 14: 71,43% → 71%. A quinta, futura, mostra a
+  // carga, que soma a concluída: o alongamento, 2 pontos e 30 min.
   await esperarProdutividade("71%", "10 de 14 pontos");
-  await expect(doDia(QUI_08)).toHaveCount(0);
+  await expect(planejado(QUI_08)).toHaveAccessibleName("Planejado do dia: 2 pts · 30 min");
 }
 
 /** Passo 6: o relógio anda para terça; concluir o Dormir pela parte da manhã. */
-async function passo6({ page, casca, detalhes, naColuna, doDia, esperarProdutividade }: Jornada): Promise<void> {
+async function passo6({ page, casca, detalhes, naColuna, doDia, planejado, esperarProdutividade }: Jornada): Promise<void> {
   await page.clock.pauseAt(TERCA_8H);
   await page.reload();
   await casca.esperar();
   await expect(casca.areaPrincipal.colunaDeHoje).toHaveAccessibleName(TER_06);
   // A aula (5) e o alongamento de terça (2) passam a contar:
-  // 10 de 14 + 7 = 21, 47,62% → 47%. Segunda: 8 de 12; terça: 0 de 7.
+  // 10 de 14 + 7 = 21, 47,62% → 47%. Segunda: 8 de 12. Terça é hoje e
+  // mostra a carga: 5 + 2 pontos, 1 h 30 + 30 min.
   await esperarProdutividade("47%", "10 de 21 pontos");
   await expect(doDia(SEG_05)).toHaveText("66%");
-  await expect(doDia(TER_06)).toHaveText("0%");
+  await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
+  await expect(doDia(TER_06)).toHaveCount(0);
 
   // A manhã abre a mesma tarefa, com a data do início.
   const manha = naColuna(TER_06, DORMIR);
@@ -477,9 +492,10 @@ async function passo6({ page, casca, detalhes, naColuna, doDia, esperarProdutivi
   await expect(manha).toHaveAccessibleName(`${DORMIR}, 23:00, concluída`);
   await expect(naColuna(SEG_05, DORMIR)).toHaveAccessibleName(`${DORMIR}, 23:00, concluída`);
   // Conta na segunda: 10 + 4 = 14 de 21, 66,67% → 66%; a segunda, 12 de 12.
+  // A carga de terça não muda: a manhã do Dormir não é dela.
   await esperarProdutividade("66%", "14 de 21 pontos");
   await expect(doDia(SEG_05)).toHaveText("100%");
-  await expect(doDia(TER_06)).toHaveText("0%");
+  await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
 }
 
 /** Passo 7: a categoria de uma ocorrência muda com "Esta tarefa". */

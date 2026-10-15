@@ -17,7 +17,9 @@ import { mudarVisibilidade } from "./suporte/visibilidade";
 //   D ter 06 (2), E qua 07 (5, concluída adiantada), F qui 08 (10, pendente).
 // Com hoje = quarta 07/10, a semana dá 18 de 23 (78%), e a quinta não mostra
 // %. Com hoje = quinta 08/10, a F passa a contar: 18 de 33 (54%), e a quinta
-// mostra 0%.
+// mostra 0% no Mês. No Dia e na Semana, o % fica nos dias antes de hoje, e
+// hoje e os futuros mostram a carga planejada (fase 36): a quarta passa a
+// mostrar 100% quando acaba.
 const DOM_04 = "domingo, 4 de outubro de 2026";
 const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
@@ -63,7 +65,7 @@ test("à meia-noite no meio da semana, o hoje passa para a quinta sem recarregar
     "18 de 23 pontos",
   );
   await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
-  await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveText("100%");
+  await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveCount(0);
   await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveCount(0);
   await expect(casca.cabecalho.hoje).toHaveAttribute("title", QUA_07);
   await expect(grade.tarefa(grade.diaInteiro(QUI_08), "F")).toBeVisible();
@@ -84,7 +86,8 @@ test("à meia-noite no meio da semana, o hoje passa para a quinta sem recarregar
     "18 de 33 pontos",
   );
   await expect(produtividade.pontosDoPainel).toHaveText("18 de 33 pontos");
-  await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveText("0%");
+  await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveText("100%");
+  await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveCount(0);
   await expect(casca.cabecalho.hoje).toHaveAttribute("title", QUI_08);
   // A visão não muda sozinha, e as ocorrências não são buscadas de novo.
   await casca.esperarCaminho("/semana/2026/10/7");
@@ -93,6 +96,31 @@ test("à meia-noite no meio da semana, o hoje passa para a quinta sem recarregar
   await casca.cabecalho.hoje.click();
   await casca.esperarCaminho("/semana/2026/10/8");
   await expect(area.colunaDeHoje).toHaveAccessibleName(QUI_08);
+});
+
+test("à meia-noite, o dia que acabou passa da carga ao %, e o novo hoje mostra a carga", async ({
+  page,
+}) => {
+  // A carga (fase 36) vai de hoje em diante, e o % fica nos dias antes de
+  // hoje: E (qua 07, 5, dia inteiro, adiantada) e F (qui 08, 10, dia inteiro).
+  await fixarRelogio(page, QUARTA_23H59M30S);
+  const casca = await entrar(page, "/semana/2026/10/7");
+  const area = casca.areaPrincipal;
+  const produtividade = new Produtividade(page);
+  const planejado = (dia: string) => produtividade.planejadoDoDia(area.coluna(dia));
+
+  await expect(planejado(QUA_07)).toHaveAccessibleName("Planejado do dia: 5 pts");
+  await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveCount(0);
+  await expect(planejado(QUI_08)).toHaveAccessibleName("Planejado do dia: 10 pts");
+  await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveCount(0);
+
+  await page.clock.runFor(UM_MINUTO_MS);
+
+  await expect(area.colunaDeHoje).toHaveAccessibleName(QUI_08);
+  await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveText("100%");
+  await expect(planejado(QUA_07)).toHaveCount(0);
+  await expect(planejado(QUI_08)).toHaveAccessibleName("Planejado do dia: 10 pts");
+  await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveCount(0);
 });
 
 test("à meia-noite que vira a semana, a semana que acabou fica na tela sem destaque, e o Hoje leva à nova", async ({

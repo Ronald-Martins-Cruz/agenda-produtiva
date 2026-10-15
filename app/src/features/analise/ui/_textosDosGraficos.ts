@@ -7,9 +7,9 @@ import {
   partesDe,
   type DataCivil,
 } from "@/shared/lib/data-civil";
+import { textoDaDuracao } from "@/shared/lib/duracao";
 
 import { parteDoTotal, type Unidade } from "../model";
-import { textoDaDuracao } from "./_textosDaAnalise";
 
 /** "por dia", "por semana", "por mês" no rótulo das barras. */
 export const NOME_DA_FATIA: Record<TipoDeFatia, string> = {

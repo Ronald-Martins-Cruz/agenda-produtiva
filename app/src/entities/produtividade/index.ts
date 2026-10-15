@@ -1,4 +1,5 @@
 export {
+  CargaDoDia,
   Produtividade,
   ProdutividadeDoDia,
   textoDoPercentual,
@@ -7,6 +8,7 @@ export {
 export { ProdutividadeService, produtividadeService } from "./api";
 export {
   PercentualDoDia,
+  PlanejadoDoDia,
   ProvedorProdutividade,
   useProdutividade,
 } from "./ui";

@@ -269,3 +269,50 @@ subcoordenador:** as preferências entram entre as rotas que exigem sessão e
 valem sempre para o usuário dela. O título do §8.3 ganhou a 37.
 
 ---
+
+## Fase 36 — A carga no cabeçalho dos dias
+
+**Retomada duas vezes, sem erro do construtor.** As sessões caíram no meio
+do trabalho, com o código no disco. A segunda continuação fechou os ajustes
+da revisão; a terceira, o conserto abaixo e a verificação. Quatro das
+mutações do handoff (M2, M5, M7 e M11) se perderam com a primeira queda; as
+etapas vermelhas dos cenários foram observadas.
+
+**A carga mora em `entities/produtividade`**, com `cargaDosDias` no serviço
+ao lado de `dosDias`, embora a rota seja `/analise/dias`. *(Construtor,
+aceito pelo revisor.)* O contrato a põe no `ProvedorProdutividade`, e uma
+entidade não importa outra (`entities/analise`).
+
+**O "desfazer" do item 7 do contrato é o da exclusão.** *(Construtor,
+aceito pelo revisor.)* Criar não tem desfazer (design §5.9). O cenário cria
+a tarefa num dia futuro, a exclui e desfaz a exclusão, e a carga acompanha
+cada passo.
+
+**O formato das durações desceu para `shared/lib/duracao.ts`.**
+*(Construtor, aceito pelo revisor.)* Era de `features/analise`, e a carga, na
+casca por meio da entidade, também o usa; uma feature não importa outra. Em
+`features/analise`, fora do "Você possui", mudaram só os imports e o README.
+
+**A carga fica no canto, no lugar do %, fora do fluxo**, com a largura
+máxima de meia coluna menos a folga do nome do dia, e quebra pelo
+`flex-wrap`: os pontos em cima, as horas embaixo, e o "·" cortado pela
+caixa. *(Construtor, aceito pelo revisor.)* O cabeçalho não muda de altura de
+uma semana para outra.
+
+**Trocar a chave de uma consulta do provedor descarta o resultado
+guardado, inclusive quando ela vira nula.** *(Subcoordenador, a partir de uma
+anotação do revisor; o construtor estendeu a qualquer troca de chave.)* Sem
+isso, ir da Semana ao Mês (a carga não é pedida) e voltar mostrava, no
+primeiro quadro, a carga de antes de uma alteração feita no Mês. Pedir de
+novo pela mesma chave (depois de uma alteração, do desfazer ou da virada)
+continua deixando o valor antigo até o novo chegar.
+
+**Sete cenários de cinco specs e as duas jornadas mudaram de afirmação:**
+eles conferiam o % de hoje no Dia ou na Semana, que a decisão 7 do escopo
+tira de lá. Passaram a conferir a carga de hoje, ou o % de um dia anterior,
+mantendo o que protegiam (tabela no handoff). Nenhum cenário saiu.
+
+**Rebaseada sobre a 37 e a 33 antes da verificação final**, que rodou uma
+vez sobre o estado que vai à `main`.
+
+---

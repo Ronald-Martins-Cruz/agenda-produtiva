@@ -9,6 +9,7 @@ import type {
   TipoDePeriodo,
   Visao,
 } from "@/entities/visao";
+import { textoDaDuracao } from "@/shared/lib/duracao";
 
 import type { Unidade } from "../model";
 
@@ -97,23 +98,13 @@ function baseDaColuna(coluna: Coluna, doPeriodo: string): string {
   }
 }
 
+/** A escala das barras em Horas (os minutos sobre 60, `_dadosDosGraficos`). */
 export const MINUTOS_NA_HORA = 60;
-const DIGITOS_DOS_MINUTOS = 2;
 
-/** "12 h 30", "12 h", "45 min" e "0 min" (design §5.11). */
-export function textoDaDuracao(minutos: number): string {
-  const horas = Math.floor(minutos / MINUTOS_NA_HORA);
-  const resto = minutos % MINUTOS_NA_HORA;
-  if (horas === 0) {
-    return `${String(resto)} min`;
-  }
-  if (resto === 0) {
-    return `${String(horas)} h`;
-  }
-  return `${String(horas)} h ${String(resto).padStart(DIGITOS_DOS_MINUTOS, "0")}`;
-}
-
-/** Um número da tabela: os pontos como vieram, os minutos como duração. */
+/**
+ * Um número da tabela: os pontos como vieram, os minutos como duração (o
+ * formato de `@/shared/lib/duracao`, o mesmo da carga dos dias na Agenda).
+ */
 export function textoDoValor(valor: number, unidade: Unidade): string {
   return unidade === "pontos" ? String(valor) : textoDaDuracao(valor);
 }

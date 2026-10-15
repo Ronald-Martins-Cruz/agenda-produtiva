@@ -29,6 +29,16 @@ export class AreaPrincipal {
     return this.main.getByRole("columnheader", { name: nome, exact: true });
   }
 
+  /**
+   * O dia da semana abreviado no cabeçalho da coluna (Dia e Semana): "ter."
+   * (em maiúsculas pelo CSS), as três primeiras letras do nome e o ponto.
+   */
+  nomeDoDia(nome: string): Locator {
+    return this.coluna(nome).getByText(`${nome.slice(0, 3)}.`, {
+      exact: true,
+    });
+  }
+
   /** O número do dia no cabeçalho da coluna (Dia e Semana), que abre o Dia. */
   numeroDoDia(nome: string): Locator {
     return this.coluna(nome).getByRole("button", {

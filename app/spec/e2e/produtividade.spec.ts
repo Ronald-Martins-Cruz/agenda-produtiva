@@ -23,6 +23,13 @@ const DOM_27_SET = "domingo, 27 de setembro de 2026";
 const QUA_30_SET = "quarta-feira, 30 de setembro de 2026";
 const QUI_01 = "quinta-feira, 1 de outubro de 2026";
 const SEG_12 = "segunda-feira, 12 de outubro de 2026";
+const DOM_18 = "domingo, 18 de outubro de 2026";
+const SEG_19 = "segunda-feira, 19 de outubro de 2026";
+const TER_20 = "terça-feira, 20 de outubro de 2026";
+const QUA_21 = "quarta-feira, 21 de outubro de 2026";
+const QUI_22 = "quinta-feira, 22 de outubro de 2026";
+const SEX_23 = "sexta-feira, 23 de outubro de 2026";
+const SAB_24 = "sábado, 24 de outubro de 2026";
 
 test.beforeEach(async ({ page }) => {
   await fixarRelogio(page);
@@ -64,7 +71,7 @@ test.describe("período exibido", () => {
     expect(folgaDoTitulo).toBeLessThan(folgaDoSeletor);
   });
 
-  test("o dia de hoje mostra o percentual do dia no cabeçalho, no painel e na coluna", async ({
+  test("o dia de hoje mostra o percentual do dia no cabeçalho e no painel, e a coluna, a carga planejada", async ({
     page,
   }) => {
     const casca = await entrar(page, "/dia/2026/10/6");
@@ -76,9 +83,12 @@ test.describe("período exibido", () => {
       "8 de 10 pontos",
     );
     await expect(produtividade.pontosDoPainel).toHaveText("8 de 10 pontos");
-    await expect(
-      produtividade.doDia(casca.areaPrincipal.coluna(TER_06)),
-    ).toHaveText("80%");
+    // No cabeçalho da coluna, hoje mostra a carga, não o % (fase 36).
+    const coluna = casca.areaPrincipal.coluna(TER_06);
+    await expect(produtividade.planejadoDoDia(coluna)).toHaveAccessibleName(
+      "Planejado do dia: 10 pts · 30 min",
+    );
+    await expect(produtividade.doDia(coluna)).toHaveCount(0);
   });
 
   test("outubro mostra o percentual do mês sem os dias dos meses vizinhos", async ({
@@ -192,7 +202,7 @@ test.describe("painel", () => {
 });
 
 test.describe("por dia", () => {
-  test("na semana, só de domingo a terça mostram o percentual", async ({
+  test("na semana, só domingo e segunda mostram o percentual: de hoje em diante, a coluna mostra a carga", async ({
     page,
   }) => {
     const casca = await entrar(page, "/semana/2026/10/6");
@@ -201,29 +211,44 @@ test.describe("por dia", () => {
 
     await expect(produtividade.doDia(coluna(DOM_04))).toHaveText("100%");
     await expect(produtividade.doDia(coluna(SEG_05))).toHaveText("0%");
-    await expect(produtividade.doDia(coluna(TER_06))).toHaveText("80%");
-    await expect(produtividade.doDia(coluna(TER_06))).toHaveAttribute(
+    await expect(produtividade.doDia(coluna(SEG_05))).toHaveAttribute(
       "title",
-      "8 de 10 pontos",
+      "0 de 3 pontos",
     );
-    for (const futuro of [QUA_07, QUI_08, SEX_09, SAB_10]) {
-      await expect(produtividade.doDia(coluna(futuro))).toHaveCount(0);
+    for (const deHojeEmDiante of [TER_06, QUA_07, QUI_08, SEX_09, SAB_10]) {
+      await expect(produtividade.doDia(coluna(deHojeEmDiante))).toHaveCount(0);
     }
   });
 
-  test("uma semana com tarefas futuras já concluídas não mostra percentual nos dias futuros", async ({
+  test("no Mês, os dias futuros não mostram nada, nem o que tem tarefa já concluída", async ({
     page,
   }) => {
+    // No Dia e na Semana, o dia futuro mostra a carga, e nunca o % (fase
+    // 36): só o Mês ainda vê se a API deixa os dias futuros fora dos % por dia.
     const dias = page.waitForResponse((resposta) =>
-      resposta.url().includes("/produtividade/dias?de=2026-10-18"),
+      resposta.url().includes("/produtividade/dias?de=2026-09-27"),
     );
-    const casca = await entrar(page, "/semana/2026/10/20");
+    await entrar(page, "/mes/2026/10/20");
     const produtividade = new Produtividade(page);
+    const grade = new GradeMensal(page);
     await dias;
 
-    // A semana conta (100%, 9 de 9: concluídas adiantadas), mas nenhum dia.
-    await expect(produtividade.indicador).toHaveText("100%");
-    await expect(produtividade.doDia(casca.areaPrincipal.main)).toHaveCount(0);
+    // O mês conta a concluída adiantada de 20/10 (os 9 pontos do relatório
+    // estão nos 34 de 51), mas a célula dela não mostra o %.
+    await expect(produtividade.indicador).toHaveAttribute(
+      "title",
+      "34 de 51 pontos",
+    );
+    await expect(
+      grade.tarefa(grade.celula(TER_20), "Entregar o relatorio"),
+    ).toHaveAccessibleName(/, concluída$/);
+    // Os % da mesma resposta já estão na tela, inclusive o de hoje.
+    await expect(produtividade.doDia(grade.celula(TER_06))).toHaveText("80%");
+    for (const futuro of [DOM_18, SEG_19, TER_20, QUA_21, QUI_22, SEX_23, SAB_24]) {
+      const celula = grade.celula(futuro);
+      await expect(produtividade.doDia(celula)).toHaveCount(0);
+      await expect(produtividade.planejadoDoDia(celula)).toHaveCount(0);
+    }
   });
 
   test("no Mês, as células até hoje mostram o percentual, inclusive as dos meses vizinhos, esmaecidas", async ({
@@ -266,19 +291,21 @@ test.describe("por dia", () => {
 });
 
 test.describe("virada do dia", () => {
-  test("avançar o relógio para quarta e recarregar faz a quarta contar", async ({
+  test("avançar o relógio para quinta e recarregar faz a quarta mostrar o percentual", async ({
     page,
   }) => {
+    // O % fica nos dias antes de hoje (fase 36): a quarta o mostra quando
+    // hoje passa a ser a quinta.
     const casca = await entrar(page, "/semana/2026/10/6");
     const produtividade = new Produtividade(page);
     await expect(
-      produtividade.doDia(casca.areaPrincipal.coluna(TER_06)),
-    ).toHaveText("80%");
+      produtividade.doDia(casca.areaPrincipal.coluna(SEG_05)),
+    ).toHaveText("0%");
     await expect(
       produtividade.doDia(casca.areaPrincipal.coluna(QUA_07)),
     ).toHaveCount(0);
 
-    await page.clock.pauseAt(new Date("2026-10-07T10:00:00-03:00"));
+    await page.clock.pauseAt(new Date("2026-10-08T10:00:00-03:00"));
     await page.reload();
     await casca.esperar();
 

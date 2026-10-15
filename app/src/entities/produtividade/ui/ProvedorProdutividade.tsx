@@ -1,114 +1,104 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { produtividadeService } from "../api";
-import type { Produtividade, ProdutividadeDoDia } from "../model";
 import { ContextoProdutividade } from "./_contextoProdutividade";
+import { useConsulta } from "./_useConsulta";
 import type { ValorProdutividade } from "./ValorProdutividade";
+
+/** Um intervalo de datas, as duas pontas inclusas. */
+type Intervalo = { de: DataCivil; ate: DataCivil };
 
 type PropsProvedorProdutividade = {
   /** O período exibido (o da visão): o número do cabeçalho e do painel. */
   de: DataCivil;
   ate: DataCivil;
-  /** O intervalo dos % por dia (no Mês, a grade inteira, com os vizinhos). */
-  diasDe: DataCivil;
-  diasAte: DataCivil;
+  /**
+   * O intervalo dos % por dia (no Mês, a grade inteira, com os vizinhos).
+   * Sem ele, os dias não são pedidos: a Análise não os mostra.
+   */
+  dias?: Intervalo | undefined;
+  /**
+   * O intervalo da carga planejada de cada dia (no Dia e na Semana, o da
+   * visão). Sem ele, a carga não é pedida: o Mês e a Análise não a mostram.
+   */
+  carga?: Intervalo | undefined;
   /** O "hoje" do navegador. */
   hoje: DataCivil;
-  /** Muda a cada `recarregar` das ocorrências; refaz as duas cargas. */
+  /** Muda a cada `recarregar` das ocorrências; refaz as cargas. */
   versao: number;
   children: ReactNode;
 };
 
-/** O resultado de uma carga, com a chave dos parâmetros que a pediram. */
-type Carga<T> = { chave: string; valor: T | null };
-
-const SEM_DIAS: ReadonlyMap<DataCivil, ProdutividadeDoDia> = new Map();
+/** Os itens por data, para cada dia da grade achar o seu. */
+function porData<T extends { data: DataCivil }>(
+  itens: readonly T[] | null | undefined,
+): ReadonlyMap<DataCivil, T> {
+  return new Map((itens ?? []).map((item) => [item.data, item] as const));
+}
 
 /**
- * Carrega `GET /produtividade` (o período exibido) e `GET /produtividade/dias`
- * (o intervalo dos % por dia), sempre com o `hoje` do navegador. Refaz as
- * cargas quando o período, o `hoje` ou a `versao` mudam. Uma carga nova
- * cancela a anterior; nada do que chega fora de hora entra no estado. Depois
- * de navegar, nada do período anterior aparece; numa recarga do mesmo
- * período, o número antigo fica até o novo chegar. A falha não vira promessa
- * rejeitada: o período fica sem número (`falhou`) e os dias, sem %.
+ * Carrega `GET /produtividade` (o período exibido), `GET /produtividade/dias`
+ * (o intervalo dos % por dia, se houver) e `GET /analise/dias` (a carga
+ * planejada, se houver). As duas primeiras levam o `hoje` do navegador; a
+ * carga não, porque o planejado não depende dele. Todas são pedidas de novo
+ * quando o intervalo delas, o `hoje` ou a `versao` mudam (`useConsulta`):
+ * depois de navegar, nada do período anterior aparece; numa recarga do mesmo
+ * período, o número antigo fica até o novo chegar (a carga também na virada
+ * do dia, que não muda o que ela soma). A falha não vira promessa rejeitada:
+ * o período fica sem número (`falhou`), e os dias, sem % e sem carga.
  */
 export function ProvedorProdutividade({
   de,
   ate,
-  diasDe,
-  diasAte,
+  dias,
+  carga,
   hoje,
   versao,
   children,
 }: PropsProvedorProdutividade) {
-  const [periodo, setPeriodo] = useState<Carga<Produtividade> | null>(null);
-  const [dias, setDias] = useState<Carga<ProdutividadeDoDia[]> | null>(null);
-  const chavePeriodo = `${de}/${ate}/${hoje}`;
-  const chaveDias = `${diasDe}/${diasAte}/${hoje}`;
-
-  useEffect(() => {
-    const controle = new AbortController();
-    void produtividadeService.doPeriodo(de, ate, hoje, controle.signal).then(
-      (valor) => {
-        if (!controle.signal.aborted) {
-          setPeriodo({ chave: chavePeriodo, valor });
-        }
-      },
-      () => {
-        if (!controle.signal.aborted) {
-          setPeriodo({ chave: chavePeriodo, valor: null });
-        }
-      },
-    );
-    return () => {
-      controle.abort();
-    };
-  }, [de, ate, hoje, versao, chavePeriodo]);
-
-  useEffect(() => {
-    const controle = new AbortController();
-    void produtividadeService
-      .dosDias(diasDe, diasAte, hoje, controle.signal)
-      .then(
-        (valor) => {
-          if (!controle.signal.aborted) {
-            setDias({ chave: chaveDias, valor });
-          }
+  const gatilho = String(versao);
+  const periodo = useConsulta(
+    {
+      chave: `${de}/${ate}/${hoje}`,
+      consultar: (sinal) =>
+        produtividadeService.doPeriodo(de, ate, hoje, sinal),
+    },
+    gatilho,
+  );
+  const percentuais = useConsulta(
+    dias === undefined
+      ? null
+      : {
+          chave: `${dias.de}/${dias.ate}/${hoje}`,
+          consultar: (sinal) =>
+            produtividadeService.dosDias(dias.de, dias.ate, hoje, sinal),
         },
-        () => {
-          if (!controle.signal.aborted) {
-            setDias({ chave: chaveDias, valor: null });
-          }
+    gatilho,
+  );
+  const planejado = useConsulta(
+    carga === undefined
+      ? null
+      : {
+          chave: `${carga.de}/${carga.ate}`,
+          consultar: (sinal) =>
+            produtividadeService.cargaDosDias(carga.de, carga.ate, sinal),
         },
-      );
-    return () => {
-      controle.abort();
-    };
-  }, [diasDe, diasAte, hoje, versao, chaveDias]);
-
-  const periodoAtual = periodo?.chave === chavePeriodo ? periodo : null;
-  const diasAtuais = dias?.chave === chaveDias ? dias.valor : null;
-  const mapaDosDias = useMemo(
-    () =>
-      diasAtuais === null
-        ? SEM_DIAS
-        : new Map(diasAtuais.map((dia) => [dia.data, dia] as const)),
-    [diasAtuais],
+    `${gatilho}/${hoje}`,
   );
 
+  const mapaDosDias = useMemo(() => porData(percentuais), [percentuais]);
+  const mapaDaCarga = useMemo(() => porData(planejado), [planejado]);
   const valor = useMemo<ValorProdutividade>(
     () => ({
-      periodo: periodoAtual?.valor ?? null,
-      carregando: periodoAtual === null,
-      falhou: periodoAtual !== null && periodoAtual.valor === null,
+      periodo: periodo ?? null,
+      carregando: periodo === undefined,
+      falhou: periodo === null,
       dias: mapaDosDias,
-      hoje,
-      versao,
+      carga: mapaDaCarga,
     }),
-    [periodoAtual, mapaDosDias, hoje, versao],
+    [periodo, mapaDosDias, mapaDaCarga],
   );
 
   return (

@@ -34,8 +34,9 @@ gaveta também os usam.
   (`validarPeriodo`, `periodoEscolhido`, `camposDizem`, `camposDoPeriodo`), a unidade (`Unidade`,
   `numerosNa`), a parte da fatia na pizza (`parteDoTotal`) e a categoria que fica aberta quando o período
   muda (`categoriaQueFica`).
-- `ui/`: os componentes. Os privados têm `_` e ficam fora do `index.ts`. Os textos (rótulos, detalhes, a
-  duração "12 h 30") ficam em `_textosDaAnalise.ts` e, os dos gráficos (os nomes das fatias e dos
+- `ui/`: os componentes. Os privados têm `_` e ficam fora do `index.ts`. Os textos (rótulos, detalhes)
+  ficam em `_textosDaAnalise.ts`, com a duração "12 h 30" de `@/shared/lib/duracao` (a mesma da carga
+  dos dias na Agenda, fase 36), e, os dos gráficos (os nomes das fatias e dos
   segmentos, os rótulos das colunas, os vazios), em `_textosDosGraficos.ts`. O que os gráficos mostram
   (as linhas do nível, as cores e os tons, as fatias e as colunas) sai de `_dadosDosGraficos.ts`, sobre os
   componentes puros de `shared/ui` (`GraficoPizza`, `GraficoBarras`, `LegendaDoGrafico`).

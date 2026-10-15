@@ -1,6 +1,6 @@
 import type { DataCivil } from "@/shared/lib/data-civil";
 
-import type { Produtividade, ProdutividadeDoDia } from "../model";
+import type { CargaDoDia, Produtividade, ProdutividadeDoDia } from "../model";
 
 /** O que `useProdutividade` devolve. */
 export type ValorProdutividade = {
@@ -14,13 +14,15 @@ export type ValorProdutividade = {
   carregando: boolean;
   /** A última carga do período exibido falhou. */
   falhou: boolean;
-  /** Os dias até hoje que contam, por data (o % de cada dia nas grades). */
-  dias: ReadonlyMap<DataCivil, ProdutividadeDoDia>;
-  /** O "hoje" do navegador, que toda chamada leva à API. */
-  hoje: DataCivil;
   /**
-   * Muda a cada `recarregar` das ocorrências: quem tem a própria carga
-   * (a calculadora) a refaz quando ele muda.
+   * Os dias até hoje que contam, por data (o % de cada dia nas grades).
+   * Vazio quando o provedor não pede os dias (a Análise).
    */
-  versao: number;
+  dias: ReadonlyMap<DataCivil, ProdutividadeDoDia>;
+  /**
+   * A carga planejada de cada dia com alguma tarefa, por data (o cabeçalho
+   * das colunas do Dia e da Semana). Vazia quando o provedor não pede a
+   * carga (o Mês e a Análise).
+   */
+  carga: ReadonlyMap<DataCivil, CargaDoDia>;
 };

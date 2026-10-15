@@ -94,9 +94,16 @@ class Jornada {
     this.casca = new Casca(page);
   }
 
-  /** O % do dia no cabeçalho da coluna (Dia e Semana). */
+  /** O % do dia no cabeçalho da coluna (Dia e Semana, só antes de hoje). */
   readonly doDia = (dia: string): Locator =>
     this.produtividade.doDia(this.casca.areaPrincipal.coluna(dia));
+
+  /**
+   * A carga planejada no cabeçalho da coluna (Dia e Semana, de hoje em
+   * diante, fase 36): todas as tarefas do dia, concluídas ou não.
+   */
+  readonly planejado = (dia: string): Locator =>
+    this.produtividade.planejadoDoDia(this.casca.areaPrincipal.coluna(dia));
 
   /** As tarefas com o título na coluna de horários do dia. */
   readonly naColuna = (dia: string, titulo: string): Locator =>
@@ -141,7 +148,7 @@ class Jornada {
   }: {
     tercaConcluida: boolean;
   }): Promise<void> => {
-    const { grade, doDia, esperarProdutividade } = this;
+    const { grade, doDia, planejado, esperarProdutividade } = this;
     if (tercaConcluida) {
       await esperarProdutividade("71%", "20 de 28 pontos");
     } else {
@@ -168,10 +175,13 @@ class Jornada {
     for (const dia of SEMANA.slice(1)) {
       await expect(grade.tarefasEm(grade.diaInteiro(dia))).toHaveCount(0);
     }
-    // Domingo: 3 de 11 (27%); segunda: 4 de 4. Os dias futuros não mostram.
+    // Domingo: 3 de 11 (27%). Segunda é hoje: no lugar do %, a carga, os
+    // Exercícios (4, das 07:00 às 08:00). Os dias futuros não mostram %.
     await expect(doDia(DOM_04)).toHaveText("27%");
-    await expect(doDia(SEG_05)).toHaveText("100%");
-    for (const dia of SEMANA.slice(2)) {
+    await expect(planejado(SEG_05)).toHaveAccessibleName(
+      "Planejado do dia: 4 pts · 1 h",
+    );
+    for (const dia of SEMANA.slice(1)) {
       await expect(doDia(dia)).toHaveCount(0);
     }
   };
@@ -261,7 +271,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
 }
 
 /** Passo 3: concluir duas e conferir o %. */
-async function passo3({ detalhes, avisos, doDia, naColuna, esperarProdutividade }: Jornada): Promise<void> {
+async function passo3({ detalhes, avisos, doDia, planejado, naColuna, esperarProdutividade }: Jornada): Promise<void> {
   await naColuna(DOM_04, ORCAMENTO).click();
   await detalhes.concluir.click();
   await expect(avisos.aviso).toContainText("Tarefa concluída");
@@ -280,9 +290,18 @@ async function passo3({ detalhes, avisos, doDia, naColuna, esperarProdutividade 
   // Concluídas 3 + 6 = 9; total 3 + 8 + 6 = 17; 9 ÷ 17 = 52,94% → 52%
   // (arredondado para baixo, design §4.1).
   await esperarProdutividade("52%", "9 de 17 pontos");
-  await expect(doDia(DOM_04)).toHaveText("27%");
-  // A segunda ainda é futura: sem % do dia, mesmo com o relatório concluído.
-  await expect(doDia(SEG_05)).toHaveCount(0);
+  // Domingo é hoje: no lugar do %, a carga, com as concluídas (o orçamento,
+  // 3, das 09:00 às 10:00, e a escola, 8, de dia inteiro).
+  await expect(planejado(DOM_04)).toHaveAccessibleName(
+    "Planejado do dia: 11 pts · 1 h",
+  );
+  await expect(doDia(DOM_04)).toHaveCount(0);
+  // A segunda ainda é futura: mostra a carga, que não perde o relatório
+  // concluído (6, das 14:00 às 15:00) e soma os Exercícios (4, das 07:00 às
+  // 08:00).
+  await expect(planejado(SEG_05)).toHaveAccessibleName(
+    "Planejado do dia: 10 pts · 2 h",
+  );
 
   // O aviso da última conclusão fica 8 s.
   await expect(avisos.aviso).toContainText("Tarefa concluída");
@@ -293,7 +312,7 @@ async function passo3({ detalhes, avisos, doDia, naColuna, esperarProdutividade 
 }
 
 /** Passo 4: avançar para segunda: as pendentes de domingo ficam no domingo, e segunda passa a contar. */
-async function passo4({ page, casca, grade, doDia, esperarProdutividade }: Jornada): Promise<void> {
+async function passo4({ page, casca, grade, doDia, planejado, esperarProdutividade }: Jornada): Promise<void> {
   await page.clock.pauseAt(SEGUNDA_8H);
   await page.reload();
   await casca.esperar();
@@ -306,13 +325,17 @@ async function passo4({ page, casca, grade, doDia, esperarProdutividade }: Jorna
   // 9 ÷ (17 + 4) = 42,86% → 42%.
   await esperarProdutividade("42%", "9 de 21 pontos");
   await expect(doDia(DOM_04)).toHaveText("27%");
-  // Segunda: o relatório (6) concluído e os Exercícios (4) pendentes: 60%.
-  await expect(doDia(SEG_05)).toHaveText("60%");
+  // Segunda é hoje: no lugar do %, a carga do relatório (6, das 14:00 às
+  // 15:00) e dos Exercícios (4, das 07:00 às 08:00).
+  await expect(planejado(SEG_05)).toHaveAccessibleName(
+    "Planejado do dia: 10 pts · 2 h",
+  );
+  await expect(doDia(SEG_05)).toHaveCount(0);
   await expect(doDia(TER_06)).toHaveCount(0);
 }
 
 /** Passo 5: arrastar de segunda para quarta, desfazer, arrastar de novo. */
-async function passo5({ page, grade, avisos, doDia, naColuna, esperarProdutividade }: Jornada): Promise<void> {
+async function passo5({ page, grade, avisos, planejado, naColuna, esperarProdutividade }: Jornada): Promise<void> {
   const relatorioNaSegunda = naColuna(SEG_05, RELATORIO);
   const relatorioNaQuarta = naColuna(QUA_07, RELATORIO);
 
@@ -321,29 +344,30 @@ async function passo5({ page, grade, avisos, doDia, naColuna, esperarProdutivida
   await expect(avisos.aviso).toContainText("Tarefa movida");
   await expect(relatorioNaQuarta).toHaveAccessibleName(`${RELATORIO}, 16:00, concluída`);
   await expect(relatorioNaSegunda).toHaveCount(0);
-  // Concluído e futuro, continua contando; a segunda fica só com os
-  // Exercícios pendentes.
+  // Concluído e futuro, continua contando; a segunda (hoje) fica só com os
+  // Exercícios, e a carga do relatório vai para a quarta.
   await esperarProdutividade("42%", "9 de 21 pontos");
-  await expect(doDia(SEG_05)).toHaveText("0%");
+  await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 4 pts · 1 h");
+  await expect(planejado(QUA_07)).toHaveAccessibleName("Planejado do dia: 10 pts · 2 h");
 
   await avisos.desfazer.click();
 
   await expect(avisos.aviso).toHaveCount(0);
   await expect(relatorioNaSegunda).toHaveAccessibleName(`${RELATORIO}, 14:00, concluída`);
   await expect(relatorioNaQuarta).toHaveCount(0);
-  await expect(doDia(SEG_05)).toHaveText("60%");
+  await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 10 pts · 2 h");
 
   await arrastar(page, grade.pega(relatorioNaSegunda), await grade.noHorario(QUA_07, minutos(16)));
 
   await expect(avisos.aviso).toContainText("Tarefa movida");
   await expect(relatorioNaQuarta).toHaveAccessibleName(`${RELATORIO}, 16:00, concluída`);
   await expect(relatorioNaSegunda).toHaveCount(0);
-  await expect(doDia(SEG_05)).toHaveText("0%");
+  await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 4 pts · 1 h");
   await esperarProdutividade("42%", "9 de 21 pontos");
 }
 
 /** Passo 6: editar a diária "esta e as seguintes" a partir de terça: as conclusões de segunda continuam. */
-async function passo6({ page, casca, detalhes, avisos, edicao, doDia, naColuna, esperarProdutividade, esperarNosDetalhes }: Jornada): Promise<void> {
+async function passo6({ page, casca, detalhes, avisos, edicao, planejado, naColuna, esperarProdutividade, esperarNosDetalhes }: Jornada): Promise<void> {
   const exerciciosNaSegunda = naColuna(SEG_05, EXERCICIOS);
   const exerciciosNaTerca = naColuna(TER_06, EXERCICIOS);
 
@@ -351,9 +375,10 @@ async function passo6({ page, casca, detalhes, avisos, edicao, doDia, naColuna, 
   await detalhes.concluir.click();
   await expect(avisos.aviso).toContainText("Tarefa concluída");
   await expect(exerciciosNaSegunda).toHaveAccessibleName(`${EXERCICIOS}, 07:00, concluída`);
-  // 9 + 4 = 13 de 21 = 61,90% → 61%; a segunda, 4 de 4.
+  // 9 + 4 = 13 de 21 = 61,90% → 61%. A carga da segunda (hoje) não muda:
+  // ela soma as concluídas.
   await esperarProdutividade("61%", "13 de 21 pontos");
-  await expect(doDia(SEG_05)).toHaveText("100%");
+  await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 4 pts · 1 h");
 
   // Com o aviso da conclusão na tela, edita a de terça.
   await exerciciosNaTerca.click();
@@ -374,9 +399,11 @@ async function passo6({ page, casca, detalhes, avisos, edicao, doDia, naColuna, 
   // Salvar a edição fechou o aviso da conclusão (design §5.9): o desfazer
   // dela seria recusado, porque a edição passou a ser a última alteração.
   await expect(avisos.aviso).toHaveCount(0);
-  // A conclusão de segunda continua, e o peso dela também.
+  // A conclusão de segunda continua, e o peso dela também (a carga da
+  // segunda fica em 4; a de terça já tem o peso novo).
   await expect(exerciciosNaSegunda).toHaveAccessibleName(`${EXERCICIOS}, 07:00, concluída`);
-  await expect(doDia(SEG_05)).toHaveText("100%");
+  await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 4 pts · 1 h");
+  await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 1 h");
   // Terça em diante é futura: o peso novo ainda não conta.
   await esperarProdutividade("61%", "13 de 21 pontos");
   await esperarNosDetalhes(exerciciosNaSegunda, [
@@ -388,7 +415,7 @@ async function passo6({ page, casca, detalhes, avisos, edicao, doDia, naColuna, 
 }
 
 /** Passo 7: excluir uma ocorrência e desfazer. */
-async function passo7({ page, detalhes, avisos, doDia, naColuna, esperarProdutividade, esperarSemana }: Jornada): Promise<void> {
+async function passo7({ page, detalhes, avisos, doDia, planejado, naColuna, esperarProdutividade, esperarSemana }: Jornada): Promise<void> {
   const exerciciosNaSegunda = naColuna(SEG_05, EXERCICIOS);
 
   // A de segunda é a única ocorrência da série original, que terminou na
@@ -401,9 +428,10 @@ async function passo7({ page, detalhes, avisos, doDia, naColuna, esperarProdutiv
   await expect(avisos.aviso).toContainText("Tarefa excluída");
   await expect(exerciciosNaSegunda).toHaveCount(0);
   // Sem os 4 concluídos: 3 + 6 = 9 de 3 + 8 + 6 = 17 → 52%. Na segunda,
-  // nada mais conta.
+  // nada mais conta, e ela fica sem carga.
   await esperarProdutividade("52%", "9 de 17 pontos");
   await expect(doDia(SEG_05)).toHaveCount(0);
+  await expect(planejado(SEG_05)).toHaveCount(0);
   // A série nova, de terça em diante, não foi tocada.
   await expect(naColuna(TER_06, EXERCICIOS)).toHaveAccessibleName(`${EXERCICIOS}, 07:00`);
 

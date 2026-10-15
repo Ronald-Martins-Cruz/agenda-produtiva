@@ -10,6 +10,11 @@ type PropsProvedorProdutividadeDaRota = {
   periodo: Periodo;
   /** O intervalo dos % por dia: o que a grade carrega (no Mês, a grade inteira). */
   periodoDosDias: Periodo;
+  /**
+   * O intervalo da carga planejada de cada dia: o da visão no Dia e na
+   * Semana; nulo no Mês, que não a mostra (decisão 8 da v2.1).
+   */
+  periodoDaCarga: Periodo | null;
   hoje: DataCivil;
   children: ReactNode;
 };
@@ -17,11 +22,13 @@ type PropsProvedorProdutividadeDaRota = {
 /**
  * Pendura a carga da produtividade no ponto único de recarregar: a `versao`
  * do `useOcorrencias` muda a cada `recarregar`, e a produtividade refaz as
- * duas chamadas. Fica na rota porque uma entidade não importa outra.
+ * chamadas (a do período, a dos % por dia e a da carga). Fica na rota porque
+ * uma entidade não importa outra.
  */
 export function ProvedorProdutividadeDaRota({
   periodo,
   periodoDosDias,
+  periodoDaCarga,
   hoje,
   children,
 }: PropsProvedorProdutividadeDaRota) {
@@ -30,8 +37,12 @@ export function ProvedorProdutividadeDaRota({
     <ProvedorProdutividade
       de={periodo.inicio}
       ate={periodo.fim}
-      diasDe={periodoDosDias.inicio}
-      diasAte={periodoDosDias.fim}
+      dias={{ de: periodoDosDias.inicio, ate: periodoDosDias.fim }}
+      carga={
+        periodoDaCarga === null
+          ? undefined
+          : { de: periodoDaCarga.inicio, ate: periodoDaCarga.fim }
+      }
       hoje={hoje}
       versao={versao}
     >

@@ -31,7 +31,9 @@ const SEM_ALTERACOES = 0;
  *
  * Os provedores envolvem tudo o que a tela põe na casca: o indicador do
  * cabeçalho lê a produtividade do período (`GET /produtividade`), e a
- * tabela, a Análise (`GET /analise`).
+ * tabela, a Análise (`GET /analise`). A Análise não mostra o % por dia nem a
+ * carga planejada, e por isso o provedor da produtividade vai sem os dias e
+ * sem a carga: nem `GET /produtividade/dias` nem `GET /analise/dias`.
  */
 export function RotaAnalise() {
   const { "*": resto = "" } = useParams();
@@ -49,8 +51,6 @@ export function RotaAnalise() {
     <ProvedorProdutividade
       de={inicio}
       ate={fim}
-      diasDe={inicio}
-      diasAte={fim}
       hoje={hoje}
       versao={SEM_ALTERACOES}
     >

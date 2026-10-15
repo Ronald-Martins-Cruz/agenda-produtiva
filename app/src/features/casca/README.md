@@ -20,8 +20,9 @@ dela pelo `NoCabecalho` e pelo `NaGaveta`.
   (`produtividade`) e o seletor Dia / Semana / Mês. A navegação empilha no histórico com
   `navigate(caminhoDaVisao(...))`.
 - `<AreaDaAgenda visao data hoje>{grade}</AreaDaAgenda>`: a região da visão ("Semana", "Dia", "Mês"), com o
-  cabeçalho das colunas (que desenha o `PercentualDoDia` de `@/entities/produtividade`, por isso precisa do
-  `ProvedorProdutividade` acima) e o corpo.
+  cabeçalho das colunas e o corpo. No Dia e na Semana, o canto de cada coluna desenha, de
+  `@/entities/produtividade`, o `PercentualDoDia` nos dias antes de hoje e o `PlanejadoDoDia` (a carga) de
+  hoje em diante, por isso precisa do `ProvedorProdutividade` acima (com a carga, no Dia e na Semana).
 - `TELAS` (`["agenda", "analise", "categorias"]`), `Tela`, `DestinosDaGaveta`.
 
 ## Nomes acessíveis

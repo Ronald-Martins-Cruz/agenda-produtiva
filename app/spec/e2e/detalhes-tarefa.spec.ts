@@ -108,10 +108,12 @@ test.describe("concluir e desmarcar", () => {
     const grade = new GradeHorarios(page);
     const detalhes = new PopoverDetalhes(page);
     const produtividade = new Produtividade(page);
-    const percentualDoDia = produtividade.doDia(casca.areaPrincipal.coluna(TER_06));
+    // Hoje mostra a carga planejada, não o % (fase 36), e a carga soma as
+    // concluídas: concluir e desmarcar não a mudam.
+    const cargaDeHoje = produtividade.planejadoDoDia(casca.areaPrincipal.coluna(TER_06));
     const tarefa = grade.tarefa(grade.coluna(TER_06), "D");
     await expect(produtividade.indicador).toHaveText("78%");
-    await expect(percentualDoDia).toHaveText("80%");
+    await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
 
     await tarefa.click();
     await detalhes.concluir.click();
@@ -121,7 +123,7 @@ test.describe("concluir e desmarcar", () => {
     expect(await grade.traco(tarefa)).toBe("line-through");
     // 20 de 23 pontos: 86,9%, arredondado para baixo (design §4.1).
     await expect(produtividade.indicador).toHaveText("86%");
-    await expect(percentualDoDia).toHaveText("100%");
+    await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
 
     await tarefa.click();
     await detalhes.desmarcar.click();
@@ -129,7 +131,7 @@ test.describe("concluir e desmarcar", () => {
     await expect(tarefa).toHaveAccessibleName("D, 14:00");
     expect(await grade.traco(tarefa)).toBe("none");
     await expect(produtividade.indicador).toHaveText("78%");
-    await expect(percentualDoDia).toHaveText("80%");
+    await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
   });
 
   test("concluir uma ocorrência de uma série risca só ela", async ({ page }) => {

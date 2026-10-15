@@ -2,6 +2,12 @@
 
 > **Ideia, ainda não decidida** (14/10/2026). Mexe na regra da
 > produtividade: é decisão de produto, sua.
+>
+> *(15/10/2026: decidida e posta na [v2.1](../plano/v2.1/escopo.md), §1,
+> fases 33 e 34. Sem a variante "Adiar": mover é adiar, e uma cópia faria a
+> tarefa pesar duas vezes. A futura marcada conta já; mover e excluir a
+> atrasada ficam como estão; a Análise só mostra o efeito no cumprimento; a
+> aparência é em contorno.)*
 
 ## A brecha
 

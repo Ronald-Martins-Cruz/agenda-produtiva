@@ -131,9 +131,8 @@ fases simultâneas não escolherem o mesmo.
 Cada versão tem o seu plano numa pasta, `docs/plano/vN/`, e o `CLAUDE.md` diz
 qual é a atual. Um arquivo, depois de criado, não muda de pasta: quando a
 versão acaba, a pasta fica como registro. A numeração das fases continua de
-uma versão para a outra (a v1 foi de 00 a 16, a v1.1 de 17 a 19, e a v2 vai
-de 20 a 32), então
-"handoff 05" só existe num lugar.
+uma versão para a outra (a v1 foi de 00 a 16, a v1.1 de 17 a 19, a v2 de 20
+a 32, e a v2.1 vai de 33 a 37), então "handoff 05" só existe num lugar.
 
 | Arquivo, em `docs/plano/vN/` | Para quê | Quem escreve |
 |---|---|---|

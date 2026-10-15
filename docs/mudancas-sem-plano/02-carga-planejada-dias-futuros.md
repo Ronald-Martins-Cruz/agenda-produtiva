@@ -2,6 +2,10 @@
 
 > **Ideia, ainda não decidida** (14/10/2026). Funcionalidade nova, fora do
 > plano de fases.
+>
+> *(15/10/2026: decidida e posta na [v2.1](../plano/v2.1/escopo.md), §2,
+> fases 35 e 36. Hoje mostra a carga, não o %; pontos e horas, só no Dia e
+> na Semana; o Mês não muda.)*
 
 O % por dia nas grades só aparece até hoje
 ([design §4.3](../design.md#43-onde-aparece)). Na hora de montar a semana,

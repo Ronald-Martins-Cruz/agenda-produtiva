@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 32 (vaga 1) · **Vagas:** montadas
-**Última atualização:** 14/10/2026 · **Último commit integrado:** `d150db0` (fase 31)
+**Em andamento:** — · **Vagas:** removidas no fim da v2
+**Última atualização:** 15/10/2026 · **Último commit integrado:** `12a3b6f` (fase 32) · **Tag:** `v2.0`
 
 ---
 
@@ -47,7 +47,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 29 | [Análise na API](fases/29-analise-api.md) | 22 | ✅ concluída | — | `e75f25f` | [29](handoffs/29-analise-api.md) |
 | 30 | [Análise: período, alternador e tabela](fases/30-analise-tela.md) | 23, 26, 29 | ✅ concluída | — | `d950875` | [30](handoffs/30-analise-tela.md) |
 | 31 | [Gráficos da Análise e pizza da barra lateral](fases/31-analise-graficos.md) | 30 | ✅ concluída | — | `d150db0` | [31](handoffs/31-analise-graficos.md) |
-| 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | 🔄 em andamento | 1 | — | — |
+| 32 | [Ponta a ponta e entrega](fases/32-entrega.md) | 27, 28, 31 | ✅ concluída | — | `12a3b6f` | [32](handoffs/32-entrega.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -73,7 +73,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 32 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -132,6 +132,24 @@ foi resolvido, a partir do relatório do subcoordenador)*
   se mistura com `--background`, mas os popovers do "+N mais" e dos detalhes
   usam `--popover`. No escuro, o bloco concluído fica mais escuro que o fundo
   do popover. Só visual.
+- **Candidatas a fase futura** (veredito da fase 32): `pool.on("error")` (o
+  `ECONNRESET` também derruba o `pnpm dev`), o guarda do botão na vigia da
+  manhã, o `TS2352` com o `tsc` dos specs no `check:static`, a limpeza do resto
+  da calculadora em `entities/produtividade`, e o `api/docs/openapi.html`, que
+  nunca é regenerado (apagar ou ganhar um comando). As outras pendências ficam
+  aceitas, cada uma com o motivo no handoff 32.
+- **VERSOES-INSTALADAS incompleto** (fase 32): o `app/VERSOES-INSTALADAS.md`
+  não lista o `cmdk` 1.1.1 nem o `@fontsource-variable/roboto` 5.3.0. A linha
+  do `recharts` já entrou.
+- **Comentário velho na massa** (fase 32, revisor):
+  `api/sql/teste/007-categorias.sql:16` diz que a primeira categoria criada
+  pela API tem id 50. Desde a `050-analise.sql` é o 62.
+- **Specs do app fora do typecheck** (fase 32, revisor): o `tsc -b` não
+  confere `app/spec/**`, porque o `spec/tsconfig.json` não está nas
+  `references`. Hoje está limpo. É o par, no app, do spec da API fora da
+  verificação.
+- **"Mais opções" sem page object** (fase 32, revisor): quatro specs acham o
+  botão direto. É candidato a um localizador no `PopoverCriacao`.
 - **`react-is` emprestado** (fase 31, revisor): o peer do Recharts é
   satisfeito pelo `react-is@16.13.1` que vem do `eslint-plugin-react`. Com
   React 19, um `<Cell>` dentro de fragmento é descartado sem erro. Se alguém
@@ -142,8 +160,8 @@ foi resolvido, a partir do relatório do subcoordenador)*
   subcategoria na árvore, num ciclo de quatro. Numa categoria com cinco ou
   mais subcategorias, a 1ª e a 5ª têm o mesmo tom. A lista inicial tem no
   máximo três.
-- **Sobras da fase 31:** o `app/VERSOES-INSTALADAS.md` não lista o `recharts`,
-  e a skill `web-design-guidelines` não foi aplicada porque não havia rede.
+- **Sobras da fase 31:** a skill `web-design-guidelines` não foi aplicada
+  porque não havia rede.
 - **A Agenda pede `GET /analise` a cada carga** (fase 31): é a pizza da gaveta.
 - **Bancos de teste parados na 006 com a massa** (fase 27): o seed aplica as
   migrações antes de limpar a massa, e a guarda da 007 o barra. Rode

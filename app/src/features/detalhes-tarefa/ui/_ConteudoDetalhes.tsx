@@ -1,15 +1,12 @@
 import { TextAlignStart, Weight } from "lucide-react";
 
-import {
-  AmostraCor,
-  useCategoriaDaTarefa,
-  useCorDaTarefa,
-} from "@/entities/categoria";
-import type { Ocorrencia } from "@/entities/ocorrencia";
+import { AmostraCor, useCategoriaDaTarefa } from "@/entities/categoria";
+import { MarcaNaoFiz, type Ocorrencia } from "@/entities/ocorrencia";
 import type { DataCivil } from "@/shared/lib/data-civil";
 import { cn } from "@/shared/lib/tailwind";
-import { Button } from "@/shared/shadcn/button";
 
+import { AcoesDaSituacao } from "./_AcoesDaSituacao";
+import { QuadradinhoDaTarefa } from "./_QuadradinhoDaTarefa";
 import { textoDaData } from "./_textos";
 import { useTextoDaRepeticao } from "./_useTextoDaRepeticao";
 
@@ -19,13 +16,15 @@ type PropsConteudoDetalhes = {
   ocupado: boolean;
   erro: string | null;
   aoAlternarConclusao: () => void;
+  aoAlternarNaoFeita: () => void;
 };
 
 /**
- * O corpo dos detalhes: o título (com o quadradinho na cor da tarefa), a
- * data e a hora, a repetição em texto, a categoria pelo caminho ("Saúde ›
- * Sono", com a cor dela; a arquivada também, sem marca), o peso, a descrição
- * e, embaixo, "Marcar como concluída" (ou "Marcar como não concluída").
+ * O corpo dos detalhes: o título (com o quadradinho na cor da tarefa, vazado
+ * na "Não fiz"), a data e a hora, a repetição em texto, "Não fiz" com o ✕
+ * (na "Não fiz"), a categoria pelo caminho ("Saúde › Sono", com a cor dela;
+ * a arquivada também, sem marca), o peso, a descrição e, embaixo, os botões
+ * do "Não fiz" e da conclusão (`AcoesDaSituacao`).
  */
 export function ConteudoDetalhes({
   ocorrencia,
@@ -33,18 +32,14 @@ export function ConteudoDetalhes({
   ocupado,
   erro,
   aoAlternarConclusao,
+  aoAlternarNaoFeita,
 }: PropsConteudoDetalhes) {
   const repeticao = useTextoDaRepeticao(ocorrencia);
-  const cor = useCorDaTarefa(ocorrencia);
   const categoria = useCategoriaDaTarefa(ocorrencia.categoriaId);
   return (
     <div className="flex flex-col gap-3 px-5 pb-4">
       <div className="flex gap-4">
-        <span
-          aria-hidden
-          className="mt-2 size-3.5 shrink-0 rounded"
-          style={{ backgroundColor: cor.fundo }}
-        />
+        <QuadradinhoDaTarefa ocorrencia={ocorrencia} />
         <div className="flex min-w-0 flex-col gap-1">
           <h2
             className={cn(
@@ -58,6 +53,12 @@ export function ConteudoDetalhes({
           {repeticao === null ? null : <p className="text-sm">{repeticao}</p>}
         </div>
       </div>
+      {ocorrencia.naoFeita ? (
+        <div className="flex items-center gap-4">
+          <MarcaNaoFiz className="size-4 text-muted-foreground" />
+          <p className="text-sm">Não fiz</p>
+        </div>
+      ) : null}
       {categoria === null ? null : (
         <div className="flex items-center gap-4">
           <AmostraCor cor={categoria.cor} className="mx-0.5 rounded-sm" />
@@ -84,19 +85,12 @@ export function ConteudoDetalhes({
           {erro}
         </p>
       )}
-      <div className="flex justify-end pt-1">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={ocupado}
-          onClick={aoAlternarConclusao}
-          className="h-9 rounded-full px-4"
-        >
-          {ocorrencia.concluida
-            ? "Marcar como não concluída"
-            : "Marcar como concluída"}
-        </Button>
-      </div>
+      <AcoesDaSituacao
+        ocorrencia={ocorrencia}
+        ocupado={ocupado}
+        aoAlternarConclusao={aoAlternarConclusao}
+        aoAlternarNaoFeita={aoAlternarNaoFeita}
+      />
     </div>
   );
 }

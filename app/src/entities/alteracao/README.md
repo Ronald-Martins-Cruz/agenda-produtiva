@@ -13,8 +13,9 @@ o aviso do canto inferior esquerdo, para o desfazer (fase 15).
 - `useAlteracoes()` → `{ ultima, registrar, aviso, avisarFalha, avisarFalhaSe, fecharAviso }`:
   - `registrar(id, acao)`: chame logo depois que a API aceitar uma alteração,
     com o `alteracaoId` da resposta e a `AcaoAlteracao` (`"criar"`,
-    `"editar"`, `"concluir"`, `"desmarcar"`, `"mover"`, `"excluir"`). Estável.
-    Abre o aviso de desfazer para `concluir`, `desmarcar`, `mover` e
+    `"editar"`, `"concluir"`, `"desmarcar"`, `"marcarNaoFeita"`,
+    `"desmarcarNaoFeita"`, `"mover"`, `"excluir"`). Estável. Abre o aviso de
+    desfazer para `concluir`, `desmarcar`, o "Não fiz" (fase 34), `mover` e
     `excluir`, e fecha o aviso aberto para `criar` e `editar`;
   - `ultima`: `{ id, acao }` da última registrada, ou `null`. Cada
     `registrar` cria um objeto novo, mesmo com o mesmo id;

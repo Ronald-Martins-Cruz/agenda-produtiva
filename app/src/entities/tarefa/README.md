@@ -19,11 +19,12 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   `AlvoOcorrencia` (`{ tarefaId, dataOriginal }`).
 - `tarefaService` (`TarefaService`): `criar(dados)`, `editar(alvo,
   mudancas, escopo)` (fase 13), `buscar(id, signal?)`,
-  `definirConclusao(alvo, concluida)`, `mover(alvo, mudancas, escopo)`
+  `definirConclusao(alvo, concluida)`, `definirNaoFeita(alvo, naoFeita)`
+  (fase 34: `PUT /tarefas/:id/nao-feita`), `mover(alvo, mudancas, escopo)`
   (fase 14: só `data` e `hora`) e `excluir(alvo, escopo)`. Os que
   alteram devolvem o `alteracaoId` (número); qualquer resposta não-ok vira
-  `Error`. Na avulsa (`dataOriginal` nula), a conclusão, a edição e a
-  exclusão não mandam `dataOriginal` nem `escopo`.
+  `Error`. Na avulsa (`dataOriginal` nula), a conclusão, o "Não fiz", a
+  edição e a exclusão não mandam `dataOriginal` nem `escopo`.
 - `MudancasTarefa` (fase 13): o corpo do `PATCH`, só com os campos que o
   usuário mudou (`titulo`, `descricao`, `data`, `hora`, `horaFim`, `peso`,
   `categoriaId`, `repeticao`). A `hora` e o `horaFim` vão juntos quando um dos dois mudou. `DadosNovaTarefa` aceita a `repeticao` (uma série nova).

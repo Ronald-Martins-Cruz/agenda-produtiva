@@ -10,7 +10,7 @@ export class NumerosDaAnalise {
     public readonly planejado: number,
     /** As concluídas do período. */
     public readonly concluido: number,
-    /** As que contam: até hoje e as futuras já concluídas. */
+    /** As que contam: até hoje e as futuras já concluídas ou marcadas "Não fiz". */
     public readonly contam: number,
     public readonly cumprimento: number | null,
   ) {}

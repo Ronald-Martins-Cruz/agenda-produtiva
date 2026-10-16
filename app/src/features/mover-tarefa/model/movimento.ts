@@ -70,6 +70,7 @@ export function comMovimento(
           atual.peso,
           atual.categoriaId,
           atual.concluida,
+          atual.naoFeita,
           atual.repetida,
         )
       : atual,

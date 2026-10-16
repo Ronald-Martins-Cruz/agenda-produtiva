@@ -79,6 +79,9 @@ export function DetalhesAbertos({ alvo, hoje, fechar }: PropsDetalhesAbertos) {
             aoAlternarConclusao={() => {
               void acoes.alternarConclusao();
             }}
+            aoAlternarNaoFeita={() => {
+              void acoes.alternarNaoFeita();
+            }}
           />
         </PopoverContent>
       </Popover>

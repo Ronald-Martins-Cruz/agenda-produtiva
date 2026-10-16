@@ -12,6 +12,12 @@ type AcoesTarefa = {
   /** Conclui a pendente ou desmarca a concluída (a ocorrência, numa série). */
   alternarConclusao: () => Promise<boolean>;
   /**
+   * Marca "Não fiz" na pendente ou na concluída (a API tira a conclusão), ou
+   * desmarca o "Não fiz"; numa série, só na ocorrência, sem perguntar o
+   * escopo, como a conclusão.
+   */
+  alternarNaoFeita: () => Promise<boolean>;
+  /**
    * Exclui a avulsa (`escopo` nulo) ou a ocorrência com o escopo escolhido.
    * Resolve `true` se a API aceitou, `false` se recusou.
    */
@@ -19,7 +25,8 @@ type AcoesTarefa = {
 };
 
 /**
- * Concluir, desmarcar e excluir a tarefa aberta. Depois que a API aceita:
+ * Concluir, desmarcar, marcar ou desmarcar o "Não fiz" e excluir a tarefa
+ * aberta. Depois que a API aceita:
  * guarda o `alteracaoId`, chama `aoTerminar` (fecha os detalhes) e o ponto
  * único de recarregar (a grade e a produtividade). Se a API recusa, nada
  * fecha e `erro` diz o que falhou. Nenhuma regra de escopo aqui: o escopo
@@ -64,6 +71,12 @@ export function useAcoesTarefa(
       executar(
         () => tarefaService.definirConclusao(alvo, !ocorrencia.concluida),
         ocorrencia.concluida ? "desmarcar" : "concluir",
+        "Não foi possível alterar a tarefa.",
+      ),
+    alternarNaoFeita: () =>
+      executar(
+        () => tarefaService.definirNaoFeita(alvo, !ocorrencia.naoFeita),
+        ocorrencia.naoFeita ? "desmarcarNaoFeita" : "marcarNaoFeita",
         "Não foi possível alterar a tarefa.",
       ),
     excluir: (escopo) =>

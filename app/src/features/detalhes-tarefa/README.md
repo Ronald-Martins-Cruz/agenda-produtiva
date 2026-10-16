@@ -1,8 +1,9 @@
 # detalhes-tarefa
 
 O popover de detalhes de uma tarefa (design §5.6) e as ações dele: concluir
-ou desmarcar, editar (vai à página de edição) e excluir (a repetida pergunta
-o escopo antes). Esc, clique fora e Fechar fecham.
+ou desmarcar, marcar ou desmarcar o "Não fiz" (fase 34), editar (vai à
+página de edição) e excluir (a repetida pergunta o escopo antes). Esc,
+clique fora e Fechar fecham.
 
 ## Interface pública
 
@@ -26,14 +27,22 @@ o escopo antes). Esc, clique fora e Fechar fecham.
     tarefa direto na categoria; a arquivada também, sem marca), com o
     quadradinho da cor (`AmostraCor`, `data-testid="amostra-cor"`),
     "Peso N" e a descrição. O quadradinho do título tem a cor da tarefa
-    (`useCorDaTarefa`, esmaecida na concluída). A categoria sai de
+    (`useCorDaTarefa`, esmaecida na concluída; vazado na "Não fiz", só com a
+    borda na cor; `data-testid="cor-da-tarefa"`). A "Não fiz" tem, logo
+    depois do título, a linha "Não fiz" com o ✕ (`MarcaNaoFiz` de
+    `@/entities/ocorrencia`). A categoria sai de
     `useCategoriaDaTarefa` de `@/entities/categoria`; sem ela (as categorias
     ainda não chegaram), a linha não aparece;
-  - "Marcar como concluída" / "Marcar como não concluída", "Editar tarefa",
-    "Excluir tarefa" e "Fechar";
-  - depois que a API aceita: `registrar(id, acao)` ("concluir", "desmarcar"
-    ou "excluir"), fecha e chama o `recarregar`. Se recusa, mostra o erro
-    (`alert`) e continua aberto;
+  - "Não fiz" (ou "Desmarcar 'Não fiz'", na "Não fiz") ao lado de "Marcar
+    como concluída" / "Marcar como não concluída" (`_AcoesDaSituacao`),
+    "Editar tarefa", "Excluir tarefa" e "Fechar". O "Não fiz" vai a
+    `tarefaService.definirNaoFeita(alvo, naoFeita)` (`PUT
+    /tarefas/:id/nao-feita`), com a `dataOriginal` na ocorrência de série,
+    sem perguntar o escopo, como a conclusão. Marcar numa concluída tira a
+    conclusão, e concluir uma "Não fiz" tira a marca: quem faz é a API;
+  - depois que a API aceita: `registrar(id, acao)` ("concluir", "desmarcar",
+    "marcarNaoFeita", "desmarcarNaoFeita" ou "excluir"), fecha e chama o
+    `recarregar`. Se recusa, mostra o erro (`alert`) e continua aberto;
   - excluir a avulsa sai direto; numa ocorrência de série, o popover dá
     lugar ao `DialogoEscopo` ("Excluir tarefa recorrente"): "cancelado" fecha
     tudo sem excluir; um escopo vai à API como veio;

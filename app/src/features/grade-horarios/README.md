@@ -17,7 +17,7 @@ expande repetição nem decide regra, e não calcula término para gravar.
 - O texto: com pelo menos `MINUTOS_PARA_DUAS_LINHAS` (45 min, `ui/_medidas.ts`)
   desenhados, o título e o intervalo ("14:00 – 16:30") em duas linhas; abaixo,
   "título, 14:00" numa linha. O nome acessível continua "título[, hora][,
-  concluída]".
+  concluída | não feita]".
 - A que atravessa a meia-noite (o término menor que a hora, e diferente de
   00:00) vira dois blocos: a noite, da hora às 24:00, na coluna do dia dela, e
   a manhã, de 00:00 ao término, na coluna do dia seguinte, cada um se a
@@ -33,7 +33,12 @@ O bloco com hora (as duas partes da que atravessa a meia-noite) e a tarefa da
 faixa "dia inteiro" têm o fundo e o texto da categoria da tarefa, por
 `useCorDaTarefa(ocorrencia)` de `@/entities/categoria`, em `style` (a cor vem
 da API; não há classe por cor). A concluída fica riscada, com a cor
-esmaecida. O fantasma da criação continua na cor neutra (`bg-tarefa`): ele não
+esmaecida. A "Não fiz" (fase 34) fica em contorno, sem riscado
+(`ui/_contorno.ts`): a borda na cor da categoria (`borderColor`, o `fundo`
+de `useCorDaTarefa`), o fundo da grade (`bg-background`, que cobre as linhas
+das horas) e o texto do tema (`text-foreground`), com o ✕ (`MarcaNaoFiz` de
+`@/entities/ocorrencia`, `data-testid="marca-nao-fiz"`) no lugar do ícone. O
+fantasma da criação continua na cor neutra (`bg-tarefa`): ele não
 espera a escolha da categoria.
 
 ## Interface pública
@@ -74,7 +79,7 @@ espera a escolha da categoria.
     × `--altura-hora`;
   - célula da faixa: `role="group"`, nome "Dia inteiro, <data por extenso>",
     `data-alvo-arraste="faixa"`, `data-data="AAAA-MM-DD"`.
-- Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre
+- Tarefa: `<button>` com o nome "título[, hora][, concluída | não feita]". O clique abre
   os detalhes (fase 12); depois de um arraste, o clique é engolido pela
   feature de mover. A manhã de uma tarefa que atravessa a meia-noite chama
   `arraste.aoPressionarSemArrastar` no lugar de `arraste.aoPressionar`: não

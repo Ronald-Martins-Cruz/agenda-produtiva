@@ -47,7 +47,7 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
    `position: fixed` num portal segue o ponteiro, com `pointer-events: none`
    e o nome "Movendo: título[, hora de destino]", na cor da tarefa
    (`useCorDaTarefa` de `@/entities/categoria`, esmaecida e riscada na
-   concluída). Sobre uma coluna de
+   concluída; em contorno na "Não fiz", como na grade). Sobre uma coluna de
    horários, ele tem a altura da duração da tarefa (`alturaNaColuna`: a
    inteira, também a da que atravessa a meia-noite, pega pela noite; vinda
    da faixa, `DURACAO_PADRAO_MINUTOS`; no mínimo `MINUTOS_MINIMOS_BLOCO`);

@@ -21,6 +21,8 @@ type PropsProvedorAlteracoes = {
 const ACOES_COM_DESFAZER: readonly AcaoAlteracao[] = [
   "concluir",
   "desmarcar",
+  "marcarNaoFeita",
+  "desmarcarNaoFeita",
   "mover",
   "excluir",
 ];

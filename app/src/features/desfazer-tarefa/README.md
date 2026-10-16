@@ -12,12 +12,15 @@ O aviso do canto inferior esquerdo (design §5.9) e o desfazer.
 
 - O estado (um aviso só, `AvisoDoCanto` de `entities/alteracao`) mora no
   `ProvedorAlteracoes`: `registrar(id, acao)` abre o aviso de desfazer para
-  concluir, desmarcar, mover e excluir, e fecha o aviso aberto para criar e
+  concluir, desmarcar, marcar e desmarcar o "Não fiz", mover e excluir, e
+  fecha o aviso aberto para criar e
   editar; `avisarFalha(texto)` põe uma falha no lugar (o mover e o próprio
   desfazer). Quem mostra é esta feature, e as outras features só chamam o
   provedor (uma feature não importa outra).
 - Textos: "Tarefa excluída", "Tarefa movida", "Tarefa concluída", "Tarefa
-  marcada como não concluída"; falha: "Não foi possível desfazer".
+  marcada como não concluída", "Tarefa marcada como não feita" (o "Não fiz")
+  e "Tarefa marcada como pendente" (desmarcar o "Não fiz"); falha: "Não foi
+  possível desfazer". Concluir uma "Não fiz" é concluir: "Tarefa concluída".
 - Todo aviso some em `DURACAO_AVISO_DESFAZER_MS`, no "×" (`Fechar`) ou quando
   outro o substitui; o tempo recomeça a cada aviso (`key` = `chave`).
 - "Desfazer": `POST /alteracoes/:id/desfazer`, depois `recarregar()` (grade e

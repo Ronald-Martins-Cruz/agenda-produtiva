@@ -11,6 +11,10 @@ export function textoDoAviso(acao: AcaoAlteracao): string {
       return "Tarefa concluída";
     case "desmarcar":
       return "Tarefa marcada como não concluída";
+    case "marcarNaoFeita":
+      return "Tarefa marcada como não feita";
+    case "desmarcarNaoFeita":
+      return "Tarefa marcada como pendente";
     case "criar":
     case "editar":
       // Criar e editar não abrem aviso (o provedor os fecha).

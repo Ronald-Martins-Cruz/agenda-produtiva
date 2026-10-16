@@ -6,7 +6,11 @@ tarefas numa linha cada, na ordem da API (primeiro as sem hora, depois por
 hora); as sem hora num bloco com o fundo e o texto da categoria, e as com
 hora sem fundo, com um ponto da cor e a hora antes do título, como no Google
 (a cor por `useCorDaTarefa` de `@/entities/categoria`). As concluídas ficam
-riscadas, com a cor esmaecida. Quando não cabem todas, a última linha é "+N mais", que abre um
+riscadas, com a cor esmaecida. A "Não fiz" (fase 34) fica sem riscado, com o
+✕ (`MarcaNaoFiz` de `@/entities/ocorrencia`) antes do título: a sem hora em
+contorno (a borda na cor, sem fundo, com o texto do tema), e a com hora com o
+ponto vazado (só a borda na cor) e o ✕ entre a hora e o título
+(`_MarcadorDaLinha`). Quando não cabem todas, a última linha é "+N mais", que abre um
 popover com o dia inteiro. O número do dia abre a visão Dia. A grade só
 desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 `@/entities/ocorrencia`).
@@ -44,8 +48,9 @@ desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
   No popover do "+N mais", o número do dia de hoje também tem
   `aria-current="date"` (fase 28).
 - O ponto da cor da tarefa com hora: `data-testid="ponto-da-cor"`, dentro do
-  botão da tarefa (é decorativo, sem papel).
-- Tarefa: `<button>` com o nome "título[, hora][, concluída]". O clique abre os
+  botão da tarefa (é decorativo, sem papel). O ✕ da "Não fiz":
+  `data-testid="marca-nao-fiz"`.
+- Tarefa: `<button>` com o nome "título[, hora][, concluída | não feita]". O clique abre os
   detalhes (fase 12, `aoAbrirTarefa`); depois de um arraste, o clique é
   engolido pela feature de mover.
 

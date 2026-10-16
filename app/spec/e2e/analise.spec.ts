@@ -157,7 +157,7 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas.",
+      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'.",
     );
 
     await analise.escolherPeriodo("Ano");
@@ -222,7 +222,7 @@ test.describe("Pontos e Horas", () => {
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas. Só tarefas com horário (2 de dia inteiro fora).",
+      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'. Só tarefas com horário (2 de dia inteiro fora).",
     );
     // O alternador fica fora da URL, e trocar de período não o desfaz.
     await casca.esperarCaminho(SEMANA_DE_HOJE);

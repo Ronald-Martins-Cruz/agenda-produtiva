@@ -425,9 +425,13 @@ fixa da v1.
 Cada tarefa tem a cor da categoria dela, e a subcategoria usa a da categoria
 (escopo §1): o bloco com hora, as duas partes da que atravessa a meia-noite
 e a tarefa da faixa "dia inteiro" têm o fundo da cor e o texto em contraste
-(§6). A concluída continua riscada, com a cor esmaecida. O bloco que anda no
-arraste (§5.8) tem a cor da tarefa; o fantasma da criação (§5.5) fica com a
-cor neutra, porque não espera a escolha da categoria.
+(§6). A concluída continua riscada, com a cor esmaecida. A "Não fiz" (§2)
+fica em contorno, sem riscado: o fundo vazio (aparece a grade), a borda na
+cor da categoria e um ✕ antes do título, no lugar do ícone, com o texto e o
+✕ na cor de texto do tema (§6). Vale para o bloco, para as duas partes da
+meia-noite e para a faixa "dia inteiro". O bloco que anda no arraste (§5.8)
+tem a cor da tarefa (em contorno, na "Não fiz"); o fantasma da criação
+(§5.5) fica com a cor neutra, porque não espera a escolha da categoria.
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
 número do dia abre a visão Dia.
@@ -443,8 +447,11 @@ abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
 A cor da categoria, como no Google: a tarefa sem hora tem o fundo da cor e o
 texto em contraste; a com hora fica sem fundo, com um ponto da cor antes da
 hora. A concluída fica riscada, com a cor esmaecida (o fundo ou o ponto).
-Vale também no popover do "+N mais", que marca o número de hoje como a
-célula (`aria-current="date"`).
+A "Não fiz" fica sem riscado, com o ✕ antes do título: a sem hora em
+contorno (o fundo vazio e a borda na cor), e a com hora com um ponto vazado
+(só a borda, na cor) no lugar do cheio e o ✕ entre a hora e o título. O
+texto e o ✕ ficam na cor de texto do tema (§6). Vale também no popover do
+"+N mais", que marca o número de hoje como a célula (`aria-current="date"`).
 
 ### 5.5 Criar
 
@@ -486,7 +493,9 @@ tarefa gravada).
 
 Clicar numa tarefa abre o **popover de detalhes**: título, data e horário,
 repetição em texto, categoria, peso e descrição. O quadradinho ao lado do
-título tem a cor da tarefa (§5.3). A categoria vem numa linha com o
+título tem a cor da tarefa (§5.3), e fica vazado (só a borda, na cor) na
+"Não fiz". A "Não fiz" diz "Não fiz", numa linha com o ✕, antes da
+categoria, e o título não é riscado. A categoria vem numa linha com o
 quadradinho da cor e o caminho, "Saúde › Sono", ou só "Saúde" na tarefa
 direto na categoria; a categoria arquivada aparece com o nome dela, sem
 marca. O horário é o intervalo,
@@ -494,7 +503,13 @@ marca. O horário é o intervalo,
 atravessa a meia-noite ("quarta-feira, 24 de junho · 23:00 – 07:00 (dia
 seguinte)"); sem hora, só a data. Aberta pela parte da manhã (§5.3), é a
 mesma tarefa, com o mesmo texto: a data é a do início. As ações são marcar
-como concluída (ou desmarcar), editar (abre a página) e excluir. Esc fecha.
+como concluída (ou desmarcar), o "Não fiz", editar (abre a página) e
+excluir. Embaixo, a pendente e a concluída têm **"Não fiz"** ao lado do botão
+da conclusão ("Marcar como concluída" ou "Marcar como não concluída"); a
+"Não fiz" tem **"Desmarcar 'Não fiz'"** e "Marcar como concluída". Marcar
+"Não fiz" numa concluída tira a conclusão, e concluir uma "Não fiz" tira a
+marca (§2). Na repetida, o "Não fiz" vale só para a ocorrência, sem
+perguntar o escopo, como a conclusão. Esc fecha.
 
 ### 5.7 Página de edição
 
@@ -567,8 +582,11 @@ repetida pergunta o escopo (§3.1).
 
 ### 5.9 Desfazer
 
-Depois de **excluir**, **mover** e **concluir ou desmarcar**, um aviso no
-canto inferior esquerdo ("Tarefa excluída · Desfazer") fica 8 s na tela.
+Depois de **excluir**, **mover**, **concluir ou desmarcar** e **marcar ou
+desmarcar o "Não fiz"**, um aviso no canto inferior esquerdo ("Tarefa
+excluída · Desfazer") fica 8 s na tela. Marcar o "Não fiz" avisa "Tarefa
+marcada como não feita", e desmarcá-lo, "Tarefa marcada como pendente";
+concluir uma "Não fiz" é concluir, com "Tarefa concluída".
 "Desfazer" volta exatamente ao estado anterior, inclusive nos escopos de
 repetida. Uma ação nova substitui o aviso. Só a última alteração pode ser
 desfeita.
@@ -658,7 +676,8 @@ as marcas do eixo caírem em horas cheias).
   out."; no Mês, "out. 2026"; no Ano, "2026"), e o detalhe vai no hover:
   "Todas as tarefas da semana, inclusive as futuras."; "As tarefas
   concluídas da semana, inclusive as adiantadas."; "O concluído sobre o que
-  conta: só as que já venceram e as futuras já concluídas." ("do mês", "do
+  conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não
+  fiz'." ("do mês", "do
   ano", "do período" nos outros). Em Horas, cada detalhe ganha "Só tarefas
   com horário (2 de dia inteiro fora)." (sem o parêntese quando nenhuma é de
   dia inteiro). O cumprimento de cada linha tem no hover o concluído sobre o
@@ -794,6 +813,14 @@ abre a Semana.
   cores, nos dois temas. Antes de as categorias chegarem (ou se a carga
   delas falhou), a tarefa fica com a cor neutra de antes (`--tarefa`, e
   `--tarefa-concluida` na concluída), como o fantasma da criação.
+- **A "Não fiz" em contorno** (§5.3, §5.4, §5.6, v2.1): o fundo vazio, que
+  mostra a superfície onde ela está (a grade e as células, `--background`;
+  o popover do "+N mais", `--popover`), a borda `--categoria-<cor>` e o
+  texto e o ✕ na cor de texto do tema (`--foreground`), sem riscado. O texto
+  não fica na cor da categoria porque, como texto sobre o branco, o amarelo
+  do claro daria cerca de 1,7:1. O contraste do texto com a superfície é de
+  16,5 no claro e de 14,5 (a grade) e 11,2 (o popover) no escuro. Antes de
+  as categorias chegarem, a borda fica na cor neutra (`--tarefa`).
 - **Sem conferência por print:** nenhuma fase compara a tela com prints, e
   ninguém confere o visual à mão durante a construção. O que é comportamento
   (o tema aplicado, a posição do bloco, os textos) é testado no E2E. Se algo

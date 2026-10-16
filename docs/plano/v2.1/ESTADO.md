@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 34 (vaga 1) e 36 (vaga 2) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
-**Última atualização:** 15/10/2026 · **Último commit integrado:** `65587b8` (fase 33)
+**Em andamento:** 34 (vaga 1) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
+**Última atualização:** 15/10/2026 · **Último commit integrado:** `673466d` (fase 36)
 
 ---
 
@@ -37,7 +37,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | ✅ concluída | — | `65587b8` | [33](handoffs/33-nao-fiz-api.md) |
 | 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | 🔄 em andamento | 1 | — | — |
 | 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ✅ concluída | — | `41073e4` | [35](handoffs/35-carga-api.md) |
-| 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | 🔄 em andamento | 2 | — | — |
+| 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | ✅ concluída | — | `673466d` | [36](handoffs/36-carga-tela.md) |
 | 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | ✅ concluída | — | `199431a` | [37](handoffs/37-preferencias.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -69,7 +69,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
 | 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 34 |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | 36 |
+| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
 ---
@@ -114,6 +114,15 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
 - **Logs das vagas no mesmo scratchpad** (fase 37): o scratchpad é um só para
   as três vagas, e um log de E2E da vaga 1 sobrescreveu o da vaga 3. Os
   subcoordenadores passaram a nomear os logs com a vaga (`vaga3-*.log`).
+- **O "·" cortado da carga sem E2E** (fase 36): quando a carga quebra em duas
+  linhas, o "·" é cortado pelo `overflow`, e o `toBeVisible` não vê esse
+  corte. Também ficam sem E2E próprio a carga pedida de novo na virada (o
+  número é o mesmo) e a volta de uma semana a outra sem passar pelo Mês (a
+  mesma linha do descarte que o cenário "ao voltar do Mês" protege).
+- **Asserções "sem %" por construção** (fase 36): em dias só futuros da
+  Semana, algumas continuam e passam sempre, porque o cabeçalho não desenha %
+  de hoje em diante (`jornada.spec.ts` passo 4, o "antes" da virada em
+  `produtividade.spec.ts` e `virada-do-dia.spec.ts`).
 
 **Da v2:**
 
@@ -131,13 +140,12 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
   `/analise/ano/9999/1/1`, "Próximo ano" lança `RangeError` no clique e nada
   acontece; o mesmo vale para "Ano anterior" em `/analise/ano/1/2/1`
   (`entities/visao/model/periodoDaAnalise.ts:93-95`).
-- **A Análise pede `GET /produtividade/dias` sem usar** (fase 30): o
-  indicador reaproveita o `ProvedorProdutividade`, que sempre pede os dias.
-  *A fase 36 resolve, ao deixar os dias e a carga opcionais.*
-- **Resto da calculadora em `entities/produtividade`** (fase 30, revisor):
-  ninguém mais lê os campos `hoje` e `versao` do `ValorProdutividade`, e o
-  comentário da linha 23 de `ValorProdutividade.ts` ainda fala da calculadora.
-  *A fase 36 limpa, se mexer no arquivo.*
+- ~~**A Análise pede `GET /produtividade/dias` sem usar**~~ (fase 30):
+  *resolvida pela fase 36*: os dias e a carga ficaram opcionais no provedor, a
+  Análise não os pede, e um E2E confere.
+- ~~**Resto da calculadora em `entities/produtividade`**~~ (fase 30, revisor):
+  *resolvida pela fase 36*: saíram `hoje` e `versao` do `ValorProdutividade` e
+  o comentário da calculadora.
 - **Regra do Personalizado em duas cópias** (fase 30, revisor):
   `personalizadoDe` em `entities/visao` (a URL) e `validarPeriodo` em
   `features/analise` (os campos, com as mensagens). Hoje dão o mesmo resultado.
@@ -153,8 +161,8 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
   guarda do botão na vigia da manhã, o `TS2352` com o `tsc` dos specs no
   `check:static`, a limpeza do resto da calculadora em `entities/produtividade`
   e o `api/docs/openapi.html`, que nunca é regenerado (apagar ou ganhar um
-  comando). Ficaram fora da v2.1 (escopo §4), menos a limpeza, que vai com a
-  fase 36.
+  comando). Ficaram fora da v2.1 (escopo §4), menos a limpeza, que a fase 36
+  fez.
 - **VERSOES-INSTALADAS incompleto** (fase 32): o `app/VERSOES-INSTALADAS.md`
   não lista o `cmdk` 1.1.1 nem o `@fontsource-variable/roboto` 5.3.0.
 - **Comentário velho na massa** (fase 32, revisor):

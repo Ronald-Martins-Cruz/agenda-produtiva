@@ -80,7 +80,8 @@ function AvisoAberto({ aviso }: PropsAvisoAberto) {
 
 /**
  * O aviso do canto inferior esquerdo (design §5.9): "Tarefa excluída ·
- * Desfazer" depois de excluir, mover, concluir ou desmarcar, ou o texto de
+ * Desfazer" depois de excluir, mover, concluir ou desmarcar, marcar ou
+ * desmarcar o "Não fiz", ou o texto de
  * uma falha (mover, desfazer). Um só por vez; some em
  * `DURACAO_AVISO_DESFAZER_MS`, no "×" ou quando um aviso novo o substitui.
  * "Desfazer" chama a API e recarrega a grade e a produtividade. Precisa

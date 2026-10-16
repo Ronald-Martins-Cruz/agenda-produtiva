@@ -1,9 +1,11 @@
 import { CircleCheck } from "lucide-react";
 
 import { useCorDaTarefa } from "@/entities/categoria";
+import { MarcaNaoFiz } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
 import type { Bloco } from "../model";
+import { CLASSES_DO_CONTORNO, corNoEstilo } from "./_contorno";
 import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
 import { alturaDosMinutos, MINUTOS_PARA_DUAS_LINHAS } from "./_medidas";
 import { nomeDaTarefa } from "./_textos";
@@ -20,7 +22,8 @@ type PropsBlocoTarefa = {
 /**
  * Uma tarefa com hora: o bloco vai do início ao término (no mínimo
  * `MINUTOS_MINIMOS_BLOCO`), com o ícone e o texto (`TextoDoBloco`), na cor
- * da categoria (`useCorDaTarefa`; esmaecida e riscada na concluída). A
+ * da categoria (`useCorDaTarefa`; esmaecida e riscada na concluída; em
+ * contorno, com o ✕ no lugar do ícone, na "Não fiz"). A
  * largura é a da coluna dividida pelas tarefas cujos blocos se cruzam
  * (`disporLadoALado`). Pressionar e arrastar move a tarefa; o original fica
  * esmaecido enquanto o fantasma segue o ponteiro. A manhã de uma tarefa que
@@ -51,6 +54,7 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
       className={cn(
         "absolute flex min-w-0 items-start gap-1 overflow-hidden rounded border border-background px-1 py-0.5 text-left text-xs select-none",
         ocorrencia.concluida && "line-through",
+        ocorrencia.naoFeita && CLASSES_DO_CONTORNO,
         !arrastavel && "cursor-pointer",
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
@@ -59,11 +63,14 @@ export function BlocoTarefa({ bloco, aoAbrir, arraste }: PropsBlocoTarefa) {
         height: alturaDosMinutos(bloco.fim - bloco.inicio),
         left: `${String(bloco.coluna * largura)}%`,
         width: `${String(largura)}%`,
-        backgroundColor: cor.fundo,
-        color: cor.texto,
+        ...corNoEstilo(ocorrencia.naoFeita, cor),
       }}
     >
-      <CircleCheck aria-hidden className="mt-px size-3.5 shrink-0" />
+      {ocorrencia.naoFeita ? (
+        <MarcaNaoFiz className="mt-px" />
+      ) : (
+        <CircleCheck aria-hidden className="mt-px size-3.5 shrink-0" />
+      )}
       <TextoDoBloco
         ocorrencia={ocorrencia}
         duasLinhas={bloco.fim - bloco.inicio >= MINUTOS_PARA_DUAS_LINHAS}

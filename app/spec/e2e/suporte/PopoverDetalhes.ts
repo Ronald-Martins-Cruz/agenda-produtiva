@@ -9,7 +9,9 @@ import type { Locator, Page } from "@playwright/test";
  * quadradinho da cor, `amostraDaCategoria`) e a descrição, cada um numa
  * linha de texto; e as ações "Editar
  * tarefa", "Excluir tarefa", "Fechar" e "Marcar como concluída" (ou "Marcar
- * como não concluída").
+ * como não concluída"). Ao lado da conclusão, "Não fiz" na pendente e na
+ * concluída; a "Não fiz" diz "Não fiz" numa linha e tem "Desmarcar 'Não
+ * fiz'" (fase 34).
  */
 export class PopoverDetalhes {
   readonly dialogo: Locator;
@@ -22,6 +24,17 @@ export class PopoverDetalhes {
   readonly erro: Locator;
   /** O quadradinho da cor, na linha da categoria. */
   readonly amostraDaCategoria: Locator;
+  /** "Não fiz", na pendente e na concluída. */
+  readonly naoFiz: Locator;
+  /** "Desmarcar 'Não fiz'", na "Não fiz". */
+  readonly desmarcarNaoFiz: Locator;
+  /**
+   * O quadradinho ao lado do título, na cor da tarefa (cheio; vazado na
+   * "Não fiz"). Decorativo, sem papel: por `data-testid`.
+   */
+  readonly quadradinhoDaTarefa: Locator;
+  /** O ✕ da linha "Não fiz", na "Não fiz". Decorativo: por `data-testid`. */
+  readonly marcaNaoFiz: Locator;
 
   constructor(page: Page) {
     this.dialogo = page.getByRole("dialog", {
@@ -48,6 +61,16 @@ export class PopoverDetalhes {
     this.fechar = this.dialogo.getByRole("button", { name: "Fechar", exact: true });
     this.erro = this.dialogo.getByRole("alert");
     this.amostraDaCategoria = this.dialogo.getByTestId("amostra-cor");
+    this.naoFiz = this.dialogo.getByRole("button", {
+      name: "Não fiz",
+      exact: true,
+    });
+    this.desmarcarNaoFiz = this.dialogo.getByRole("button", {
+      name: "Desmarcar 'Não fiz'",
+      exact: true,
+    });
+    this.quadradinhoDaTarefa = this.dialogo.getByTestId("cor-da-tarefa");
+    this.marcaNaoFiz = this.dialogo.getByTestId("marca-nao-fiz");
   }
 
   /** Uma linha de texto do popover, pelo texto inteiro. */

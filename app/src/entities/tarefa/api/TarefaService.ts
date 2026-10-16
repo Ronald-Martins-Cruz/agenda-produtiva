@@ -102,6 +102,27 @@ export class TarefaService {
   }
 
   /**
+   * `PUT /tarefas/:id/nao-feita` (fase 33): marca ou desmarca o "Não fiz" da
+   * avulsa, ou só da ocorrência `dataOriginal` da série. Marcar numa
+   * concluída tira a conclusão, e concluir uma "Não fiz" tira a marca: quem
+   * cuida disso é a API, numa alteração só.
+   */
+  async definirNaoFeita(
+    alvo: AlvoOcorrencia,
+    naoFeita: boolean,
+  ): Promise<number> {
+    const corpo =
+      alvo.dataOriginal === null
+        ? { naoFeita }
+        : { naoFeita, dataOriginal: alvo.dataOriginal };
+    const res = await requisicaoService.fetch(
+      `/tarefas/${String(alvo.tarefaId)}/nao-feita`,
+      { method: "PUT", body: JSON.stringify(corpo) },
+    );
+    return alteracaoIdDa(res, "Não foi possível alterar a tarefa.");
+  }
+
+  /**
    * `PATCH /tarefas/:id` de mover (fase 14): só `data` e/ou `hora` (`null` =
    * dia inteiro), o que mudou. Numa ocorrência de série, vai com o `escopo`
    * e a `dataOriginal` (a original, não a mostrada); a API anda a série por

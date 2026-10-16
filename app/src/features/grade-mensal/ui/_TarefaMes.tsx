@@ -1,10 +1,11 @@
-import { CircleCheck } from "lucide-react";
+import type { CSSProperties } from "react";
 
-import { useCorDaTarefa } from "@/entities/categoria";
+import { useCorDaTarefa, type CorDaTarefa } from "@/entities/categoria";
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
 import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
+import { MarcadorDaLinha } from "./_MarcadorDaLinha";
 import { ALTURA_DA_LINHA_PX } from "./_medidas";
 import { nomeDaTarefa } from "./_textos";
 
@@ -18,23 +19,38 @@ type PropsTarefaMes = {
 
 /**
  * As classes da linha: a sem hora é um bloco preenchido (a cor vem no
- * `style`); a com hora, só texto, mais apagado na concluída.
+ * `style`), ou em contorno na "Não fiz" (a borda na cor, sem fundo, com o
+ * texto do tema); a com hora, só texto, mais apagado na concluída.
  */
-function classesDaLinha({ hora, concluida }: Ocorrencia): string {
+function classesDaLinha({ hora, concluida, naoFeita }: Ocorrencia): string {
   if (hora === null) {
-    return "font-medium";
+    return naoFeita ? "border font-medium text-foreground" : "font-medium";
   }
   return concluida
     ? "text-muted-foreground hover:bg-sobreposicao"
     : "text-foreground hover:bg-sobreposicao";
 }
 
+/** As cores da sem hora, para `style`: o fundo e o texto da cor; na "Não fiz", só a borda. */
+function corDaLinha(
+  { hora, naoFeita }: Ocorrencia,
+  cor: CorDaTarefa,
+): CSSProperties {
+  if (hora !== null) {
+    return {};
+  }
+  return naoFeita
+    ? { borderColor: cor.fundo }
+    : { backgroundColor: cor.fundo, color: cor.texto };
+}
+
 /**
  * Uma tarefa numa linha da célula do Mês (e do popover do dia), como no
  * Google: a sem hora num bloco preenchido na cor da categoria; a com hora sem
  * fundo, com um ponto da cor e a hora antes do título. A concluída fica
- * riscada, com a cor esmaecida. O título longo é cortado com reticências.
- * Pressionar e arrastar a move para outro dia.
+ * riscada, com a cor esmaecida. A "Não fiz" fica em contorno (a sem hora) ou
+ * com o ponto vazado (a com hora), e com o ✕ antes do título. O título longo
+ * é cortado com reticências. Pressionar e arrastar a move para outro dia.
  */
 export function TarefaMes({
   ocorrencia,
@@ -54,10 +70,7 @@ export function TarefaMes({
       onPointerDown={(evento) => {
         arraste?.aoPressionar(ocorrencia, evento, aoComecarArraste);
       }}
-      style={{
-        height: ALTURA_DA_LINHA_PX,
-        ...(hora === null && { backgroundColor: cor.fundo, color: cor.texto }),
-      }}
+      style={{ height: ALTURA_DA_LINHA_PX, ...corDaLinha(ocorrencia, cor) }}
       className={cn(
         "flex w-full min-w-0 shrink-0 items-center gap-1 rounded px-1.5 text-left text-xs select-none",
         concluida && "line-through",
@@ -65,19 +78,7 @@ export function TarefaMes({
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
     >
-      {hora === null ? (
-        <CircleCheck aria-hidden className="size-3.5 shrink-0" />
-      ) : (
-        <>
-          <span
-            aria-hidden
-            data-testid="ponto-da-cor"
-            className="mx-0.75 size-2 shrink-0 rounded-full"
-            style={{ backgroundColor: cor.fundo }}
-          />
-          <span className="shrink-0">{hora}</span>{" "}
-        </>
-      )}
+      <MarcadorDaLinha ocorrencia={ocorrencia} cor={cor.fundo} />
       <span className={cn("min-w-0 truncate", hora !== null && "font-medium")}>
         {ocorrencia.titulo}
       </span>

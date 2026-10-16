@@ -1,14 +1,15 @@
 import type { Ocorrencia } from "@/entities/ocorrencia";
 
 /**
- * O nome acessível da tarefa: "título[, hora][, concluída]", o mesmo da grade
- * de horários (fase 09).
+ * O nome acessível da tarefa: "título[, hora][, concluída | não feita]", o
+ * mesmo da grade de horários (fase 09).
  */
 export function nomeDaTarefa(ocorrencia: Ocorrencia): string {
   return [
     ocorrencia.titulo,
     ocorrencia.hora,
     ocorrencia.concluida ? "concluída" : null,
+    ocorrencia.naoFeita ? "não feita" : null,
   ]
     .filter((parte): parte is string => parte !== null)
     .join(", ");

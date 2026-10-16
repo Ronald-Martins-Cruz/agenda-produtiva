@@ -11,9 +11,10 @@ export type ValorAlteracoes = {
   /**
    * O ponto único onde o `alteracaoId` de toda alteração é guardado: chame
    * logo depois que a API responder (criar, editar, concluir, desmarcar,
-   * mover, excluir). Cada chamada substitui a anterior, mesmo com o mesmo id.
-   * Também decide o aviso do canto: concluir, desmarcar, mover e excluir
-   * abrem o aviso de desfazer; criar e editar só fecham o aviso aberto (o
+   * marcar ou desmarcar o "Não fiz", mover, excluir). Cada chamada substitui
+   * a anterior, mesmo com o mesmo id. Também decide o aviso do canto:
+   * concluir, desmarcar, o "Não fiz", mover e excluir abrem o aviso de
+   * desfazer; criar e editar só fecham o aviso aberto (o
    * `alteracaoId` dele deixou de ser o último). A função é estável.
    */
   registrar: (id: number, acao: AcaoAlteracao) => void;

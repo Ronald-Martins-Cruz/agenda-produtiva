@@ -21,7 +21,7 @@ function escaparRegex(texto: string): string {
  *   de outubro de 2026") e `data-data="2026-10-12"`; a de hoje tem
  *   `aria-current="date"`;
  * - o número do dia é o botão "Abrir o dia <data por extenso>";
- * - as tarefas são botões com o nome "título[, hora][, concluída]";
+ * - as tarefas são botões com o nome "título[, hora][, concluída | não feita]";
  * - o "+N mais" abre o popover do dia (um `dialog` com o nome da data por
  *   extenso), com todas as tarefas do dia e o botão "Fechar".
  *
@@ -94,6 +94,14 @@ export class GradeMensal {
    */
   pontoDaCor(tarefa: Locator): Locator {
     return tarefa.getByTestId("ponto-da-cor");
+  }
+
+  /**
+   * O ✕ antes do título, na tarefa "Não fiz" (fase 34; na com hora, entre a
+   * hora e o título). Decorativo, sem papel: por `data-testid`.
+   */
+  marcaNaoFiz(tarefa: Locator): Locator {
+    return tarefa.getByTestId("marca-nao-fiz");
   }
 
   /** O "+N mais" de uma célula. */

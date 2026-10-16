@@ -316,3 +316,33 @@ mantendo o que protegiam (tabela no handoff). Nenhum cenário saiu.
 vez sobre o estado que vai à `main`.
 
 ---
+
+## Fase 34 — "Não fiz" na tela
+
+**Retomada, sem erro do construtor.** O primeiro subcoordenador e o
+construtor dele foram parados pelo usuário, com o código no disco e sem
+handoff. O segundo construtor partiu do disco, achou e consertou um defeito
+(no Mês, o ponto da com hora não ficava vazado) e reconstruiu a etapa
+vermelha por mutação, uma por comportamento central, registrada no handoff.
+
+**O fundo "vazio" da "Não fiz" na grade é o `--background`, não
+transparente.** *(Construtor, aceito pelo revisor.)* É a superfície da grade,
+e o bloco transparente deixaria as linhas das horas atravessarem o texto. No
+Mês e no "+N mais" a linha não tem fundo, e aparece a célula ou o
+`--popover`. A borda do bloco é de 1 px; o ponto e o quadradinho vazados, de
+2 px.
+
+**O ✕ é um componente da entidade** (`MarcaNaoFiz`, em
+`entities/ocorrencia/ui`), porque três features o usam, e o nome acessível da
+tarefa ganha ", não feita", como o ", concluída". *(Construtor, aceito pelo
+revisor.)* O fantasma do arraste fica em contorno sem o ✕, porque não tem
+ícone nenhum.
+
+**O % do dia depois do "Não fiz" é conferido no Mês**, porque a fase 36 tirou
+o % de hoje e dos dias futuros do cabeçalho do Dia e da Semana. A pizza da
+gaveta não tem cenário próprio: é o planejado, que o "Não fiz" não muda.
+*(Construtor, aceito pelo revisor.)*
+
+**No §5.6 do design, a linha "Não fiz" vem antes da categoria**, depois da
+data e da repetição, como no código, e não "logo depois do título".
+*(Subcoordenador, pela anotação do revisor.)*

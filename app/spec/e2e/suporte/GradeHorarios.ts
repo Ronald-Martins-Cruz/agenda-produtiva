@@ -31,7 +31,7 @@ function escaparRegex(texto: string): string {
  *   ("Dia inteiro, terça-feira, 6 de outubro de 2026");
  * - a calha das horas (grupo "Horas", rótulos "01:00" a "23:00");
  * - uma coluna por dia ("Horários de terça-feira, 6 de outubro de 2026");
- * - as tarefas, botões com o nome "título[, hora][, concluída]";
+ * - as tarefas, botões com o nome "título[, hora][, concluída | não feita]";
  * - a linha da hora atual ("Hora atual, 10:00").
  *
  * Os dias são passados pela data por extenso, como no cabeçalho das colunas.
@@ -103,6 +103,14 @@ export class GradeHorarios {
     return onde.getByRole("button", {
       name: new RegExp(`^${escaparRegex(titulo)}(, |$)`),
     });
+  }
+
+  /**
+   * O ✕ antes do título, na tarefa "Não fiz" (fase 34). Decorativo, sem
+   * papel: por `data-testid`.
+   */
+  marcaNaoFiz(tarefa: Locator): Locator {
+    return tarefa.getByTestId("marca-nao-fiz");
   }
 
   /** A tarefa pelo nome acessível inteiro ("Caminhada, 07:00, concluída"). */

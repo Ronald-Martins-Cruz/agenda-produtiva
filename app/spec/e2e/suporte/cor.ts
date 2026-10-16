@@ -93,3 +93,48 @@ export async function coresDe(elemento: Locator): Promise<Cores> {
     return { fundo: estilo.backgroundColor, texto: estilo.color };
   });
 }
+
+/** A borda de um elemento: a cor computada e a largura, em px. */
+export type Borda = { cor: string; largura: number };
+
+/**
+ * A borda computada de um elemento, quando os quatro lados têm a mesma cor e
+ * a mesma largura; `null` quando diferem. Sem borda (`border-style: none`), a
+ * largura é 0.
+ */
+export async function bordaDe(elemento: Locator): Promise<Borda | null> {
+  return elemento.evaluate((el) => {
+    const estilo = getComputedStyle(el);
+    const lados = ["top", "right", "bottom", "left"].map((lado) => ({
+      cor: estilo.getPropertyValue(`border-${lado}-color`),
+      largura: Number.parseFloat(estilo.getPropertyValue(`border-${lado}-width`)),
+    }));
+    const [primeiro] = lados;
+    if (primeiro === undefined) {
+      return null;
+    }
+    const iguais = lados.every(
+      (lado) => lado.cor === primeiro.cor && lado.largura === primeiro.largura,
+    );
+    return iguais ? primeiro : null;
+  });
+}
+
+/**
+ * O fundo que aparece atrás de um elemento: o dele, se ele tem um; senão, o
+ * do ancestral mais próximo que tem (a grade, a célula, o popover). Um fundo
+ * com alfa 0 (`rgba(0, 0, 0, 0)`) é vazio. Saia de cima do elemento com o
+ * mouse antes, para o fundo do hover não entrar na conta.
+ */
+export async function fundoVisivel(elemento: Locator): Promise<string> {
+  return elemento.evaluate((el) => {
+    const vazio = /^rgba\(.*,\s*0\)$/;
+    for (let no: Element | null = el; no !== null; no = no.parentElement) {
+      const fundo = getComputedStyle(no).backgroundColor;
+      if (!vazio.test(fundo) && fundo !== "transparent") {
+        return fundo;
+      }
+    }
+    return getComputedStyle(document.documentElement).backgroundColor;
+  });
+}

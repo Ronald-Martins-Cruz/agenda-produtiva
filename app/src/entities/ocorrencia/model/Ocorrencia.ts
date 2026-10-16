@@ -13,7 +13,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * hora, e menor que ela quer dizer no dia seguinte (23:00 – 07:00).
  * `categoriaId` é a categoria (ou subcategoria) que dá a cor à tarefa
  * (fase 28): a da edição "Esta tarefa", se houver; senão, a da tarefa. Toda
- * tarefa tem uma (fase 27).
+ * tarefa tem uma (fase 27). `naoFeita` é o "Não fiz" (fase 33): a tarefa
+ * fechada sem ser feita, que nunca vem junto com `concluida` (a API garante).
  *
  * `GET /ocorrencias` traz também, antes das outras, as da véspera de `de` que
  * atravessam a meia-noite (handoff 21): só a grade do Dia e da Semana as usa,
@@ -31,6 +32,7 @@ export class Ocorrencia {
     public readonly peso: number,
     public readonly categoriaId: number,
     public readonly concluida: boolean,
+    public readonly naoFeita: boolean,
     public readonly repetida: boolean,
   ) {}
 
@@ -73,6 +75,7 @@ export class Ocorrencia {
     peso,
     categoriaId,
     concluida,
+    naoFeita,
     repetida,
   }: any): Ocorrencia {
     const original: unknown = dataOriginal ?? null;
@@ -89,6 +92,7 @@ export class Ocorrencia {
       Number(peso),
       Number(categoriaId),
       Boolean(concluida),
+      Boolean(naoFeita),
       Boolean(repetida),
     );
   }

@@ -1,9 +1,10 @@
 import { CircleCheck } from "lucide-react";
 
 import { useCorDaTarefa } from "@/entities/categoria";
-import type { Ocorrencia } from "@/entities/ocorrencia";
+import { MarcaNaoFiz, type Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
+import { CLASSES_DO_CONTORNO, corNoEstilo } from "./_contorno";
 import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
 import { nomeDaTarefa } from "./_textos";
 
@@ -15,7 +16,8 @@ type PropsTarefaDiaInteiro = {
 
 /**
  * Uma tarefa sem hora na faixa "dia inteiro": ícone e título numa linha,
- * na cor da categoria (esmaecida e riscada na concluída).
+ * na cor da categoria (esmaecida e riscada na concluída; em contorno, com o
+ * ✕ no lugar do ícone, na "Não fiz").
  * Pressionar e arrastar a move (para outro dia da faixa ou para a grade).
  */
 export function TarefaDiaInteiro({ ocorrencia, aoAbrir, arraste }: PropsTarefaDiaInteiro) {
@@ -33,11 +35,16 @@ export function TarefaDiaInteiro({ ocorrencia, aoAbrir, arraste }: PropsTarefaDi
       className={cn(
         "flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1 rounded px-1.5 text-left text-xs font-medium select-none",
         ocorrencia.concluida && "line-through",
+        ocorrencia.naoFeita && CLASSES_DO_CONTORNO,
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
-      style={{ backgroundColor: cor.fundo, color: cor.texto }}
+      style={corNoEstilo(ocorrencia.naoFeita, cor)}
     >
-      <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+      {ocorrencia.naoFeita ? (
+        <MarcaNaoFiz />
+      ) : (
+        <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+      )}
       <span className="min-w-0 truncate">{ocorrencia.titulo}</span>
     </button>
   );

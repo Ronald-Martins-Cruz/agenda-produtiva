@@ -9,12 +9,13 @@ export function textoDaHora(minutos: number): string {
   return `${String(horas).padStart(2, "0")}:${String(resto).padStart(2, "0")}`;
 }
 
-/** O nome acessível da tarefa: "título[, hora][, concluída]". */
+/** O nome acessível da tarefa: "título[, hora][, concluída | não feita]". */
 export function nomeDaTarefa(ocorrencia: Ocorrencia): string {
   return [
     ocorrencia.titulo,
     ocorrencia.hora,
     ocorrencia.concluida ? "concluída" : null,
+    ocorrencia.naoFeita ? "não feita" : null,
   ]
     .filter((parte): parte is string => parte !== null)
     .join(", ");

@@ -17,16 +17,14 @@ import {
 import { PopoverCriacao, useCriacao } from "@/features/criar-tarefa";
 import { AvisoDoCanto } from "@/features/desfazer-tarefa";
 import { PopoverDetalhes, useDetalhes } from "@/features/detalhes-tarefa";
-import { GradeHorarios } from "@/features/grade-horarios";
-import { GradeMensal, periodoDaGrade } from "@/features/grade-mensal";
-import { ArrastarTarefas } from "@/features/mover-tarefa";
+import { periodoDaGrade } from "@/features/grade-mensal";
 import {
   IndicadorProdutividade,
   PainelProdutividade,
 } from "@/features/produtividade";
 import { useHoje } from "@/shared/hooks";
-import { semanaDe } from "@/shared/lib/data-civil";
 
+import { GradeDaVisao } from "./_GradeDaVisao";
 import { ProvedorAnaliseDaRota } from "./_ProvedorAnaliseDaRota";
 import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
 
@@ -61,10 +59,11 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * grades: um abrir fecha o outro. Os dois popovers ficam dentro dos
  * provedores, porque salvar, concluir e excluir chamam o `recarregar`.
  *
- * O arraste (fase 14) envolve a grade da visão e lhe passa o encaixe
- * (`ArrastarTarefas`), também dentro dos provedores: mover chama o
- * `recarregar` e guarda o `alteracaoId`. O aviso do canto (fase 15) fica ao
- * lado dos popovers, dentro dos provedores: "Desfazer" recarrega.
+ * A grade da visão (`GradeDaVisao`) vem com o arraste (fase 14) e o clique
+ * no ícone das tarefas (ajuste da v2.1), também dentro dos provedores:
+ * mover e alternar a situação chamam o `recarregar` e guardam o
+ * `alteracaoId`. O aviso do canto (fase 15) fica ao lado dos popovers,
+ * dentro dos provedores: "Desfazer" recarrega.
  *
  * O "hoje" vem do relógio da tela (`useHoje`, fase 17), o mesmo da linha da
  * hora: com a agenda aberta, ele muda sozinho na virada do dia, e o destaque,
@@ -122,26 +121,13 @@ export function RotaAgenda({ visao }: { visao: Visao }) {
           </ProvedorAnaliseDaRota>
         </NaGaveta>
         <AreaDaAgenda visao={visao} data={data} hoje={dataDeHoje}>
-          <ArrastarTarefas>
-            {(arraste) =>
-              visao === "mes" ? (
-                <GradeMensal
-                  data={data}
-                  hoje={dataDeHoje}
-                  {...encaixes}
-                  aoClicarDia={criarEm}
-                  arraste={arraste}
-                />
-              ) : (
-                <GradeHorarios
-                  dias={visao === "dia" ? [data] : semanaDe(data)}
-                  {...encaixes}
-                  aoClicarHorario={criarEm}
-                  arraste={arraste}
-                />
-              )
-            }
-          </ArrastarTarefas>
+          <GradeDaVisao
+            visao={visao}
+            data={data}
+            hoje={dataDeHoje}
+            encaixes={encaixes}
+            aoCriar={criarEm}
+          />
         </AreaDaAgenda>
         <PopoverCriacao criacao={criacao} />
         <PopoverDetalhes detalhes={detalhes} hoje={dataDeHoje} />

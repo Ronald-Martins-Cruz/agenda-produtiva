@@ -1,26 +1,35 @@
-import { CircleCheck } from "lucide-react";
-
 import { useCorDaTarefa } from "@/entities/categoria";
-import { MarcaNaoFiz, type Ocorrencia } from "@/entities/ocorrencia";
+import { AlternadorDaSituacao, type Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
 import { CLASSES_DO_CONTORNO, corNoEstilo } from "./_contorno";
-import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoAlternarSituacao,
+  EncaixeArraste,
+} from "./_interacoes";
 import { nomeDaTarefa } from "./_textos";
 
 type PropsTarefaDiaInteiro = {
   ocorrencia: Ocorrencia;
   aoAbrir?: AoAbrirTarefa | undefined;
+  aoAlternar?: AoAlternarSituacao | undefined;
   arraste?: EncaixeArraste | undefined;
 };
 
 /**
  * Uma tarefa sem hora na faixa "dia inteiro": ícone e título numa linha,
- * na cor da categoria (esmaecida e riscada na concluída; em contorno, com o
- * ✕ no lugar do ícone, na "Não fiz").
- * Pressionar e arrastar a move (para outro dia da faixa ou para a grade).
+ * na cor da categoria (esmaecida e riscada na concluída; em contorno na
+ * "Não fiz"). O ícone é o da situação (`AlternadorDaSituacao`), e o clique
+ * nele a alterna sem abrir os detalhes. Pressionar e arrastar a move (para
+ * outro dia da faixa ou para a grade).
  */
-export function TarefaDiaInteiro({ ocorrencia, aoAbrir, arraste }: PropsTarefaDiaInteiro) {
+export function TarefaDiaInteiro({
+  ocorrencia,
+  aoAbrir,
+  aoAlternar,
+  arraste,
+}: PropsTarefaDiaInteiro) {
   const cor = useCorDaTarefa(ocorrencia);
   return (
     <button
@@ -40,11 +49,7 @@ export function TarefaDiaInteiro({ ocorrencia, aoAbrir, arraste }: PropsTarefaDi
       )}
       style={corNoEstilo(ocorrencia.naoFeita, cor)}
     >
-      {ocorrencia.naoFeita ? (
-        <MarcaNaoFiz />
-      ) : (
-        <CircleCheck aria-hidden className="size-3.5 shrink-0" />
-      )}
+      <AlternadorDaSituacao ocorrencia={ocorrencia} aoAlternar={aoAlternar} />
       <span className="min-w-0 truncate">{ocorrencia.titulo}</span>
     </button>
   );

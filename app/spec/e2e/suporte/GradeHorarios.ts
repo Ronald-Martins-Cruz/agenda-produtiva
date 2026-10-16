@@ -1,5 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 
+import {
+  alternadorDa,
+  iconeConcluidaDa,
+  iconePendenteDa,
+  NOMES_DO_ALTERNADOR,
+} from "./alternador";
 import type { PontoDeArraste } from "./arrastar";
 
 /** Retângulo de um elemento na página, em px (o `boundingBox` do Playwright). */
@@ -16,9 +22,12 @@ const NOME_RECOLHER = "Recolher a faixa de dia inteiro";
  */
 const PEGA_X = 20;
 const PEGA_Y = 4;
-/** Qualquer botão da grade que não é tarefa: o "+N mais" e o de expandir ou recolher a faixa. */
+/**
+ * Qualquer botão da grade que não é tarefa: o "+N mais", o de expandir ou
+ * recolher a faixa e o ícone que alterna a situação, dentro da tarefa.
+ */
 const NAO_E_TAREFA = new RegExp(
-  `^(?!(${NOME_MAIS.source.slice(1, -1)}|${NOME_EXPANDIR}|${NOME_RECOLHER})$)`,
+  `^(?!(${NOME_MAIS.source.slice(1, -1)}|${NOME_EXPANDIR}|${NOME_RECOLHER}|${NOMES_DO_ALTERNADOR.join("|")})$)`,
 );
 
 function escaparRegex(texto: string): string {
@@ -31,7 +40,8 @@ function escaparRegex(texto: string): string {
  *   ("Dia inteiro, terça-feira, 6 de outubro de 2026");
  * - a calha das horas (grupo "Horas", rótulos "01:00" a "23:00");
  * - uma coluna por dia ("Horários de terça-feira, 6 de outubro de 2026");
- * - as tarefas, botões com o nome "título[, hora][, concluída | não feita]";
+ * - as tarefas, botões com o nome "título[, hora][, concluída | não feita]",
+ *   com o ícone que alterna a situação dentro (outro botão);
  * - a linha da hora atual ("Hora atual, 10:00").
  *
  * Os dias são passados pela data por extenso, como no cabeçalho das colunas.
@@ -111,6 +121,24 @@ export class GradeHorarios {
    */
   marcaNaoFiz(tarefa: Locator): Locator {
     return tarefa.getByTestId("marca-nao-fiz");
+  }
+
+  /**
+   * O ícone que alterna a situação, dentro da tarefa: "Concluir", "Marcar
+   * como não feita" ou "Marcar como pendente".
+   */
+  alternador(tarefa: Locator): Locator {
+    return alternadorDa(tarefa);
+  }
+
+  /** O círculo vazio da tarefa pendente. */
+  iconePendente(tarefa: Locator): Locator {
+    return iconePendenteDa(tarefa);
+  }
+
+  /** O círculo com o ✓ da tarefa concluída. */
+  iconeConcluida(tarefa: Locator): Locator {
+    return iconeConcluidaDa(tarefa);
   }
 
   /** A tarefa pelo nome acessível inteiro ("Caminhada, 07:00, concluída"). */

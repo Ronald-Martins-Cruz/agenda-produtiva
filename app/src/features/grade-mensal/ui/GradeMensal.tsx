@@ -6,7 +6,12 @@ import { mesmoMes, type DataCivil } from "@/shared/lib/data-civil";
 
 import { agruparPorDia, semanasDaGrade } from "../model";
 import { CelulaDia } from "./_CelulaDia";
-import type { AoAbrirTarefa, AoClicarDia, EncaixeArraste } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoAlternarSituacao,
+  AoClicarDia,
+  EncaixeArraste,
+} from "./_interacoes";
 
 type PropsGradeMensal = {
   /** Um dia do mês exibido (a data da URL). */
@@ -16,6 +21,8 @@ type PropsGradeMensal = {
   rascunho?: Rascunho | null;
   /** O clique numa tarefa, na célula ou no popover do dia (abre os detalhes). */
   aoAbrirTarefa?: AoAbrirTarefa;
+  /** O clique no ícone de uma tarefa sem hora (alterna a situação dela). */
+  aoAlternarSituacao?: AoAlternarSituacao;
   /** O clique no espaço livre de um dia (abre a criação sem hora). */
   aoClicarDia?: AoClicarDia;
   /** O arraste das tarefas (fase 14): mudar o dia soltando noutra célula. */
@@ -35,6 +42,7 @@ export function GradeMensal({
   hoje,
   rascunho = null,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   aoClicarDia,
   arraste,
 }: PropsGradeMensal) {
@@ -64,6 +72,7 @@ export function GradeMensal({
           tarefas={porDia.get(dia) ?? NENHUMA}
           fantasma={rascunho?.data === dia ? rascunho : null}
           aoAbrirTarefa={aoAbrirTarefa}
+          aoAlternarSituacao={aoAlternarSituacao}
           aoClicarDia={aoClicarDia}
           arraste={arraste}
         />

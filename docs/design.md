@@ -427,11 +427,25 @@ Cada tarefa tem a cor da categoria dela, e a subcategoria usa a da categoria
 e a tarefa da faixa "dia inteiro" têm o fundo da cor e o texto em contraste
 (§6). A concluída continua riscada, com a cor esmaecida. A "Não fiz" (§2)
 fica em contorno, sem riscado: o fundo vazio (aparece a grade), a borda na
-cor da categoria e um ✕ antes do título, no lugar do ícone, com o texto e o
+cor da categoria e o ✕ como ícone, antes do título, com o texto e o
 ✕ na cor de texto do tema (§6). Vale para o bloco, para as duas partes da
 meia-noite e para a faixa "dia inteiro". O bloco que anda no arraste (§5.8)
 tem a cor da tarefa (em contorno, na "Não fiz"); o fantasma da criação
 (§5.5) fica com a cor neutra, porque não espera a escolha da categoria.
+
+**O ícone da tarefa** (ajuste da v2.1, 16/10/2026), antes do título, diz em
+que pé ela está e a alterna: o círculo vazio na pendente, o círculo com o ✓
+na concluída e o ✕ na "Não fiz". Um clique nele leva a pendente a
+concluída, a concluída a "Não fiz" e a "Não fiz" de volta a pendente, sem
+abrir os detalhes (§2: marcar "Não fiz" numa concluída tira a conclusão). Na
+repetida, vale só para a ocorrência, sem perguntar o escopo, como nos
+detalhes (§5.6). Cada passo tem o aviso de desfazer (§5.9), e a falha vai
+para o mesmo canto ("Não foi possível alterar a tarefa."). Enquanto um passo
+espera a API, outro clique na mesma tarefa não faz nada. O clique no resto
+da tarefa continua abrindo os detalhes, e pressionar e arrastar pelo ícone
+move a tarefa, como no resto dela (§5.8). Vale para o bloco, para as duas
+partes da meia-noite e para a faixa "dia inteiro".
+
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
 número do dia abre a visão Dia.
@@ -452,6 +466,9 @@ contorno (o fundo vazio e a borda na cor), e a com hora com um ponto vazado
 (só a borda, na cor) no lugar do cheio e o ✕ entre a hora e o título. O
 texto e o ✕ ficam na cor de texto do tema (§6). Vale também no popover do
 "+N mais", que marca o número de hoje como a célula (`aria-current="date"`).
+A sem hora tem o ícone da tarefa (§5.3), que a alterna no clique, na célula
+e no popover do "+N mais" (que continua aberto); a com hora fica com o ponto
+da cor, sem o ícone, e se alterna pelos detalhes.
 
 ### 5.5 Criar
 
@@ -509,7 +526,8 @@ da conclusão ("Marcar como concluída" ou "Marcar como não concluída"); a
 "Não fiz" tem **"Desmarcar 'Não fiz'"** e "Marcar como concluída". Marcar
 "Não fiz" numa concluída tira a conclusão, e concluir uma "Não fiz" tira a
 marca (§2). Na repetida, o "Não fiz" vale só para a ocorrência, sem
-perguntar o escopo, como a conclusão. Esc fecha.
+perguntar o escopo, como a conclusão. A situação também se alterna sem
+abrir os detalhes, pelo ícone da tarefa nas grades (§5.3). Esc fecha.
 
 ### 5.7 Página de edição
 
@@ -1165,6 +1183,7 @@ As do [escopo da v2.1](plano/v2.1/escopo.md) (§6).
 | 7 | Hoje mostra a carga planejada, não o %. O % por dia fica nos dias até ontem. |
 | 8 | A carga mostra pontos e horas ("12 pts · 5 h"), só no Dia e na Semana. |
 | 9 | As preferências ficam num diálogo aberto pelo menu do avatar. A primeira é a visão em que a agenda abre. |
+| 10 | *(ajuste de 16/10/2026, depois da entrega)* O ícone da tarefa nas grades alterna a situação: pendente → concluída → "Não fiz" → pendente, sem abrir os detalhes. A pendente deixa de mostrar o ✓. |
 
 As decisões técnicas da montagem e da construção da v2.1 estão em
 [plano/v2.1/decisoes.md](plano/v2.1/decisoes.md).

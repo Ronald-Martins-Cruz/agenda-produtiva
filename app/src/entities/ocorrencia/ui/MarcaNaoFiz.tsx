@@ -6,8 +6,9 @@ type PropsMarcaNaoFiz = { className?: string };
 
 /**
  * O ✕ da tarefa "Não fiz" (fase 34), antes do título: na cor do texto em
- * volta e do tamanho do ícone da tarefa, que ele substitui nas grades.
- * Decorativo: o nome da tarefa já diz "não feita".
+ * volta e do tamanho dos ícones da tarefa. Nas grades, é o ícone da "Não
+ * fiz" no `AlternadorDaSituacao`. Decorativo: o nome da tarefa já diz "não
+ * feita".
  */
 export function MarcaNaoFiz({ className }: PropsMarcaNaoFiz) {
   return (

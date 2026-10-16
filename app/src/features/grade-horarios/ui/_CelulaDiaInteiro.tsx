@@ -7,6 +7,7 @@ import { divisaoDaFaixa } from "../model";
 import { FantasmaDiaInteiro } from "./_FantasmaDiaInteiro";
 import type {
   AoAbrirTarefa,
+  AoAlternarSituacao,
   AoClicarHorario,
   EncaixeArraste,
 } from "./_interacoes";
@@ -22,6 +23,7 @@ type PropsCelulaDiaInteiro = {
   /** A tarefa sem hora sendo criada neste dia (o fantasma), ou `null`. */
   fantasma: Rascunho | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoAlternarSituacao?: AoAlternarSituacao | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
   arraste?: EncaixeArraste | undefined;
 };
@@ -39,6 +41,7 @@ export function CelulaDiaInteiro({
   aoExpandir,
   fantasma,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   aoClicarHorario,
   arraste,
 }: PropsCelulaDiaInteiro) {
@@ -64,6 +67,7 @@ export function CelulaDiaInteiro({
           key={ocorrencia.chave}
           ocorrencia={ocorrencia}
           aoAbrir={aoAbrirTarefa}
+          aoAlternar={aoAlternarSituacao}
           arraste={arraste}
         />
       ))}

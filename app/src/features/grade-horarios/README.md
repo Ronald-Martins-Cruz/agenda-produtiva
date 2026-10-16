@@ -37,18 +37,30 @@ esmaecida. A "Não fiz" (fase 34) fica em contorno, sem riscado
 (`ui/_contorno.ts`): a borda na cor da categoria (`borderColor`, o `fundo`
 de `useCorDaTarefa`), o fundo da grade (`bg-background`, que cobre as linhas
 das horas) e o texto do tema (`text-foreground`), com o ✕ (`MarcaNaoFiz` de
-`@/entities/ocorrencia`, `data-testid="marca-nao-fiz"`) no lugar do ícone. O
+`@/entities/ocorrencia`, `data-testid="marca-nao-fiz"`) como ícone. O
 fantasma da criação continua na cor neutra (`bg-tarefa`): ele não
 espera a escolha da categoria.
 
+## O ícone (ajuste da v2.1)
+
+O ícone antes do título, no bloco (nas duas partes da meia-noite) e na
+faixa, é o `AlternadorDaSituacao` de `@/entities/ocorrencia`: o círculo vazio
+na pendente (`data-testid="icone-pendente"`), o círculo com o ✓ na concluída
+(`icone-concluida`) e o ✕ na "Não fiz". Com `aoAlternarSituacao`, ele é um
+botão dentro do da tarefa ("Concluir", "Marcar como não feita" ou "Marcar
+como pendente"): o clique chama `aoAlternarSituacao(ocorrencia)` e não sobe,
+e o `pointerdown` sobe (arrastar pelo ícone move a tarefa).
+
 ## Interface pública
 
-- `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoClicarHorario?, arraste? })`: um
+- `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoAlternarSituacao?, aoClicarHorario?, arraste? })`: um
   dia no Dia, sete na Semana. Precisa estar dentro de um `ProvedorOcorrencias`
   (a rota o põe em volta da casca).
 - Encaixes da fase 12 (a rota liga às features de criação e de detalhes):
   - `aoAbrirTarefa(ocorrencia, ancora: DOMRect)`: o clique numa tarefa (faixa
     ou bloco); `ancora` é o retângulo dela na hora do clique;
+  - `aoAlternarSituacao(ocorrencia)` (ajuste da v2.1, a rota liga à feature
+    `alternar-situacao`): o clique no ícone de uma tarefa;
   - `aoClicarHorario({ data, hora }, ancora)`: o clique num horário vazio da
     coluna, com `hora` no começo do trecho de `MINUTOS_TRECHO_CLIQUE` (30 min)
     clicado (`minutoNaColuna` + `inicioDoTrecho`, em `model/horario.ts`) e

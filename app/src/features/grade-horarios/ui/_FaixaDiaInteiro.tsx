@@ -9,6 +9,7 @@ import { faixaTransborda, type TarefasDoDia } from "../model";
 import { CelulaDiaInteiro } from "./_CelulaDiaInteiro";
 import type {
   AoAbrirTarefa,
+  AoAlternarSituacao,
   AoClicarHorario,
   EncaixeArraste,
 } from "./_interacoes";
@@ -19,6 +20,7 @@ type PropsFaixaDiaInteiro = {
   /** A tarefa sendo criada; aparece aqui quando não tem hora. */
   rascunho: Rascunho | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoAlternarSituacao?: AoAlternarSituacao | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
   arraste?: EncaixeArraste | undefined;
 };
@@ -37,6 +39,7 @@ export function FaixaDiaInteiro({
   porDia,
   rascunho,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   aoClicarHorario,
   arraste,
 }: PropsFaixaDiaInteiro) {
@@ -87,6 +90,7 @@ export function FaixaDiaInteiro({
             rascunho?.data === dia && rascunho.hora === null ? rascunho : null
           }
           aoAbrirTarefa={aoAbrirTarefa}
+          aoAlternarSituacao={aoAlternarSituacao}
           aoClicarHorario={aoClicarHorario}
           arraste={arraste}
         />

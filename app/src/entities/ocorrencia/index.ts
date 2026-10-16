@@ -1,4 +1,10 @@
-export { Ocorrencia } from "./model";
+export { Ocorrencia, proximaSituacao } from "./model";
+export type { Situacao } from "./model";
 export { OcorrenciaService, ocorrenciaService } from "./api";
-export { MarcaNaoFiz, ProvedorOcorrencias, useOcorrencias } from "./ui";
+export {
+  AlternadorDaSituacao,
+  MarcaNaoFiz,
+  ProvedorOcorrencias,
+  useOcorrencias,
+} from "./ui";
 export type { ValorOcorrencias } from "./ui";

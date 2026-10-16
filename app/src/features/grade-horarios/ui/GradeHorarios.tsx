@@ -17,6 +17,7 @@ import { ColunaHorarios } from "./_ColunaHorarios";
 import { FaixaDiaInteiro } from "./_FaixaDiaInteiro";
 import type {
   AoAbrirTarefa,
+  AoAlternarSituacao,
   AoClicarHorario,
   EncaixeArraste,
 } from "./_interacoes";
@@ -34,6 +35,8 @@ type PropsGradeHorarios = {
   rascunho?: Rascunho | null;
   /** O clique numa tarefa (abre os detalhes). */
   aoAbrirTarefa?: AoAbrirTarefa;
+  /** O clique no ícone de uma tarefa (alterna a situação dela). */
+  aoAlternarSituacao?: AoAlternarSituacao;
   /** O clique num horário vazio ou no espaço livre da faixa (abre a criação). */
   aoClicarHorario?: AoClicarHorario;
   /** O arraste das tarefas (fase 14): mudar o dia e a hora soltando. */
@@ -69,6 +72,7 @@ export function GradeHorarios({
   dias,
   rascunho = null,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   aoClicarHorario,
   arraste,
 }: PropsGradeHorarios) {
@@ -89,6 +93,7 @@ export function GradeHorarios({
         porDia={porDia}
         rascunho={rascunho}
         aoAbrirTarefa={aoAbrirTarefa}
+        aoAlternarSituacao={aoAlternarSituacao}
         aoClicarHorario={aoClicarHorario}
         arraste={arraste}
       />
@@ -108,6 +113,7 @@ export function GradeHorarios({
                 minutosAgora={dia === agora.data ? agora.minutos : null}
                 fantasma={fantasmaDaColuna(rascunho, dia)}
                 aoAbrirTarefa={aoAbrirTarefa}
+                aoAlternarSituacao={aoAlternarSituacao}
                 aoClicarHorario={aoClicarHorario}
                 arraste={arraste}
               />

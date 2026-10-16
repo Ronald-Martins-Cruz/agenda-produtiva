@@ -10,6 +10,12 @@ import type { InicioTarefa } from "@/entities/tarefa";
 export type AoAbrirTarefa = (ocorrencia: Ocorrencia, ancora: DOMRect) => void;
 
 /**
+ * O clique no ícone de uma tarefa (ajuste da v2.1: alterna a situação dela).
+ * Mesma forma do `AoAlternarSituacao` de `@/features/alternar-situacao`.
+ */
+export type AoAlternarSituacao = (ocorrencia: Ocorrencia) => void;
+
+/**
  * O clique num horário vazio da coluna (`hora` no começo do trecho clicado)
  * ou no espaço livre da faixa "dia inteiro" (`hora` nula). `ancora` é o
  * trecho clicado (ou a célula da faixa) na tela.

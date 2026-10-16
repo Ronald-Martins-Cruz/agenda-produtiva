@@ -1,6 +1,8 @@
 import { dataCivil, type DataCivil } from "@/shared/lib/data-civil";
 import { minutosDaHora } from "@/shared/lib/hora";
 
+import type { Situacao } from "./situacao";
+
 const MINUTOS_NA_HORA = 60;
 const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
 
@@ -39,6 +41,14 @@ export class Ocorrencia {
   /** Identidade estável na lista: a tarefa e, numa série, a data original. */
   get chave(): string {
     return `${String(this.tarefaId)}|${this.dataOriginal ?? ""}`;
+  }
+
+  /** Pendente, concluída ou "Não fiz". */
+  get situacao(): Situacao {
+    if (this.naoFeita) {
+      return "naoFeita";
+    }
+    return this.concluida ? "concluida" : "pendente";
   }
 
   /** O minuto do dia em que começa (0 a 1439), ou `null` sem hora. */

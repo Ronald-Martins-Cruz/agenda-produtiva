@@ -1,13 +1,24 @@
 import type { Locator, Page } from "@playwright/test";
 
+import {
+  alternadorDa,
+  iconeConcluidaDa,
+  iconePendenteDa,
+  NOMES_DO_ALTERNADOR,
+} from "./alternador";
 import { contraste } from "./cor";
 
 /** Retângulo de um elemento na página, em px (o `boundingBox` do Playwright). */
 export type Caixa = { x: number; y: number; width: number; height: number };
 
 const NOME_MAIS = /^\+\d+ mais$/;
-/** Qualquer botão da célula ou do popover que não é tarefa: o "+N mais", o número do dia e o Fechar. */
-const NAO_E_TAREFA = /^(?!(\+\d+ mais|Abrir o dia .*|Fechar)$)/;
+/**
+ * Qualquer botão da célula ou do popover que não é tarefa: o "+N mais", o
+ * número do dia, o Fechar e o ícone que alterna a situação, dentro da tarefa.
+ */
+const NAO_E_TAREFA = new RegExp(
+  `^(?!(${NOME_MAIS.source.slice(1, -1)}|Abrir o dia .*|Fechar|${NOMES_DO_ALTERNADOR.join("|")})$)`,
+);
 
 function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -22,6 +33,7 @@ function escaparRegex(texto: string): string {
  *   `aria-current="date"`;
  * - o número do dia é o botão "Abrir o dia <data por extenso>";
  * - as tarefas são botões com o nome "título[, hora][, concluída | não feita]";
+ *   a sem hora tem dentro o ícone que alterna a situação (outro botão);
  * - o "+N mais" abre o popover do dia (um `dialog` com o nome da data por
  *   extenso), com todas as tarefas do dia e o botão "Fechar".
  *
@@ -102,6 +114,24 @@ export class GradeMensal {
    */
   marcaNaoFiz(tarefa: Locator): Locator {
     return tarefa.getByTestId("marca-nao-fiz");
+  }
+
+  /**
+   * O ícone que alterna a situação, dentro da tarefa sem hora: "Concluir",
+   * "Marcar como não feita" ou "Marcar como pendente".
+   */
+  alternador(tarefa: Locator): Locator {
+    return alternadorDa(tarefa);
+  }
+
+  /** O círculo vazio da tarefa pendente sem hora. */
+  iconePendente(tarefa: Locator): Locator {
+    return iconePendenteDa(tarefa);
+  }
+
+  /** O círculo com o ✓ da tarefa concluída sem hora. */
+  iconeConcluida(tarefa: Locator): Locator {
+    return iconeConcluidaDa(tarefa);
   }
 
   /** O "+N mais" de uma célula. */

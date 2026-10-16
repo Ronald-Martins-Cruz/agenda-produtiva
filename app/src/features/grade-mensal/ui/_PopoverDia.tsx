@@ -14,7 +14,11 @@ import {
   PopoverTrigger,
 } from "@/shared/shadcn/popover";
 
-import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoAlternarSituacao,
+  EncaixeArraste,
+} from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
 import { NumeroDoPopover } from "./_NumeroDoPopover";
 import { TarefaMes } from "./_TarefaMes";
@@ -28,6 +32,7 @@ type PropsPopoverDia = {
   /** Quantas não couberam na célula (o N do "+N mais"). */
   ocultas: number;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoAlternarSituacao?: AoAlternarSituacao | undefined;
   arraste?: EncaixeArraste | undefined;
 };
 
@@ -44,6 +49,7 @@ export function PopoverDia({
   tarefas,
   ocultas,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   arraste,
 }: PropsPopoverDia) {
   const [aberto, setAberto] = useState(false);
@@ -93,6 +99,7 @@ export function PopoverDia({
               key={ocorrencia.chave}
               ocorrencia={ocorrencia}
               aoAbrir={aoAbrirTarefa}
+              aoAlternar={aoAlternarSituacao}
               arraste={arraste}
               aoComecarArraste={() => {
                 setAberto(false);

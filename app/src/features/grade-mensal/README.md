@@ -10,20 +10,28 @@ riscadas, com a cor esmaecida. A "Não fiz" (fase 34) fica sem riscado, com o
 ✕ (`MarcaNaoFiz` de `@/entities/ocorrencia`) antes do título: a sem hora em
 contorno (a borda na cor, sem fundo, com o texto do tema), e a com hora com o
 ponto vazado (só a borda na cor) e o ✕ entre a hora e o título
-(`_MarcadorDaLinha`). Quando não cabem todas, a última linha é "+N mais", que abre um
+(`_MarcadorDaLinha`). O ícone da sem hora é o `AlternadorDaSituacao` de
+`@/entities/ocorrencia` (ajuste da v2.1): o círculo vazio na pendente, o
+círculo com o ✓ na concluída e o ✕ na "Não fiz"; com `aoAlternarSituacao`,
+o clique nele alterna a situação, também no popover do "+N mais", que
+continua aberto. A com hora fica com o ponto, sem o ícone. Quando não cabem todas, a última linha é "+N mais", que abre um
 popover com o dia inteiro. O número do dia abre a visão Dia. A grade só
 desenha o que vem de `GET /ocorrencias` (pelo `useOcorrencias` de
 `@/entities/ocorrencia`).
 
 ## Interface pública
 
-- `GradeMensal({ data, hoje, rascunho?, aoAbrirTarefa?, aoClicarDia?, arraste? })`: precisa estar dentro de um
+- `GradeMensal({ data, hoje, rascunho?, aoAbrirTarefa?, aoAlternarSituacao?, aoClicarDia?, arraste? })`: precisa estar dentro de um
   `ProvedorOcorrencias` **e** de um `ProvedorProdutividade` (`@/entities/produtividade`): cada
   célula desenha o `PercentualDoDia`, em `absolute` no canto da faixa do número (fora do fluxo, para
   não mudar o N do "+N mais").
 - Encaixes da fase 12 (a rota liga às features de criação e de detalhes):
   - `aoAbrirTarefa(ocorrencia, ancora: DOMRect)`: o clique numa tarefa, na célula ou no popover
     do dia; `ancora` é o retângulo da tarefa na hora do clique;
+  - `aoAlternarSituacao(ocorrencia)` (ajuste da v2.1, a rota liga à feature
+    `alternar-situacao`): o clique no ícone de uma tarefa sem hora, na célula
+    ou no popover do dia (um botão dentro do da tarefa, "Concluir", "Marcar
+    como não feita" ou "Marcar como pendente");
   - `aoClicarDia({ data, hora: null }, ancora)`: o clique no espaço livre da célula (fora do
     número, das tarefas e do "+N mais"; o que vem do popover do dia, por portal, não conta);
     `ancora` é a célula;

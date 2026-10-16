@@ -32,13 +32,13 @@ apaga ou reescreve dado (decisões da montagem).
 Uma fase ⬜ fica **pronta** quando todas as fases da coluna "Depende de"
 estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
-| # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
-|---|---|---|---|---|---|---|
-| 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | ✅ concluída | — | `65587b8` | [33](handoffs/33-nao-fiz-api.md) |
-| 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | ✅ concluída | — | `44b83b0` | [34](handoffs/34-nao-fiz-tela.md) |
-| 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ✅ concluída | — | `41073e4` | [35](handoffs/35-carga-api.md) |
-| 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | ✅ concluída | — | `673466d` | [36](handoffs/36-carga-tela.md) |
-| 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | ✅ concluída | — | `199431a` | [37](handoffs/37-preferencias.md) |
+| #   | Fase                                                      | Depende de | Situação    | Vaga | Commit    | Handoff                           |
+| --- | --------------------------------------------------------- | ---------- | ----------- | ---- | --------- | --------------------------------- |
+| 33  | ["Não fiz" na API](fases/33-nao-fiz-api.md)               | —          | ✅ concluída | —    | `65587b8` | [33](handoffs/33-nao-fiz-api.md)  |
+| 34  | ["Não fiz" na tela](fases/34-nao-fiz-tela.md)             | 33         | ✅ concluída | —    | `44b83b0` | [34](handoffs/34-nao-fiz-tela.md) |
+| 35  | [Carga planejada na API](fases/35-carga-api.md)           | —          | ✅ concluída | —    | `41073e4` | [35](handoffs/35-carga-api.md)    |
+| 36  | [A carga no cabeçalho dos dias](fases/36-carga-tela.md)   | 35         | ✅ concluída | —    | `673466d` | [36](handoffs/36-carga-tela.md)   |
+| 37  | [Preferências: a visão inicial](fases/37-preferencias.md) | —          | ✅ concluída | —    | `199431a` | [37](handoffs/37-preferencias.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -65,12 +65,12 @@ e com banco de testes e portas próprios no `api/.env.test` dela. Nenhuma tem
 receita do handoff da 01b (`docs/plano/v1/handoffs/01b-vagas.md`). São no
 máximo três fases ao mesmo tempo, uma por vaga.
 
-| Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
-|---|---|---|---|---|---|
-| principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
-| 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
-| 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
+| Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
+| --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
+| principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
 
@@ -84,6 +84,25 @@ máximo três fases ao mesmo tempo, uma por vaga.
 - **Preferências** (37 ✅): o menu do avatar abre as Preferências, e a
   agenda abre na visão escolhida.
 - **Entrega** (todas ✅): tag `v2.1`, em 16/10/2026.
+
+## Ajustes depois da entrega
+
+Pedidos do usuário depois da tag `v2.1`, pequenos demais para uma fase: sem
+contrato nem handoff, feitos direto na worktree principal, com teste e o
+design atualizado. Não mudam a API nem o banco.
+
+- **O ícone da tarefa alterna a situação** (16/10/2026): antes, toda tarefa
+  mostrava o ✓ desde o começo, e concluir ou marcar "Não fiz" pedia abrir os
+  detalhes. Agora o ícone antes do título diz a situação (círculo vazio na
+  pendente, ✓ na concluída, ✕ na "Não fiz") e é clicável: pendente →
+  concluída → "Não fiz" → pendente, sem abrir os detalhes, com o aviso de
+  desfazer de cada passo. Vale no bloco, nas duas partes da meia-noite, na
+  faixa "dia inteiro" e nas sem hora do Mês (também no "+N mais"); a com hora
+  do Mês fica com o ponto da cor, sem o ícone. Os botões dos detalhes
+  continuam. Usa as rotas de sempre (`PUT /tarefas/:id/conclusao` e
+  `/nao-feita`). Design §5.3, §5.4, §5.6 e §11 (v2.1, decisão 10); a feature
+  nova `features/alternar-situacao` e o `AlternadorDaSituacao` de
+  `entities/ocorrencia`; E2E em `app/spec/e2e/alternador.spec.ts`.
 
 ## Pendências abertas
 

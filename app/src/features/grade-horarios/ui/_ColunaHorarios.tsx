@@ -8,6 +8,7 @@ import { BlocoTarefa } from "./_BlocoTarefa";
 import { cliqueNaColuna } from "./_cliqueNaColuna";
 import type {
   AoAbrirTarefa,
+  AoAlternarSituacao,
   AoClicarHorario,
   EncaixeArraste,
 } from "./_interacoes";
@@ -24,6 +25,7 @@ type PropsColunaHorarios = {
    */
   fantasma: { rascunho: Rascunho & { hora: string }; trecho: Intervalo } | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoAlternarSituacao?: AoAlternarSituacao | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
   arraste?: EncaixeArraste | undefined;
 };
@@ -42,6 +44,7 @@ export function ColunaHorarios({
   minutosAgora,
   fantasma,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   aoClicarHorario,
   arraste,
 }: PropsColunaHorarios) {
@@ -65,6 +68,7 @@ export function ColunaHorarios({
             key={bloco.ocorrencia.chave}
             bloco={bloco}
             aoAbrir={aoAbrirTarefa}
+            aoAlternar={aoAlternarSituacao}
             arraste={arraste}
           />
         ))}

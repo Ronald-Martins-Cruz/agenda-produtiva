@@ -8,7 +8,12 @@ import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
 
 import { divisaoDaCelula, linhasQueCabem } from "../model";
 import { FantasmaMes } from "./_FantasmaMes";
-import type { AoAbrirTarefa, AoClicarDia, EncaixeArraste } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoAlternarSituacao,
+  AoClicarDia,
+  EncaixeArraste,
+} from "./_interacoes";
 import { ALTURA_DA_LINHA_PX, ESPACO_ENTRE_LINHAS_PX } from "./_medidas";
 import { NumeroDaCelula } from "./_NumeroDaCelula";
 import { PopoverDia } from "./_PopoverDia";
@@ -24,6 +29,7 @@ type PropsCelulaDia = {
   /** A tarefa sendo criada neste dia (a linha fantasma), ou `null`. */
   fantasma: Rascunho | null;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
+  aoAlternarSituacao?: AoAlternarSituacao | undefined;
   aoClicarDia?: AoClicarDia | undefined;
   arraste?: EncaixeArraste | undefined;
 };
@@ -57,6 +63,7 @@ export function CelulaDia({
   tarefas,
   fantasma,
   aoAbrirTarefa,
+  aoAlternarSituacao,
   aoClicarDia,
   arraste,
 }: PropsCelulaDia) {
@@ -112,6 +119,7 @@ export function CelulaDia({
             key={ocorrencia.chave}
             ocorrencia={ocorrencia}
             aoAbrir={aoAbrirTarefa}
+            aoAlternar={aoAlternarSituacao}
             arraste={arraste}
           />
         ))}
@@ -122,6 +130,7 @@ export function CelulaDia({
             tarefas={tarefas}
             ocultas={ocultas}
             aoAbrirTarefa={aoAbrirTarefa}
+            aoAlternarSituacao={aoAlternarSituacao}
             arraste={arraste}
           />
         ) : null}

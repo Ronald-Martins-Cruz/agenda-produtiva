@@ -4,7 +4,11 @@ import { useCorDaTarefa, type CorDaTarefa } from "@/entities/categoria";
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
-import type { AoAbrirTarefa, EncaixeArraste } from "./_interacoes";
+import type {
+  AoAbrirTarefa,
+  AoAlternarSituacao,
+  EncaixeArraste,
+} from "./_interacoes";
 import { MarcadorDaLinha } from "./_MarcadorDaLinha";
 import { ALTURA_DA_LINHA_PX } from "./_medidas";
 import { nomeDaTarefa } from "./_textos";
@@ -12,6 +16,8 @@ import { nomeDaTarefa } from "./_textos";
 type PropsTarefaMes = {
   ocorrencia: Ocorrencia;
   aoAbrir?: AoAbrirTarefa | undefined;
+  /** O clique no ícone da sem hora (alterna a situação dela). */
+  aoAlternar?: AoAlternarSituacao | undefined;
   arraste?: EncaixeArraste | undefined;
   /** Roda quando o arraste desta tarefa começa (o popover do dia se fecha). */
   aoComecarArraste?: (() => void) | undefined;
@@ -49,12 +55,15 @@ function corDaLinha(
  * Google: a sem hora num bloco preenchido na cor da categoria; a com hora sem
  * fundo, com um ponto da cor e a hora antes do título. A concluída fica
  * riscada, com a cor esmaecida. A "Não fiz" fica em contorno (a sem hora) ou
- * com o ponto vazado (a com hora), e com o ✕ antes do título. O título longo
- * é cortado com reticências. Pressionar e arrastar a move para outro dia.
+ * com o ponto vazado (a com hora), e com o ✕ antes do título. Na sem hora, o
+ * ícone é o da situação, e o clique nele a alterna sem abrir os detalhes. O
+ * título longo é cortado com reticências. Pressionar e arrastar a move para
+ * outro dia.
  */
 export function TarefaMes({
   ocorrencia,
   aoAbrir,
+  aoAlternar,
   arraste,
   aoComecarArraste,
 }: PropsTarefaMes) {
@@ -78,7 +87,11 @@ export function TarefaMes({
         arraste?.arrastada === ocorrencia.chave && "opacity-40",
       )}
     >
-      <MarcadorDaLinha ocorrencia={ocorrencia} cor={cor.fundo} />
+      <MarcadorDaLinha
+        ocorrencia={ocorrencia}
+        cor={cor.fundo}
+        aoAlternar={aoAlternar}
+      />
       <span className={cn("min-w-0 truncate", hora !== null && "font-medium")}>
         {ocorrencia.titulo}
       </span>

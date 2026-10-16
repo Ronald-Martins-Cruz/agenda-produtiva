@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 34 (vaga 1) · **Vagas:** montadas em `../agenda-vagas/{1,2,3}`
-**Última atualização:** 15/10/2026 · **Último commit integrado:** `673466d` (fase 36)
+**Em andamento:** — (todas as fases concluídas) · **Vagas:** removidas no fim da v2.1
+**Última atualização:** 16/10/2026 · **Último commit integrado:** `44b83b0` (fase 34)
 
 ---
 
@@ -35,7 +35,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | # | Fase | Depende de | Situação | Vaga | Commit | Handoff |
 |---|---|---|---|---|---|---|
 | 33 | ["Não fiz" na API](fases/33-nao-fiz-api.md) | — | ✅ concluída | — | `65587b8` | [33](handoffs/33-nao-fiz-api.md) |
-| 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | 🔄 em andamento | 1 | — | — |
+| 34 | ["Não fiz" na tela](fases/34-nao-fiz-tela.md) | 33 | ✅ concluída | — | `44b83b0` | [34](handoffs/34-nao-fiz-tela.md) |
 | 35 | [Carga planejada na API](fases/35-carga-api.md) | — | ✅ concluída | — | `41073e4` | [35](handoffs/35-carga-api.md) |
 | 36 | [A carga no cabeçalho dos dias](fases/36-carga-tela.md) | 35 | ✅ concluída | — | `673466d` | [36](handoffs/36-carga-tela.md) |
 | 37 | [Preferências: a visão inicial](fases/37-preferencias.md) | — | ✅ concluída | — | `199431a` | [37](handoffs/37-preferencias.md) |
@@ -68,7 +68,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga | Pasta | Banco de testes | API de teste | App de teste | Fase |
 |---|---|---|---|---|---|
 | principal | este repositório | `agenda_teste` | 4001 | 4173 | — |
-| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | 34 |
+| 1 | `../agenda-vagas/1` | `agenda_teste_1` | 4011 | 4183 | — |
 | 2 | `../agenda-vagas/2` | `agenda_teste_2` | 4021 | 4193 | — |
 | 3 | `../agenda-vagas/3` | `agenda_teste_3` | 4031 | 4203 | — |
 
@@ -83,7 +83,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
   futuros dizem quantos pontos e horas estão planejados neles.
 - **Preferências** (37 ✅): o menu do avatar abre as Preferências, e a
   agenda abre na visão escolhida.
-- **Entrega** (todas ✅): tag `v2.1`.
+- **Entrega** (todas ✅): tag `v2.1`, em 16/10/2026.
 
 ## Pendências abertas
 
@@ -96,9 +96,10 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
 **Da v2.1:**
 
 - **Versão do `openapi.yaml`** (fase 35): ficou em `0.10.0` de propósito,
-  porque a 33, a 35 e a 37 mexem no contrato ao mesmo tempo. Sobe uma vez,
-  na última fase da v2.1 que tocar o contrato. O `openapi.html` continua sem
-  regenerar, como antes.
+  porque a 33, a 35 e a 37 mexeram no contrato ao mesmo tempo, e a 34 e a 36
+  não o tocam. Nenhuma fase da v2.1 subiu a versão: fica para a próxima fase
+  que tocar o contrato (`0.11.0`). O `openapi.html` continua sem regenerar,
+  como antes.
 - **Números da massa fixos** (fase 35): os testes `dosDias` de
   `GestorAnalise.spec.ts` e `AnaliseControlador.spec.ts` fixam números da
   massa do usuário 1 em outubro (114 pontos, a semana de 04 a 10/10). Se a 33
@@ -123,6 +124,15 @@ do plano. As que uma fase da v2.1 resolve ou toca dizem qual.
   Semana, algumas continuam e passam sempre, porque o cabeçalho não desenha %
   de hoje em diante (`jornada.spec.ts` passo 4, o "antes" da virada em
   `produtividade.spec.ts` e `virada-do-dia.spec.ts`).
+- **A aparência da "Não fiz" está escrita em cinco lugares** (fase 34,
+  revisor): `grade-horarios/ui/_contorno.ts`, `grade-mensal/ui/_TarefaMes.tsx`,
+  `grade-mensal/ui/_MarcadorDaLinha.tsx`, `mover-tarefa/ui/_CaixaDoFantasma.tsx`
+  e `detalhes-tarefa/ui/_QuadradinhoDaTarefa.tsx`. A cor sai de um ponto só,
+  mas mudar a aparência pede cinco edições. Um auxiliar de estilo em
+  `@/entities/categoria` juntaria isso.
+- **Nenhum teste prova que a carga não muda com o "Não fiz"** (fases 35/36 ×
+  33/34, revisor): hoje vale porque a soma nem recebe o estado da tarefa. A
+  regra está no `decisoes.md`; faltaria um caso no Vitest (`Carga.spec.ts`).
 
 **Da v2:**
 

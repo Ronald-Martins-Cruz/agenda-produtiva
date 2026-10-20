@@ -52,3 +52,5 @@ Os caminhos abaixo sao relativos ao diretorio `api/`; ou seja, partem de
 - `.env.development.example`, `.env.test.example` e `.env.production.example`:
   modelos separados das variaveis de cada ambiente.
 - `sql/teste/`: massa de dados de teste (DML).
+- `sql/papel-api.sql`: o papel so de DML com que a API conecta (README, "Uma
+  vez so").

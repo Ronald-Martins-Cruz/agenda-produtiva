@@ -8,9 +8,8 @@ type DadosUsuario = {
 
 /**
  * Entidade completa do usuario, como ela existe no banco. Carrega `senhaHash` e
- * `ativo`, que nunca devem atravessar a fronteira HTTP: para isso existem
- * `UsuarioAutenticado`, no modulo de autenticacao, e o retorno do
- * `GestorUsuario`.
+ * `ativo`, que nunca devem atravessar a fronteira HTTP: para isso existe
+ * `UsuarioAutenticado`, no modulo de autenticacao.
  */
 export class Usuario {
   readonly id: number;

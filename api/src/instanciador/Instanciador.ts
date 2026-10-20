@@ -4,7 +4,6 @@ import { GestorExcecaoHttp } from "../excecoes/GestorExcecaoHttp.js";
 import { AutenticacaoMiddleware } from "../infraestrutura/AutenticacaoMiddleware.js";
 import { EmissorTokenSessaoJWT } from "../infraestrutura/EmissorTokenSessaoJWT.js";
 import { ExceptionMiddleware } from "../infraestrutura/ExceptionMiddleware.js";
-import { GeradorHashSenhaBcrypt } from "../infraestrutura/GeradorHashSenhaBcrypt.js";
 import { GestorCookie } from "../infraestrutura/GestorCookie.js";
 import { LoggerWinston } from "../infraestrutura/LoggerWinston.js";
 import { VerificadorSenhaBcrypt } from "../infraestrutura/VerificadorSenhaBcrypt.js";
@@ -16,7 +15,6 @@ import { ValidadorAlteracao } from "../modulos/alteracao/ValidadorAlteracao.js";
 import { GestorAnalise } from "../modulos/analise/GestorAnalise.js";
 import { ValidadorAnalise } from "../modulos/analise/ValidadorAnalise.js";
 import { type EmissorTokenSessao } from "../modulos/autenticacao/EmissorTokenSessao.js";
-import { type GeradorHashSenha } from "../modulos/autenticacao/GeradorHashSenha.js";
 import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.js";
 import { ValidadorAutenticacao } from "../modulos/autenticacao/ValidadorAutenticacao.js";
 import { type VerificadorSenha } from "../modulos/autenticacao/VerificadorSenha.js";
@@ -37,16 +35,13 @@ import { GestorTarefa } from "../modulos/tarefa/GestorTarefa.js";
 import { type RepositorioTarefa } from "../modulos/tarefa/RepositorioTarefa.js";
 import { RepositorioTarefaEmBDR } from "../modulos/tarefa/RepositorioTarefaEmBDR.js";
 import { ValidadorTarefa } from "../modulos/tarefa/ValidadorTarefa.js";
-import { GestorUsuario } from "../modulos/usuario/GestorUsuario.js";
 import { type RepositorioUsuario } from "../modulos/usuario/RepositorioUsuario.js";
 import { RepositorioUsuarioEmBDR } from "../modulos/usuario/RepositorioUsuarioEmBDR.js";
-import { ValidadorUsuario } from "../modulos/usuario/ValidadorUsuario.js";
 
 export class Instanciador {
   private autenticacaoMiddleware?: AutenticacaoMiddleware;
   private emissorTokenSessao?: EmissorTokenSessao;
   private exceptionMiddleware?: ExceptionMiddleware;
-  private geradorHashSenha?: GeradorHashSenha;
   private gestorAlteracao?: GestorAlteracao;
   private gestorAnalise?: GestorAnalise;
   private gestorAutenticacao?: GestorAutenticacao;
@@ -55,7 +50,6 @@ export class Instanciador {
   private gestorExcecaoHttp?: GestorExcecaoHttp;
   private gestorProdutividade?: GestorProdutividade;
   private gestorTarefa?: GestorTarefa;
-  private gestorUsuario?: GestorUsuario;
   private loggerHttp?: LoggerWinston;
   private relogio?: Relogio;
   private repositorioAlteracao?: RepositorioAlteracao;
@@ -68,7 +62,6 @@ export class Instanciador {
   private validadorProdutividade?: ValidadorProdutividade;
   private validadorTarefa?: ValidadorTarefa;
   private validadorAutenticacao?: ValidadorAutenticacao;
-  private validadorUsuario?: ValidadorUsuario;
   private verificadorSenha?: VerificadorSenha;
   private verificadorTokenSessao?: VerificadorTokenSessao;
 
@@ -183,43 +176,12 @@ export class Instanciador {
     return this.verificadorSenha;
   }
 
-  getGeradorHashSenha(): GeradorHashSenha {
-    if (!this.geradorHashSenha) {
-      this.geradorHashSenha = new GeradorHashSenhaBcrypt(
-        this.configuracaoAutenticacao.pepper,
-        this.configuracaoAutenticacao.bcryptRounds,
-      );
-    }
-
-    return this.geradorHashSenha;
-  }
-
   getRepositorioUsuario(): RepositorioUsuario {
     if (!this.repositorioUsuario) {
       this.repositorioUsuario = new RepositorioUsuarioEmBDR(this.pool);
     }
 
     return this.repositorioUsuario;
-  }
-
-  getGestorUsuario(): GestorUsuario {
-    if (!this.gestorUsuario) {
-      this.gestorUsuario = new GestorUsuario(
-        this.getRepositorioUsuario(),
-        this.getValidadorUsuario(),
-        this.getGeradorHashSenha(),
-      );
-    }
-
-    return this.gestorUsuario;
-  }
-
-  getValidadorUsuario(): ValidadorUsuario {
-    if (!this.validadorUsuario) {
-      this.validadorUsuario = new ValidadorUsuario();
-    }
-
-    return this.validadorUsuario;
   }
 
   getGestorTarefa(): GestorTarefa {

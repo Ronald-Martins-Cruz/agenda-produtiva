@@ -52,6 +52,8 @@ type ManipuladorLogErroHttp = (
 ) => void;
 
 export class LoggerWinston {
+  // Alem das credenciais, o texto da tarefa: titulo e descricao sao dado
+  // pessoal do usuario e nao vao para o arquivo de log.
   private static readonly CHAVES_SENSIVEIS = new Set([
     "cpf",
     "senha",
@@ -59,6 +61,8 @@ export class LoggerWinston {
     "token",
     "authorization",
     "secret",
+    "titulo",
+    "descricao",
   ]);
 
   private readonly winston: WinstonLogger;

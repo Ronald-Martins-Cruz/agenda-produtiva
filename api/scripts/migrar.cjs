@@ -26,6 +26,24 @@ function carregarVariaveis(arquivoEnv) {
   return resultado.parsed ?? {};
 }
 
+/**
+ * Quem conecta para migrar. A API usa um papel so de DML (DB_USER); a
+ * migracao e DDL, entao o par DB_MIGRACAO_USER / DB_MIGRACAO_PASSWORD, quando
+ * existe, traz quem pode criar tabela. Sem ele, vale o DB_USER.
+ */
+function credenciaisDeMigracao(variaveis) {
+  if (variaveis.DB_MIGRACAO_USER) {
+    return {
+      user: variaveis.DB_MIGRACAO_USER,
+      password: obrigatoria(variaveis, "DB_MIGRACAO_PASSWORD"),
+    };
+  }
+  return {
+    user: obrigatoria(variaveis, "DB_USER"),
+    password: obrigatoria(variaveis, "DB_PASSWORD"),
+  };
+}
+
 function hashDe(conteudo) {
   return createHash("sha256").update(conteudo).digest("hex");
 }
@@ -68,8 +86,7 @@ async function migrar(arquivoEnv, opcoes = {}) {
     database: obrigatoria(variaveis, "DB_NAME"),
     host: obrigatoria(variaveis, "DB_HOST"),
     port: Number(variaveis.DB_PORT || 5432),
-    user: obrigatoria(variaveis, "DB_USER"),
-    password: obrigatoria(variaveis, "DB_PASSWORD"),
+    ...credenciaisDeMigracao(variaveis),
   });
   const aplicadas = [];
   const adotadas = [];

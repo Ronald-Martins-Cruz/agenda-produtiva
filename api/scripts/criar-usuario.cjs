@@ -1,10 +1,8 @@
 /**
  * Cria um usuario diretamente no banco, sem passar pela API.
  *
- * Existe por um problema de ovo e galinha: `POST /usuarios` exige sessao
- * valida, e um banco recem-criado nao tem nenhum usuario com quem fazer login.
- * Este script quebra o ciclo — e so para isso. Depois do primeiro usuario, use
- * a API.
+ * E o unico jeito de criar o usuario: a API nao cadastra nem exclui usuario
+ * (design 7), porque a Agenda e de um usuario so.
  *
  * Uso:
  *   pnpm usuario:criar -- "Nome Completo" "email@example.com" "senha-em-claro"
@@ -75,9 +73,9 @@ function inteiroObrigatorioEmIntervalo(nome, minimo, maximo) {
 }
 
 /**
- * As mesmas regras do `ValidadorUsuario`, repetidas aqui de proposito: este
- * script e CommonJS e roda fora do build, entao nao alcanca o schema zod de
- * `src/`. Ao mudar os limites de um lado, ajuste o outro.
+ * As regras do usuario: nome ate 160 e email ate 254 (como a migracao 001),
+ * senha de 8 a 1024 caracteres. O login (`ValidadorAutenticacao`) confere o
+ * email e a senha com os mesmos limites.
  */
 function obterArgumentos() {
   const argumentos = process.argv.slice(2);
@@ -147,7 +145,7 @@ async function executar() {
   await conexao.connect();
   try {
     // O usuario nasce com a lista inicial de categorias (migracao 005), na
-    // mesma transacao do insert, como no `POST /usuarios`.
+    // mesma transacao do insert.
     await conexao.query("begin");
     const { rows } = await conexao.query(
       `

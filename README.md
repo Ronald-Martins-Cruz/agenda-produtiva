@@ -36,7 +36,18 @@ duas coisas e crie o seu usuário:
 
    4710 (app) e 4711 (API) são as portas desta agenda, fora das usuais para
    não colidir com outros projetos. Para trocar, mude nos dois arquivos.
-3. Aplique o schema e crie o seu usuário, dentro de `api/`:
+3. Crie o papel com que a API conecta ao banco, só de DML, dentro de `api/`
+   e conectado ao banco da agenda (o `DB_NAME` do `.env.development`):
+
+   ```powershell
+   psql -U postgres -d nome_do_banco -v senha='uma-senha-nova' -f sql/papel-api.sql
+   ```
+
+   Em `api/.env.development`, `DB_USER=agenda_api` e `DB_PASSWORD` com essa
+   senha; o superusuário vai para `DB_MIGRACAO_USER` e
+   `DB_MIGRACAO_PASSWORD`, que só o `pnpm db:migrar` usa. Rodar o script de
+   novo só troca a senha e refaz os direitos.
+4. Aplique o schema e crie o seu usuário, dentro de `api/`:
 
    ```powershell
    pnpm db:migrar

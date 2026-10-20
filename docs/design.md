@@ -847,7 +847,16 @@ abre a Semana.
 ## 7. Usuário e sessão
 
 - **Um usuário**, com o login que o template já tem (JWT em cookie
-  `httpOnly`).
+  `httpOnly`, `SameSite=strict`). A API não cadastra nem exclui usuário: o
+  único nasce por `pnpm usuario:criar`.
+- **Só o loopback.** API e app escutam em `127.0.0.1`; a Agenda não fica
+  aberta à rede local. O `strict` funciona porque app e API dividem o host
+  `localhost`, e a porta não entra na comparação de site.
+- **Papel só de DML.** A API conecta ao banco como `agenda_api`, que só lê e
+  escreve linhas das tabelas da agenda: não cria tabela nem tem direitos em
+  outros bancos. As migrações (`pnpm db:migrar`) usam o par
+  `DB_MIGRACAO_USER`/`DB_MIGRACAO_PASSWORD`, e as tabelas que elas criam já
+  nascem com os direitos do papel (`api/sql/papel-api.sql`).
 - Toda rota de tarefa, categoria, produtividade, Análise, preferências e
   desfazer exige sessão. Cada tarefa e cada categoria pertencem a um usuário.
   Tarefa ou categoria de outro usuário responde 404, como se não existisse. Na
@@ -939,8 +948,8 @@ preferencia                 as preferências do usuário (v2.1, fase 37)
 
 A linha de `preferencia` nasce no primeiro salvar (`PATCH /preferencias`).
 Sem ela, valem os padrões da API (`VISAO_INICIAL_PADRAO`): por isso a
-migração 009 não cria linha para ninguém, e nem o `POST /usuarios` nem o
-`pnpm usuario:criar` a criam. Que a visão seja uma das três, o banco garante;
+migração 009 não cria linha para ninguém, e o `pnpm usuario:criar` também
+não. Que a visão seja uma das três, o banco garante;
 a API grava sempre as preferências inteiras.
 
 A categoria é obrigatória em `tarefa` e na `ocorrencia` editada (migração
@@ -954,8 +963,7 @@ excluída depois esbarra na chave e é recusado, sem mudar nada. Apagar a
 categoria apaga as subcategorias, e apagar o usuário apaga as categorias
 dele. Que a subcategoria não tenha filhas, a API garante. Todo
 usuário nasce com a lista inicial, pela função `criar_categorias_iniciais`
-(migração 005), que o `POST /usuarios` e o `pnpm usuario:criar` chamam na
-transação do insert.
+(migração 005), que o `pnpm usuario:criar` chama na transação do insert.
 
 A migração 007 (fase 27) só roda na agenda sem tarefas (a v2 começa vazia,
 com as categorias prontas): com qualquer tarefa no banco, ela falha com uma

@@ -110,4 +110,50 @@ describe("migrar.cjs", () => {
 
     expect((await rodar()).aplicadas).toEqual([]);
   });
+
+  // A API conecta com um papel so de DML; a migracao, que e DDL, usa o par
+  // DB_MIGRACAO_USER / DB_MIGRACAO_PASSWORD quando ele existe no .env.
+  describe("credenciais de migracao", () => {
+    async function escreverEnv(linhas: string[]): Promise<string> {
+      const arquivo = path.join(diretorio, ".env.migracao");
+      await fs.writeFile(
+        arquivo,
+        [
+          "ENVIRONMENT=test",
+          `DB_NAME=${env.dbName}`,
+          `DB_HOST=${env.dbHost}`,
+          `DB_PORT=${String(env.dbPort)}`,
+          // Um DB_USER que nao existe: se o migrador o usasse, a conexao cairia.
+          "DB_USER=papel_que_nao_existe",
+          "DB_PASSWORD=nada",
+          ...linhas,
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      return arquivo;
+    }
+
+    it("com DB_MIGRACAO_USER e DB_MIGRACAO_PASSWORD, migra com esse par e nao com o DB_USER", async () => {
+      const arquivoEnv = await escreverEnv([
+        `DB_MIGRACAO_USER=${env.dbUser}`,
+        `DB_MIGRACAO_PASSWORD="${env.dbPassword}"`,
+      ]);
+      await escrever("001-a.sql", "create table a (x int);");
+
+      const r = await migrar(arquivoEnv, { diretorio, schema });
+
+      expect(r.aplicadas).toEqual(["001-a.sql"]);
+      expect(await existe("a")).toBe(true);
+    });
+
+    it("DB_MIGRACAO_USER sem DB_MIGRACAO_PASSWORD e recusado com a variavel no erro", async () => {
+      const arquivoEnv = await escreverEnv([`DB_MIGRACAO_USER=${env.dbUser}`]);
+      await escrever("001-a.sql", "create table a (x int);");
+
+      await expect(migrar(arquivoEnv, { diretorio, schema })).rejects.toThrow(
+        /DB_MIGRACAO_PASSWORD/,
+      );
+    });
+  });
 });

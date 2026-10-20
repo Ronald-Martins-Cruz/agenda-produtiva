@@ -11,7 +11,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     server: {
-      host: "0.0.0.0",
+      // Só o loopback: a Agenda é de um usuário, nesta máquina. O atalho e o
+      // Playwright também falam com 127.0.0.1; `pnpm dev:rede` expõe na rede.
+      host: "127.0.0.1",
       ...(PORTA ? { port: Number(PORTA) } : {}),
       // Ocupada, falha em vez de pular para a seguinte, fora do ORIGIN da API.
       strictPort: true,

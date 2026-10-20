@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.10.0
+  version: 0.11.0
   description: >
-    Contrato HTTP da Agenda. Documenta a autenticacao, os usuarios, as tarefas
+    Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
     produtividade, a Analise por categoria,
     o desfazer da ultima alteracao e as categorias. Datas civis viajam como
@@ -19,8 +19,6 @@ servers:
 tags:
   - name: Autenticacao
     description: Operacoes relacionadas a sessao do usuario do sistema.
-  - name: Usuarios
-    description: Cadastro e exclusao de usuarios do sistema.
   - name: Tarefas
     description: >
       Tarefas avulsas e repetidas (series) e as ocorrencias de um intervalo.
@@ -83,7 +81,7 @@ paths:
               description: Cookie JWT de sessao com HttpOnly, Path e SameSite configurados.
               schema:
                 type: string
-              example: sessao=eyJhbGciOiJIUzI1NiJ9...; Path=/; HttpOnly; SameSite=Lax
+              example: sessao=eyJhbGciOiJIUzI1NiJ9...; Path=/; HttpOnly; SameSite=Strict
           content:
             application/json:
               schema:
@@ -141,83 +139,7 @@ paths:
               description: Cookie de sessao expirado.
               schema:
                 type: string
-              example: sessao=; Path=/; HttpOnly; SameSite=Lax; Expires=Thu, 01 Jan 1970 00:00:00 GMT
-        "500":
-          $ref: "#/components/responses/ErroInterno"
-
-  /usuarios:
-    post:
-      tags:
-        - Usuarios
-      operationId: cadastrarUsuario
-      summary: Cadastra um usuario do sistema
-      description: >
-        Cria um usuario ativo com a senha ja submetida ao hash. Exige sessao
-        valida (qualquer usuario logado pode cadastrar; a API nao trata perfis
-        de acesso). O email e unico, comparado sem diferenciar maiusculas de
-        minusculas; um email ja cadastrado responde 409. A senha nunca e
-        retornada. O usuario nasce com a lista inicial de categorias (Saúde,
-        FAR e Carreira, com as subcategorias).
-      security:
-        - SessaoCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CadastroUsuario"
-            example:
-              nome: Novo Usuario
-              email: novo.usuario@example.com
-              senha: senha-informada
-      responses:
-        "201":
-          description: Usuario cadastrado com sucesso.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RespostaCadastroUsuario"
-        "400":
-          $ref: "#/components/responses/EntradaInvalida"
-        "401":
-          $ref: "#/components/responses/SessaoInvalida"
-        "409":
-          $ref: "#/components/responses/EmailJaCadastrado"
-        "500":
-          $ref: "#/components/responses/ErroInterno"
-
-  /usuarios/{id}:
-    delete:
-      tags:
-        - Usuarios
-      operationId: excluirUsuario
-      summary: Exclui um usuario do sistema
-      description: >
-        Remove definitivamente o usuario informado. Exige sessao valida
-        (qualquer usuario logado pode excluir; a API nao trata perfis de
-        acesso). Nao ha protecao contra o usuario excluir a propria conta.
-      security:
-        - SessaoCookie: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          description: Identificador do usuario do sistema.
-          schema:
-            type: integer
-            minimum: 1
-          example: 5
-      responses:
-        "204":
-          description: Usuario excluido com sucesso.
-        "400":
-          $ref: "#/components/responses/EntradaInvalida"
-        "401":
-          $ref: "#/components/responses/SessaoInvalida"
-        "404":
-          $ref: "#/components/responses/NaoEncontrado"
-        "409":
-          $ref: "#/components/responses/UsuarioComRegistrosVinculados"
+              example: sessao=; Path=/; HttpOnly; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT
         "500":
           $ref: "#/components/responses/ErroInterno"
 
@@ -1476,30 +1398,7 @@ components:
           example:
             codigo: NaoEncontradoException
             errors:
-              - "Usuario nao encontrado"
-    EmailJaCadastrado:
-      description: Ja existe um usuario com o email informado.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Erro"
-          example:
-            codigo: RegraNegocioException
-            errors:
-              - "Email ja cadastrado"
-    UsuarioComRegistrosVinculados:
-      description: >
-        O usuario e referenciado por outros registros e nao pode ser excluido.
-        So ocorre depois que o projeto passa a ter tabelas com chave estrangeira
-        para `usuario`.
-      content:
-        application/json:
-          schema:
-            $ref: "#/components/schemas/Erro"
-          example:
-            codigo: RegraNegocioException
-            errors:
-              - "Usuario possui registros vinculados e nao pode ser excluido"
+              - "Categoria nao encontrada"
     EntradaInvalidaTarefa:
       description: >
         Entrada invalida nas rotas de tarefas (corpo, id ou intervalo): titulo
@@ -2562,60 +2461,6 @@ components:
           format: email
           example: usuario@example.com
 
-    CadastroUsuario:
-      type: object
-      required:
-        - nome
-        - email
-        - senha
-      properties:
-        nome:
-          type: string
-          minLength: 1
-          maxLength: 160
-          example: Novo Usuario
-        email:
-          type: string
-          format: email
-          maxLength: 254
-          example: novo.usuario@example.com
-        senha:
-          type: string
-          minLength: 8
-          maxLength: 1024
-          writeOnly: true
-          example: senha-informada
-
-    RespostaCadastroUsuario:
-      type: object
-      required:
-        - usuario
-      properties:
-        usuario:
-          $ref: "#/components/schemas/UsuarioCadastrado"
-
-    UsuarioCadastrado:
-      type: object
-      required:
-        - id
-        - nome
-        - email
-        - ativo
-      properties:
-        id:
-          type: integer
-          example: 5
-        nome:
-          type: string
-          example: Novo Usuario
-        email:
-          type: string
-          format: email
-          example: novo.usuario@example.com
-        ativo:
-          type: boolean
-          example: true
-
     CorCategoria:
       type: string
       description: >
@@ -2767,4 +2612,4 @@ components:
           items:
             type: string
           example:
-            - Usuario nao encontrado
+            - Categoria nao encontrada

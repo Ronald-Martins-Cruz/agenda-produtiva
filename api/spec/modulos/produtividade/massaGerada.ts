@@ -81,7 +81,7 @@ export async function gravarUsuarios(pool: Pool, ids: number[]): Promise<void> {
     `,
     [ids],
   );
-  // A lista inicial, como o `POST /usuarios` e o `pnpm usuario:criar` dao.
+  // A lista inicial, como o `pnpm usuario:criar` da.
   await pool.query(
     "select criar_categorias_iniciais(id) from unnest($1::bigint[]) as id order by id",
     [ids],

@@ -255,38 +255,4 @@ describe("CategoriaControlador", () => {
     });
   });
 
-  describe("POST /usuarios", () => {
-    it("o usuario criado pela rota ja tem a lista inicial", async () => {
-      const cadastro = await chamar("POST", "/usuarios", {
-        nome: "Usuario com categorias",
-        email: "usuario.categorias@example.com",
-        senha: "senha-valida-123",
-      });
-      expect(cadastro.status).toBe(201);
-      const novo = (cadastro.corpo as { usuario: { id: number } }).usuario.id;
-
-      const { status, corpo } = await chamar(
-        "GET",
-        "/categorias",
-        undefined,
-        novo,
-      );
-
-      expect(status).toBe(200);
-      const nomes = (corpo as CategoriaHttp[]).map((categoria) => [
-        categoria.nome,
-        categoria.cor,
-        categoria.subcategorias.map((subcategoria) => subcategoria.nome),
-      ]);
-      expect(nomes).toEqual([
-        ["Carreira", "azul", ["Concursos", "Faculdade", "Trabalho"]],
-        ["FAR", "rosa", ["Aparência", "Habilidades sociais"]],
-        [
-          "Saúde",
-          "verde",
-          ["Alimentação", "Atividade física", "Sono", "Tratamento da dor"],
-        ],
-      ]);
-    });
-  });
 });

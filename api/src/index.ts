@@ -6,6 +6,13 @@ import { GestorConexao } from "./conexao/GestorConexao.js";
 import { Instanciador } from "./instanciador/Instanciador.js";
 import { registrarRotas } from "./rotas/registrarRotas.js";
 
+/**
+ * So o loopback: a Agenda e de um usuario, nesta maquina (design 7). Sem o
+ * host, o Node escutaria em todas as interfaces e a API ficaria aberta a rede
+ * local, que o firewall do Windows costuma liberar para o node.
+ */
+const HOST_LOCAL = "127.0.0.1";
+
 async function bootstrap(): Promise<void> {
   // Carrega e valida o ambiente cedo: preserva o fail-fast em produção.
   const env = carregarEnv();
@@ -44,7 +51,7 @@ async function bootstrap(): Promise<void> {
   const exceptionMiddleware = instanciador.getExceptionMiddleware();
   app.use(exceptionMiddleware.criarExceptionsHandler());
 
-  app.listen(env.port, () => {
+  app.listen(env.port, HOST_LOCAL, () => {
     console.info(`App rodando em http://localhost:${env.port}`);
   });
 }

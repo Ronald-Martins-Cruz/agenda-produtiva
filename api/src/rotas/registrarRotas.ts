@@ -11,7 +11,6 @@ import { CategoriaControlador } from "../modulos/categoria/CategoriaControlador.
 import { PreferenciaControlador } from "../modulos/preferencia/PreferenciaControlador.js";
 import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
 import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
-import { UsuarioControlador } from "../modulos/usuario/UsuarioControlador.js";
 
 // Composicao das rotas: cria os controladores a partir do instanciador e
 // registra os endpoints de cada dominio. Deve ser chamada depois dos
@@ -24,9 +23,6 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
   const autenticacaoControlador = new AutenticacaoControlador(
     instanciador.getGestorAutenticacao(),
     instanciador.getGestorCookie(),
-  );
-  const usuarioControlador = new UsuarioControlador(
-    instanciador.getGestorUsuario(),
   );
   const tarefaControlador = new TarefaControlador(
     instanciador.getGestorTarefa(),
@@ -63,28 +59,9 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticacaoControlador.logout(req, res);
   });
 
-  // Usuarios. Protegidas apenas pelo autenticador de sessao: o template nasce
-  // sem perfis de acesso, entao qualquer usuario logado pode cadastrar ou
-  // excluir usuarios. Isso e escopo deliberadamente cortado, nao esquecimento.
-  //
-  // PONTO DE EXTENSAO — autorizacao. Quando o projeto precisar de perfis:
-  //   - regra transversal ("so administrador acessa /usuarios"): mais um
-  //     middleware aqui, depois de `autenticador`, lendo
-  //     `req.usuarioIdAutenticado` (ver `RequisicaoAutenticada`);
-  //   - regra que depende do recurso ("nao pode excluir a si mesmo", "so edita
-  //     quem esta na sua equipe"): dentro do `GestorUsuario`, que e quem
-  //     enxerga o registro alvo. Nao tente resolver esse caso no middleware.
-  app.post("/usuarios", autenticador, async (req: Requisicao, res: Resposta) => {
-    await usuarioControlador.cadastrar(req, res);
-  });
-
-  app.delete(
-    "/usuarios/:id",
-    autenticador,
-    async (req: Requisicao, res: Resposta) => {
-      await usuarioControlador.excluir(req, res);
-    },
-  );
+  // Sem rotas de usuario: a Agenda e de um usuario so, que nasce por
+  // `pnpm usuario:criar` (design 7). Cadastrar ou excluir usuario pela API
+  // deixaria qualquer sessao criar contas e apagar a sua.
 
   // Tarefas e ocorrencias. Todas protegidas; o dono vem da sessao e a tarefa de
   // outro usuario responde 404 (design 7).

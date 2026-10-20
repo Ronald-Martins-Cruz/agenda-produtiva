@@ -857,6 +857,8 @@ abre a Semana.
   outros bancos. As migrações (`pnpm db:migrar`) usam o par
   `DB_MIGRACAO_USER`/`DB_MIGRACAO_PASSWORD`, e as tabelas que elas criam já
   nascem com os direitos do papel (`api/sql/papel-api.sql`).
+- As falhas de segurança conhecidas, e para qual cenário cada uma conta,
+  estão em [seguranca.md](seguranca.md).
 - Toda rota de tarefa, categoria, produtividade, Análise, preferências e
   desfazer exige sessão. Cada tarefa e cada categoria pertencem a um usuário.
   Tarefa ou categoria de outro usuário responde 404, como se não existisse. Na

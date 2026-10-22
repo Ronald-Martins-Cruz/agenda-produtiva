@@ -1,4 +1,4 @@
-import { Cell, Pie, PieChart } from "recharts";
+import { Pie, PieChart } from "recharts";
 
 import {
   ChartContainer,
@@ -48,6 +48,15 @@ export function GraficoPizza({
 }: PropsGraficoPizza) {
   const visiveis = fatias.filter((fatia) => fatia.valor > 0);
   const porChave = new Map(visiveis.map((fatia) => [fatia.chave, fatia]));
+  // O Recharts espalha cada item de `data` no setor que o desenha: a cor, o
+  // nome e o papel da fatia vão no próprio item.
+  const setores = visiveis.map((fatia) => ({
+    ...fatia,
+    fill: fatia.cor,
+    "aria-label": fatia.rotulo,
+    role: aoClicar === undefined ? "img" : "button",
+    cursor: aoClicar === undefined ? undefined : "pointer",
+  }));
 
   return (
     <ChartContainer
@@ -70,7 +79,7 @@ export function GraficoPizza({
           }
         />
         <Pie
-          data={visiveis}
+          data={setores}
           dataKey="valor"
           nameKey="chave"
           startAngle={ANGULO_INICIAL}
@@ -84,17 +93,7 @@ export function GraficoPizza({
               aoClicar(fatia.chave);
             }
           }}
-        >
-          {visiveis.map((fatia) => (
-            <Cell
-              key={fatia.chave}
-              fill={fatia.cor}
-              aria-label={fatia.rotulo}
-              role={aoClicar === undefined ? "img" : "button"}
-              cursor={aoClicar === undefined ? undefined : "pointer"}
-            />
-          ))}
-        </Pie>
+        />
       </PieChart>
     </ChartContainer>
   );

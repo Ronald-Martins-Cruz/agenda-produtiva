@@ -17,7 +17,7 @@ import { ValidadorAlteracao } from "../../../src/modulos/alteracao/ValidadorAlte
 import { GestorCategoria } from "../../../src/modulos/categoria/GestorCategoria.js";
 import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { ValidadorCategoria } from "../../../src/modulos/categoria/ValidadorCategoria.js";
-import { dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
+import { type DataCivil, dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { type Ocorrencia } from "../../../src/modulos/tarefa/Ocorrencia.js";
@@ -427,7 +427,7 @@ describe("GestorAlteracao", () => {
    */
   async function serieComExcecoes(inicio: string): Promise<SerieComExcecoes> {
     const d = [0, 1, 2, 3, 4, 5].map((dias) => somarDias(dataCivil(inicio), dias));
-    const [, d1, d2, d3, d4] = d as [string, string, string, string, string, string];
+    const [, d1, d2, d3, d4] = d as [DataCivil, DataCivil, DataCivil, DataCivil, DataCivil, DataCivil];
     const id = await criarSerie(diariaVezes(6), inicio);
     await concluir(id, d1);
     await excluirEsta(id, d2);

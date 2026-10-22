@@ -8,7 +8,8 @@ const loginSchema = z.object(
       .trim()
       .min(1, { error: "email nao pode ser vazio" })
       .max(254, { error: "email deve ter no maximo 254 caracteres" })
-      .email({ error: "email deve ser valido" })
+      // Como checagem, e nao como base: o formato vale depois do `trim`.
+      .check(z.email({ error: "email deve ser valido" }))
       .toLowerCase(),
     senha: z
       .string({ error: "senha deve ser um texto" })

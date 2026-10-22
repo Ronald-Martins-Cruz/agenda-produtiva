@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 import { Button } from "@/shared/shadcn/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/shared/shadcn/field";
@@ -18,7 +18,7 @@ export function FormularioLogin() {
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  async function aoEnviar(evento: FormEvent<HTMLFormElement>): Promise<void> {
+  async function aoEnviar(evento: SubmitEvent<HTMLFormElement>): Promise<void> {
     evento.preventDefault();
     const dados = new FormData(evento.currentTarget);
     setEnviando(true);

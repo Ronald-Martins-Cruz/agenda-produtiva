@@ -13,7 +13,8 @@ entrada); Vitest (testes); JWT/bcrypt (autenticacao); Winston (logging).
 - `build`: compila o TypeScript.
 - `start`: executa a build gerada.
 - `test`: roda a suite no Vitest (`--no-file-parallelism` e obrigatorio, pois os
-  specs compartilham o mesmo banco de teste).
+  specs compartilham o mesmo banco de teste) e recusa `.only` esquecido.
+- `test:only`: o mesmo `test`, mas aceita `.only`, para depurar um teste.
 - `test:server`: sobe a API com `.env.test` para a suite E2E do app.
 - `db:seed`: limpa e popula o banco exclusivo configurado em `.env.test`.
 - `check:static`: roda toda a analise estatica.

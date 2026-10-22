@@ -146,6 +146,8 @@ export default defineConfig([
 
       "@typescript-eslint/switch-exhaustiveness-check": "error",
 
+      "@typescript-eslint/no-deprecated": "error",
+
       "@typescript-eslint/no-unnecessary-condition": "warn",
 
       "no-restricted-imports": noRestrictedImports(padroesGlobaisImportRestrito),

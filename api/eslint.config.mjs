@@ -96,6 +96,8 @@ export default tseslint.config(
       "@typescript-eslint/consistent-type-definitions": "off",
       // `switch` sobre union deve ser exaustivo.
       "@typescript-eslint/switch-exhaustiveness-check": "error",
+      // API marcada `@deprecated` some na proxima versao grande: trocar ja.
+      "@typescript-eslint/no-deprecated": "error",
       // Nao impor `??`: em alguns fluxos, tratar todos os valores falsy como
       // fallback com `||` e intencional e mais claro.
       "@typescript-eslint/prefer-nullish-coalescing": "off",

@@ -1,4 +1,12 @@
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Rectangle,
+  XAxis,
+  YAxis,
+  type BarShapeProps,
+} from "recharts";
 
 import {
   ChartContainer,
@@ -110,16 +118,17 @@ export function GraficoBarras({
             onClick={() => {
               aoClicar?.(serie.chave);
             }}
-          >
-            {linhas.map((linha) => (
-              <Cell
-                key={linha.coluna}
-                aria-label={rotuloDoSegmento(linha, serie.chave) ?? undefined}
+            shape={(retangulo: BarShapeProps) => (
+              <Rectangle
+                {...retangulo}
+                aria-label={
+                  rotuloDoSegmento(retangulo.payload, serie.chave) ?? undefined
+                }
                 role={papel}
                 cursor={aoClicar === undefined ? undefined : "pointer"}
               />
-            ))}
-          </Bar>
+            )}
+          />
         ))}
       </BarChart>
     </ChartContainer>

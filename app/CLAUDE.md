@@ -13,10 +13,11 @@ Design (FSD).
 - `dev`: servidor de desenvolvimento do Vite.
 - `dev:rede`: `dev` exposto na rede local.
 - `build`: `tsc -b && vite build`.
-- `typecheck`: `tsc -b`.
+- `typecheck`: `tsc -b` (`src/` e configs) e, em seguida, `typecheck:e2e`.
 - `typecheck:e2e`: valida os tipos de `spec/**/*.ts` sem emitir artefatos.
-- `lint`: `eslint .`.
-- `test` / `test:e2e`: prepara o banco compartilhado da API e roda o Playwright.
+- `lint`: `eslint . --max-warnings 0` (aviso tambem reprova).
+- `test` / `test:e2e`: prepara o banco compartilhado da API e roda o Playwright;
+  recusam `.only` esquecido (`--forbid-only`).
 - `test:e2e:ui`: prepara o banco uma vez e abre a interface do Playwright.
 - `preview`: serve a build de producao.
 

@@ -6,7 +6,7 @@
 > atualize este arquivo. O comportamento do sistema continua em
 > [design.md](design.md); o cenário de uso está no §7 dele.
 
-## Os dois cenários
+## Os três cenários
 
 - **Local** é o uso para o qual o sistema existe: um usuário, nesta máquina,
   pelo `pnpm dev` que o atalho sobe. API e app escutam só em `127.0.0.1`, o
@@ -14,6 +14,14 @@
   alcança a Agenda é quem controla a sua conta do Windows, inclusive um
   programa rodando nela: esse lê o cookie do Chrome, os `.env` e o banco, e
   nenhuma mudança no código muda isso.
+- **Tailnet** é o Local mais o celular, a partir da v3: o `tailscale serve`
+  publica as portas 4710 (app) e 4711 (API) na tailnet, só na interface do
+  Tailscale, e repassa para o loopback, onde API e app continuam
+  escutando ([design §7](design.md#7-usuário-e-sessão)). Quem alcança a
+  Agenda é quem controla um aparelho da sua tailnet; o Wi-Fi e a internet,
+  não. O celular passa a guardar um cookie de sessão de 30 dias (item 2):
+  tirar o aparelho da tailnet, no painel do Tailscale, corta o acesso na
+  hora.
 - **Publicado** é a hipótese, **não planejada**, de a API e o app ficarem
   alcançáveis por outras pessoas, numa rede ou na internet. Está aqui para
   que a decisão, se um dia vier, parta do que já se sabe.
@@ -25,18 +33,21 @@ profundidade), **Informativo** (não é falha nesse cenário, mas vale saber) e
 
 ## Resumo
 
-| #   | Falha                                                                                           | Local       | Publicado     | Fechar custa       |
-| --- | ----------------------------------------------------------------------------------------------- | ----------- | ------------- | ------------------ |
-| 1   | [Login sem limite de tentativas](#1-login-sem-limite-de-tentativas)                             | Baixa       | Alta          | pequeno            |
-| 2   | [Sessão de 30 dias sem revogação](#2-sessão-de-30-dias-sem-revogação)                           | Baixa       | Média         | médio              |
-| 3   | [Cookie sem `Secure`, tráfego sem TLS](#3-cookie-sem-secure-tráfego-sem-tls)                    | Informativo | Alta          | configuração       |
-| 4   | [Sem cabeçalhos de segurança](#4-sem-cabeçalhos-de-segurança)                                   | Informativo | Média         | pequeno            |
-| 5   | [Servidores de desenvolvimento em uso](#5-servidores-de-desenvolvimento-em-uso)                 | Informativo | Alta          | configuração       |
-| 6   | [Senha: sem troca pela tela, sem segundo fator](#6-senha-sem-troca-pela-tela-sem-segundo-fator) | Baixa       | Média         | médio              |
-| 7   | [CSRF sem token próprio](#7-csrf-sem-token-próprio)                                             | Informativo | Baixa         | médio, dispensável |
-| 8   | [Firewall do Windows libera o `node.exe`](#8-firewall-do-windows-libera-o-nodeexe)              | Baixa       | Não se aplica | configuração       |
-| 9   | [A suíte de testes roda como superusuário](#9-a-suíte-de-testes-roda-como-superusuário)         | Baixa       | Baixa         | médio              |
-| 10  | [`agenda_api` conecta a outros bancos](#10-agenda_api-conecta-a-outros-bancos)                  | Informativo | Informativo   | configuração       |
+| #   | Falha                                                                                           | Local       | Tailnet     | Publicado     | Fechar custa       |
+| --- | ----------------------------------------------------------------------------------------------- | ----------- | ----------- | ------------- | ------------------ |
+| 1   | [Login sem limite de tentativas](#1-login-sem-limite-de-tentativas)                             | Baixa       | Baixa       | Alta          | pequeno            |
+| 2   | [Sessão de 30 dias sem revogação](#2-sessão-de-30-dias-sem-revogação)                           | Baixa       | Baixa       | Média         | médio              |
+| 3   | [Cookie sem `Secure`, tráfego sem TLS](#3-cookie-sem-secure-tráfego-sem-tls)                    | Informativo | Informativo | Alta          | configuração       |
+| 4   | [Sem cabeçalhos de segurança](#4-sem-cabeçalhos-de-segurança)                                   | Informativo | Informativo | Média         | pequeno            |
+| 5   | [Servidores de desenvolvimento em uso](#5-servidores-de-desenvolvimento-em-uso)                 | Informativo | Baixa       | Alta          | configuração       |
+| 6   | [Senha: sem troca pela tela, sem segundo fator](#6-senha-sem-troca-pela-tela-sem-segundo-fator) | Baixa       | Baixa       | Média         | médio              |
+| 7   | [CSRF sem token próprio](#7-csrf-sem-token-próprio)                                             | Informativo | Informativo | Baixa         | médio, dispensável |
+| 8   | [Firewall do Windows libera o `node.exe`](#8-firewall-do-windows-libera-o-nodeexe)              | Baixa       | Baixa       | Não se aplica | configuração       |
+| 9   | [A suíte de testes roda como superusuário](#9-a-suíte-de-testes-roda-como-superusuário)         | Baixa       | Baixa       | Baixa         | médio              |
+| 10  | [`agenda_api` conecta a outros bancos](#10-agenda_api-conecta-a-outros-bancos)                  | Informativo | Informativo | Informativo   | configuração       |
+
+Na Tailnet, só os itens 3, 5 e 8 mudam de leitura; os outros valem como no
+Local, com o celular entre os aparelhos que alcançam a Agenda.
 
 ## Detalhes
 
@@ -81,6 +92,10 @@ A API fala HTTP e o cookie vai com `COOKIE_SECURE=false`.
 
 - **Local, Informativo.** É o certo: não há TLS no loopback e o tráfego não
   sai da máquina.
+- **Tailnet, Informativo.** Entre o celular e o PC, o tráfego vai cifrado
+  pelo WireGuard do Tailscale; o HTTP em claro fica dentro de cada aparelho
+  (o navegador até o túnel, no celular; o `serve` até o loopback, no PC). O
+  `--https` do `serve` é opção documentada no README, sem mudar o código.
 - **Publicado, Alta.** Senha e cookie passam em claro pela rede.
 - **Fechar:** HTTPS na frente (proxy reverso com certificado) e
   `COOKIE_SECURE=true`; o [`.env.production.example`](../api/.env.production.example)
@@ -105,6 +120,12 @@ desenvolvimento do Vite ([iniciar.ps1](../atalho/iniciar.ps1)).
 
 - **Local, Informativo.** É o desenho ("um usuário, nesta máquina, por
   `pnpm dev`", [CLAUDE.md](../CLAUDE.md)).
+- **Tailnet, Baixa.** O Vite e o `tsx watch` ficam alcançáveis pelos
+  aparelhos da sua tailnet, e só por eles: o `serve` publica só as portas
+  4710 e 4711. Quem chega vê o código-fonte do app, como no PC; o Vite só
+  atende os nomes de `HOSTS_PERMITIDOS` e, por padrão, recusa servir os
+  `.env`. Compartilhar o PC com outra conta do Tailscale a poria aqui
+  também.
 - **Publicado, Alta.** Servidor de desenvolvimento nunca vai para a rede: o
   Vite serve o código-fonte, o HMR e o `/@fs/`, e o `tsx watch` recarrega ao
   tocar em arquivo.
@@ -145,6 +166,10 @@ elas não alcançam a Agenda; mas qualquer outro servidor Node desta máquina,
 inclusive `pnpm dev:rede`, fica aberto à rede em que o computador estiver.
 
 - **Local, Baixa.** Não é do repositório: é desta máquina.
+- **Tailnet, Baixa.** O mesmo do Local: o `node.exe` continua no loopback, e
+  quem atende na tailnet é o Tailscale, não o Node. Um `pnpm dev:rede`, que
+  escuta em todas as interfaces, ficaria aberto também à tailnet, além do
+  Wi-Fi.
 - **Publicado, Não se aplica.**
 - **Fechar:** remover as regras em "Firewall do Windows Defender com Segurança
   Avançada", ou `Remove-NetFirewallRule -DisplayName 'node.exe'` como

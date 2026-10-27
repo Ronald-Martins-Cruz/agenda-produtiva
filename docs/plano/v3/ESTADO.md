@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** — (nenhuma fase começou) · **Vagas:** a montar no começo da versão
-**Última atualização:** 27/10/2026 (plano montado) · **Último commit integrado:** — (a `main` está no fim da v2.1, com os ajustes)
+**Em andamento:** 38 (vaga 1), 39 (vaga 2), 40 (vaga 3) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 27/10/2026 (ajuste do E2E na `main`; 38, 39 e 40 em verificação) · **Último commit integrado:** — (a `main` está no fim da v2.1, com os ajustes)
 
 ---
 
@@ -16,7 +16,7 @@
 
 O coordenador confere esta lista antes da fase 38 e para se faltar algo.
 
-- [ ] **O ajuste do bloco agrupado (27/10/2026) está commitado na `main`**, e
+- [x] **O ajuste do bloco agrupado (27/10/2026) está commitado na `main`**, e
   `git status --short` na worktree principal está vazio. Na montagem deste
   plano, os arquivos do ajuste (`grade-horarios/model/grupos.ts`,
   `ui/_BlocoDoGrupo.tsx`, `_ConteudoDoGrupo.tsx`, `_TarefaDoGrupo.tsx`,
@@ -65,9 +65,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
-| 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | ⬜ a fazer | —    | —      | —       |
-| 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | ⬜ a fazer | —    | —      | —       |
-| 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ⬜ a fazer | —    | —      | —       |
+| 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | 🔄 em andamento | 1    | —      | —       |
+| 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | 🔄 em andamento | 2    | —      | —       |
+| 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | 🔄 em andamento | 3    | —      | —       |
 | 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ⬜ a fazer | —    | —      | —       |
 | 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | ⬜ a fazer | —    | —      | —       |
 | 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ⬜ a fazer | —    | —      | —       |
@@ -106,9 +106,9 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 38   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 39   |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | 40   |
 
 ---
 
@@ -136,7 +136,14 @@ ajustes depois da v2.1 fecharam estão riscadas.
 
 **Da v3:**
 
-*(nenhuma ainda)*
+- **Ajuste de 27/10/2026 (`6ee8518`), fora das fases:** o `test:e2e` repete uma vez o
+  teste que falhou (`--retries=1`; o que passa na repetição sai como `flaky`
+  e se registra), e a suíte completa de E2E roda uma vez por fase, depois da
+  revisão (`.claude/agents/*.md`, `continuar.md`, README do plano). As
+  verificações das fases 38, 39 e 40 feitas antes do ajuste continuam
+  valendo: ele não toca o código testado. Motivo: no mesmo dia, uma falha
+  instável fez cada vaga rodar a suíte inteira de novo, e uma suspensão do
+  notebook por bateria (13:45 a 14:44) derrubou as três rodadas de uma vez.
 
 **Da v2.1:**
 

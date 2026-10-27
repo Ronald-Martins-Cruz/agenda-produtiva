@@ -6,10 +6,12 @@ import {
   FormularioLogin,
   useSessao,
 } from "@/features/sessao";
+import { AVISO_SEM_PORTA_DA_API, requisicaoService } from "@/shared/api";
 
 /**
  * `/login`. Com sessão aberta (inclusive logo depois de entrar), segue para a
- * rota guardada em `?volta=` ou para a raiz.
+ * rota guardada em `?volta=` ou para a raiz. Sem `VITE_API_PORTA`, o app não
+ * acha a API, e o login diz o que falta e onde.
  */
 export function RotaLogin() {
   const { estado } = useSessao();
@@ -32,6 +34,9 @@ export function RotaLogin() {
             Entre com seu e-mail e sua senha.
           </p>
         </header>
+        {!requisicaoService.temEndereco && (
+          <p className="text-sm text-destructive">{AVISO_SEM_PORTA_DA_API}</p>
+        )}
         <FormularioLogin />
       </section>
     </main>

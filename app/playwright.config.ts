@@ -1,30 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parseEnv } from "node:util";
+
+import { lerPortas } from "./spec/e2e/suporte/portas";
 
 const diretorioApi = fileURLToPath(new URL("../api/", import.meta.url));
 
-const PORTA_API_PADRAO = 4001;
-const PORTA_APP_PADRAO = 4173;
-
-// Lê só duas chaves do api/.env.test (as portas desta cópia do repositório);
-// nenhum segredo sai do arquivo. Sem arquivo ou sem chave, valem os padrões.
-function lerPortas(): { api: number; app: number } {
-  const arquivo = fileURLToPath(new URL("../api/.env.test", import.meta.url));
-  const variaveis = existsSync(arquivo)
-    ? parseEnv(readFileSync(arquivo, "utf8"))
-    : {};
-  const porta = (valor: string | undefined, padrao: number): number => {
-    const numero = Number(valor);
-    return Number.isInteger(numero) && numero > 0 ? numero : padrao;
-  };
-  return {
-    api: porta(variaveis.PORT, PORTA_API_PADRAO),
-    app: porta(variaveis.PORTA_APP_TESTE, PORTA_APP_PADRAO),
-  };
-}
-
+// As portas desta cópia do repositório, do api/.env.test (PORT e
+// PORTA_APP_TESTE); o acesso.spec.ts lê as mesmas.
 const portas = lerPortas();
 const urlApp = `http://localhost:${portas.app}`;
 
@@ -86,7 +68,11 @@ export default defineConfig({
     {
       command: `pnpm exec vite --host 127.0.0.1 --port ${portas.app} --strictPort`,
       env: {
-        VITE_API_URL: `http://localhost:${portas.api}`,
+        // O app chama a API no host da página, nesta porta.
+        VITE_API_PORTA: String(portas.api),
+        // O acesso.spec.ts confere que o Vite aceita um host da tailnet e
+        // recusa os outros, como no app/.env.development do README.
+        HOSTS_PERMITIDOS: ".ts.net",
       },
       name: "App de teste",
       url: urlApp,

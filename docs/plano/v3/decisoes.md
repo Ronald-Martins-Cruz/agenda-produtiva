@@ -139,3 +139,37 @@ contrato está em `0.11.0`.
 leu, e o design §9 passa a marcar a constante nova como "só no app".
 
 **A tag da versão é `v3.0`.** A pasta não tem ponto (README do plano).
+
+---
+
+## Fase 40 — A Agenda alcançável pelo celular
+
+**Sem `VITE_API_PORTA`, nenhuma requisição sai.** O `RequisicaoService`
+monta a URL uma vez, ao carregar o módulo. Sem a porta (ausente, vazia ou só
+com espaços), ele dá um `console.error` com `AVISO_SEM_PORTA_DA_API`, e todo
+`fetch` rejeita com essa mensagem. Daí o `GET /sessao` falha, a sessão fica
+anônima e a rota cai no login, que mostra o aviso em texto simples (um `<p>`,
+sem `role="alert"`, porque o `alert` do formulário já existe). A mensagem diz
+o que falta e onde, sem número no código. O design §7 diz isso.
+
+**O caso sem porta tem E2E**, que o contrato não pedia: sem teste, uma porta
+padrão poderia voltar sem ninguém notar. O cenário sobe no próprio spec um
+segundo Vite (`createServer` com o `vite.config.ts` de verdade, `envDir:
+false`, porta livre, sem watcher), com o cache de dependências próprio
+(`app/node_modules/.vite-sem-porta`), para não reotimizar o Vite da suíte no
+meio dela. O revisor aceitou. Ele é estável porque a suíte roda com um
+worker só. O `envDir: false` não isola do `process.env`: com
+`VITE_API_PORTA` exportado no shell que roda o E2E, esse cenário falha sem o
+código estar errado.
+
+**As portas de teste saem de `spec/e2e/suporte/portas.ts`** (`lerPortas()`),
+que o `playwright.config.ts` e o `acesso.spec.ts` usam, porque o lint barra o
+`../../` que o spec precisaria para importar o config. Os padrões continuam
+4001 e 4173.
+
+**O `request` do Playwright troca o `Host`**, então o cenário do
+`HOSTS_PERMITIDOS` não precisou de `node:http`.
+
+**"`git grep VITE_API_URL` não acha nada" vale fora de `docs/plano/`.** Os
+contratos, os handoffs e as decisões do plano citam o nome e não mudam. O
+critério da 45 já se limita ao design, ao `CLAUDE.md` e ao README.

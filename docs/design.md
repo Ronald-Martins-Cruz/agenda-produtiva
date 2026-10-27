@@ -877,9 +877,25 @@ abre a Semana.
 - **Um usuário**, com o login que o template já tem (JWT em cookie
   `httpOnly`, `SameSite=strict`). A API não cadastra nem exclui usuário: o
   único nasce por `pnpm usuario:criar`.
-- **Só o loopback.** API e app escutam em `127.0.0.1`; a Agenda não fica
-  aberta à rede local. O `strict` funciona porque app e API dividem o host
-  `localhost`, e a porta não entra na comparação de site.
+- **Só o loopback, e a tailnet pelo `serve`.** API e app escutam em
+  `127.0.0.1`; a Agenda não fica aberta à rede local (o Wi-Fi). O celular
+  chega pela tailnet do Tailscale: o `tailscale serve` publica as portas
+  4710 e 4711 só na interface do Tailscale e repassa para o loopback
+  (README, "No celular"). O tráfego entre o celular e o PC vai cifrado pelo
+  WireGuard, em HTTP (`COOKIE_SECURE=false`); HTTPS é opção do `serve`, sem
+  mudar o código.
+- **A API no host da página.** O app chama a API em
+  `${location.protocol}//${location.hostname}:${VITE_API_PORTA}`:
+  `http://localhost:4711` no PC, `http://<maquina>.<tailnet>.ts.net:4711`
+  no celular. Sem `VITE_API_PORTA` (`app/.env.development`), não há porta
+  padrão: nenhuma requisição sai, e o console e a tela de login dizem o que
+  falta e onde. O Vite só atende os nomes de `HOSTS_PERMITIDOS`, além de
+  `localhost` e IPs (`.ts.net` libera as máquinas da tailnet).
+- **O cookie e o CORS.** O `strict` funciona porque app e API dividem o host
+  (`localhost` no PC, o da tailnet no celular), e a porta não entra na
+  comparação de site. A `ORIGIN` da API lista as origens do app:
+  `http://localhost:4710` e a do celular,
+  `http://<maquina>.<tailnet>.ts.net:4710`.
 - **Papel só de DML.** A API conecta ao banco como `agenda_api`, que só lê e
   escreve linhas das tabelas da agenda: não cria tabela nem tem direitos em
   outros bancos. As migrações (`pnpm db:migrar`) usam o par
@@ -1073,6 +1089,10 @@ as de preferências não têm desfazer.
 | desenvolvimento (`pnpm dev`) | 4711 | 4710 |
 | testes (Vitest e Playwright) | 4001 | 4173 |
 | testes numa vaga do plano (1, 2 e 3) | 4011, 4021, 4031 | 4183, 4193, 4203 |
+
+As de desenvolvimento, 4710 e 4711, são também as publicadas na tailnet
+pelo `tailscale serve`, com o mesmo número (§7); as de teste ficam só no
+loopback.
 
 As portas são separadas para que os testes rodem com a sua agenda aberta. As
 de teste vêm do `api/.env.test` (`PORT` e `PORTA_APP_TESTE`, a partir da fase

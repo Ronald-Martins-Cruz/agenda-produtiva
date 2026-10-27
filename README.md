@@ -31,8 +31,10 @@ duas coisas e crie o seu usuário:
    novo: `JWT_EXPIRACAO=30d` e `COOKIE_MAX_AGE_MS=2592000000` (vale o mais
    curto dos dois; o modelo `api/.env.development.example` já vem assim). O
    `PORT` é `4711` e o `ORIGIN` precisa conter `http://localhost:4710`.
-2. Em `app/.env.development`, as linhas `VITE_API_URL=http://localhost:4711`
-   (sem ela, o app não acha a API) e `PORTA=4710`.
+2. Em `app/.env.development`, as linhas `VITE_API_PORTA=4711` (a porta da
+   API; sem ela, o app não acha a API, e a tela de login avisa) e
+   `PORTA=4710`. O app chama a API no mesmo endereço em que foi aberto,
+   nessa porta.
 
    4710 (app) e 4711 (API) são as portas desta agenda, fora das usuais para
    não colidir com outros projetos. Para trocar, mude nos dois arquivos.
@@ -117,6 +119,50 @@ navegador.
 O `pnpm dev` usa o banco de `api/.env.development`: é a sua agenda de verdade.
 Os testes usam outro banco (`api/.env.test`) e outras portas (4001 e 4173), e
 podem rodar com a agenda aberta.
+
+### No celular
+
+A agenda abre no celular pela sua **tailnet**, a rede privada do Tailscale
+entre os seus aparelhos, de onde o celular estiver. A API e o app continuam
+escutando só nesta máquina (`127.0.0.1`): quem leva as duas portas até a
+tailnet é o `tailscale serve`, e o tráfego entre o celular e o PC vai cifrado
+pelo WireGuard do Tailscale. O Wi-Fi continua sem acesso: só os aparelhos da
+sua tailnet chegam à agenda.
+
+Uma vez só:
+
+1. Instale o Tailscale no PC e no celular e entre com a mesma conta nos dois.
+   O nome do PC na tailnet, `<maquina>.<tailnet>.ts.net`, aparece no app do
+   Tailscale e no `tailscale status`.
+2. Publique as duas portas na tailnet, num terminal do PC:
+
+   ```powershell
+   tailscale serve --bg --http=4710 4710
+   tailscale serve --bg --http=4711 4711
+   ```
+
+   É uma vez só: a publicação fica entre reinícios. `tailscale serve status`
+   confere o que está publicado, e `tailscale serve reset` desfaz tudo.
+3. Em `app/.env.development`, a linha `HOSTS_PERMITIDOS=.ts.net` (sem ela, o
+   app recusa o endereço da tailnet). Em `api/.env.development`, a origem do
+   celular na `ORIGIN`, depois de uma vírgula:
+   `ORIGIN=http://localhost:4710,http://<maquina>.<tailnet>.ts.net:4710`.
+4. Reinicie a API e o app, para lerem os `.env`: pare os dois `pnpm dev` e
+   suba de novo; se subiram pelo atalho, feche-os antes (saia da sessão do
+   Windows e entre de novo, por exemplo), porque o atalho não sobe de novo o
+   que já está no ar.
+5. No celular, abra `http://<maquina>.<tailnet>.ts.net:4710` e entre com
+   o seu e-mail e a sua senha. No Chrome, ⋮ › **Adicionar à tela inicial** dá
+   um ícone que abre a agenda direto.
+
+Daí em diante, o celular abre a agenda sempre que ela estiver no ar no PC e
+o Tailscale estiver ligado nos dois.
+
+**HTTPS, se quiser:** ligue "Enable HTTPS" na tailnet (painel do Tailscale,
+DNS), rode `tailscale serve reset` e os dois comandos do passo 2 com
+`--https` no lugar de `--http`, e ponha a origem com `https` na `ORIGIN`
+(`https://<maquina>.<tailnet>.ts.net:4710`). O código não muda: o app usa o
+protocolo da página.
 
 ### O que dá para fazer
 
@@ -328,7 +374,7 @@ pnpm dev
 O app consome a API e tem porta fixa: crie `app/.env.development` com:
 
 ```bash
-VITE_API_URL=http://localhost:4711
+VITE_API_PORTA=4711
 PORTA=4710
 ```
 

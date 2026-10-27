@@ -2,7 +2,7 @@ import { caminhoDaVisao, ehVisao, type Visao } from "@/entities/visao";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 /**
- * A visão do caminho da agenda de onde a página foi aberta (`/mes/2026/10/6`);
+ * A visão do caminho da agenda de onde a página foi aberta (`/dia/2026/10/6`);
  * sem origem, a visão inicial das preferências.
  */
 function visaoDe(voltar: string | null, visaoInicial: Visao): Visao {

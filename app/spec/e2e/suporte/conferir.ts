@@ -2,7 +2,6 @@ import { expect, type Page } from "@playwright/test";
 
 import { Casca } from "./Casca";
 import { GradeHorarios } from "./GradeHorarios";
-import { GradeMensal } from "./GradeMensal";
 import { PopoverDetalhes } from "./PopoverDetalhes";
 
 // Conferências do que ficou gravado, pela grade e pelos detalhes. As datas
@@ -14,13 +13,13 @@ function meioDia(data: string): Date {
   return new Date(`${data}T12:00:00Z`);
 }
 
-/** O caminho da visão Mês ou Semana que mostra a data (`/semana/2026/10/6`). */
-export function caminho(visao: "mes" | "semana", data: string): string {
+/** O caminho da visão Dia ou Semana que mostra a data (`/semana/2026/10/6`). */
+export function caminho(visao: "dia" | "semana", data: string): string {
   const [ano = "", mes = "", dia = ""] = data.split("-");
   return `/${visao}/${ano}/${String(Number(mes))}/${String(Number(dia))}`;
 }
 
-/** A data por extenso, como as células do Mês e as colunas da Semana a nomeiam. */
+/** A data por extenso, como as colunas do Dia e da Semana a nomeiam. */
 export function porExtenso(data: string): string {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "full",
@@ -48,31 +47,10 @@ function agrupar(
   return grupos;
 }
 
-/** Confere, na visão Mês, os dias em que a tarefa aparece e os em que não aparece. */
-export async function conferirNoMes(
-  page: Page,
-  titulo: string,
-  presentes: readonly string[],
-  ausentes: readonly string[],
-): Promise<void> {
-  const casca = new Casca(page);
-  const grade = new GradeMensal(page);
-  const meses = agrupar([...presentes, ...ausentes], (data) => data.slice(0, 7));
-  for (const [anoMes, datas] of meses) {
-    await casca.abrir(caminho("mes", `${anoMes}-01`));
-    for (const data of datas) {
-      await expect(
-        grade.tarefa(grade.celula(porExtenso(data)), titulo),
-        presentes.includes(data) ? `${titulo} em ${data}` : `${titulo} fora de ${data}`,
-      ).toHaveCount(presentes.includes(data) ? 1 : 0);
-    }
-  }
-}
-
 /**
- * Confere, na visão Semana, os dias em que a tarefa aparece e os em que não
- * aparece. Na Semana, a coluna mostra todas as tarefas com hora do dia, e o
- * Mês esconde as que passam do espaço da célula no "+N mais".
+ * Confere, na visão Semana, os dias em que a tarefa com hora aparece e os em
+ * que não aparece, na coluna de horários do dia. A coluna mostra todas as
+ * tarefas com hora do dia.
  */
 export async function conferirNaSemana(
   page: Page,
@@ -94,7 +72,7 @@ export async function conferirNaSemana(
   }
 }
 
-/** Abre os detalhes da tarefa no Mês e confere a repetição em texto. */
+/** Abre os detalhes da tarefa com hora na Semana e confere a repetição em texto. */
 export async function conferirTexto(
   page: Page,
   titulo: string,
@@ -102,10 +80,10 @@ export async function conferirTexto(
   texto: string,
 ): Promise<void> {
   const casca = new Casca(page);
-  const grade = new GradeMensal(page);
+  const grade = new GradeHorarios(page);
   const detalhes = new PopoverDetalhes(page);
-  await casca.abrir(caminho("mes", `${data.slice(0, 7)}-01`));
-  const tarefa = grade.tarefa(grade.celula(porExtenso(data)), titulo);
+  await casca.abrir(caminho("semana", data));
+  const tarefa = grade.tarefa(grade.coluna(porExtenso(data)), titulo);
   await expect(tarefa, `${titulo} em ${data}`).toHaveCount(1);
   await tarefa.click();
   await expect(detalhes.titulo).toHaveText(titulo);

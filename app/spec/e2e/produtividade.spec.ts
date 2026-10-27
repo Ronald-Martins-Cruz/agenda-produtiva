@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-import { GradeMensal } from "./suporte/GradeMensal";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { Produtividade } from "./suporte/Produtividade";
 import { fixarRelogio } from "./suporte/relogio";
@@ -19,17 +18,6 @@ const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
 const SEX_09 = "sexta-feira, 9 de outubro de 2026";
 const SAB_10 = "sábado, 10 de outubro de 2026";
-const DOM_27_SET = "domingo, 27 de setembro de 2026";
-const QUA_30_SET = "quarta-feira, 30 de setembro de 2026";
-const QUI_01 = "quinta-feira, 1 de outubro de 2026";
-const SEG_12 = "segunda-feira, 12 de outubro de 2026";
-const DOM_18 = "domingo, 18 de outubro de 2026";
-const SEG_19 = "segunda-feira, 19 de outubro de 2026";
-const TER_20 = "terça-feira, 20 de outubro de 2026";
-const QUA_21 = "quarta-feira, 21 de outubro de 2026";
-const QUI_22 = "quinta-feira, 22 de outubro de 2026";
-const SEX_23 = "sexta-feira, 23 de outubro de 2026";
-const SAB_24 = "sábado, 24 de outubro de 2026";
 
 test.beforeEach(async ({ page }) => {
   await fixarRelogio(page);
@@ -91,11 +79,12 @@ test.describe("período exibido", () => {
     await expect(produtividade.doDia(coluna)).toHaveCount(0);
   });
 
-  test("outubro mostra o percentual do mês sem os dias dos meses vizinhos", async ({
+  test("o Mês da Análise mostra o percentual de outubro sem os dias dos meses vizinhos", async ({
     page,
   }) => {
-    await entrar(page, "/mes/2026/10/6");
+    await entrar(page, "/analise/mes/2026/10/6");
     const produtividade = new Produtividade(page);
+    const total = new PaginaAnalise(page).celula("Total", "Cumprimento");
 
     // 30/09 (0 de 5) não entra: a conta do mês é 34 de 51, não 34 de 56.
     await expect(produtividade.indicador).toHaveText("66%");
@@ -103,7 +92,8 @@ test.describe("período exibido", () => {
       "title",
       "34 de 51 pontos",
     );
-    await expect(produtividade.pontosDoPainel).toHaveText("34 de 51 pontos");
+    await expect(total).toHaveText("66%");
+    await expect(total).toHaveAttribute("title", "34 de 51 pontos");
   });
 
 });
@@ -219,75 +209,6 @@ test.describe("por dia", () => {
       await expect(produtividade.doDia(coluna(deHojeEmDiante))).toHaveCount(0);
     }
   });
-
-  test("no Mês, os dias futuros não mostram nada, nem o que tem tarefa já concluída", async ({
-    page,
-  }) => {
-    // No Dia e na Semana, o dia futuro mostra a carga, e nunca o % (fase
-    // 36): só o Mês ainda vê se a API deixa os dias futuros fora dos % por dia.
-    const dias = page.waitForResponse((resposta) =>
-      resposta.url().includes("/produtividade/dias?de=2026-09-27"),
-    );
-    await entrar(page, "/mes/2026/10/20");
-    const produtividade = new Produtividade(page);
-    const grade = new GradeMensal(page);
-    await dias;
-
-    // O mês conta a concluída adiantada de 20/10 (os 9 pontos do relatório
-    // estão nos 34 de 51), mas a célula dela não mostra o %.
-    await expect(produtividade.indicador).toHaveAttribute(
-      "title",
-      "34 de 51 pontos",
-    );
-    await expect(
-      grade.tarefa(grade.celula(TER_20), "Entregar o relatorio"),
-    ).toHaveAccessibleName(/, concluída$/);
-    // Os % da mesma resposta já estão na tela, inclusive o de hoje.
-    await expect(produtividade.doDia(grade.celula(TER_06))).toHaveText("80%");
-    for (const futuro of [DOM_18, SEG_19, TER_20, QUA_21, QUI_22, SEX_23, SAB_24]) {
-      const celula = grade.celula(futuro);
-      await expect(produtividade.doDia(celula)).toHaveCount(0);
-      await expect(produtividade.planejadoDoDia(celula)).toHaveCount(0);
-    }
-  });
-
-  test("no Mês, as células até hoje mostram o percentual, inclusive as dos meses vizinhos, esmaecidas", async ({
-    page,
-  }) => {
-    await entrar(page, "/mes/2026/10/6");
-    const produtividade = new Produtividade(page);
-    const grade = new GradeMensal(page);
-
-    await expect(produtividade.doDia(grade.celula(QUI_01))).toHaveText("100%");
-    await expect(produtividade.doDia(grade.celula(SEG_12))).toHaveCount(0);
-    await expect(produtividade.doDia(grade.celula(DOM_27_SET))).toHaveCount(0);
-
-    const vizinho = produtividade.doDia(grade.celula(QUA_30_SET));
-    await expect(vizinho).toHaveText("0%");
-    expect(await produtividade.opacidade(vizinho)).toBeLessThan(1);
-    expect(
-      await produtividade.opacidade(produtividade.doDia(grade.celula(QUI_01))),
-    ).toBe(1);
-  });
-
-  test("o percentual da célula não muda a altura da lista de tarefas", async ({
-    page,
-  }) => {
-    await entrar(page, "/mes/2026/10/6");
-    const grade = new GradeMensal(page);
-    const produtividade = new Produtividade(page);
-
-    // 05/10 tem percentual; 12/10 não. A lista tem a mesma altura nas duas.
-    await expect(produtividade.doDia(grade.celula(SEG_05))).toHaveText("0%");
-    const comPercentual = await grade.caixa(
-      grade.listaDoDia(grade.celula(SEG_05)),
-    );
-    const semPercentual = await grade.caixa(
-      grade.listaDoDia(grade.celula(SEG_12)),
-    );
-    expect(comPercentual.height).toBe(semPercentual.height);
-  });
-
 });
 
 test.describe("virada do dia", () => {

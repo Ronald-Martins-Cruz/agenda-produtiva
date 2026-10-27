@@ -9,7 +9,6 @@ import {
   type Cores,
 } from "./suporte/cor";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaCategorias, type CorDaPaleta } from "./suporte/PaginaCategorias";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -27,10 +26,8 @@ import { entrar } from "./suporte/sessao";
 // - E (qua 07/10, sem hora, concluída): Saúde, direto na categoria (verde);
 // - Entregar o relatorio (ter 20/10, 15:00, concluída): FAR › Habilidades
 //   sociais (rosa);
-// - Fechar o mes (sáb 31/10, sem hora): FAR, direto na categoria (rosa);
 // - seg 12/10: Zeta (sem hora, FAR › Aparência, rosa) e Água nas plantas
-//   (08:00, série, Saúde direto, verde), entre as seis do dia; no Mês, a
-//   célula mostra quatro e "+2 mais";
+//   (08:00, série, Saúde direto, verde), entre as seis do dia;
 // - Plantao (qua 24/06, 23:00 – 07:00): Saúde › Tratamento da dor (verde),
 //   em duas partes, na quarta e na quinta.
 // Os cenários da tela Categorias mudam as categorias: cada cenário começa da
@@ -41,7 +38,6 @@ const TER_06 = "terça-feira, 6 de outubro de 2026";
 const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const SEG_12 = "segunda-feira, 12 de outubro de 2026";
 const TER_20 = "terça-feira, 20 de outubro de 2026";
-const SAB_31 = "sábado, 31 de outubro de 2026";
 const QUA_24_06 = "quarta-feira, 24 de junho de 2026";
 const QUI_25_06 = "quinta-feira, 25 de junho de 2026";
 
@@ -173,35 +169,6 @@ nosDoisTemas(
   },
 );
 
-nosDoisTemas(
-  "no Mês e no +N mais, a de dia inteiro tem o fundo da cor e a com hora, um ponto da cor antes da hora",
-  async (page) => {
-    await entrar(page, "/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-
-    await esperarCor(page, mes.tarefa(mes.celula(SEG_05), "B"), "verde");
-    await esperarCor(page, mes.tarefa(mes.celula(SAB_31), "Fechar o mes"), "rosa");
-
-    const d = mes.tarefa(mes.celula(TER_06), "D");
-    const ponto = mes.pontoDaCor(d);
-    await esperarFundo(page, ponto, "rosa");
-    const [caixaDoPonto, caixaDaHora] = await Promise.all([
-      mes.caixa(ponto),
-      mes.caixa(d.getByText("14:00", { exact: true })),
-    ]);
-    expect(caixaDoPonto.x + caixaDoPonto.width).toBeLessThanOrEqual(caixaDaHora.x);
-
-    await mes.mais(mes.celula(SEG_12)).click();
-    const popover = mes.popoverDoDia(SEG_12);
-    await esperarCor(page, mes.tarefa(popover, "Zeta"), "rosa");
-    await esperarFundo(
-      page,
-      mes.pontoDaCor(mes.tarefa(popover, "Água nas plantas")),
-      "verde",
-    );
-  },
-);
-
 nosDoisTemas("o bloco que anda no arraste tem a cor da tarefa", async (page) => {
   await entrar(page, "/semana/2026/10/6");
   const grade = new GradeHorarios(page);
@@ -242,14 +209,6 @@ nosDoisTemas(
     const relatorio = grade.tarefa(grade.coluna(TER_20), "Entregar o relatorio");
     await expect.poll(() => grade.traco(relatorio)).toBe("line-through");
     expect(await conferirEsmaecida(page, relatorio, "rosa")).toEqual(coresDeC);
-
-    await casca.abrir("/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-    const naCelula = mes.tarefa(mes.celula(TER_20), "Entregar o relatorio");
-    await expect.poll(() => mes.traco(naCelula)).toBe("line-through");
-    await expect
-      .poll(async () => (await coresDe(mes.pontoDaCor(naCelula))).fundo)
-      .toBe(coresDeC.fundo);
   },
 );
 

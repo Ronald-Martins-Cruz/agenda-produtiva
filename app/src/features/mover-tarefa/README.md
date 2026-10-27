@@ -16,7 +16,8 @@ usa para desenhar.
   canto (`useAlteracoes().avisarFalha`), mostrado pela feature `desfazer-tarefa`.
 - `EncaixeArraste` (o que as grades recebem; elas declaram a mesma forma):
   - `aoPressionar(ocorrencia, evento, aoComecar?)`: o `pointerdown` de uma
-    tarefa. `aoComecar` roda quando o arraste começa (o "+N mais" se fecha);
+    tarefa. `aoComecar` roda quando o arraste começa (o popover do bloco
+    agrupado se fecha);
   - `aoPressionarSemArrastar(evento)`: o `pointerdown` de uma tarefa que não
     se arrasta (a manhã da que atravessa a meia-noite, no Dia e na Semana):
     nada anda, mas, se o ponteiro andar `LIMIAR_ARRASTE_PX` antes de soltar,
@@ -35,7 +36,6 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 |---|---|---|
 | Coluna de horários (Dia e Semana) | `grade` | o dia da coluna e a hora do passo |
 | Célula da faixa "dia inteiro" | `faixa` | o dia, sem hora |
-| Célula do Mês | `mes` | o dia, mantendo a hora |
 
 ## Como funciona
 

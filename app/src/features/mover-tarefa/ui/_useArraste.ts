@@ -36,7 +36,7 @@ export type ControleArraste = {
   /**
    * O `pointerdown` numa tarefa. O arraste só começa depois de o ponteiro
    * andar `LIMIAR_ARRASTE_PX`; antes disso, soltar é um clique. `aoComecar`
-   * roda quando ele começa (o "+N mais" se fecha).
+   * roda quando ele começa (o popover do bloco agrupado se fecha).
    */
   pressionar: (
     ocorrencia: Ocorrencia,

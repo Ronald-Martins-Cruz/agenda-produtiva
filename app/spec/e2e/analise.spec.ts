@@ -347,7 +347,7 @@ test.describe("o período: Hoje e ‹ ›", () => {
 });
 
 test.describe("a entrada pela gaveta", () => {
-  test("do Dia, da Semana e do Mês, a Análise abre no período da agenda, e Agenda volta para onde estava", async ({
+  test("do Dia e da Semana, a Análise abre na semana da agenda, e Agenda volta para onde estava", async ({
     page,
   }) => {
     const { casca, analise } = await entrarNaAnalise(page, "/dia/2026/10/6");
@@ -367,14 +367,6 @@ test.describe("a entrada pela gaveta", () => {
     await analise.esperarValores("Total", ["8", "0", "—"]);
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/semana/2026/10/20");
-
-    await casca.abrir("/mes/2026/10/6");
-    await gaveta.link("Análise").click();
-    await casca.esperarCaminho("/analise/mes/2026/10/6");
-    await expect(cabecalho.titulo).toHaveText("outubro de 2026");
-    await analise.esperarValores("Total", ["122", "59", "66%"]);
-    await gaveta.link("Agenda").click();
-    await casca.esperarCaminho("/mes/2026/10/6");
   });
 });
 

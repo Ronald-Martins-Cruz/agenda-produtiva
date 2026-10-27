@@ -1,7 +1,7 @@
 # preferencias
 
 O diálogo "Preferências" (escopo v2.1 §3, design §5.12), aberto pelo menu do avatar. Por enquanto, uma
-preferência: "Abrir a agenda em" Dia, Semana ou Mês, a visão em que a raiz `/` abre a agenda. Mostra e pede: o
+preferência: "Abrir a agenda em" Dia ou Semana, a visão em que a raiz `/` abre a agenda. Mostra e pede: o
 que está gravado vem de `usePreferencias()` (`@/entities/preferencias`), o Salvar vai à API
 (`preferenciaService.salvar`) e recarrega as preferências da sessão. Salvar não muda a tela aberta. Sem
 desfazer: Cancelar fecha sem gravar.
@@ -15,7 +15,7 @@ desfazer: Cancelar fecha sem gravar.
 ## Nomes acessíveis
 
 `dialog` "Preferências" com o `heading` "Preferências"; o `radiogroup` "Abrir a agenda em", com os `radio`
-"Dia", "Semana" e "Mês"; os `button` "Cancelar" e "Salvar". A falha ao salvar é um `alert` no diálogo ("Não foi
+"Dia" e "Semana"; os `button` "Cancelar" e "Salvar". A falha ao salvar é um `alert` no diálogo ("Não foi
 possível salvar as preferências."), que continua aberto.
 
 ## Uma preferência nova

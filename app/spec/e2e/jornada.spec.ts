@@ -6,7 +6,6 @@ import { ESCOLHA_A_CATEGORIA } from "./suporte/CampoCategoria";
 import { Casca } from "./suporte/Casca";
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PaginaEdicao } from "./suporte/PaginaEdicao";
@@ -443,34 +442,71 @@ async function passo7({ page, detalhes, avisos, doDia, planejado, naColuna, espe
   await esperarSemana({ tercaConcluida: false });
 }
 
-/** Passo 8: o mês e o período personalizado de 01/10 a 06/10. */
-async function passo8({ page, casca, produtividade, esperarProdutividade }: Jornada): Promise<void> {
-  await casca.cabecalho.escolherVisao("Mês");
-  await casca.esperarCaminho("/mes/2026/10/6");
-  const mes = new GradeMensal(page);
+/** O % e os pontos do período da Análise: o do cabeçalho e o do Total na tabela. */
+async function esperarNaAnalise(
+  page: Page,
+  percentual: string,
+  pontos: string,
+): Promise<void> {
+  const analise = new PaginaAnalise(page);
+  await expect(new Produtividade(page).indicador).toHaveText(percentual);
+  await expect(analise.celula("Total", "Cumprimento")).toHaveText(percentual);
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", pontos);
+}
 
-  // Outubro tem os mesmos pontos da semana: nada fora dela conta.
-  await esperarProdutividade("61%", "13 de 21 pontos");
-  await esperarNomes(mes.tarefasEm(mes.celula(DOM_04)), [
+/** Passo 8: hoje no Dia, o resto do mês, o Mês da Análise e o período personalizado de 01/10 a 06/10. */
+async function passo8({ page, casca, grade, produtividade, doDia, esperarProdutividade }: Jornada): Promise<void> {
+  const { cabecalho } = casca;
+  await expect(cabecalho.seletorVisao).toHaveText("Semana");
+  await casca.esperarCaminho("/semana/2026/10/6");
+  await esperarNomes(grade.tarefasEm(grade.doDia(DOM_04)), [
     ESCOLA,
     `${ORCAMENTO}, 09:00, concluída`,
   ]);
-  await esperarNomes(mes.tarefasEm(mes.celula(SEG_05)), [
+  await esperarNomes(grade.tarefasEm(grade.doDia(SEG_05)), [
     `${EXERCICIOS}, 07:00, concluída`,
   ]);
-  await esperarNomes(mes.tarefasEm(mes.celula(QUA_07)), [
+  await esperarNomes(grade.tarefasEm(grade.doDia(QUA_07)), [
     `${EXERCICIOS}, 07:00`,
     `${RELATORIO}, 16:00, concluída`,
   ]);
+  await expect(doDia(DOM_04)).toHaveText("27%");
+  await expect(doDia(TER_06)).toHaveCount(0);
+
+  // Hoje (segunda), no Dia: o período é o dia, e nele só os Exercícios,
+  // 4 pontos, concluídos.
+  await casca.areaPrincipal.numeroDoDia(SEG_05).click();
+  await casca.esperarCaminho("/dia/2026/10/5");
+  await esperarProdutividade("100%", "4 de 4 pontos");
+  await expect(produtividade.indicador).toHaveAttribute("title", "4 de 4 pontos");
+  await page.goBack();
+  await casca.esperarCaminho("/semana/2026/10/6");
+  await expect(cabecalho.seletorVisao).toHaveText("Semana");
+
   // A série nova segue até o fim do mês, só nos dias úteis.
-  await esperarNomes(mes.tarefasEm(mes.celula("sexta-feira, 30 de outubro de 2026")), [
+  await cabecalho.proximo.click();
+  await casca.esperarCaminho("/semana/2026/10/13");
+  await expect(grade.tarefasEm(grade.doDia("domingo, 11 de outubro de 2026"))).toHaveCount(0);
+  await cabecalho.proximo.click();
+  await cabecalho.proximo.click();
+  await casca.esperarCaminho("/semana/2026/10/27");
+  await esperarNomes(grade.tarefasEm(grade.doDia("sexta-feira, 30 de outubro de 2026")), [
     `${EXERCICIOS}, 07:00`,
   ]);
-  await expect(mes.tarefasEm(mes.celula("sábado, 31 de outubro de 2026"))).toHaveCount(0);
-  await expect(mes.tarefasEm(mes.celula("domingo, 11 de outubro de 2026"))).toHaveCount(0);
-  await expect(produtividade.doDia(mes.celula(DOM_04))).toHaveText("27%");
-  await expect(produtividade.doDia(mes.celula(SEG_05))).toHaveText("100%");
-  await expect(produtividade.doDia(mes.celula(TER_06))).toHaveCount(0);
+  await expect(grade.tarefasEm(grade.doDia("sábado, 31 de outubro de 2026"))).toHaveCount(0);
+  for (let volta = 0; volta < 3; volta += 1) {
+    await cabecalho.anterior.click();
+  }
+  await casca.esperarCaminho("/semana/2026/10/6");
+
+  // Outubro, no Mês da Análise, tem os mesmos pontos da semana: nada fora
+  // dela conta.
+  await casca.gaveta.link("Análise").click();
+  await casca.esperarCaminho("/analise/semana/2026/10/6");
+  const analise = new PaginaAnalise(page);
+  await analise.escolherPeriodo("Mês");
+  await casca.esperarCaminho("/analise/mes/2026/10/6");
+  await esperarNaAnalise(page, "61%", "13 de 21 pontos");
 
   // De 01/10 a 06/10, com hoje = segunda: contam o orçamento (3,
   // concluído), a escola (8) e os Exercícios de segunda (4, concluídos).
@@ -478,9 +514,6 @@ async function passo8({ page, casca, produtividade, esperarProdutividade }: Jorn
   // fora. 3 + 4 = 7 de 3 + 8 + 4 = 15: 46,67% → 46%. A calculadora saiu do
   // painel (fase 30): o período vai no Personalizado da Análise, e o Total
   // em Pontos é o "7 de 15 pontos".
-  await casca.gaveta.link("Análise").click();
-  await casca.esperarCaminho("/analise/mes/2026/10/6");
-  const analise = new PaginaAnalise(page);
   await analise.escolherPeriodo("Personalizado");
   await analise.de.fill("01/10/2026");
   await analise.ate.fill("06/10/2026");
@@ -492,14 +525,14 @@ async function passo8({ page, casca, produtividade, esperarProdutividade }: Jorn
     "7 de 15 pontos",
   );
   await casca.gaveta.link("Agenda").click();
-  await casca.esperarCaminho("/mes/2026/10/6");
+  await casca.esperarCaminho("/semana/2026/10/6");
 }
 
 /** Passo 9: sair e entrar de novo: tudo continua igual. */
-async function passo9({ page, casca, detalhes, avisos, naColuna, esperarProdutividade, esperarSemana }: Jornada): Promise<void> {
+async function passo9({ page, casca, detalhes, avisos, naColuna, esperarSemana }: Jornada): Promise<void> {
   // Antes de sair, conclui adiantados os Exercícios de terça, que contam
   // com o peso novo (7), e sai com o aviso da conclusão na tela.
-  await casca.cabecalho.escolherVisao("Semana");
+  await expect(casca.cabecalho.seletorVisao).toHaveText("Semana");
   await casca.esperarCaminho("/semana/2026/10/6");
   await naColuna(TER_06, EXERCICIOS).click();
   await detalhes.concluir.click();
@@ -517,9 +550,12 @@ async function passo9({ page, casca, detalhes, avisos, naColuna, esperarProdutiv
   // O aviso era da sessão que acabou: quem entra não o vê de novo.
   await expect(avisos.aviso).toHaveCount(0);
 
-  await casca.cabecalho.escolherVisao("Mês");
-  await casca.esperarCaminho("/mes/2026/10/5");
-  await esperarProdutividade("71%", "20 de 28 pontos");
+  // O mês, no Mês da Análise.
+  await casca.gaveta.link("Análise").click();
+  await casca.esperarCaminho("/analise/semana/2026/10/5");
+  await new PaginaAnalise(page).escolherPeriodo("Mês");
+  await casca.esperarCaminho("/analise/mes/2026/10/5");
+  await esperarNaAnalise(page, "71%", "20 de 28 pontos");
 }
 
 test.beforeEach(async () => {
@@ -543,6 +579,6 @@ test("uma semana de uso: criar, concluir, virar o dia, arrastar, editar, excluir
   await test.step("5. arrastar de segunda para quarta, desfazer, arrastar de novo", () => passo5(jornada));
   await test.step("6. editar a diária \"esta e as seguintes\" a partir de terça: as conclusões de segunda continuam", () => passo6(jornada));
   await test.step("7. excluir uma ocorrência e desfazer", () => passo7(jornada));
-  await test.step("8. o mês e o período personalizado de 01/10 a 06/10", () => passo8(jornada));
+  await test.step("8. hoje no Dia, o resto do mês, o Mês da Análise e o período personalizado de 01/10 a 06/10", () => passo8(jornada));
   await test.step("9. sair e entrar de novo: tudo continua igual", () => passo9(jornada));
 });

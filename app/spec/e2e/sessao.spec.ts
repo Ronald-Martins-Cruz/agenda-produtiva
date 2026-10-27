@@ -39,20 +39,20 @@ test("recusa a senha errada com o erro em texto e continua no login", async ({
 test("rota protegida sem sessão vai ao login e, depois de entrar, volta a ela", async ({
   page,
 }) => {
-  await page.goto("/mes/2026/12/25");
+  await page.goto("/dia/2026/12/25");
 
   const login = new PaginaLogin(page);
   await expect(page).toHaveURL((url) => url.pathname === "/login");
   await login.entrar(USUARIO_ATIVO.email, USUARIO_ATIVO.senha);
 
   const casca = new Casca(page);
-  await casca.esperarCaminho("/mes/2026/12/25");
-  await expect(casca.cabecalho.titulo).toHaveText("dezembro de 2026");
+  await casca.esperarCaminho("/dia/2026/12/25");
+  await expect(casca.cabecalho.titulo).toHaveText("25 de dezembro de 2026");
 });
 
 for (const { caso, volta } of [
   { caso: "outro site", volta: "//exemplo.com" },
-  { caso: "o próprio login", volta: "/login?volta=/mes/2026/12/25" },
+  { caso: "o próprio login", volta: "/login?volta=/dia/2026/12/25" },
 ]) {
   test(`?volta= apontando para ${caso} leva, depois de entrar, à semana de hoje`, async ({
     page,

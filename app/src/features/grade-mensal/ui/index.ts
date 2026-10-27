@@ -1,1 +1,0 @@
-export { GradeMensal } from "./GradeMensal";

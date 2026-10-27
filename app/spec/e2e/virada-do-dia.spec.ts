@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
@@ -16,23 +15,20 @@ import { mudarVisibilidade } from "./suporte/visibilidade";
 //   A dom 04 (5, concluída), B seg 05 (3), C ter 06 (8, concluída),
 //   D ter 06 (2), E qua 07 (5, concluída adiantada), F qui 08 (10, pendente).
 // Com hoje = quarta 07/10, a semana dá 18 de 23 (78%), e a quinta não mostra
-// %. Com hoje = quinta 08/10, a F passa a contar: 18 de 33 (54%), e a quinta
-// mostra 0% no Mês. No Dia e na Semana, o % fica nos dias antes de hoje, e
-// hoje e os futuros mostram a carga planejada (fase 36): a quarta passa a
-// mostrar 100% quando acaba.
+// %. Com hoje = quinta 08/10, a F passa a contar: 18 de 33 (54%). No Dia e
+// na Semana, o % fica nos dias antes de hoje, e hoje e os futuros mostram a
+// carga planejada (fase 36): a quarta passa a mostrar 100% quando acaba.
 const DOM_04 = "domingo, 4 de outubro de 2026";
 const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
 const SAB_10 = "sábado, 10 de outubro de 2026";
 const DOM_11 = "domingo, 11 de outubro de 2026";
-const SEG_12 = "segunda-feira, 12 de outubro de 2026";
 
 const UM_MINUTO_MS = 60_000;
 const QUARTA_23H59M30S = new Date("2026-10-07T23:59:30-03:00");
 const QUARTA_22H = new Date("2026-10-07T22:00:00-03:00");
 const QUINTA_8H = new Date("2026-10-08T08:00:00-03:00");
 const SABADO_23H59M30S = new Date("2026-10-10T23:59:30-03:00");
-const DOMINGO_23H59M30S = new Date("2026-10-11T23:59:30-03:00");
 const VESPERA_DE_ANO_NOVO = new Date("2026-12-31T23:59:30-03:00");
 
 /** Registra as chamadas a `/ocorrencias` feitas daqui em diante. */
@@ -149,44 +145,6 @@ test("à meia-noite que vira a semana, a semana que acabou fica na tela sem dest
   await expect(grade.linhaDaHoraEm(DOM_11)).toHaveAccessibleName(
     "Hora atual, 00:00",
   );
-});
-
-test("no Mês, o destaque da célula passa para o dia novo", async ({
-  page,
-}) => {
-  await fixarRelogio(page, QUARTA_23H59M30S);
-  const casca = await entrar(page, "/mes/2026/10/7");
-  const mes = new GradeMensal(page);
-  const produtividade = new Produtividade(page);
-
-  await expect(mes.celulaDeHoje).toHaveAccessibleName(QUA_07);
-  await expect(produtividade.doDia(mes.celula(QUA_07))).toHaveText("100%");
-  await expect(produtividade.doDia(mes.celula(QUI_08))).toHaveCount(0);
-
-  await page.clock.runFor(UM_MINUTO_MS);
-
-  await expect(mes.celulaDeHoje).toHaveAccessibleName(QUI_08);
-  await expect(produtividade.doDia(mes.celula(QUI_08))).toHaveText("0%");
-  await casca.esperarCaminho("/mes/2026/10/7");
-});
-
-test("no Mês, o popover do +N mais aberto passa a marcar o número do dia novo", async ({
-  page,
-}) => {
-  // Seg 12/10 tem seis tarefas: a célula mostra quatro e "+2 mais" (010 e 020).
-  await fixarRelogio(page, DOMINGO_23H59M30S);
-  await entrar(page, "/mes/2026/10/11");
-  const mes = new GradeMensal(page);
-  await mes.mais(mes.celula(SEG_12)).click();
-  const popover = mes.popoverDoDia(SEG_12);
-  await expect(mes.tarefasEm(popover)).toHaveCount(6);
-  await expect(mes.hojeEm(popover)).toHaveCount(0);
-
-  await page.clock.runFor(UM_MINUTO_MS);
-
-  await expect(mes.celulaDeHoje).toHaveAccessibleName(SEG_12);
-  await expect(popover).toBeVisible();
-  await expect(mes.hojeEm(popover)).toHaveAccessibleName(`Abrir o dia ${SEG_12}`);
 });
 
 test.describe("a máquina dormiu", () => {

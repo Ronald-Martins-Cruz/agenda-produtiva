@@ -4,13 +4,15 @@ import type { NomeVisao } from "./Cabecalho";
 
 /**
  * O diálogo "Preferências", aberto pelo menu do avatar
- * (`Cabecalho.abrirPreferencias()`): o campo "Abrir a agenda em", com Dia,
- * Semana e Mês, e Cancelar e Salvar. A recusa ao salvar é um `alert`.
+ * (`Cabecalho.abrirPreferencias()`): o campo "Abrir a agenda em", com Dia e
+ * Semana, e Cancelar e Salvar. A recusa ao salvar é um `alert`.
  */
 export class DialogoPreferencias {
   readonly dialogo: Locator;
   readonly titulo: Locator;
   readonly visaoInicial: Locator;
+  /** Todas as opções do "Abrir a agenda em", na ordem. */
+  readonly opcoes: Locator;
   readonly salvar: Locator;
   readonly cancelar: Locator;
   readonly erro: Locator;
@@ -21,6 +23,7 @@ export class DialogoPreferencias {
     this.visaoInicial = this.dialogo.getByRole("radiogroup", {
       name: "Abrir a agenda em",
     });
+    this.opcoes = this.visaoInicial.getByRole("radio");
     this.salvar = this.dialogo.getByRole("button", { name: "Salvar" });
     this.cancelar = this.dialogo.getByRole("button", { name: "Cancelar" });
     this.erro = this.dialogo.getByRole("alert");

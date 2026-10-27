@@ -55,8 +55,8 @@ type Situacao = {
 /**
  * Para onde cada link da gaveta leva:
  * - Agenda: a agenda aberta agora, ou a última aberta na aba, ou a raiz;
- * - Análise: a própria, se é ela a aberta; senão o período da agenda (Dia e
- *   Semana → a semana daquele dia; Mês → o mês), ou a semana de hoje;
+ * - Análise: a própria, se é ela a aberta; senão a semana do dia ou da
+ *   semana da agenda, ou a semana de hoje;
  * - Categorias: `/categorias`.
  */
 export function destinosDaGaveta({
@@ -66,9 +66,7 @@ export function destinosDaGaveta({
   hoje,
 }: Situacao): DestinosDaGaveta {
   const periodo =
-    agenda === null
-      ? semanaDaAnalise(hoje)
-      : analiseDaAgenda(agenda.visao, agenda.data);
+    agenda === null ? semanaDaAnalise(hoje) : analiseDaAgenda(agenda.data);
   return {
     agenda:
       agenda === null ? CAMINHO_RAIZ : caminhoDaVisao(agenda.visao, agenda.data),

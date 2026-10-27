@@ -4,7 +4,6 @@ import { Casca } from "./suporte/Casca";
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { DialogoPersonalizar } from "./suporte/DialogoPersonalizar";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaEdicao } from "./suporte/PaginaEdicao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -93,17 +92,17 @@ async function abrirCondominioMovido(page: Page): Promise<PaginaEdicao> {
     "Mensal na primeira terça-feira",
   );
   const casca = new Casca(page);
-  const mes = new GradeMensal(page);
-  await casca.abrir("/mes/2026/11/1");
+  const grade = new GradeHorarios(page);
+  await casca.abrir("/semana/2026/11/3");
   const edicao = await editar(
     page,
-    mes.tarefa(mes.celula(TER_03_NOV), "Condomínio"),
+    grade.tarefa(grade.coluna(TER_03_NOV), "Condomínio"),
   );
   await edicao.data.fill("2026-11-06");
   await edicao.salvar.click();
   await new DialogoEscopo(page, EDITAR_RECORRENTE).escolher("Esta tarefa");
-  await casca.esperarCaminho("/mes/2026/11/6");
-  return editar(page, mes.tarefa(mes.celula(SEX_06_NOV), "Condomínio"));
+  await casca.esperarCaminho("/semana/2026/11/6");
+  return editar(page, grade.tarefa(grade.coluna(SEX_06_NOV), "Condomínio"));
 }
 
 test.describe("mudar a data de uma ocorrência de série", () => {
@@ -211,16 +210,16 @@ test.describe("a repetição mostrada sai da escolha e da data, não do caminho"
       "Mensal na última terça-feira",
     );
     const casca = new Casca(page);
-    const mes = new GradeMensal(page);
+    const grade = new GradeHorarios(page);
     let patches = 0;
     page.on("request", (pedido) => {
       if (pedido.method() === "PATCH") {
         patches += 1;
       }
     });
-    await casca.abrir("/mes/2026/10/1");
+    await casca.abrir("/semana/2026/10/27");
 
-    const edicao = await editar(page, mes.tarefa(mes.celula(TER_27), "Fatura"));
+    const edicao = await editar(page, grade.tarefa(grade.coluna(TER_27), "Fatura"));
     await expect(edicao.repeticao).toHaveValue("Mensal na última terça-feira");
     await edicao.data.fill("2026-10-20");
     await expect(edicao.repeticao).toHaveValue(
@@ -232,7 +231,7 @@ test.describe("a repetição mostrada sai da escolha e da data, não do caminho"
     await edicao.escolherRepeticao("Mensal na última terça-feira");
     await edicao.salvar.click();
 
-    await casca.esperarCaminho("/mes/2026/10/27");
+    await casca.esperarCaminho("/semana/2026/10/27");
     expect(patches).toBe(0);
   });
 

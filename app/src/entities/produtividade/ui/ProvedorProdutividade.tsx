@@ -15,13 +15,13 @@ type PropsProvedorProdutividade = {
   de: DataCivil;
   ate: DataCivil;
   /**
-   * O intervalo dos % por dia (no Mês, a grade inteira, com os vizinhos).
-   * Sem ele, os dias não são pedidos: a Análise não os mostra.
+   * O intervalo dos % por dia (na Agenda, o da visão). Sem ele, os dias não
+   * são pedidos: a Análise não os mostra.
    */
   dias?: Intervalo | undefined;
   /**
    * O intervalo da carga planejada de cada dia (no Dia e na Semana, o da
-   * visão). Sem ele, a carga não é pedida: o Mês e a Análise não a mostram.
+   * visão). Sem ele, a carga não é pedida: a Análise não a mostra.
    */
   carga?: Intervalo | undefined;
   /** O "hoje" do navegador. */

@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import type { Casca } from "./suporte/Casca";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -165,26 +164,26 @@ test.describe("criar sem hora no Dia e na Semana", () => {
   });
 });
 
-test("no Mês, o clique num dia abre a criação sem hora naquele dia, com a linha fantasma na célula", async ({
+test("na Semana, o clique na faixa de um dia abre a criação sem hora naquele dia, com o fantasma na faixa", async ({
   page,
 }) => {
-  await entrar(page, "/mes/2026/10/6");
-  const mes = new GradeMensal(page);
+  await entrar(page, "/semana/2026/10/15");
+  const grade = new GradeHorarios(page);
   const criacao = new PopoverCriacao(page);
-  const celula = mes.celula(QUI_15);
+  const celula = grade.diaInteiro(QUI_15);
 
-  await mes.clicarNoDia(QUI_15);
+  await grade.clicarNaFaixa(QUI_15);
 
   await expect(criacao.data).toHaveValue("2026-10-15");
   await expect(criacao.diaInteiro).toBeChecked();
-  await expect(mes.fantasma(celula)).toHaveAccessibleName("Nova tarefa: (Sem título)");
+  await expect(grade.fantasma(celula)).toHaveAccessibleName("Nova tarefa: (Sem título)");
   await criacao.titulo.fill("Pagar o condominio");
   await criacao.peso.selectOption("3");
   await criacao.escolherCategoriaPadrao();
   await criacao.salvar.click();
 
-  await expect(mes.fantasma(mes.grade)).toHaveCount(0);
-  const tarefa = mes.tarefa(celula, "Pagar o condominio");
+  await expect(grade.fantasma(grade.main)).toHaveCount(0);
+  const tarefa = grade.tarefa(celula, "Pagar o condominio");
   await expect(tarefa).toHaveAccessibleName("Pagar o condominio");
   await tarefa.click();
   const detalhes = new PopoverDetalhes(page);

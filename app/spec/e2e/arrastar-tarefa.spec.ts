@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { arrastar, pressionarEAndar } from "./suporte/arrastar";
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -21,9 +20,7 @@ import { entrar } from "./suporte/sessao";
 //   de 30/09 foi movida para 02/10 (continua 07:00, pendente), a de 01/10 foi
 //   excluída, a de 02/10 está concluída e a de 03/10, pendente. Na sexta
 //   02/10 ficam duas lado a lado: "Caminhada, 07:00" (a de 30/09) e
-//   "Caminhada, 07:00, concluída";
-// - no Mês, seg 12/10 tem 6 tarefas: 4 linhas e "+2 mais" (Beta 08:00 fica
-//   no "+N mais").
+//   "Caminhada, 07:00, concluída".
 // Cada cenário começa da massa, e o arquivo a devolve no fim.
 const QUA_30_09 = "quarta-feira, 30 de setembro de 2026";
 const TER_29_09 = "terça-feira, 29 de setembro de 2026";
@@ -33,9 +30,6 @@ const SAB_03 = "sábado, 3 de outubro de 2026";
 const TER_06 = "terça-feira, 6 de outubro de 2026";
 const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
-const SEX_09 = "sexta-feira, 9 de outubro de 2026";
-const SEG_12 = "segunda-feira, 12 de outubro de 2026";
-const QUI_15 = "quinta-feira, 15 de outubro de 2026";
 const MOVER_RECORRENTE = "Mover tarefa recorrente";
 const FALHA_AO_MOVER = "Não foi possível mover a tarefa.";
 
@@ -303,41 +297,6 @@ test.describe("clique e arraste", () => {
     await d.click();
     await expect(detalhes.titulo).toHaveText("D");
     expect(pedidos).toEqual([]);
-  });
-});
-
-test.describe("Mês", () => {
-  test("arrastar para outro dia muda o dia e mantém a hora", async ({ page }) => {
-    await entrar(page, "/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-
-    await arrastar(page, mes.tarefa(mes.celula(TER_06), "D"), mes.celula(SEX_09));
-
-    await expect(mes.tarefa(mes.celula(SEX_09), "D")).toHaveAccessibleName("D, 14:00");
-    await expect(mes.tarefa(mes.celula(TER_06), "D")).toHaveCount(0);
-    await expect(new PopoverDetalhes(page).dialogo).toHaveCount(0);
-  });
-
-  test("uma tarefa de dentro do \"+N mais\" também muda de dia, e o popover fecha quando o arraste começa", async ({
-    page,
-  }) => {
-    await entrar(page, "/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-    await mes.mais(mes.celula(SEG_12)).click();
-    const popover = mes.popoverDoDia(SEG_12);
-
-    // Aberto, o popover cobriria as células vizinhas; ele fecha antes de
-    // soltar (depois de soltar, 12/10 já não tem "+N mais" e ele sumiria
-    // de qualquer jeito).
-    await arrastar(page, mes.tarefa(popover, "Beta"), mes.celula(QUI_15), {
-      antesDeSoltar: async () => {
-        await expect(popover).toHaveCount(0);
-      },
-    });
-
-    await expect(mes.tarefa(mes.celula(QUI_15), "Beta")).toHaveAccessibleName("Beta, 08:00");
-    await expect(mes.tarefa(mes.celula(SEG_12), "Beta")).toHaveCount(0);
-    await expect(new PopoverDetalhes(page).dialogo).toHaveCount(0);
   });
 });
 

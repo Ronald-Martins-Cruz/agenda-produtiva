@@ -1,7 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 import { GradeHorarios, type Caixa } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { PaginaLogin } from "./suporte/PaginaLogin";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -541,28 +540,4 @@ test("duração: o fantasma da criação vai do trecho clicado até 1 h depois, 
   await expect(daManha).toHaveAccessibleName("Nova tarefa: (Sem título), 23:30");
   expect(await grade.minutoDoTopo(daManha, QUI_08)).toBeCloseTo(0, 0);
   expect(await grade.minutosDaAltura(daManha, QUI_08)).toBeCloseTo(30, 0);
-});
-
-test("duração: no Mês, a tarefa que atravessa a meia-noite aparece só no dia do início, com a hora de início", async ({
-  page,
-}) => {
-  const casca = await entrar(page, "/mes/2026/6/21");
-  const mes = new GradeMensal(page);
-
-  const plantao = mes.tarefa(mes.celula(QUA_24_JUN), "Plantao");
-  await expect(plantao).toHaveAccessibleName("Plantao, 23:00");
-  await expect(plantao).toHaveText("23:00 Plantao");
-  await expect(mes.tarefa(mes.celula(QUI_25_JUN), "Plantao")).toHaveCount(0);
-  await expect(
-    mes.tarefa(mes.celula(SAB_27_JUN), "Viagem de onibus"),
-  ).toHaveAccessibleName("Viagem de onibus, 23:00");
-  // O domingo 28/06 está na grade de junho (a última semana): sem a manhã.
-  await expect(mes.tarefa(mes.celula(DOM_28_JUN), "Viagem de onibus")).toHaveCount(0);
-
-  // A grade de julho começa no domingo 28/06: a API traz a véspera (o
-  // sábado 27/06, que atravessa a meia-noite), e ela não aparece em célula
-  // nenhuma.
-  await casca.abrir("/mes/2026/7/1");
-  await expect(mes.tarefa(mes.celula(DOM_28_JUN), "Desfazer a mala")).toBeVisible();
-  await expect(mes.tarefa(mes.grade, "Viagem de onibus")).toHaveCount(0);
 });

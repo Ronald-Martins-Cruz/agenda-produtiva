@@ -12,9 +12,8 @@ import { entrar } from "./suporte/sessao";
 // Análise (api/sql/teste/050-analise.sql), com "hoje" = terça, 06/10/2026.
 // A parte é o valor da fatia sobre o planejado do período, arredondada:
 //   semana de 04 a 10/10: Carreira 100 (88%), FAR 5 (4%), Saúde 9 (8%), de 114;
-//   outubro: Carreira 108 (89%), FAR 5 (4%), Saúde 9 (7%), de 122;
 //   terça, 06/10: Carreira 30 (91%), Saúde 3 (9%), de 33;
-//   novembro: nada.
+//   novembro (a semana de 01 a 07/11): nada.
 // O cenário da criação altera tarefas: a massa é restaurada antes de cada
 // cenário e no fim do arquivo.
 const USUARIO_ANALISE = {
@@ -81,19 +80,10 @@ test.describe("a pizza do planejado na gaveta", () => {
     const { cabecalho, gaveta } = casca;
     await gaveta.planejado.esperarMarcas("img", PLANEJADO_DA_SEMANA);
 
-    await cabecalho.escolherVisao("Mês");
-    await expect(gaveta.planejado.texto("Planejado · out. 2026")).toHaveAttribute(
-      "title",
-      "Todas as tarefas do mês, inclusive as futuras.",
-    );
-    await gaveta.planejado.esperarMarcas("img", [
-      "Carreira: 108 pontos, 89%",
-      "FAR: 5 pontos, 4%",
-      "Saúde: 9 pontos, 7%",
-    ]);
-
-    await cabecalho.proximo.click();
-    await casca.esperarCaminho("/mes/2026/11/6");
+    for (let semana = 0; semana < 4; semana += 1) {
+      await cabecalho.proximo.click();
+    }
+    await casca.esperarCaminho("/semana/2026/11/3");
     await expect(gaveta.planejado.texto("Nenhuma tarefa neste período.")).toBeVisible();
     await expect(gaveta.planejado.marcas).toHaveCount(0);
 

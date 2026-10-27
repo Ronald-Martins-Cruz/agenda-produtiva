@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { AvisoDesfazer } from "./suporte/AvisoDesfazer";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
@@ -14,7 +13,7 @@ import { entrar } from "./suporte/sessao";
 
 // A carga planejada no cabeçalho dos dias (escopo v2.1 §2, fase 36): no Dia e
 // na Semana, hoje e os dias futuros mostram o planejado (GET /analise/dias),
-// e os dias antes de hoje, o %. O Mês não muda.
+// e os dias antes de hoje, o %.
 //
 // A massa é a do design §4.1 (api/sql/teste/010, bloco 1), com "hoje" =
 // terça, 06/10/2026, 10:00. A carga soma todas as tarefas do dia, de
@@ -274,19 +273,6 @@ test.describe("cabe no cabeçalho", () => {
 });
 
 test.describe("onde a carga não vai", () => {
-  test("o Mês continua com o % em hoje e não pede a carga", async ({ page }) => {
-    const pedidos = espiar(page, "/analise/dias");
-    await entrar(page, "/mes/2026/10/6");
-    const produtividade = new Produtividade(page);
-    const mes = new GradeMensal(page);
-
-    await expect(produtividade.doDia(mes.celula(TER_06))).toHaveText("80%");
-    await expect(produtividade.doDia(mes.celula(SEG_05))).toHaveText("0%");
-    await expect(produtividade.planejadoDoDia(mes.celula(TER_06))).toHaveCount(0);
-    await expect(produtividade.planejadoDoDia(mes.celula(QUI_08))).toHaveCount(0);
-    expect(pedidos).toEqual([]);
-  });
-
   test("a Análise não pede a carga nem os % por dia", async ({ page }) => {
     const carga = espiar(page, "/analise/dias");
     const dias = espiar(page, "/produtividade/dias");
@@ -308,7 +294,7 @@ test.describe("onde a carga não vai", () => {
   });
 });
 
-test.describe("ao voltar do Mês", () => {
+test.describe("ao voltar do Dia", () => {
   test("a carga de antes não volta com a Semana: o dia fica sem carga até a resposta nova chegar", async ({
     page,
   }) => {
@@ -319,15 +305,15 @@ test.describe("ao voltar do Mês", () => {
       "Planejado do dia: 10 pts",
     );
 
-    // No Mês, a carga não é pedida.
-    await casca.cabecalho.escolherVisao("Mês");
-    await casca.esperarCaminho("/mes/2026/10/6");
+    // No Dia, a carga pedida é a de um dia só (outra consulta).
+    await casca.cabecalho.escolherVisao("Dia");
+    await casca.esperarCaminho("/dia/2026/10/6");
     await expect(
-      produtividade.doDia(new GradeMensal(page).celula(TER_06)),
-    ).toHaveText("80%");
+      produtividade.planejadoDoDia(casca.areaPrincipal.coluna(TER_06)),
+    ).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
 
     // De volta à Semana, com a resposta nova presa: o pedido saiu, a semana
-    // está na tela, e a quinta não mostra a carga que veio antes do Mês.
+    // está na tela, e a quinta não mostra a carga que veio antes do Dia.
     const carga = await segurarResposta(page, "**/analise/dias?**", "GET");
     await casca.cabecalho.escolherVisao("Semana");
     await casca.esperarCaminho("/semana/2026/10/6");

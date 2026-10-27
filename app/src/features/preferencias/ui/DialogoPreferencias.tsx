@@ -11,7 +11,7 @@ type PropsDialogoPreferencias = {
 
 /**
  * O diálogo "Preferências" (escopo v2.1 §3, design §5.12), aberto pelo menu
- * do avatar: por enquanto, o "Abrir a agenda em" Dia, Semana ou Mês. Salvar
+ * do avatar: por enquanto, o "Abrir a agenda em" Dia ou Semana. Salvar
  * grava na API e não muda a tela aberta: a escolha vale na próxima vez que
  * a agenda abrir pela raiz. Sem desfazer: Cancelar fecha sem gravar.
  */

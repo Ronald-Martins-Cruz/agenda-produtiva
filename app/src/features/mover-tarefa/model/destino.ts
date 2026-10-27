@@ -8,10 +8,9 @@ const PASSOS_NO_DIA = MINUTOS_NO_DIA / PASSO_ARRASTE_MINUTOS;
 
 /**
  * Onde uma tarefa pode ser solta (design §5.8): a coluna de horários de um
- * dia ("grade"), a célula da faixa "dia inteiro" ("faixa") ou a célula do Mês
- * ("mes").
+ * dia ("grade") ou a célula da faixa "dia inteiro" ("faixa").
  */
-export type TipoAlvo = "grade" | "faixa" | "mes";
+export type TipoAlvo = "grade" | "faixa";
 
 export type AlvoArraste = { tipo: TipoAlvo; data: DataCivil };
 
@@ -51,7 +50,7 @@ function minutosNaGrade(origem: InicioTarefa, medidas: MedidasDoArraste): number
 /**
  * Para onde vai a tarefa que estava em `origem` e foi solta em `alvo`
  * (design §5.8): na grade, o dia da coluna e a hora do passo; na faixa, o dia
- * sem hora; no Mês, o dia, mantendo a hora.
+ * sem hora.
  */
 export function destinoDoArraste(
   origem: InicioTarefa,
@@ -61,8 +60,6 @@ export function destinoDoArraste(
   switch (alvo.tipo) {
     case "faixa":
       return { data: alvo.data, hora: null };
-    case "mes":
-      return { data: alvo.data, hora: origem.hora };
     case "grade":
       return {
         data: alvo.data,

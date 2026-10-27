@@ -43,11 +43,10 @@ const DO_PERIODO: Record<TipoDePeriodo, string> = {
   personalizado: "do período",
 };
 
-/** "do dia", "da semana", "do mês": o período da agenda, na pizza da gaveta. */
+/** "do dia", "da semana": o período da agenda, na pizza da gaveta. */
 const DA_VISAO: Record<Visao, string> = {
   dia: "do dia",
   semana: "da semana",
-  mes: "do mês",
 };
 
 /** As colunas de números da tabela, na ordem. */

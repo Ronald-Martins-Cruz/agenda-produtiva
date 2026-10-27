@@ -17,7 +17,6 @@ import {
 import { PopoverCriacao, useCriacao } from "@/features/criar-tarefa";
 import { AvisoDoCanto } from "@/features/desfazer-tarefa";
 import { PopoverDetalhes, useDetalhes } from "@/features/detalhes-tarefa";
-import { periodoDaGrade } from "@/features/grade-mensal";
 import {
   IndicadorProdutividade,
   PainelProdutividade,
@@ -41,19 +40,15 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  *
  * As ocorrências do período visível vêm do `ProvedorOcorrencias`, que envolve
  * tudo o que a agenda põe na casca: quem altera uma tarefa chama o
- * `recarregar` dele (`useOcorrencias`). No Dia e na Semana, o corpo é a grade de horários e o
- * período carregado é o da visão; no Mês, o corpo é a grade mensal, e o
- * período carregado é a grade inteira (5 ou 6 semanas, com os dias dos meses
- * vizinhos que aparecem nela).
+ * `recarregar` dele (`useOcorrencias`). O corpo é a grade de horários, e o
+ * período carregado é sempre o da visão (o Dia ou a Semana; o Mês saiu na
+ * v3).
  *
  * A produtividade pendura as cargas no `recarregar` das ocorrências
- * (`ProvedorProdutividadeDaRota`). O número do cabeçalho e do painel é o do
- * período da visão (no Mês, dia 1 ao último, sem os vizinhos); o % por dia
- * vem do intervalo que a grade carrega (no Mês, com os vizinhos). No Dia e
- * na Semana, a carga planejada de cada dia vem do período da visão, e o
- * cabeçalho das colunas a mostra de hoje em diante; o Mês não a pede. A pizza da
- * gaveta pendura a Análise do período da visão no mesmo ponto
- * (`ProvedorAnaliseDaRota`).
+ * (`ProvedorProdutividadeDaRota`), todas do período da visão: o número do
+ * cabeçalho e do painel, o % por dia e a carga planejada de cada dia, que o
+ * cabeçalho das colunas mostra de hoje em diante. A pizza da gaveta pendura
+ * a Análise do período da visão no mesmo ponto (`ProvedorAnaliseDaRota`).
  *
  * A rota guarda o popover de criação e o de detalhes (fase 12) e os liga às
  * grades: um abrir fecha o outro. Os dois popovers ficam dentro dos
@@ -83,9 +78,7 @@ export function RotaAgenda({ visao }: { visao: Visao }) {
   if (canonico !== pathname) {
     return <Navigate to={canonico} replace />;
   }
-  const periodo =
-    visao === "mes" ? periodoDaGrade(data) : periodoDaVisao(visao, data);
-  const periodoExibido = periodoDaVisao(visao, data);
+  const periodo = periodoDaVisao(visao, data);
   const encaixes = {
     rascunho: criacao.rascunho,
     aoAbrirTarefa: (...argumentos: Parameters<typeof detalhes.abrir>) => {
@@ -100,12 +93,7 @@ export function RotaAgenda({ visao }: { visao: Visao }) {
 
   return (
     <ProvedorOcorrencias de={periodo.inicio} ate={periodo.fim}>
-      <ProvedorProdutividadeDaRota
-        periodo={periodoExibido}
-        periodoDosDias={periodo}
-        periodoDaCarga={visao === "mes" ? null : periodo}
-        hoje={dataDeHoje}
-      >
+      <ProvedorProdutividadeDaRota periodo={periodo} hoje={dataDeHoje}>
         <NoCabecalho>
           <ControlesDaAgenda
             visao={visao}
@@ -116,7 +104,7 @@ export function RotaAgenda({ visao }: { visao: Visao }) {
         </NoCabecalho>
         <NaGaveta>
           <PainelProdutividade />
-          <ProvedorAnaliseDaRota periodo={periodoExibido} hoje={dataDeHoje}>
+          <ProvedorAnaliseDaRota periodo={periodo} hoje={dataDeHoje}>
             <PlanejadoNaGaveta visao={visao} data={data} />
           </ProvedorAnaliseDaRota>
         </NaGaveta>
@@ -124,7 +112,6 @@ export function RotaAgenda({ visao }: { visao: Visao }) {
           <GradeDaVisao
             visao={visao}
             data={data}
-            hoje={dataDeHoje}
             encaixes={encaixes}
             aoCriar={criarEm}
           />

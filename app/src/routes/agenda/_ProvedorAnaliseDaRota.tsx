@@ -6,7 +6,7 @@ import type { Periodo } from "@/entities/visao";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 type PropsProvedorAnaliseDaRota = {
-  /** O período da visão (`periodoDaVisao`): no Mês, do dia 1 ao último. */
+  /** O período da visão (`periodoDaVisao`): o dia, ou de domingo a sábado. */
   periodo: Periodo;
   hoje: DataCivil;
   children: ReactNode;

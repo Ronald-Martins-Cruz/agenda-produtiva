@@ -6,8 +6,6 @@ import { useProdutividade } from "./useProdutividade";
 
 type PropsPercentualDoDia = {
   dia: DataCivil;
-  /** O dia é do mês exibido; os dos meses vizinhos ficam esmaecidos. */
-  doMes?: boolean;
   className?: string;
 };
 
@@ -16,11 +14,7 @@ type PropsPercentualDoDia = {
  * hoje que têm algo que conta: dia futuro, dia sem nada que conte e carga
  * que falhou não mostram nada. A posição é de quem o usa (`className`).
  */
-export function PercentualDoDia({
-  dia,
-  doMes = true,
-  className,
-}: PropsPercentualDoDia) {
+export function PercentualDoDia({ dia, className }: PropsPercentualDoDia) {
   const { dias } = useProdutividade();
   const produtividade = dias.get(dia);
   if (produtividade === undefined || produtividade.percentual === null) {
@@ -34,7 +28,6 @@ export function PercentualDoDia({
       title={textoDosPontos(produtividade)}
       className={cn(
         "text-[11px] leading-none font-medium text-muted-foreground",
-        !doMes && "opacity-60",
         className,
       )}
     >

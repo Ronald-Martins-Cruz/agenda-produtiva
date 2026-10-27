@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
@@ -63,7 +62,7 @@ test.describe("o popover de detalhes", () => {
     await expect(detalhes.dialogo).toHaveCount(0);
   });
 
-  test("mostra a repetição em texto nas repetidas, também no Mês e dentro do \"+N mais\"", async ({
+  test("mostra a repetição em texto nas repetidas, com hora e sem hora", async ({
     page,
   }) => {
     const casca = await entrar(page, "/semana/2026/10/2");
@@ -86,17 +85,10 @@ test.describe("o popover de detalhes", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await casca.abrir("/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-    await mes.tarefa(mes.celula(SEX_30), "Revisar as financas").click();
+    await casca.abrir("/semana/2026/10/30");
+    await grade.tarefa(grade.diaInteiro(SEX_30), "Revisar as financas").click();
     await expect(detalhes.texto("sexta-feira, 30 de outubro")).toBeVisible();
     await expect(detalhes.texto("Mensal na última sexta-feira, 2 vezes")).toBeVisible();
-    await page.keyboard.press("Escape");
-
-    await mes.mais(mes.celula(SEG_12)).click();
-    await mes.tarefa(mes.popoverDoDia(SEG_12), "Repetido").first().click();
-    await expect(detalhes.titulo).toHaveText("Repetido");
-    await expect(detalhes.texto("segunda-feira, 12 de outubro · 08:30 – 09:00")).toBeVisible();
   });
 });
 

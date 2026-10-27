@@ -2,7 +2,7 @@ import { ehDataCivil } from "@/shared/lib/data-civil";
 
 import type { AlvoArraste, TipoAlvo } from "../model";
 
-const TIPOS: readonly TipoAlvo[] = ["grade", "faixa", "mes"];
+const TIPOS: readonly TipoAlvo[] = ["grade", "faixa"];
 
 function ehTipoAlvo(valor: string | undefined): valor is TipoAlvo {
   return TIPOS.some((tipo) => tipo === valor);
@@ -14,10 +14,10 @@ export type AlvoNaTela = { alvo: AlvoArraste; caixa: DOMRect };
 /**
  * O alvo de soltar sob o ponto (x, y) da janela: o elemento mais de cima,
  * ali, que está dentro de uma zona marcada pelas grades com
- * `data-alvo-arraste` ("grade", "faixa" ou "mes") e `data-data`. Percorre a
+ * `data-alvo-arraste` ("grade" ou "faixa") e `data-data`. Percorre a
  * pilha inteira do ponto (`elementsFromPoint`), e não só o elemento do topo,
- * para um popover que ainda está saindo (o "+N mais", fechado quando o
- * arraste começa) não esconder a célula de baixo. O fantasma tem
+ * para um popover que ainda está saindo (o do bloco agrupado, fechado quando
+ * o arraste começa) não esconder a zona de baixo. O fantasma tem
  * `pointer-events: none` e não entra na pilha.
  */
 export function alvoSob(x: number, y: number): AlvoNaTela | null {

@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import { AvisoDesfazer } from "./suporte/AvisoDesfazer";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { Produtividade } from "./suporte/Produtividade";
 import { segurarResposta } from "./suporte/rede";
@@ -19,9 +18,8 @@ import { entrar } from "./suporte/sessao";
 //   B (seg 05, sem hora, peso 3, pendente, atrasada), C (ter 06, sem hora,
 //   peso 8, concluída) e D (ter 06, 14:00 – 14:30, peso 2, pendente; a
 //   tarefa 4);
-// - seg 12/10: Zeta (sem hora) e Água nas plantas (08:00, série de seg, qua
-//   e sex de 12 a 30/10), entre as seis do dia; no Mês, a célula mostra
-//   quatro e "+2 mais".
+// - seg 12/10: Água nas plantas (08:00, série de seg, qua e sex de 12 a
+//   30/10), entre as seis do dia.
 // Cada cenário começa da massa, e o arquivo a devolve no fim.
 const SEG_05 = "segunda-feira, 5 de outubro de 2026";
 const TER_06 = "terça-feira, 6 de outubro de 2026";
@@ -112,32 +110,6 @@ test("na faixa \"dia inteiro\", concluir pelo ícone leva a semana de 78% a 91%,
   await avisos.desfazer.click();
   await expect(b).toHaveAccessibleName("B");
   await expect(produtividade.indicador).toHaveText("78%");
-});
-
-test("no Mês, a sem hora tem o ícone na célula e no \"+N mais\", que continua aberto", async ({
-  page,
-}) => {
-  await entrar(page, "/mes/2026/10/6");
-  const mes = new GradeMensal(page);
-  const c = mes.tarefa(mes.celula(TER_06), "C");
-  await expect(mes.iconeConcluida(c)).toBeVisible();
-
-  await mes.alternador(c).click();
-
-  await expect(c).toHaveAccessibleName("C, não feita");
-  await expect(mes.marcaNaoFiz(c)).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  await mes.mais(mes.celula(SEG_12)).click();
-  const popover = mes.popoverDoDia(SEG_12);
-  const zeta = mes.tarefa(popover, "Zeta");
-  await expect(mes.iconePendente(zeta)).toBeVisible();
-
-  await mes.alternador(zeta).click();
-
-  await expect(zeta).toHaveAccessibleName("Zeta, concluída");
-  await expect(popover).toBeVisible();
-  await expect(page.getByRole("dialog", { name: "Detalhes da tarefa" })).toHaveCount(0);
 });
 
 test("numa repetida, o ícone vale só para a ocorrência, sem perguntar o escopo", async ({

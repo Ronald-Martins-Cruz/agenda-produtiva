@@ -20,7 +20,8 @@ type ErroPg = { code?: string; constraint?: string };
 /**
  * O schema da migracao 009 (escopo v2.1 3): uma linha por usuario, so com as
  * visoes que existem, que some com o usuario. A migracao e a massa nao gravam
- * preferencia para ninguem.
+ * preferencia para ninguem. A 010 (escopo v3 8) tirou o `mes` das visoes: a
+ * restricao refeita aceita so `dia` e `semana`.
  */
 describe("009-preferencia", () => {
   let pool: Pool | undefined;
@@ -91,7 +92,7 @@ describe("009-preferencia", () => {
       expect(Number(rows[0]?.quantas)).toBe(0);
     });
 
-    it.each(["dia", "semana", "mes"])("aceita a visao %s", async (visao) => {
+    it.each(["dia", "semana"])("aceita a visao %s", async (visao) => {
       const cliente = await exigirPool().connect();
       try {
         await cliente.query("begin");
@@ -124,9 +125,23 @@ describe("009-preferencia", () => {
       );
     });
 
+    it("recusa a visao mes, que saiu da agenda na 010", async () => {
+      const erro = await erroAo(
+        "insert into preferencia (usuario_id, visao_inicial, atualizado_em) values ($1, 'mes', now())",
+        [usuario1],
+      );
+
+      expect(erro).toEqual(
+        expect.objectContaining({
+          code: "23514",
+          constraint: "preferencia_visao_inicial_valida",
+        }),
+      );
+    });
+
     it("tem uma linha so por usuario", async () => {
       await exigirPool().query(
-        "insert into preferencia (usuario_id, visao_inicial, atualizado_em) values ($1, 'mes', now())",
+        "insert into preferencia (usuario_id, visao_inicial, atualizado_em) values ($1, 'semana', now())",
         [usuario2],
       );
 
@@ -143,7 +158,7 @@ describe("009-preferencia", () => {
 
     it("so existe para um usuario que existe", async () => {
       const erro = await erroAo(
-        "insert into preferencia (usuario_id, visao_inicial, atualizado_em) values ($1, 'mes', now())",
+        "insert into preferencia (usuario_id, visao_inicial, atualizado_em) values ($1, 'dia', now())",
         [999_999],
       );
 

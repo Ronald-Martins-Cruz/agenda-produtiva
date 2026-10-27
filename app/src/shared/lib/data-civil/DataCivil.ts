@@ -1,7 +1,4 @@
-import {
-  PRIMEIRO_DIA_SEMANA,
-  SEMANAS_MINIMAS_MES,
-} from "@/shared/config/constantes";
+import { PRIMEIRO_DIA_SEMANA } from "@/shared/config/constantes";
 
 /**
  * Data civil `AAAA-MM-DD`, sem hora nem fuso (design §8.2). Mesma semântica do
@@ -203,11 +200,11 @@ export function somarMeses(data: DataCivil, meses: number): DataCivil {
 /**
  * A grade do mês de `data`: semanas completas de domingo a sábado, da semana
  * do dia 1 até cobrir o último dia, com pelo menos `semanasMinimas` semanas
- * (os dias dos meses vizinhos completam). Por padrão, 5 ou 6 semanas.
+ * (os dias dos meses vizinhos completam), como o seletor de data da Análise.
  */
 export function gradeDoMes(
   data: DataCivil,
-  semanasMinimas: number = SEMANAS_MINIMAS_MES,
+  semanasMinimas: number,
 ): DataCivil[][] {
   const inicio = inicioDaSemana(primeiroDoMes(data));
   const diasAteOFim = diasEntre(inicio, ultimoDoMes(data)) + 1;

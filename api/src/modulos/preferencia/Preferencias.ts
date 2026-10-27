@@ -1,7 +1,7 @@
 import { VISAO_INICIAL_PADRAO } from "../../config/constantes.js";
 
-/** As visoes da agenda (design 5.2), com os nomes da URL. */
-export const VISOES = ["dia", "semana", "mes"] as const;
+/** As visoes da agenda (design 5.2), com os nomes da URL. O Mes saiu na v3. */
+export const VISOES = ["dia", "semana"] as const;
 
 type Visao = (typeof VISOES)[number];
 

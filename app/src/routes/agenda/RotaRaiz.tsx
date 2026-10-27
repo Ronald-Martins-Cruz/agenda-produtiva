@@ -7,7 +7,7 @@ import { useHoje } from "@/shared/hooks";
 /**
  * A raiz `/` abre a visão das preferências no dia de hoje (do relógio da
  * tela, o mesmo da agenda). Espera a carga delas, para não abrir a semana e
- * pular para o mês; se a carga falha, valem os padrões (a Semana).
+ * pular para o dia; se a carga falha, valem os padrões (a Semana).
  */
 export function RotaRaiz() {
   const hoje = useHoje();

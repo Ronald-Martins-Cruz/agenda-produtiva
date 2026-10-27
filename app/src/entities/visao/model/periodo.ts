@@ -26,9 +26,12 @@ export function periodoDaVisao(visao: Visao, data: DataCivil): Periodo {
       const dias = semanaDe(data);
       return { inicio: dias[0] ?? data, fim: dias[DIAS_NA_SEMANA - 1] ?? data };
     }
-    case "mes":
-      return { inicio: primeiroDoMes(data), fim: ultimoDoMes(data) };
   }
+}
+
+/** O mês de `data`, do dia 1 ao último (o Mês da Análise, design §4.2). */
+export function periodoDoMes(data: DataCivil): Periodo {
+  return { inicio: primeiroDoMes(data), fim: ultimoDoMes(data) };
 }
 
 /** O ano de `data`, de 01/01 a 31/12 (o Ano da Análise). */
@@ -40,10 +43,7 @@ export function periodoDoAno(data: DataCivil): Periodo {
   };
 }
 
-/**
- * A data depois de `passos` cliques em ‹ (−1) ou › (+1): um dia, uma semana
- * ou um mês. No mês o dia se mantém (ou vira o último, se o mês for curto).
- */
+/** A data depois de `passos` cliques em ‹ (−1) ou › (+1): um dia ou uma semana. */
 export function deslocar(
   visao: Visao,
   data: DataCivil,
@@ -54,9 +54,15 @@ export function deslocar(
       return somarDias(data, passos);
     case "semana":
       return somarDias(data, passos * DIAS_NA_SEMANA);
-    case "mes":
-      return somarMeses(data, passos);
   }
+}
+
+/**
+ * A data `passos` meses depois (ou antes, se negativo), para o Mês e o Ano da
+ * Análise: o dia se mantém (ou vira o último, se o mês for curto).
+ */
+export function deslocarMeses(data: DataCivil, passos: number): DataCivil {
+  return somarMeses(data, passos);
 }
 
 export function contem(periodo: Periodo, data: DataCivil): boolean {

@@ -11,7 +11,6 @@ import {
   lerTokenDaCategoria,
 } from "./suporte/cor";
 import { GradeHorarios, type Caixa } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaCategorias, type CorDaPaleta } from "./suporte/PaginaCategorias";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -31,7 +30,7 @@ import { entrar } from "./suporte/sessao";
 //   pendente, futura; FAR › Aparência, rosa). O dia 06/10 tem 8 de 10 (80%);
 // - seg 12/10: Zeta (sem hora; FAR › Aparência, rosa) e Água nas plantas
 //   (08:00, série de seg, qua e sex de 12 a 30/10; Saúde direto, verde), entre
-//   as seis do dia; no Mês, a célula mostra quatro e "+2 mais";
+//   as seis do dia;
 // - Plantao (qua 24/06, 23:00 – 07:00; Saúde › Tratamento da dor, verde),
 //   em duas partes, na quarta e na quinta.
 // Cada cenário começa da massa, e o arquivo a devolve no fim.
@@ -46,14 +45,12 @@ const QUA_24_06 = "quarta-feira, 24 de junho de 2026";
 const QUI_25_06 = "quinta-feira, 25 de junho de 2026";
 const AGUA = "Água nas plantas";
 
-/** A superfície da grade, das células do Mês e da faixa "dia inteiro". */
+/** A superfície da grade e da faixa "dia inteiro". */
 const NA_GRADE = "var(--background)";
-/** A superfície dos popovers (o "+N mais"). */
-const NO_POPOVER = "var(--popover)";
-type Superficie = typeof NA_GRADE | typeof NO_POPOVER;
+type Superficie = typeof NA_GRADE;
 /** A cor de texto do tema, a do texto da "Não fiz" (decisões da v2.1). */
 const TEXTO_DO_TEMA = "var(--foreground)";
-/** Um fundo vazio, computado: o ponto e o quadradinho vazados. */
+/** Um fundo vazio, computado: o quadradinho vazado dos detalhes. */
 const VAZIO = "rgba(0, 0, 0, 0)";
 /** Contraste mínimo do texto sobre a superfície (WCAG AA). */
 const CONTRASTE_MINIMO = 4.5;
@@ -126,14 +123,14 @@ async function conferirContorno(
   await conferirTextoDoTema(page, tarefa, superficie);
 }
 
-/** O ponto (ou o quadradinho) vazado: sem fundo, com a borda na cor. */
+/** O quadradinho vazado: sem fundo, com a borda na cor. */
 async function conferirVazado(
   page: Page,
-  ponto: Locator,
+  quadradinho: Locator,
   cor: CorDaPaleta,
 ): Promise<void> {
-  await conferirBorda(page, ponto, cor);
-  expect((await coresDe(ponto)).fundo).toBe(VAZIO);
+  await conferirBorda(page, quadradinho, cor);
+  expect((await coresDe(quadradinho)).fundo).toBe(VAZIO);
 }
 
 async function caixaDe(elemento: Locator): Promise<Caixa> {
@@ -145,14 +142,12 @@ async function caixaDe(elemento: Locator): Promise<Caixa> {
 }
 
 /**
- * Confere o ✕ da "Não fiz": na cor do texto da tarefa, antes do título e,
- * se `depoisDe` vier (a hora, no Mês), depois dele.
+ * Confere o ✕ da "Não fiz": na cor do texto da tarefa, antes do título.
  */
 async function conferirMarca(
   tarefa: Locator,
   marca: Locator,
   titulo: string,
-  depoisDe?: Locator,
 ): Promise<void> {
   await expect(marca).toBeVisible();
   const [daMarca, doTitulo] = await Promise.all([
@@ -160,10 +155,6 @@ async function conferirMarca(
     caixaDe(tarefa.getByText(titulo, { exact: true })),
   ]);
   expect(daMarca.x + daMarca.width).toBeLessThanOrEqual(doTitulo.x);
-  if (depoisDe !== undefined) {
-    const anterior = await caixaDe(depoisDe);
-    expect(daMarca.x).toBeGreaterThanOrEqual(anterior.x + anterior.width);
-  }
   expect((await coresDe(marca)).texto).toBe((await coresDe(tarefa)).texto);
 }
 
@@ -187,7 +178,7 @@ function nosDoisTemas(
 
 // A aparência em contorno (design §6).
 nosDoisTemas(
-  "a pendente de hoje marcada \"Não fiz\" fica em contorno no Dia, na Semana e no Mês, com o ✕ antes do título e sem riscado",
+  "a pendente de hoje marcada \"Não fiz\" fica em contorno no Dia e na Semana, com o ✕ antes do título e sem riscado",
   async (page) => {
     const casca = await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
@@ -203,21 +194,6 @@ nosDoisTemas(
     await expect(d).toHaveAccessibleName("D, 14:00, não feita");
     await conferirContorno(page, d, "rosa", NA_GRADE);
     await conferirMarca(d, grade.marcaNaoFiz(d), "D");
-
-    await casca.abrir("/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-    const noMes = mes.tarefa(mes.celula(TER_06), "D");
-    await expect(noMes).toHaveAccessibleName("D, 14:00, não feita");
-    // Fora do hover, que pinta o fundo da linha com hora.
-    await page.mouse.move(0, 0);
-    await conferirVazado(page, mes.pontoDaCor(noMes), "rosa");
-    await conferirTextoDoTema(page, noMes, NA_GRADE);
-    await conferirMarca(
-      noMes,
-      mes.marcaNaoFiz(noMes),
-      "D",
-      noMes.getByText("14:00", { exact: true }),
-    );
   },
 );
 
@@ -244,46 +220,6 @@ nosDoisTemas(
       await conferirContorno(page, parte, "verde", NA_GRADE);
       await conferirMarca(parte, grade.marcaNaoFiz(parte), "Plantao");
     }
-  },
-);
-
-nosDoisTemas(
-  "no Mês e no +N mais, a sem hora fica em contorno e a com hora troca o ponto cheio pelo vazado",
-  async (page) => {
-    const casca = await entrar(page, "/dia/2026/10/12");
-    const grade = new GradeHorarios(page);
-    await marcarNaoFiz(page, grade.tarefa(grade.diaInteiro(SEG_12), "Zeta"));
-    const agua = grade.tarefa(grade.coluna(SEG_12), AGUA);
-    await marcarNaoFiz(page, agua);
-    await expect(agua).toHaveAccessibleName(`${AGUA}, 08:00, não feita`);
-
-    await casca.abrir("/mes/2026/10/6");
-    const mes = new GradeMensal(page);
-    const b = mes.tarefa(mes.celula(SEG_05), "B");
-    await marcarNaoFiz(page, b);
-    await expect(b).toHaveAccessibleName("B, não feita");
-    await page.mouse.move(0, 0);
-    await conferirContorno(page, b, "verde", NA_GRADE);
-    await conferirMarca(b, mes.marcaNaoFiz(b), "B");
-
-    await mes.mais(mes.celula(SEG_12)).click();
-    const popover = mes.popoverDoDia(SEG_12);
-    await page.mouse.move(0, 0);
-    const zeta = mes.tarefa(popover, "Zeta");
-    await expect(zeta).toHaveAccessibleName("Zeta, não feita");
-    await conferirContorno(page, zeta, "rosa", NO_POPOVER);
-    await conferirMarca(zeta, mes.marcaNaoFiz(zeta), "Zeta");
-
-    const aguaNoPopover = mes.tarefa(popover, AGUA);
-    await expect(aguaNoPopover).toHaveAccessibleName(`${AGUA}, 08:00, não feita`);
-    await conferirVazado(page, mes.pontoDaCor(aguaNoPopover), "verde");
-    await conferirTextoDoTema(page, aguaNoPopover, NO_POPOVER);
-    await conferirMarca(
-      aguaNoPopover,
-      mes.marcaNaoFiz(aguaNoPopover),
-      AGUA,
-      aguaNoPopover.getByText("08:00", { exact: true }),
-    );
   },
 );
 
@@ -337,16 +273,6 @@ nosDoisTemas(
     await marcarNaoFiz(page, d);
     await conferirContorno(page, d, "amarelo", NA_GRADE);
     await conferirMarca(d, grade.marcaNaoFiz(d), "D");
-
-    await casca.abrir("/dia/2026/10/12");
-    await marcarNaoFiz(page, grade.tarefa(grade.diaInteiro(SEG_12), "Zeta"));
-    await casca.abrir("/mes/2026/10/12");
-    const mes = new GradeMensal(page);
-    await mes.mais(mes.celula(SEG_12)).click();
-    await page.mouse.move(0, 0);
-    const zeta = mes.tarefa(mes.popoverDoDia(SEG_12), "Zeta");
-    await conferirContorno(page, zeta, "amarelo", NO_POPOVER);
-    await conferirMarca(zeta, mes.marcaNaoFiz(zeta), "Zeta");
   },
 );
 
@@ -472,13 +398,13 @@ test.describe("a produtividade", () => {
   test("o % do dia atualiza na hora: a C, concluída, marcada \"Não fiz\" leva o dia de 80% a 0%", async ({
     page,
   }) => {
-    // No Mês, a célula de hoje continua com o % (a carga da fase 36 vai só
-    // para o cabeçalho do Dia e da Semana).
-    await entrar(page, "/mes/2026/10/6");
-    const mes = new GradeMensal(page);
+    // No Dia, o indicador do cabeçalho é o % do dia (o cabeçalho da coluna
+    // de hoje mostra a carga, fase 36).
+    await entrar(page, "/dia/2026/10/6");
+    const grade = new GradeHorarios(page);
     const avisos = new AvisoDesfazer(page);
-    const doDia = new Produtividade(page).doDia(mes.celula(TER_06));
-    const c = mes.tarefa(mes.celula(TER_06), "C");
+    const doDia = new Produtividade(page).indicador;
+    const c = grade.tarefa(grade.diaInteiro(TER_06), "C");
     await expect(doDia).toHaveText("80%");
 
     await marcarNaoFiz(page, c);
@@ -530,12 +456,13 @@ test.describe("o desfazer", () => {
   test("concluir uma \"Não fiz\" a deixa riscada, com o aviso da conclusão, e o Desfazer a devolve à \"Não fiz\"", async ({
     page,
   }) => {
-    await entrar(page, "/mes/2026/10/6");
-    const mes = new GradeMensal(page);
+    // No Dia, o indicador do cabeçalho é o % do dia.
+    await entrar(page, "/dia/2026/10/6");
+    const grade = new GradeHorarios(page);
     const detalhes = new PopoverDetalhes(page);
     const avisos = new AvisoDesfazer(page);
-    const doDia = new Produtividade(page).doDia(mes.celula(TER_06));
-    const d = mes.tarefa(mes.celula(TER_06), "D");
+    const doDia = new Produtividade(page).indicador;
+    const d = grade.tarefa(grade.coluna(TER_06), "D");
 
     await marcarNaoFiz(page, d);
     await expect(d).toHaveAccessibleName("D, 14:00, não feita");
@@ -546,13 +473,13 @@ test.describe("o desfazer", () => {
 
     await expect(avisos.aviso).toContainText("Tarefa concluída");
     await expect(d).toHaveAccessibleName("D, 14:00, concluída");
-    expect(await mes.traco(d)).toBe("line-through");
-    await expect(mes.marcaNaoFiz(d)).toHaveCount(0);
+    expect(await grade.traco(d)).toBe("line-through");
+    await expect(grade.marcaNaoFiz(d)).toHaveCount(0);
     await expect(doDia).toHaveText("100%");
 
     await avisos.desfazer.click();
     await expect(d).toHaveAccessibleName("D, 14:00, não feita");
-    expect(await mes.traco(d)).toBe("none");
+    expect(await grade.traco(d)).toBe("none");
     await expect(doDia).toHaveText("80%");
   });
 

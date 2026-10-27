@@ -47,8 +47,8 @@ export const PESOS: readonly number[] = Array.from(
 /**
  * O próximo horário cheio de agora, como o Google (às 10:00 ou 10:40, às
  * 11:00). Depois das 23:00, à meia-noite do dia seguinte. É a hora que a
- * criação deixa no campo quando abre sem hora (a faixa "dia inteiro" e o
- * Mês), para quem desmarcar "Dia inteiro".
+ * criação deixa no campo quando abre sem hora (a faixa "dia inteiro"), para
+ * quem desmarcar "Dia inteiro".
  */
 export function proximaHoraCheia(agora: Agora): InicioTarefa {
   const proxima =
@@ -61,8 +61,8 @@ export function proximaHoraCheia(agora: Agora): InicioTarefa {
 
 /**
  * O formulário de quem acabou de abrir a criação em `inicio`, com o término
- * 1 h depois (`terminoPadrao`; 15:30 → 16:30). Sem hora (o clique num dia do
- * Mês ou na faixa), ele vem com "Dia inteiro" marcado, e os campos guardam
+ * 1 h depois (`terminoPadrao`; 15:30 → 16:30). Sem hora (o clique na faixa
+ * "dia inteiro"), ele vem com "Dia inteiro" marcado, e os campos guardam
  * `horaSugerida` e o término dela para quando o usuário desmarcar.
  */
 export function formularioInicial(

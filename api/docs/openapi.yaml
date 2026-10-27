@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.11.0
+  version: 0.12.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
@@ -1241,7 +1241,7 @@ paths:
             schema:
               $ref: "#/components/schemas/EditarPreferencias"
             example:
-              visaoInicial: mes
+              visaoInicial: dia
       responses:
         "200":
           description: As preferencias inteiras, depois da mudanca.
@@ -1250,7 +1250,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Preferencias"
               example:
-                visaoInicial: mes
+                visaoInicial: dia
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "422":
@@ -1668,8 +1668,8 @@ components:
                   - '"Saúde" não pode ser excluída: há tarefas em "Saúde", "Alimentação" e "Sono".'
     EntradaInvalidaPreferencias:
       description: >
-        Um valor fora da lista, um campo que nao existe, ou um corpo que nao e
-        objeto. Nada e gravado.
+        Um valor fora da lista (inclusive `mes`, a visao que saiu da agenda),
+        um campo que nao existe, ou um corpo que nao e objeto. Nada e gravado.
       content:
         application/json:
           schema:
@@ -1679,7 +1679,7 @@ components:
               value:
                 codigo: EntradaInvalidaException
                 errors:
-                  - "visaoInicial: visaoInicial deve ser dia, semana ou mes"
+                  - "visaoInicial: visaoInicial deve ser dia ou semana"
             campoDesconhecido:
               value:
                 codigo: EntradaInvalidaException
@@ -2574,7 +2574,6 @@ components:
       enum:
         - dia
         - semana
-        - mes
       description: A visao em que a raiz da agenda abre, na data de hoje.
       example: semana
     Preferencias:

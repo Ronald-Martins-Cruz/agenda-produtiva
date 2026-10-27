@@ -5,8 +5,7 @@ import type { NomeVisao } from "./Cabecalho";
 /**
  * A área principal (landmark `main`): um contêiner por visão (região com o
  * nome da visão) e o cabeçalho das colunas. O nome de cada coluna é a data
- * por extenso no Dia e na Semana ("terça-feira, 6 de outubro de 2026") e o
- * dia da semana no Mês ("terça-feira").
+ * por extenso ("terça-feira, 6 de outubro de 2026").
  */
 export class AreaPrincipal {
   readonly main: Locator;

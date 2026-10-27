@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 import { VISOES } from "@/entities/visao";
 import { CAMINHO_LOGIN, ExigeSessao } from "@/features/sessao";
 import { RotaAgenda } from "@/routes/agenda/RotaAgenda";
+import { RotaMes } from "@/routes/agenda/RotaMes";
 import { RotaRaiz } from "@/routes/agenda/RotaRaiz";
 import { RotaAnalise } from "@/routes/analise/RotaAnalise";
 import { RotaCasca } from "@/routes/casca/RotaCasca";
@@ -21,6 +22,9 @@ import { RotaNovaTarefa } from "@/routes/tarefa/RotaNovaTarefa";
  * específica, não a primeira da lista, e `:visao/:ano/:mes/:dia` ganharia de
  * `analise/*` em `/analise/personalizado/2026-10-01/2026-10-06`. Um primeiro
  * segmento que não é tela nenhuma cai no `*`, que leva à raiz.
+ *
+ * `/mes/...`, da visão Mês que saiu na v3, só redireciona para a semana da
+ * mesma data, ou para a raiz (`RotaMes`).
  */
 export const router = createBrowserRouter([
   {
@@ -42,6 +46,7 @@ export const router = createBrowserRouter([
             path: `${visao}/:ano?/:mes?/:dia?`,
             element: <RotaAgenda visao={visao} />,
           })),
+          { path: "mes/:ano?/:mes?/:dia?", Component: RotaMes },
         ],
       },
     ],

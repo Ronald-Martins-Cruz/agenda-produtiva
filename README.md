@@ -2,12 +2,12 @@
 
 Uma agenda pessoal no molde do Google Agenda, só com **tarefas**, e com um
 número sempre à vista: a **produtividade** do período que você está olhando.
-Você vê o dia, a semana ou o mês; cria uma tarefa clicando num horário ou num
-dia; marca como concluída, edita, arrasta para outro dia ou horário e exclui;
-repete tarefas (todo dia, nos dias úteis, toda semana, todo mês, todo ano, ou
-uma regra sua); e desfaz a última exclusão, movimentação ou conclusão pelo
-aviso que aparece no canto da tela. Cada tarefa tem um peso de 1 a 10, e a
-produtividade mostra quanto do peso do período você já concluiu.
+Você vê o dia ou a semana; cria uma tarefa clicando num horário ou na faixa
+"dia inteiro"; marca como concluída, edita, arrasta para outro dia ou
+horário e exclui; repete tarefas (todo dia, nos dias úteis, toda semana, todo
+mês, todo ano, ou uma regra sua); e desfaz a última exclusão, movimentação ou
+conclusão pelo aviso que aparece no canto da tela. Cada tarefa tem um peso de
+1 a 10, e a produtividade mostra quanto do peso do período você já concluiu.
 
 Cada tarefa fica numa **categoria** (Saúde, FAR, Carreira e as subcategorias
 delas, que você ajusta na tela **Categorias**), e a cor da categoria pinta a
@@ -111,10 +111,11 @@ pnpm dev         # o app, na porta 4710
 
 Abra **http://localhost:4710** e entre com o e-mail e a senha do seu usuário.
 A agenda abre na semana de hoje. O endereço acompanha a tela, a visão e a
-data (`/semana/2026/10/6`, `/mes/2026/10/6`, `/dia/2026/10/6`,
+data (`/semana/2026/10/6`, `/dia/2026/10/6`,
 `/analise/mes/2026/10/6`, `/analise/personalizado/2026-10-01/2026-10-06`,
 `/categorias`), então dá para guardar nos favoritos e usar o voltar do
-navegador.
+navegador. A agenda tem o Dia e a Semana; um favorito antigo do Mês
+(`/mes/2026/10/6`) abre a semana da mesma data.
 
 O `pnpm dev` usa o banco de `api/.env.development`: é a sua agenda de verdade.
 Os testes usam outro banco (`api/.env.test`) e outras portas (4001 e 4173), e
@@ -170,8 +171,8 @@ protocolo da página.
   as três telas: **Agenda**, **Análise** e **Categorias**. Na Agenda, a gaveta
   tem também o painel Produtividade e a pizza do planejado do período na
   tela, por categoria.
-- **Criar:** clique num horário vazio (Dia e Semana), na faixa "dia inteiro"
-  ou num dia do Mês. O popover pede título, data, **Início** e **Término** (ou
+- **Criar:** clique num horário vazio ou na faixa "dia inteiro" (Dia e
+  Semana). O popover pede título, data, **Início** e **Término** (ou
   dia inteiro), **categoria**, peso e descrição. O clique num horário já põe
   1 h de duração (15:40 → 15:30 – 16:30); mudar o início leva o término
   junto, e o término antes do início é no dia seguinte (23:00 – 07:00, "(dia
@@ -183,7 +184,7 @@ protocolo da página.
   atrasada continua no dia dela.
 - **Arrastar:** no Dia e na Semana, muda o dia e a hora em passos de 15 min,
   mantendo a duração (para a faixa "dia inteiro", tira a hora; da faixa para
-  a grade, 1 h); no Mês, muda o dia. Esc cancela. A tarefa que passa da
+  a grade, 1 h). Esc cancela. A tarefa que passa da
   meia-noite aparece nos dois dias, e se arrasta pela parte do dia em que
   começa.
 - **Repetir:** na página da tarefa, os atalhos do Google ("Diariamente",
@@ -224,8 +225,8 @@ subcategoria para outra categoria, arquivar, desarquivar e excluir.
 
 ## A Análise
 
-Na gaveta, **Análise** abre o período que a agenda mostrava (a semana do Dia
-ou da Semana, o mês do Mês). No cabeçalho, **Semana**, **Mês**, **Ano** ou
+Na gaveta, **Análise** abre a semana que a agenda mostrava (a do Dia ou a da
+Semana). No cabeçalho, **Semana**, **Mês**, **Ano** ou
 **Personalizado** (de / até, digitado ou escolhido no calendário), com Hoje e
 ‹ ›. Para cada categoria e subcategoria:
 
@@ -257,9 +258,9 @@ pontos que contam** no período.
 - Uma tarefa atrasada que você conclui depois conta normalmente no dia dela.
   Por isso a produtividade de uma semana passada sobe quando você limpa as
   pendências dela.
-- O período é o da visão: o dia, a semana (de domingo a sábado) ou o mês (só
-  os dias do mês; os dos meses vizinhos que aparecem na grade não entram).
-  Para qualquer outro período (de / até), use o **Personalizado** da Análise.
+- O período é o da visão: o dia ou a semana (de domingo a sábado). Para o
+  mês (do dia 1 ao último), o ano ou qualquer outro período (de / até, no
+  **Personalizado**), use a Análise.
 - O número é arredondado **para baixo**: 100% só quando tudo o que conta está
   concluído. Sem nada que conte, aparece **"—"**.
 - O % aparece no cabeçalho, ao lado do título, no painel Produtividade da

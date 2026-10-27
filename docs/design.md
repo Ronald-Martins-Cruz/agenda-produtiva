@@ -32,8 +32,8 @@ no que você tem se empenhado mais: por categoria e por subcategoria, o
 planejado, o concluído e o cumprimento de um período, em pontos (o peso) ou
 em horas (a duração), em pizzas, barras empilhadas e numa tabela.
 
-São três telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia,
-Semana e Mês), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
+São três telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia
+e Semana), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
 **Preferências**, um diálogo onde se escolhe a visão em que a agenda abre
 (§5.12).
 
@@ -238,8 +238,7 @@ fiz" conta no período e não aparece no dia dela.
 |---|---|
 | visão Dia | o dia |
 | visão Semana | de domingo a sábado da semana exibida |
-| visão Mês | do dia 1 ao último dia do mês. Os dias dos meses vizinhos que aparecem na grade **não contam** |
-| Análise, Semana e Mês | os mesmos da agenda |
+| Análise, Semana e Mês | a Semana, a mesma da agenda; o Mês, do dia 1 ao último dia do mês |
 | Análise, Ano | de 01/01 a 31/12 |
 | Análise, Personalizado | `de` e `até` escolhidos nos campos dela (§5.11), os dois inclusos, com no máximo `PERIODO_MAXIMO_DIAS` entre eles |
 
@@ -254,9 +253,8 @@ fiz" conta no período e não aparece no dia dela.
   fica mais aqui: é o Personalizado da Análise (§5.11), com as mesmas
   validações da calculadora que o painel tinha.
 - **Pizza do planejado** na gaveta da Agenda, abaixo do painel: o planejado
-  do período exibido (no Mês, do dia 1 ao último, como o painel), por
-  categoria, só em pontos, com o rótulo "Planejado · 4–10 out." ("6 out." no
-  Dia, "out. 2026" no Mês), o detalhe no hover ("Todas as tarefas da semana,
+  do período exibido, por categoria, só em pontos, com o rótulo "Planejado ·
+  4–10 out." ("6 out." no Dia), o detalhe no hover ("Todas as tarefas da semana,
   inclusive as futuras.") e a legenda embaixo, com o nome e os pontos de cada
   categoria. As fatias são as da Análise (§5.11: o nome acessível, o tooltip,
   a parte da pizza e a cor), sem detalhe ao clicar, e o vão entre elas é o
@@ -280,10 +278,7 @@ fiz" conta no período e não aparece no dia dela.
     do dia (a Semana a 1280 px, com a gaveta aberta), quebra em duas: os
     pontos em cima e as horas embaixo, sem cobrir o nome nem o número.
 
-  No **Mês**, cada célula mostra o % do dia, inclusive a de hoje, nos dias
-  até hoje que têm alguma tarefa que conta; os futuros não mostram nada, e a
-  carga não vai para o Mês. A Análise não mostra nem o % por dia nem a carga,
-  e não os pede.
+  A Análise não mostra nem o % por dia nem a carga, e não os pede.
 
 Tudo atualiza na hora (a pizza do planejado e a carga também), depois de criar,
 concluir, editar, mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
@@ -368,11 +363,11 @@ remonta.
   "Sair". Entre eles, os controles da
   tela aberta. Na Agenda: "Hoje", ‹ ›, título do período no formato do Google
   ("outubro de 2026", "set. – out. de 2026", "6 de outubro de 2026"),
-  indicador de produtividade e seletor Dia / Semana / Mês. Na Análise, o
+  indicador de produtividade e seletor Dia / Semana. Na Análise, o
   mesmo molde: "Hoje", ‹ ›, o título do período ("4 – 10 de out. de 2026",
   "outubro de 2026", "2026", "1 – 6 de out. de 2026"), o indicador de
   produtividade do período e o seletor Semana / Mês / Ano / Personalizado no
-  lugar do Dia / Semana / Mês; no Personalizado, sem "Hoje" e sem ‹ › (§5.11).
+  lugar do Dia / Semana; no Personalizado, sem "Hoje" e sem ‹ › (§5.11).
   Em Categorias, só o título da tela, sem indicador.
 - **Gaveta de navegação:** no lugar da barra lateral do Google. Começa aberta,
   empurrando o conteúdo; o ≡ a recolhe e mostra, e o estado vale para as três
@@ -383,13 +378,15 @@ remonta.
   exibido (§4.3); na Análise e em Categorias, só os links.
   - **Agenda** volta à última visão e data da agenda aberta na aba (em
     memória), ou à raiz;
-  - **Análise** abre o período da agenda: Dia e Semana → a semana daquele
-    dia; Mês → o mês. De Categorias, o da última agenda aberta, ou a semana
-    de hoje;
+  - **Análise** abre a semana do dia ou da semana exibida. De Categorias, a
+    da última agenda aberta, ou a semana de hoje;
   - **Categorias** abre `/categorias`.
-- **URL:** reflete a tela, a visão e a data. Agenda: `/dia/2026/10/6`,
-  `/semana/2026/10/6`, `/mes/2026/10/6`; a raiz `/` abre a visão inicial das
+- **URL:** reflete a tela, a visão e a data. Agenda: `/dia/2026/10/6` e
+  `/semana/2026/10/6`; a raiz `/` abre a visão inicial das
   Preferências no dia de hoje (a Semana, se nada foi escolhido; §5.12).
+  `/mes/2026/10/6`, da visão Mês que saiu na v3, leva à semana da mesma
+  data (`/semana/2026/10/6`), sem ficar no histórico; sem data, ou com uma
+  que não vale, à raiz.
   Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
   `/analise/mes/2026/10/6` e `/analise/ano/2026/10/6` (a data de referência,
   como na agenda) e `/analise/personalizado/2026-10-01/2026-10-06`; sem
@@ -478,34 +475,19 @@ número do dia abre a visão Dia.
 
 ### 5.4 Visão Mês
 
-Cinco ou seis semanas, com os dias dos meses vizinhos esmaecidos. Em cada dia,
-primeiro as tarefas sem hora, depois por hora. A tarefa com hora mostra só a
-hora de início, e só no dia do início: a que atravessa a meia-noite não
-aparece no dia seguinte, e a véspera que a API traz não aparece em célula
-nenhuma. Quando não cabem, "+N mais"
-abre um popover com o dia inteiro. Clicar no número do dia abre a visão Dia.
-A cor da categoria, como no Google: a tarefa sem hora tem o fundo da cor e o
-texto em contraste; a com hora fica sem fundo, com um ponto da cor antes da
-hora. A concluída fica riscada, com a cor esmaecida (o fundo ou o ponto).
-A "Não fiz" fica sem riscado, com o ✕ antes do título: a sem hora em
-contorno (o fundo vazio e a borda na cor), e a com hora com um ponto vazado
-(só a borda, na cor) no lugar do cheio e o ✕ entre a hora e o título. O
-texto e o ✕ ficam na cor de texto do tema (§6). Vale também no popover do
-"+N mais", que marca o número de hoje como a célula (`aria-current="date"`).
-A sem hora tem o ícone da tarefa (§5.3), que a alterna no clique, na célula
-e no popover do "+N mais" (que continua aberto); a com hora fica com o ponto
-da cor, sem o ícone, e se alterna pelos detalhes.
+Removida na v3 ([escopo v3](plano/v3/escopo.md) §8); a Análise continua com
+o período Mês (§5.11).
 
 ### 5.5 Criar
 
-Clicar num horário vazio (Dia e Semana) ou num dia (Mês) abre o
+Clicar num horário vazio ou na faixa "dia inteiro" (Dia e Semana) abre o
 **popover rápido**: título, data, **Início** e **Término** ou "dia inteiro",
 **categoria**, peso (padrão 5), descrição, "Mais opções" e "Salvar". "Mais
 opções" leva à página de edição com o que já foi digitado, o término e a
 categoria incluídos. O clique na
 grade cria do começo do trecho de `MINUTOS_TRECHO_CLIQUE` clicado até
 `DURACAO_PADRAO_MINUTOS` depois (15:40 → 15:30 – 16:30); na faixa "dia
-inteiro" e no Mês, sem hora, e tirar o "Dia inteiro" põe o próximo horário
+inteiro", sem hora, e tirar o "Dia inteiro" põe o próximo horário
 cheio de hoje e o término 1 h depois. Enquanto o popover está aberto, um
 bloco fantasma mostra na grade onde a tarefa vai ficar, do início ao término
 digitados (passando da meia-noite, também na manhã do dia seguinte, como a
@@ -617,9 +599,8 @@ repetida pergunta o escopo (§3.1).
   não move nada nem abre a criação, e o clique abre os detalhes. O bloco
   agrupado (§5.3) também não se arrasta, do mesmo jeito (o clique abre o
   popover dele); cada tarefa dele se arrasta pela linha do popover.
-- **Mês:** muda o dia e mantém a hora.
 - Soltar com o mesmo dia e a mesma hora de origem não altera nada. Soltar
-  fora da grade, da faixa ou de uma célula do mês, ou apertar Esc durante o
+  fora da grade ou da faixa, ou apertar Esc durante o
   arraste, cancela: a tarefa volta para onde estava.
 - Um clique simples continua abrindo os detalhes: o arraste só começa depois
   de o ponteiro andar `LIMIAR_ARRASTE_PX`.
@@ -794,14 +775,15 @@ No menu do usuário (o avatar do cabeçalho), "Preferências", com uma
 engrenagem, fica acima de "Sair" e abre um diálogo, e não uma tela. O
 diálogo é o lugar das preferências; por enquanto, há uma.
 
-- **"Abrir a agenda em" Dia, Semana ou Mês**, já marcado com o que está
-  gravado. Quem nunca salvou tem a Semana (`VISAO_INICIAL_PADRAO`).
+- **"Abrir a agenda em" Dia ou Semana**, já marcado com o que está
+  gravado. Quem nunca salvou tem a Semana (`VISAO_INICIAL_PADRAO`). Quem
+  tinha o Mês, que saiu na v3, passou à Semana (migração 010, §8.3).
 - **A visão inicial vale onde a raiz vale:** a raiz `/` abre essa visão, na
   data de hoje. A raiz é o que abre o app, o link "Agenda" da gaveta quando
   nenhuma agenda foi aberta na aba e a volta do login sem tela guardada. Vale
   também na página de edição aberta pelo endereço (§5.7): sem origem, fechar
   ou salvar volta a essa visão, na data da tarefa. "Hoje", ‹ › e o seletor
-  Dia / Semana / Mês não mudam.
+  Dia / Semana não mudam.
 - **"Salvar" grava e fecha, sem mudar a tela aberta:** a escolha vale na
   próxima vez que a agenda abrir. "Cancelar", Esc e o clique fora fecham sem
   gravar. Sem desfazer.
@@ -812,7 +794,7 @@ diálogo é o lugar das preferências; por enquanto, há uma.
 
 As preferências são carregadas uma vez por sessão, acima das rotas, como as
 categorias, e de novo depois de salvar; sair as descarta. A raiz espera por
-elas, para não abrir a semana e pular para o mês. Se a carga falha, a raiz
+elas, para não abrir a semana e pular para o dia. Se a carga falha, a raiz
 abre a Semana.
 
 ## 6. Visual
@@ -847,7 +829,7 @@ abre a Semana.
   | `roxo` | Roxo | `#8e24aa` / `#ffffff` | 7,0 | `#d7aefb` / `#1f1f1f` | 8,9 |
   | `rosa` | Rosa | `#c2185b` / `#ffffff` | 5,9 | `#ff8bcb` / `#1f1f1f` | 7,7 |
   | `cinza` | Cinza | `#616161` / `#ffffff` | 6,2 | `#bdc1c6` / `#1f1f1f` | 9,1 |
-- **A cor na agenda** (§5.3, §5.4, §5.6): a tarefa usa a cor da categoria
+- **A cor na agenda** (§5.3, §5.6): a tarefa usa a cor da categoria
   dela (na subcategoria, a da categoria), lida pela busca por id das
   categorias carregadas. O bloco tem o fundo `--categoria-<cor>` e o texto
   `--categoria-<cor>-foreground`, com o contraste da tabela acima. A
@@ -859,14 +841,18 @@ abre a Semana.
   cores, nos dois temas. Antes de as categorias chegarem (ou se a carga
   delas falhou), a tarefa fica com a cor neutra de antes (`--tarefa`, e
   `--tarefa-concluida` na concluída), como o fantasma da criação.
-- **A "Não fiz" em contorno** (§5.3, §5.4, §5.6, v2.1): o fundo vazio, que
-  mostra a superfície onde ela está (a grade e as células, `--background`;
-  o popover do "+N mais", `--popover`), a borda `--categoria-<cor>` e o
-  texto e o ✕ na cor de texto do tema (`--foreground`), sem riscado. O texto
+- **A "Não fiz" em contorno** (§5.3, §5.6, v2.1): o fundo vazio, que é a
+  superfície da grade (`--background`, que cobre as linhas das horas), a
+  borda `--categoria-<cor>` e o texto e o ✕ na cor de texto do tema
+  (`--foreground`), sem riscado. Vale para o bloco, a faixa "dia inteiro", o
+  bloco que anda no arraste e a linha do popover do bloco agrupado, que leva
+  o mesmo `--background` sobre a superfície do popover. O texto
   não fica na cor da categoria porque, como texto sobre o branco, o amarelo
   do claro daria cerca de 1,7:1. O contraste do texto com a superfície é de
-  16,5 no claro e de 14,5 (a grade) e 11,2 (o popover) no escuro. Antes de
-  as categorias chegarem, a borda fica na cor neutra (`--tarefa`).
+  16,5 no claro e de 14,5 no escuro. No popover de detalhes, o quadradinho
+  vazado (§5.6) só tem a borda, e nele aparece a superfície do popover
+  (`--popover`). Antes de as categorias chegarem, a borda fica na cor neutra
+  (`--tarefa`).
 - **Sem conferência por print:** nenhuma fase compara a tela com prints, e
   ninguém confere o visual à mão durante a construção. O que é comportamento
   (o tema aplicado, a posição do bloco, os textos) é testado no E2E. Se algo
@@ -943,7 +929,7 @@ abre a Semana.
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33 e 37)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37 e 38)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -988,15 +974,18 @@ alteracao                   diário do desfazer (fase 07)
 
 preferencia                 as preferências do usuário (v2.1, fase 37)
   usuario_id                a chave; apagar o usuário apaga a linha
-  visao_inicial   text      dia, semana ou mes: a visão em que a raiz abre
+  visao_inicial   text      dia ou semana: a visão em que a raiz abre
   atualizado_em   timestamptz
 ```
 
 A linha de `preferencia` nasce no primeiro salvar (`PATCH /preferencias`).
 Sem ela, valem os padrões da API (`VISAO_INICIAL_PADRAO`): por isso a
 migração 009 não cria linha para ninguém, e o `pnpm usuario:criar` também
-não. Que a visão seja uma das três, o banco garante;
-a API grava sempre as preferências inteiras.
+não. Que a visão seja uma das duas, o banco garante (a restrição
+`preferencia_visao_inicial_valida`);
+a API grava sempre as preferências inteiras. A migração 010 (v3, fase 38)
+tirou o `mes`: primeiro passou a `semana` a linha que o tinha, depois refez
+a restrição só com `dia` e `semana`, sem mexer em mais nada.
 
 A categoria é obrigatória em `tarefa` e na `ocorrencia` editada (migração
 007), e só existe na editada. Ela tem chave estrangeira `on delete
@@ -1066,7 +1055,7 @@ repeticao: {
 | `PATCH /categorias/:id` | renomeia, troca a cor, move a subcategoria (`paiId`), arquiva e desarquiva (`arquivada`) |
 | `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
-| `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista ou campo desconhecido é 422 |
+| `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista (também `mes`, desde a v3) ou campo desconhecido é 422 |
 
 Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria e
 as de preferências não têm desfazer.
@@ -1124,7 +1113,6 @@ iguais, e a API é a autoridade.
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
-| `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
 | `SEMANAS_SELETOR_DATA` | 6 | §5.11, o seletor de data do Personalizado da Análise tem sempre seis linhas, como no Google (só no app; fase 08) |
 | `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado, e as da mesma categoria que só se cruzam por ela viram o bloco agrupado (só no app; fase 09, renomeada na fase 24; o bloco agrupado é ajuste da v2.1) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
@@ -1172,8 +1160,8 @@ marcadas com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)).
 | 2 | Tarefa: título, descrição, data, hora opcional, peso e concluída. *(v2: a tarefa com hora ganhou o término, e toda tarefa, a categoria; v2 3, 4 e 15.)* |
 | 3 | Peso de 1 a 10, padrão 5. |
 | 4 | Repetição completa como no Google: atalhos, Personalizar e os três escopos. |
-| 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. *(v2: ele mora na Análise, que o mostra por categoria; v2 11.)* |
-| 6 | Na visão Mês, só os dias do mês contam. |
+| 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. *(v2: ele mora na Análise, que o mostra por categoria; v2 11.)* *(v3: o Mês saiu; escopo §8)* |
+| 6 | Na visão Mês, só os dias do mês contam. *(v3: a visão Mês saiu; a regra vale para o Mês da Análise, §4.2)* |
 | 7 | Contam as tarefas até hoje e as futuras já concluídas. *(v2.1: e as futuras marcadas "Não fiz"; v2.1 2.)* |
 | 8 | Produtividade no cabeçalho e num painel ao lado da agenda, com a calculadora de período. *(v2: o painel fica na gaveta, e a calculadora foi para a Análise; v2 8 e 9.)* |
 | 9 | A atrasada fica no dia dela e, concluída depois, conta normalmente. |

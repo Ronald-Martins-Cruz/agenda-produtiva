@@ -3,7 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { DialogoEscopo, type NomeEscopo } from "./suporte/DialogoEscopo";
 import { DialogoPersonalizar } from "./suporte/DialogoPersonalizar";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { NAO_SE_REPETE, PaginaEdicao } from "./suporte/PaginaEdicao";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
@@ -110,10 +109,10 @@ test.describe("a página de edição", () => {
   });
 
   test("volta à visão de onde veio na data nova da tarefa", async ({ page }) => {
-    const casca = await entrar(page, "/mes/2026/10/6");
-    const mes = new GradeMensal(page);
+    const casca = await entrar(page, "/dia/2026/10/6");
+    const grade = new GradeHorarios(page);
 
-    await mes.tarefa(mes.celula(TER_06), "D").click();
+    await grade.tarefa(grade.coluna(TER_06), "D").click();
     await new PopoverDetalhes(page).editar.click();
     const edicao = new PaginaEdicao(page);
     await expect(edicao.titulo).toHaveValue("D");
@@ -121,8 +120,8 @@ test.describe("a página de edição", () => {
     await edicao.diaInteiro.check();
     await edicao.salvar.click();
 
-    await casca.esperarCaminho("/mes/2026/11/10");
-    await expect(mes.tarefa(mes.celula(TER_10_NOV), "D")).toHaveAccessibleName("D");
+    await casca.esperarCaminho("/dia/2026/11/10");
+    await expect(grade.tarefa(grade.diaInteiro(TER_10_NOV), "D")).toHaveAccessibleName("D");
   });
 
   test("uma ocorrência movida abre com a data e a descrição dela, e a repetição em texto", async ({

@@ -6,15 +6,11 @@ import type { Periodo } from "@/entities/visao";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 type PropsProvedorProdutividadeDaRota = {
-  /** O período da visão: o número do cabeçalho e do painel (`periodoDaVisao`). */
-  periodo: Periodo;
-  /** O intervalo dos % por dia: o que a grade carrega (no Mês, a grade inteira). */
-  periodoDosDias: Periodo;
   /**
-   * O intervalo da carga planejada de cada dia: o da visão no Dia e na
-   * Semana; nulo no Mês, que não a mostra (decisão 8 da v2.1).
+   * O período da visão (`periodoDaVisao`): o do número do cabeçalho e do
+   * painel, o dos % por dia e o da carga planejada de cada dia.
    */
-  periodoDaCarga: Periodo | null;
+  periodo: Periodo;
   hoje: DataCivil;
   children: ReactNode;
 };
@@ -27,22 +23,17 @@ type PropsProvedorProdutividadeDaRota = {
  */
 export function ProvedorProdutividadeDaRota({
   periodo,
-  periodoDosDias,
-  periodoDaCarga,
   hoje,
   children,
 }: PropsProvedorProdutividadeDaRota) {
   const { versao } = useOcorrencias();
+  const intervalo = { de: periodo.inicio, ate: periodo.fim };
   return (
     <ProvedorProdutividade
       de={periodo.inicio}
       ate={periodo.fim}
-      dias={{ de: periodoDosDias.inicio, ate: periodoDosDias.fim }}
-      carga={
-        periodoDaCarga === null
-          ? undefined
-          : { de: periodoDaCarga.inicio, ate: periodoDaCarga.fim }
-      }
+      dias={intervalo}
+      carga={intervalo}
       hoje={hoje}
       versao={versao}
     >

@@ -10,8 +10,7 @@ import type { Locator, Page } from "@playwright/test";
  *   exibido (grupo "Período exibido"). A calculadora de período saiu dele na
  *   fase 30 e virou o Personalizado da Análise (page object `PaginaAnalise`);
  * - o % de cada dia (`img` "Produtividade do dia: 80%"), dentro do
- *   `columnheader` (Dia e Semana, só nos dias antes de hoje) ou da célula
- *   (Mês, até hoje);
+ *   `columnheader` do Dia e da Semana, só nos dias antes de hoje;
  * - a carga planejada de cada dia (`img` "Planejado do dia: 10 pts · 30 min",
  *   o detalhe no `title`), dentro do `columnheader` do Dia e da Semana, de
  *   hoje em diante (fase 36). Os pontos e as horas são duas partes, que
@@ -46,7 +45,7 @@ export class Produtividade {
     this.pontosDoPainel = exibido.getByText(/ pontos?$/);
   }
 
-  /** O % de um dia dentro de `onde` (cabeçalho da coluna ou célula do Mês). */
+  /** O % de um dia dentro de `onde` (o cabeçalho da coluna). */
   doDia(onde: Locator): Locator {
     return onde.getByRole("img", { name: /^Produtividade do dia/ });
   }
@@ -59,10 +58,5 @@ export class Produtividade {
   /** Uma parte da carga ("10 pts" ou "30 min"), pelo texto. */
   parteDoPlanejado(planejado: Locator, texto: string): Locator {
     return planejado.getByText(texto, { exact: true });
-  }
-
-  /** A opacidade computada (1 = sem esmaecer). */
-  async opacidade(elemento: Locator): Promise<number> {
-    return elemento.evaluate((el) => Number(getComputedStyle(el).opacity));
   }
 }

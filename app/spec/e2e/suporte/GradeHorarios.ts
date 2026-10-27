@@ -107,6 +107,14 @@ export class GradeHorarios {
     });
   }
 
+  /**
+   * O dia inteiro na grade: a coluna de horários e a célula da faixa "dia
+   * inteiro" (as tarefas com hora e as sem hora daquele dia).
+   */
+  doDia(dia: string): Locator {
+    return this.coluna(dia).or(this.diaInteiro(dia));
+  }
+
   /** A linha da hora atual dentro da coluna de um dia. */
   linhaDaHoraEm(dia: string): Locator {
     return this.coluna(dia).getByRole("img", { name: /^Hora atual/ });

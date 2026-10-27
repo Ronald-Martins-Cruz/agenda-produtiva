@@ -64,17 +64,17 @@ test.describe("o ≡ e a gaveta", () => {
 
     await cabecalho.proximo.click();
     await casca.esperarCaminho("/semana/2026/10/13");
-    await cabecalho.escolherVisao("Mês");
-    await casca.esperarCaminho("/mes/2026/10/13");
+    await cabecalho.escolherVisao("Dia");
+    await casca.esperarCaminho("/dia/2026/10/13");
     await expect(gaveta.regiao).toBeHidden();
 
     await cabecalho.menuPrincipal.click();
     await gaveta.link("Análise").click();
-    await casca.esperarCaminho("/analise/mes/2026/10/13");
+    await casca.esperarCaminho("/analise/semana/2026/10/13");
     await cabecalho.menuPrincipal.click();
     await expect(gaveta.regiao).toBeHidden();
     await page.goBack();
-    await casca.esperarCaminho("/mes/2026/10/13");
+    await casca.esperarCaminho("/dia/2026/10/13");
     await expect(gaveta.regiao).toBeHidden();
 
     await page.reload();
@@ -116,28 +116,13 @@ test.describe("os links da gaveta, da Agenda para a Análise e de volta", () => 
     await expect(cabecalho.titulo).toHaveText("20 de outubro de 2026");
   });
 
-  test("do Mês, a Análise abre o mês, e Agenda volta ao mesmo mês", async ({
-    page,
-  }) => {
-    const casca = await entrar(page, "/mes/2026/11/20");
-    const { cabecalho, gaveta } = casca;
-
-    await gaveta.link("Análise").click();
-    await casca.esperarCaminho("/analise/mes/2026/11/20");
-    await expect(cabecalho.titulo).toHaveText("novembro de 2026");
-
-    await gaveta.link("Agenda").click();
-    await casca.esperarCaminho("/mes/2026/11/20");
-    await expect(cabecalho.seletorVisao).toHaveText("Mês");
-    await expect(cabecalho.titulo).toHaveText("novembro de 2026");
-  });
 });
 
 test.describe("os links da gaveta, de Categorias e da tela atual", () => {
   test("Categorias abre a tela dela, e de lá Análise e Agenda seguem a última agenda aberta", async ({
     page,
   }) => {
-    const casca = await entrar(page, "/mes/2026/11/20");
+    const casca = await entrar(page, "/dia/2026/11/20");
     const { cabecalho, gaveta } = casca;
 
     await gaveta.link("Categorias").click();
@@ -145,13 +130,13 @@ test.describe("os links da gaveta, de Categorias e da tela atual", () => {
     await expect(cabecalho.titulo).toHaveText("Categorias");
 
     await gaveta.link("Análise").click();
-    await casca.esperarCaminho("/analise/mes/2026/11/20");
+    await casca.esperarCaminho("/analise/semana/2026/11/20");
 
     await gaveta.link("Categorias").click();
     await casca.esperarCaminho("/categorias");
     await gaveta.link("Agenda").click();
-    await casca.esperarCaminho("/mes/2026/11/20");
-    await expect(cabecalho.titulo).toHaveText("novembro de 2026");
+    await casca.esperarCaminho("/dia/2026/11/20");
+    await expect(cabecalho.titulo).toHaveText("20 de novembro de 2026");
   });
 
   test("sem uma agenda aberta antes na aba, Análise abre a semana de hoje e Agenda vai para a raiz", async ({

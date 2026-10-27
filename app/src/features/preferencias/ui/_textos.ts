@@ -12,5 +12,4 @@ export const TEXTOS = {
 export const NOME_DA_VISAO: Readonly<Record<Visao, string>> = {
   dia: "Dia",
   semana: "Semana",
-  mes: "Mês",
 };

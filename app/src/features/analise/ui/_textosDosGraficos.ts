@@ -112,8 +112,7 @@ export function vazioDaPizza(
 
 /**
  * O período da agenda em poucas letras, para o rótulo da pizza da gaveta:
- * "6 out." no Dia, "4–10 out." na Semana, "out. 2026" no Mês (os mesmos da
- * Análise).
+ * "6 out." no Dia, "4–10 out." na Semana (os mesmos da Análise).
  */
 export function periodoCurtoDaVisao(visao: Visao, data: DataCivil): string {
   switch (visao) {
@@ -121,7 +120,5 @@ export function periodoCurtoDaVisao(visao: Visao, data: DataCivil): string {
       return periodoCurtoDaAnalise({ tipo: "personalizado", de: data, ate: data });
     case "semana":
       return periodoCurtoDaAnalise({ tipo: "semana", data });
-    case "mes":
-      return periodoCurtoDaAnalise({ tipo: "mes", data });
   }
 }

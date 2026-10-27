@@ -8,9 +8,15 @@ import {
 } from "@/shared/lib/data-civil";
 
 import { ehDataExibivel } from "./limites";
-import { deslocar, periodoDaVisao, periodoDoAno, type Periodo } from "./periodo";
+import {
+  deslocar,
+  deslocarMeses,
+  periodoDaVisao,
+  periodoDoAno,
+  periodoDoMes,
+  type Periodo,
+} from "./periodo";
 import { dataDosSegmentos } from "./rota";
-import type { Visao } from "./Visao";
 
 /** Os períodos da Análise que partem de uma data de referência, como a agenda. */
 export const TIPOS_COM_REFERENCIA = ["semana", "mes", "ano"] as const;
@@ -56,24 +62,24 @@ export function semanaDaAnalise(hoje: DataCivil): PeriodoAnalise {
 }
 
 /**
- * A Análise que a gaveta abre a partir da agenda: Dia e Semana → a semana
- * daquele dia; Mês → o mês (decisões da montagem da v2).
+ * A Análise que a gaveta abre a partir da agenda: do Dia e da Semana, a
+ * semana daquele dia (escopo v3 §8; o Mês saiu da agenda).
  */
-export function analiseDaAgenda(visao: Visao, data: DataCivil): PeriodoAnalise {
-  return { tipo: visao === "mes" ? "mes" : "semana", data };
+export function analiseDaAgenda(data: DataCivil): PeriodoAnalise {
+  return { tipo: "semana", data };
 }
 
 /**
  * Os dias que o período cobre (os dois inclusos), o `de` e o `ate` das
- * consultas: a Semana e o Mês como na agenda (design §4.2: domingo a sábado;
- * dia 1 ao último, sem os vizinhos), o Ano de 01/01 a 31/12, o Personalizado
- * como está.
+ * consultas (design §4.2): a Semana como na agenda, de domingo a sábado; o
+ * Mês do dia 1 ao último; o Ano de 01/01 a 31/12; o Personalizado como está.
  */
 export function intervaloDaAnalise(periodo: PeriodoAnalise): Periodo {
   switch (periodo.tipo) {
     case "semana":
-    case "mes":
       return periodoDaVisao(periodo.tipo, periodo.data);
+    case "mes":
+      return periodoDoMes(periodo.data);
     case "ano":
       return periodoDoAno(periodo.data);
     case "personalizado":
@@ -90,9 +96,14 @@ export function deslocarAnalise(
   data: DataCivil,
   passos: number,
 ): DataCivil {
-  return tipo === "ano"
-    ? deslocar("mes", data, passos * MESES_NO_ANO)
-    : deslocar(tipo, data, passos);
+  switch (tipo) {
+    case "semana":
+      return deslocar(tipo, data, passos);
+    case "mes":
+      return deslocarMeses(data, passos);
+    case "ano":
+      return deslocarMeses(data, passos * MESES_NO_ANO);
+  }
 }
 
 /**

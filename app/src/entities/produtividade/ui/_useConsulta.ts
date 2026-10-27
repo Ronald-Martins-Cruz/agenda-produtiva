@@ -16,7 +16,7 @@ type Resultado<T> = { chave: string; valor: T | null };
  * consulta (`null`), não pede nada. Uma consulta nova cancela a anterior, e
  * nada do que chega fora de hora entra no estado. Depois de trocar a chave,
  * nada da anterior aparece, nem ao voltar a ela: quando a chave muda ou vira
- * `null` (o Mês, que não pede a carga), o resultado guardado é descartado.
+ * `null`, o resultado guardado é descartado.
  * Ao pedir de novo pela mesma chave, o valor antigo fica até o novo chegar.
  * A falha não vira promessa rejeitada.
  *

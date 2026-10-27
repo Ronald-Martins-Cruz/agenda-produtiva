@@ -4,7 +4,6 @@ import {
   comparar,
   dataPorExtenso,
   diaDaSemanaAbreviado,
-  diaDaSemanaPorExtenso,
   numeroDoDia,
   semanaDe,
   type DataCivil,
@@ -20,32 +19,14 @@ type PropsCabecalhoColunas = {
 };
 
 /**
- * A linha de cabeçalho das colunas. No Dia e na Semana, cada coluna é um dia
- * (dia da semana e número; hoje destacado, com `aria-current="date"`), depois
- * de uma calha à esquerda para as horas. No Mês, as colunas são os dias da
- * semana. No Dia e na Semana, o número do dia abre a visão Dia, e o canto
- * de cada coluna mostra o % do dia (antes de hoje) ou a carga planejada (de
+ * A linha de cabeçalho das colunas. Cada coluna é um dia (dia da semana e
+ * número; hoje destacado, com `aria-current="date"`), depois de uma calha à
+ * esquerda para as horas. O número do dia abre a visão Dia, e o canto de
+ * cada coluna mostra o % do dia (antes de hoje) ou a carga planejada (de
  * hoje em diante, design §4.3).
  */
 export function CabecalhoColunas({ visao, data, hoje }: PropsCabecalhoColunas) {
   const irPara = useIrPara();
-
-  if (visao === "mes") {
-    return (
-      <div role="row" className="flex border-b border-linha">
-        {semanaDe(data).map((dia) => (
-          <div
-            key={dia}
-            role="columnheader"
-            aria-label={diaDaSemanaPorExtenso(dia)}
-            className="flex-1 py-2 text-center text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
-          >
-            {diaDaSemanaAbreviado(dia)}
-          </div>
-        ))}
-      </div>
-    );
-  }
 
   const dias = visao === "dia" ? [data] : semanaDe(data);
   return (

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { Casca } from "./suporte/Casca";
-import { conferirNoMes, conferirTexto } from "./suporte/conferir";
+import { conferirNaSemana, conferirTexto } from "./suporte/conferir";
 import { DialogoPersonalizar } from "./suporte/DialogoPersonalizar";
 import { restaurarMassa } from "./suporte/massa";
 import { NAO_SE_REPETE, PaginaEdicao, PERSONALIZAR } from "./suporte/PaginaEdicao";
@@ -177,7 +177,7 @@ test.describe("criar uma repetida por cada atalho", () => {
       await edicao.salvar.click();
       await new Casca(page).esperar();
 
-      await conferirNoMes(page, caso.titulo, caso.presentes, caso.ausentes);
+      await conferirNaSemana(page, caso.titulo, caso.presentes, caso.ausentes);
       await conferirTexto(page, caso.titulo, caso.data, caso.atalho);
     });
   }
@@ -223,7 +223,7 @@ test.describe("Personalizar: criar", () => {
     await edicao.salvar.click();
     await new Casca(page).esperar();
 
-    await conferirNoMes(
+    await conferirNaSemana(
       page,
       "Inglês",
       ["2026-10-05", "2026-10-07", "2026-10-19", "2026-10-21", "2026-11-02"],
@@ -254,7 +254,7 @@ test.describe("Personalizar: criar", () => {
     await edicao.salvar.click();
     await new Casca(page).esperar();
 
-    await conferirNoMes(page, "Pagar o aluguel", ["2026-10-06"], ["2026-11-06"]);
+    await conferirNaSemana(page, "Pagar o aluguel", ["2026-10-06"], ["2026-11-06"]);
     await conferirTexto(page, "Pagar o aluguel", "2026-10-06", "Mensal no dia 6, 1 vez");
   });
 
@@ -277,7 +277,7 @@ test.describe("Personalizar: a regra escolhida parte da data atual", () => {
     await edicao.salvar.click();
     await new Casca(page).esperar();
 
-    await conferirNoMes(page, "Aluguel", ["2026-10-08", "2026-11-08"], ["2026-11-06"]);
+    await conferirNaSemana(page, "Aluguel", ["2026-10-08", "2026-11-08"], ["2026-11-06"]);
     await conferirTexto(page, "Aluguel", "2026-10-08", "Mensal no dia 8");
   });
 });

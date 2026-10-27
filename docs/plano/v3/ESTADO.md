@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 38 (vaga 1), 39 (vaga 2), 40 (vaga 3) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 27/10/2026 (ajuste do E2E na `main`; 38, 39 e 40 em verificação) · **Último commit integrado:** — (a `main` está no fim da v2.1, com os ajustes)
+**Em andamento:** 38 (vaga 1), 39 (vaga 2) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 27/10/2026 (fase 40 integrada) · **Último commit integrado:** `0df4632` (fase 40)
 
 ---
 
@@ -40,21 +40,28 @@ restrição; não apaga nem reescreve mais nada (decisões da montagem).
 
 Não trava fase nenhuma: o E2E emula o celular. É o que você faz, uma vez,
 para abrir a agenda no celular de verdade, seguindo o README ("No celular")
-e o handoff da fase 40:
+e o [handoff da fase 40](handoffs/40-acesso-celular.md):
 
-- [ ] em `app/.env.development`, `VITE_API_PORTA=4711` no lugar de
-  `VITE_API_URL`, e `HOSTS_PERMITIDOS=.ts.net`; o mesmo `VITE_API_PORTA` no
-  `app/.env.production`, se ele existir;
-- [ ] em `api/.env.development`, a origem do celular na `ORIGIN`
-  (`http://<maquina>.<tailnet>.ts.net:4710`);
-- [ ] o Tailscale no PC e no celular, e `tailscale serve --bg --http=4710 4710`
-  e `tailscale serve --bg --http=4711 4711` no PC;
-- [ ] reiniciar a API e o app (ou o atalho) e abrir
-  `http://<maquina>.<tailnet>.ts.net:4710` no celular.
+- [ ] em `app/.env.development`, tirar `VITE_API_URL=http://localhost:4711`
+  e pôr `VITE_API_PORTA=4711` e `HOSTS_PERMITIDOS=.ts.net`; o mesmo
+  `VITE_API_PORTA=4711` no `app/.env.production`, se ele existir;
+- [ ] em `api/.env.development`,
+  `ORIGIN=http://localhost:4710,http://<maquina>.<tailnet>.ts.net:4710`;
+- [ ] o Tailscale no PC e no celular; no PC, uma vez,
+  `tailscale serve --bg --http=4710 4710` e
+  `tailscale serve --bg --http=4711 4711` (`tailscale serve status` confere,
+  `tailscale serve reset` desfaz);
+- [ ] fechar e reabrir a API e o app (ou o atalho), abrir
+  `http://<maquina>.<tailnet>.ts.net:4710` no celular e, no Chrome,
+  "Adicionar à tela inicial";
+- [ ] HTTPS, se quiser: "Enable HTTPS" na tailnet, `reset` e os dois
+  comandos com `--https`, e a `ORIGIN` com `https://`. Pelo Wi-Fi sem a
+  tailnet continua sem acesso.
 
-**Atenção:** depois que a fase 40 chegar à `main`, o `pnpm dev` do app só
-acha a API com o `VITE_API_PORTA` no `app/.env.development`. O coordenador
-avisa no relatório quando a 40 for integrada.
+**Atenção:** a fase 40 está na `main` (`0df4632`). O `pnpm dev` do app só
+acha a API com `VITE_API_PORTA=4711` no `app/.env.development`; sem ele, o
+login mostra o aviso "Falta VITE_API_PORTA no app/.env.development…" e
+nenhuma requisição sai.
 
 ---
 
@@ -67,7 +74,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
 | 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | 🔄 em andamento | 1    | —      | —       |
 | 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | 🔄 em andamento | 2    | —      | —       |
-| 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | 🔄 em andamento | 3    | —      | —       |
+| 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ✅ concluída | —    | `0df4632` | [40](handoffs/40-acesso-celular.md) |
 | 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ⬜ a fazer | —    | —      | —       |
 | 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | ⬜ a fazer | —    | —      | —       |
 | 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ⬜ a fazer | —    | —      | —       |
@@ -108,7 +115,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
 | 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 38   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 39   |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | 40   |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
 
@@ -144,6 +151,19 @@ ajustes depois da v2.1 fecharam estão riscadas.
   valendo: ele não toca o código testado. Motivo: no mesmo dia, uma falha
   instável fez cada vaga rodar a suíte inteira de novo, e uma suspensão do
   notebook por bateria (13:45 a 14:44) derrubou as três rodadas de uma vez.
+- **O cenário "sem porta" e o ambiente** (fase 40, revisor): o `acesso.spec.ts`
+  sobe um segundo Vite com `envDir: false`, que não isola do `process.env`.
+  Com `VITE_API_PORTA` exportado no shell que roda o E2E, esse cenário falha
+  sem o código estar errado.
+- **Não conferido sem o celular** (fase 40): se o `tailscale serve` repassa o
+  `Host` original e se o `strictPort` do Vite convive com a 4710 publicada.
+  O revisor espera que sim nos dois casos. Fica para o primeiro teste no
+  celular.
+- **`dev:rede` no `app/CLAUDE.md`** (fase 40): continua como "`dev` exposto
+  na rede local", sem dizer que não é o caminho do celular. *A fase 45
+  ajusta.*
+- **O design ainda lista o celular como fora de escopo** (fase 40; linha 42
+  do `design.md`): *a 45 ajusta, se a 39 não ajustar.*
 
 **Da v2.1:**
 

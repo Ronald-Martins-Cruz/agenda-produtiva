@@ -2,12 +2,12 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { DialogoPreferencias } from "./DialogoPreferencias";
 
-export type NomeVisao = "Dia" | "Semana" | "Mês";
+export type NomeVisao = "Dia" | "Semana";
 
 /**
  * O cabeçalho da casca (landmark `banner`). Os botões ‹ › mudam de nome com
- * a visão ("Semana anterior", "Próximo mês"...) e, na Análise, com o período
- * ("Ano anterior", "Próximo ano"); aqui eles são achados por qualquer um
+ * a visão ("Semana anterior", "Próximo dia"...) e, na Análise, com o período
+ * ("Mês anterior", "Próximo ano"); aqui eles são achados por qualquer um
  * desses nomes.
  */
 export class Cabecalho {
@@ -18,6 +18,8 @@ export class Cabecalho {
   readonly proximo: Locator;
   readonly titulo: Locator;
   readonly seletorVisao: Locator;
+  /** As opções do seletor de visão, com ele aberto. */
+  readonly opcoesVisao: Locator;
   readonly avatar: Locator;
 
   constructor(readonly page: Page) {
@@ -34,6 +36,7 @@ export class Cabecalho {
     });
     this.titulo = this.banner.getByRole("heading", { level: 1 });
     this.seletorVisao = this.banner.getByRole("button", { name: /^Visão:/ });
+    this.opcoesVisao = page.getByRole("menu").getByRole("menuitemradio");
     this.avatar = this.banner.getByRole("button", { name: /^Conta:/ });
   }
 

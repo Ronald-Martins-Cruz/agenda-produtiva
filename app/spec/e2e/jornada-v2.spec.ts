@@ -4,7 +4,6 @@ import { Casca } from "./suporte/Casca";
 import { coresDe, lerCor, lerTokenDaCategoria } from "./suporte/cor";
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PaginaCategorias, type CorDaPaleta } from "./suporte/PaginaCategorias";
@@ -33,7 +32,7 @@ import { fixarRelogio } from "./suporte/relogio";
 //   06:00 – 06:30 (30 min), peso 2, pela grade e "Mais opções"; concluídas a
 //   de segunda e a de quinta (adiantada); a de quarta passa para "Saúde"
 //   (direto na categoria) com "Esta tarefa";
-// - "Almoço com a família": FAR, sáb 10/10, dia inteiro, peso 3, pelo Mês;
+// - "Almoço com a família": FAR, sáb 10/10, dia inteiro, peso 3, pela faixa;
 //   pendente. FAR é arquivada no fim, com a tarefa dentro.
 //
 // Com hoje = terça, na semana (as contas estão nos passos):
@@ -142,7 +141,6 @@ async function entrarComoJornada(page: Page): Promise<void> {
 class Jornada {
   readonly casca: Casca;
   readonly grade: GradeHorarios;
-  readonly mes: GradeMensal;
   readonly criacao: PopoverCriacao;
   readonly detalhes: PopoverDetalhes;
   readonly edicao: PaginaEdicao;
@@ -153,7 +151,6 @@ class Jornada {
   constructor(readonly page: Page) {
     this.casca = new Casca(page);
     this.grade = new GradeHorarios(page);
-    this.mes = new GradeMensal(page);
     this.criacao = new PopoverCriacao(page);
     this.detalhes = new PopoverDetalhes(page);
     this.edicao = new PaginaEdicao(page);
@@ -403,11 +400,10 @@ async function passo3({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   ]);
 }
 
-/** Passo 4: pelo Mês, uma de dia inteiro em FAR; o Mês mostra a hora de início, só no dia do início. */
-async function passo4({ casca, grade, mes, criacao, esperarProdutividade }: Jornada): Promise<void> {
-  await casca.cabecalho.escolherVisao("Mês");
-  await casca.esperarCaminho("/mes/2026/10/5");
-  await mes.clicarNoDia(SAB_10);
+/** Passo 4: pela faixa da Semana, uma de dia inteiro em FAR, no sábado; a semana e outubro na produtividade. */
+async function passo4({ casca, grade, criacao, produtividade, analise, esperarProdutividade }: Jornada): Promise<void> {
+  await casca.esperarCaminho("/semana/2026/10/5");
+  await grade.clicarNaFaixa(SAB_10);
   await expect(criacao.data).toHaveValue("2026-10-10");
   await expect(criacao.diaInteiro).toBeChecked();
   await criacao.titulo.fill(ALMOCO);
@@ -416,23 +412,26 @@ async function passo4({ casca, grade, mes, criacao, esperarProdutividade }: Jorn
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
 
-  await esperarNomes(mes.tarefasEm(mes.celula(SAB_10)), [ALMOCO, `${ALONGAMENTO}, 06:00`]);
-  await esperarNomes(mes.tarefasEm(mes.celula(SEG_05)), [
+  await esperarNomes(grade.tarefasEm(grade.doDia(SAB_10)), [ALMOCO, `${ALONGAMENTO}, 06:00`]);
+  await esperarNomes(grade.tarefasEm(grade.doDia(SEG_05)), [
     `${ALONGAMENTO}, 06:00`,
     `${ESTUDAR}, 14:00`,
     `${DORMIR}, 23:00`,
   ]);
-  // O Dormir não aparece na terça.
-  await esperarNomes(mes.tarefasEm(mes.celula(TER_06)), [
-    `${ALONGAMENTO}, 06:00`,
-    `${INGLES}, 19:00`,
-  ]);
-  // Outubro, com hoje = segunda: as mesmas que contam na semana.
+  // O almoço é futuro e pendente: com hoje = segunda, contam as mesmas de antes.
   await esperarProdutividade("0%", "0 de 12 pontos");
-
-  await casca.cabecalho.escolherVisao("Semana");
-  await casca.esperarCaminho("/semana/2026/10/5");
   await expect(grade.tarefa(grade.diaInteiro(SAB_10), ALMOCO)).toHaveAccessibleName(ALMOCO);
+
+  // Outubro, no Mês da Análise, com hoje = segunda: as mesmas que contam na semana.
+  await casca.gaveta.link("Análise").click();
+  await casca.esperarCaminho("/analise/semana/2026/10/5");
+  await analise.escolherPeriodo("Mês");
+  await casca.esperarCaminho("/analise/mes/2026/10/5");
+  await expect(produtividade.indicador).toHaveText("0%");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveText("0%");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "0 de 12 pontos");
+  await casca.gaveta.link("Agenda").click();
+  await casca.esperarCaminho("/semana/2026/10/5");
 }
 
 /** Passo 5: concluir duas de segunda e uma de quinta, adiantada. */
@@ -792,7 +791,7 @@ test("a v2 de ponta a ponta: categorias, término, cores, a pizza da gaveta e a 
   await test.step("1. Categorias: uma subcategoria nova e uma cor trocada", () => passo1(jornada));
   await test.step("2. pela grade, três tarefas com términos diferentes, uma atravessando a meia-noite", () => passo2(jornada));
   await test.step("3. uma série diária com categoria, por \"Mais opções\"", () => passo3(jornada));
-  await test.step("4. pelo Mês, uma de dia inteiro em FAR", () => passo4(jornada));
+  await test.step("4. pela faixa, uma de dia inteiro em FAR", () => passo4(jornada));
   await test.step("5. concluir duas de segunda e uma de quinta, adiantada", () => passo5(jornada));
   await test.step("6. o relógio anda para terça; concluir pela parte da manhã", () => passo6(jornada));
   await test.step("7. a categoria de uma ocorrência muda com \"Esta tarefa\"", () => passo7(jornada));

@@ -19,7 +19,7 @@ function erroDoObjeto(issue: { code: string; keys?: string[] }): string {
 const editarPreferenciasSchema = z.strictObject(
   {
     visaoInicial: z
-      .enum(VISOES, { error: "visaoInicial deve ser dia, semana ou mes" })
+      .enum(VISOES, { error: "visaoInicial deve ser dia ou semana" })
       .optional(),
   },
   { error: erroDoObjeto },

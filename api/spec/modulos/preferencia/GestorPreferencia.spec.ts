@@ -105,15 +105,15 @@ describe("GestorPreferencia", () => {
     it("cria a linha no primeiro salvar, e o buscar devolve o que foi gravado", async () => {
       const gestor = criarGestor();
 
-      const salvas = await gestor.editar(usuario2, { visaoInicial: "mes" });
+      const salvas = await gestor.editar(usuario2, { visaoInicial: "dia" });
 
       expect(salvas).toBeInstanceOf(Preferencias);
-      expect(salvas).toEqual(expect.objectContaining({ visaoInicial: "mes" }));
+      expect(salvas).toEqual(expect.objectContaining({ visaoInicial: "dia" }));
       expect(await gestor.buscar(usuario2)).toEqual(
-        expect.objectContaining({ visaoInicial: "mes" }),
+        expect.objectContaining({ visaoInicial: "dia" }),
       );
       expect(await linhasDe(usuario2)).toEqual([
-        { visaoInicial: "mes", atualizadoEm: new Date(agoraDoTeste) },
+        { visaoInicial: "dia", atualizadoEm: new Date(agoraDoTeste) },
       ]);
     });
 
@@ -150,41 +150,46 @@ describe("GestorPreferencia", () => {
         expect.objectContaining({ visaoInicial: "semana" }),
       );
 
-      await criarGestor().editar(usuario5, { visaoInicial: "mes" });
+      await criarGestor().editar(usuario5, { visaoInicial: "semana" });
 
       expect(await criarGestor().buscar(usuario4)).toEqual(
         expect.objectContaining({ visaoInicial: "dia" }),
       );
       expect(await criarGestor().buscar(usuario5)).toEqual(
-        expect.objectContaining({ visaoInicial: "mes" }),
+        expect.objectContaining({ visaoInicial: "semana" }),
       );
     });
 
     it.each([
       [
+        "a visao mes, que saiu da agenda",
+        { visaoInicial: "mes" },
+        "visaoInicial: visaoInicial deve ser dia ou semana",
+      ],
+      [
         "uma visao fora da lista",
         { visaoInicial: "ano" },
-        "visaoInicial: visaoInicial deve ser dia, semana ou mes",
+        "visaoInicial: visaoInicial deve ser dia ou semana",
       ],
       [
         "a visao com maiuscula",
         { visaoInicial: "Semana" },
-        "visaoInicial: visaoInicial deve ser dia, semana ou mes",
+        "visaoInicial: visaoInicial deve ser dia ou semana",
       ],
       [
         "a visao nula",
         { visaoInicial: null },
-        "visaoInicial: visaoInicial deve ser dia, semana ou mes",
+        "visaoInicial: visaoInicial deve ser dia ou semana",
       ],
       [
         "a visao em numero",
         { visaoInicial: 2 },
-        "visaoInicial: visaoInicial deve ser dia, semana ou mes",
+        "visaoInicial: visaoInicial deve ser dia ou semana",
       ],
       ["um campo desconhecido", { tema: "escuro" }, "campo desconhecido: tema"],
       [
         "um campo desconhecido junto de um valido",
-        { visaoInicial: "mes", primeiroDia: 1 },
+        { visaoInicial: "dia", primeiroDia: 1 },
         "campo desconhecido: primeiroDia",
       ],
       ["um corpo que nao e objeto", "mes", "Preferencias devem formar um objeto"],

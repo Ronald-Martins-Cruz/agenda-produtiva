@@ -5,14 +5,12 @@ import { Casca } from "./suporte/Casca";
 import {
   caminho,
   conferirNaSemana,
-  conferirNoMes,
   conferirTexto,
   porExtenso,
 } from "./suporte/conferir";
 import { DialogoEscopo } from "./suporte/DialogoEscopo";
 import { DialogoPersonalizar } from "./suporte/DialogoPersonalizar";
 import { GradeHorarios } from "./suporte/GradeHorarios";
-import { GradeMensal } from "./suporte/GradeMensal";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaEdicao, PERSONALIZAR } from "./suporte/PaginaEdicao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
@@ -99,20 +97,6 @@ async function editarNaSemana(
   return edicao;
 }
 
-/** Abre, pelos detalhes, a página de edição da tarefa `titulo` do dia `data`, no Mês. */
-async function editarNoMes(
-  page: Page,
-  data: string,
-  titulo: string,
-): Promise<PaginaEdicao> {
-  const grade = new GradeMensal(page);
-  await new Casca(page).abrir(caminho("mes", data));
-  await grade.tarefa(grade.celula(porExtenso(data)), titulo).click();
-  await new PopoverDetalhes(page).editar.click();
-  const edicao = new PaginaEdicao(page);
-  await edicao.esperar();
-  return edicao;
-}
 
 type RegraMudada = {
   nome: string;
@@ -122,8 +106,8 @@ type RegraMudada = {
   texto: string;
   /** Os dias, na Semana, em que a série fica ou não. */
   semana: { presentes: string[]; ausentes: string[] };
-  /** Os dias, no Mês, em que a série fica ou não (os de outubro ficam na Semana). */
-  mes?: { presentes: string[]; ausentes: string[] };
+  /** Os dias dos meses seguintes em que a série fica ou não, também na Semana. */
+  adiante?: { presentes: string[]; ausentes: string[] };
 };
 
 const REGRAS_MUDADAS: readonly RegraMudada[] = [
@@ -135,14 +119,14 @@ const REGRAS_MUDADAS: readonly RegraMudada[] = [
       presentes: ["2026-10-06"],
       ausentes: ["2026-10-01", "2026-10-02", "2026-10-05", "2026-10-07"],
     },
-    mes: { presentes: ["2027-10-06"], ausentes: ["2027-10-01"] },
+    adiante: { presentes: ["2027-10-06"], ausentes: ["2027-10-01"] },
   },
   {
     nome: '"Mensal na primeira terça-feira"',
     escolher: (edicao) => edicao.escolherRepeticao("Mensal na primeira terça-feira"),
     texto: "Mensal na primeira terça-feira",
     semana: { presentes: ["2026-10-06"], ausentes: ["2026-10-01", "2026-10-07"] },
-    mes: { presentes: ["2026-11-03"], ausentes: ["2026-11-05"] },
+    adiante: { presentes: ["2026-11-03"], ausentes: ["2026-11-05"] },
   },
   {
     nome: 'o Personalizar "Mensal no dia 6"',
@@ -150,7 +134,7 @@ const REGRAS_MUDADAS: readonly RegraMudada[] = [
       personalizar(edicao, (dialogo) => dialogo.escolherUnidade("mês")),
     texto: "Mensal no dia 6",
     semana: { presentes: ["2026-10-06"], ausentes: ["2026-10-01", "2026-10-07"] },
-    mes: { presentes: ["2026-11-06"], ausentes: ["2026-11-01"] },
+    adiante: { presentes: ["2026-11-06"], ausentes: ["2026-11-01"] },
   },
   {
     nome: 'o Personalizar "A cada 2 dias"',
@@ -183,8 +167,13 @@ test.describe('a regra mudada com "Todas" numa ocorrência que não é a primeir
 
       await conferirTexto(page, "Leitura", "2026-10-06", caso.texto);
       await conferirNaSemana(page, "Leitura", caso.semana.presentes, caso.semana.ausentes);
-      if (caso.mes !== undefined) {
-        await conferirNoMes(page, "Leitura", caso.mes.presentes, caso.mes.ausentes);
+      if (caso.adiante !== undefined) {
+        await conferirNaSemana(
+          page,
+          "Leitura",
+          caso.adiante.presentes,
+          caso.adiante.ausentes,
+        );
       }
     });
   }
@@ -202,7 +191,7 @@ async function levarFaturaDe06Para08(page: Page): Promise<PaginaEdicao> {
       await dialogo.ocorrencias.fill("3");
     }),
   );
-  const edicao = await editarNoMes(page, "2026-11-06", "Fatura");
+  const edicao = await editarNaSemana(page, "2026-11-06", "Fatura");
   await expect(edicao.repeticao).toHaveValue("Mensal no dia 6, 3 vezes");
   await edicao.data.fill("2026-11-08");
   await expect(edicao.repeticao).toHaveValue("Mensal no dia 8, 3 vezes");
@@ -226,9 +215,9 @@ test.describe('a regra própria "Mensal no dia 6, 3 vezes" anda com a data', () 
       escopo: "todas",
       dataOriginal: "2026-11-06",
     });
-    await new Casca(page).esperarCaminho("/mes/2026/11/8");
+    await new Casca(page).esperarCaminho("/semana/2026/11/8");
     await conferirTexto(page, "Fatura", "2026-11-08", "Mensal no dia 8, 3 vezes");
-    await conferirNoMes(
+    await conferirNaSemana(
       page,
       "Fatura",
       ["2026-10-08", "2026-11-08", "2026-12-08"],
@@ -249,8 +238,8 @@ test.describe('a regra própria "Mensal no dia 6, 3 vezes" anda com a data', () 
       escopo: "esta",
       dataOriginal: "2026-11-06",
     });
-    await new Casca(page).esperarCaminho("/mes/2026/11/8");
-    await conferirNoMes(
+    await new Casca(page).esperarCaminho("/semana/2026/11/8");
+    await conferirNaSemana(
       page,
       "Fatura",
       ["2026-10-06", "2026-11-08", "2026-12-06"],
@@ -350,29 +339,33 @@ test.describe('"Todos os dias úteis" com a data mudada', () => {
 });
 
 test.describe('arrastar com "Todas"', () => {
-  test("na mensal no dia 15, a de 15/11 arrastada para 05/12 fica em 05/12", async ({
+  // Na Semana de 29/11 a 05/12, a de 30/11 vai ao mês seguinte, como no
+  // exemplo do design §3.1 (lá, de 15/11 a 05/12, que o Mês alcançava).
+  test("na mensal no dia 30, a de 30/11 arrastada para 05/12 fica em 05/12", async ({
     page,
   }) => {
-    await criarSerie(page, "Mensalidade", "2026-10-15", "Mensal no dia 15", (edicao) =>
+    await criarSerie(page, "Mensalidade", "2026-10-30", "Mensal no dia 30", (edicao) =>
       personalizar(edicao, (dialogo) => dialogo.escolherUnidade("mês")),
     );
-    const grade = new GradeMensal(page);
-    await new Casca(page).abrir("/mes/2026/11/1");
-    const dezembro05 = grade.celula(porExtenso("2026-12-05"));
+    const grade = new GradeHorarios(page);
+    await new Casca(page).abrir("/semana/2026/11/29");
+    const dezembro05 = porExtenso("2026-12-05");
 
     await arrastar(
       page,
-      grade.tarefa(grade.celula(porExtenso("2026-11-15")), "Mensalidade"),
-      dezembro05,
+      grade.pega(grade.tarefa(grade.coluna(porExtenso("2026-11-30")), "Mensalidade")),
+      await grade.noHorario(dezembro05, 11 * 60),
     );
     await new DialogoEscopo(page, MOVER_RECORRENTE).escolher("Todas as tarefas");
 
-    await expect(grade.tarefa(dezembro05, "Mensalidade")).toHaveCount(1);
-    await conferirNoMes(
+    await expect(
+      grade.tarefaChamada(grade.coluna(dezembro05), "Mensalidade, 11:00"),
+    ).toHaveCount(1);
+    await conferirNaSemana(
       page,
       "Mensalidade",
       ["2026-11-05", "2026-12-05", "2027-01-05"],
-      ["2026-11-04", "2026-11-15", "2026-12-04", "2026-12-15"],
+      ["2026-11-04", "2026-11-30", "2026-12-04", "2026-12-30"],
     );
     await conferirTexto(page, "Mensalidade", "2026-12-05", "Mensal no dia 5");
   });

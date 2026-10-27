@@ -8,8 +8,7 @@ import {
 
 /*
  * A tela de uma data usa também o mês anterior e o seguinte: a semana que
- * cruza o mês, a grade do Mês (5 ou 6 semanas, do domingo antes do dia 1 até,
- * no máximo, o dia 7 do mês seguinte) e as 6 semanas do seletor de data do
+ * cruza o mês e as 6 semanas do seletor de data do
  * Personalizado da Análise (que acabam, no máximo, no dia 14 do mês seguinte;
  * as setas dele param no último mês que cabe). Para a tela inteira caber no intervalo
  * do `DataCivil` (0001-01-01 a 9999-12-31), o primeiro e o último mês do

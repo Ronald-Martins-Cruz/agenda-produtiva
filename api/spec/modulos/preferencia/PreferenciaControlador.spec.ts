@@ -102,7 +102,7 @@ describe("PreferenciaControlador", () => {
   describe("rotas", () => {
     it.each([
       ["GET", undefined],
-      ["PATCH", { visaoInicial: "mes" }],
+      ["PATCH", { visaoInicial: "dia" }],
     ])("%s /preferencias sem sessao responde 401", async (metodo, corpo) => {
       const { status, corpo: resposta } = await chamar(metodo, corpo, null);
 
@@ -139,7 +139,23 @@ describe("PreferenciaControlador", () => {
       expect(status).toBe(422);
       expect(corpo).toEqual({
         codigo: "EntradaInvalidaException",
-        errors: ["visaoInicial: visaoInicial deve ser dia, semana ou mes"],
+        errors: ["visaoInicial: visaoInicial deve ser dia ou semana"],
+      });
+    });
+
+    it("PATCH com a visao mes, que saiu da agenda, responde 422 e nao grava", async () => {
+      const recusado = await chamar("PATCH", { visaoInicial: "mes" });
+
+      expect(recusado).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["visaoInicial: visaoInicial deve ser dia ou semana"],
+        },
+      });
+      expect(await chamar("GET")).toEqual({
+        status: 200,
+        corpo: { visaoInicial: "semana" },
       });
     });
 

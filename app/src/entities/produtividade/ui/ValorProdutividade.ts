@@ -22,7 +22,7 @@ export type ValorProdutividade = {
   /**
    * A carga planejada de cada dia com alguma tarefa, por data (o cabeçalho
    * das colunas do Dia e da Semana). Vazia quando o provedor não pede a
-   * carga (o Mês e a Análise).
+   * carga (a Análise).
    */
   carga: ReadonlyMap<DataCivil, CargaDoDia>;
 };

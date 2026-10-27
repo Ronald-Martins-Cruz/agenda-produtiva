@@ -46,16 +46,3 @@ test("o Dia tem um contêiner com a coluna do dia", async ({ page }) => {
   );
   await expect(area.colunaDeHoje).toContainText("ter.");
 });
-
-test("o Mês tem um contêiner com os dias da semana nas colunas", async ({
-  page,
-}) => {
-  const casca = await entrar(page, "/mes/2026/10/6");
-  const area = casca.areaPrincipal;
-
-  await expect(area.visao("Mês")).toBeVisible();
-  await expect(area.visao("Semana")).toHaveCount(0);
-  await expect(area.colunas).toHaveCount(7);
-  await expect(area.colunas.first()).toHaveAccessibleName("domingo");
-  await expect(area.colunas.last()).toHaveAccessibleName("sábado");
-});

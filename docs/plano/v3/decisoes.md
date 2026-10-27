@@ -142,6 +142,50 @@ leu, e o design §9 passa a marcar a constante nova como "só no app".
 
 ---
 
+## Fase 38 — Sai a visão Mês
+
+**A rota `/mes` mora num arquivo próprio.** As decisões da montagem diziam
+"uma rota que só redireciona, no `router.tsx`". A rota está declarada lá, mas
+o componente, que só desenha um `<Navigate replace>`, mora em
+`routes/agenda/RotaMes.tsx` (um componente por arquivo). A data que não vale
+vai à raiz, que respeita as Preferências, e não a hoje na Semana.
+
+**`analiseDaAgenda(data)` perdeu a visão.** Com um caso só (a semana da
+data), o parâmetro não decidia nada. `periodoDoMes` e `deslocarMeses` ficam
+fora da fachada de `entities/visao`, como o `periodoDoAno`: só
+`periodoDaAnalise.ts` as usa.
+
+**O rótulo do Mês na gaveta morava nos textos da Análise**, e não no
+`PlanejadoNaGaveta.tsx` que o contrato citava: `features/analise/ui/_textosDosGraficos.ts`
+e `_textosDaAnalise.ts` perderam o `mes` da agenda, porque o `Record<Visao, …>`
+não compilaria. O período Mês da Análise e as fatias não mudaram.
+
+**Fora do "Você possui", só o mínimo:** `DataCivil.gradeDoMes` sem o padrão
+`SEMANAS_MINIMAS_MES` (o único chamador já passa `SEMANAS_SELETOR_DATA`),
+`PercentualDoDia` sem a prop `doMes`, e comentários. Os comentários da casca
+fora do contrato (`_SeletorVisao.tsx`, `ControlesDaAgenda.tsx` e
+`features/casca/README.md`) ficaram como estavam, ainda com "Dia / Semana /
+Mês", para não colidir com a fase 39.
+
+**Os cenários E2E que só passavam pelo Mês afirmam o mesmo por outro
+caminho** (tabela no handoff). O % de um dia até hoje vem do indicador do
+Dia, que é o período de um dia (o cabeçalho de hoje mostra a carga); os
+números de outubro vêm do Mês da Análise. O `conferirNaSemana` continua só na
+coluna: a revisão barrou um "coluna ou faixa", que deixava de provar que a
+tarefa conferida tinha hora. O arraste com "Todas" de `repeticao-gravada`
+trocou "mensal no dia 15, 15/11 → 05/12" por "mensal no dia 30, 30/11 →
+05/12", porque a Semana não alcança três semanas adiante; a regra provada é a
+mesma (design §3.1).
+
+**O design mudou além das seções do contrato,** para não ficar falso: o §4.2
+(a Semana da Análise é a mesma da agenda; o Mês vai do dia 1 ao último), o
+§6 (a cor e a "Não fiz" em contorno sem o popover do "+N mais" do Mês: o
+texto em contorno fica sempre sobre o `--background`, e o `--popover` só
+aparece no quadradinho vazado dos detalhes) e, no §11, a nota da decisão 6 da
+v1, ao lado da que o contrato pedia na 5.
+
+---
+
 ## Fase 40 — A Agenda alcançável pelo celular
 
 **Sem `VITE_API_PORTA`, nenhuma requisição sai.** O `RequisicaoService`

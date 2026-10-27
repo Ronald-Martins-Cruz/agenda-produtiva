@@ -9,7 +9,7 @@ export const AVISO_DO_TERMINO = "O término precisa ser diferente do início.";
 
 /**
  * O popover rápido de criação (`dialog` "Nova tarefa"), aberto por um clique
- * num horário vazio (Dia e Semana), na faixa "dia inteiro" ou num dia (Mês): os campos
+ * num horário vazio (Dia e Semana) ou na faixa "dia inteiro": os campos
  * "Título", "Data" (`AAAA-MM-DD`, campo de data), "Início" e "Término"
  * (`HH:mm`, campos de hora; somem com "Dia inteiro"), a caixa "Dia inteiro",
  * "Categoria" (`CampoCategoria`, fase 27), "Peso" (1 a 10) e "Descrição", e o

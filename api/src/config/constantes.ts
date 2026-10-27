@@ -49,8 +49,6 @@ export const PASSO_ARRASTE_MINUTOS = 15;
 export const DURACAO_AVISO_DESFAZER_MS = 8000;
 /** Design 5.9: alteracoes guardadas por usuario no diario (poda). */
 export const ALTERACOES_GUARDADAS = 50;
-/** Design 5: largura minima de tela suportada, em px. */
-export const LARGURA_MINIMA_PX = 1280;
 
 /** Escopo v2 1: o nome da categoria vai de 1 a 40 caracteres, sem os espacos das pontas. */
 export const NOME_CATEGORIA_MAXIMO = 40;

@@ -10,6 +10,8 @@ type PropsLinkDaGaveta = {
   destino: string;
   /** A tela aberta: o link fica marcado (`aria-current="page"`). */
   atual: boolean;
+  /** Tocar no link (no compacto, fecha a folha da gaveta). */
+  aoNavegar?: (() => void) | undefined;
 };
 
 /**
@@ -17,13 +19,19 @@ type PropsLinkDaGaveta = {
  * Ir para a tela em que já se está não empilha no histórico (o `Link` troca
  * por `replace` quando o destino é o caminho atual).
  */
-export function LinkDaGaveta({ tela, destino, atual }: PropsLinkDaGaveta) {
+export function LinkDaGaveta({
+  tela,
+  destino,
+  atual,
+  aoNavegar,
+}: PropsLinkDaGaveta) {
   const Icone = ICONE_DA_TELA[tela];
 
   return (
     <Link
       to={destino}
       aria-current={atual ? "page" : undefined}
+      onClick={aoNavegar}
       className={cn(
         "flex h-10 items-center gap-4 rounded-full px-4 text-sm font-medium outline-none hover:bg-sobreposicao",
         atual && "bg-selecao text-selecao-foreground hover:bg-selecao",

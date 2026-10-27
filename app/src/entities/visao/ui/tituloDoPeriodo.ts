@@ -4,6 +4,7 @@ import {
   mesAbreviadoEAno,
   mesEAno,
   mesmoMes,
+  numeroDoDia,
   partesDe,
   type DataCivil,
 } from "@/shared/lib/data-civil";
@@ -36,4 +37,26 @@ function tituloDaSemana(data: DataCivil): string {
     return `${mesAbreviado(inicio)} – ${mesAbreviadoEAno(fim)}`;
   }
   return `${mesAbreviadoEAno(inicio)} – ${mesAbreviadoEAno(fim)}`;
+}
+
+/**
+ * O título do período no cabeçalho compacto (o celular), com o mês
+ * abreviado:
+ * - Dia: "6 de out. de 2026";
+ * - Semana dentro de um mês: "out. de 2026";
+ * - Semana entre dois meses ou dois anos: como o longo ("set. – out. de
+ *   2026", "dez. de 2026 – jan. de 2027").
+ */
+export function tituloCurtoDoPeriodo(visao: Visao, data: DataCivil): string {
+  switch (visao) {
+    case "dia":
+      return `${numeroDoDia(data)} de ${mesAbreviadoEAno(data)}`;
+    case "semana":
+      return tituloCurtoDaSemana(data);
+  }
+}
+
+function tituloCurtoDaSemana(data: DataCivil): string {
+  const { inicio, fim } = periodoDaVisao("semana", data);
+  return mesmoMes(inicio, fim) ? mesAbreviadoEAno(inicio) : tituloDaSemana(data);
 }

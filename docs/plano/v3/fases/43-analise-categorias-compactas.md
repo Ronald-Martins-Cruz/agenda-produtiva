@@ -53,6 +53,12 @@ e `categorias-celular.spec.ts` (novos). No `docs/design.md`: §5.10, §5.11 e
   Personalizado numa linha própria logo abaixo do cabeçalho, se não
   couberem na segunda linha ao lado do seletor. O alternador, o detalhe de
   uma categoria e a volta não mudam.
+  *(Emenda depois da fase 39.)* Os campos De e Até moram no conteúdo da
+  Análise (`TelaAnalise`), e não no `NoCabecalho`: a 39 não os moveu. Se
+  forem para a segunda linha do cabeçalho, só no compacto (montados pelo
+  `useLayoutCompacto`), porque no largo eles não cabem no cabeçalho a
+  1280 px. Um controle a mais na primeira linha tira espaço do título, que
+  corta com reticências (handoff 39).
 - **Categorias compacta:** a árvore, o botão de nova categoria, o ⋮ e os
   diálogos cabem e funcionam no toque, com o padding do compacto.
 - **Preferências:** o diálogo cabe no compacto (o Radix já o limita à

@@ -21,5 +21,5 @@ export type {
   TipoComReferencia,
   TipoDePeriodo,
 } from "./model/periodoDaAnalise";
-export { tituloDoPeriodo } from "./ui/tituloDoPeriodo";
+export { tituloCurtoDoPeriodo, tituloDoPeriodo } from "./ui/tituloDoPeriodo";
 export { periodoCurtoDaAnalise, tituloDaAnalise } from "./ui/tituloDaAnalise";

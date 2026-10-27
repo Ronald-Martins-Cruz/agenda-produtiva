@@ -9,6 +9,10 @@ export type NomeVisao = "Dia" | "Semana";
  * a visão ("Semana anterior", "Próximo dia"...) e, na Análise, com o período
  * ("Mês anterior", "Próximo ano"); aqui eles são achados por qualquer um
  * desses nomes.
+ *
+ * No layout compacto (abaixo de 1024 px), o cabeçalho tem duas linhas: na
+ * primeira, ≡, o título curto, o indicador e o avatar; na segunda, Hoje, ‹ ›
+ * e o seletor. Os locators são os mesmos nos dois layouts.
  */
 export class Cabecalho {
   readonly banner: Locator;
@@ -17,6 +21,11 @@ export class Cabecalho {
   readonly anterior: Locator;
   readonly proximo: Locator;
   readonly titulo: Locator;
+  /**
+   * O mesmo título, achado também com a folha da gaveta aberta (no
+   * compacto), que esconde o cabeçalho da árvore de acessibilidade.
+   */
+  readonly tituloComFolha: Locator;
   readonly seletorVisao: Locator;
   /** As opções do seletor de visão, com ele aberto. */
   readonly opcoesVisao: Locator;
@@ -24,9 +33,11 @@ export class Cabecalho {
 
   constructor(readonly page: Page) {
     this.banner = page.getByRole("banner");
-    this.menuPrincipal = this.banner.getByRole("button", {
-      name: "Menu principal",
-    });
+    // O ≡ à vista, achado na página e não só no cabeçalho: no compacto, com a
+    // gaveta aberta, a folha esconde o resto da página da árvore de
+    // acessibilidade, e o ≡ que vale é o do topo dela (no mesmo lugar, com
+    // `aria-expanded="true"`, e que a fecha). No largo, há um ≡ só.
+    this.menuPrincipal = page.getByRole("button", { name: "Menu principal" });
     this.hoje = this.banner.getByRole("button", { name: "Hoje", exact: true });
     this.anterior = this.banner.getByRole("button", {
       name: /^(Dia|Semana|Mês|Ano) anterior$/,
@@ -35,6 +46,9 @@ export class Cabecalho {
       name: /^Próxim[oa] (dia|semana|mês|ano)$/,
     });
     this.titulo = this.banner.getByRole("heading", { level: 1 });
+    this.tituloComFolha = page
+      .getByRole("banner", { includeHidden: true })
+      .getByRole("heading", { level: 1, includeHidden: true });
     this.seletorVisao = this.banner.getByRole("button", { name: /^Visão:/ });
     this.opcoesVisao = page.getByRole("menu").getByRole("menuitemradio");
     this.avatar = this.banner.getByRole("button", { name: /^Conta:/ });

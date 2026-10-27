@@ -10,19 +10,29 @@ type PropsGaveta = {
   destinos: DestinosDaGaveta;
   /** O elemento abaixo dos links, onde a tela desenha o que é dela (`NaGaveta`). */
   refEspaco: Ref<HTMLDivElement>;
+  /** Tocar num link (no compacto, fecha a folha). */
+  aoNavegar?: () => void;
 };
 
 /**
  * A gaveta de navegação, no lugar da barra lateral: os links das telas no
- * topo e, abaixo, o que a tela aberta põe nela. Recolhida, fica `hidden`.
+ * topo e, abaixo, o que a tela aberta põe nela. Recolhida, fica `hidden`. No
+ * compacto, vai dentro da folha (`GavetaCompacta`), ocupando a altura que
+ * sobra, com a rolagem dela.
  */
-export function Gaveta({ aberta, telaAtual, destinos, refEspaco }: PropsGaveta) {
+export function Gaveta({
+  aberta,
+  telaAtual,
+  destinos,
+  refEspaco,
+  aoNavegar,
+}: PropsGaveta) {
   return (
     <nav
       id={ID_GAVETA}
       aria-label={NOME_DA_GAVETA}
       hidden={!aberta}
-      className="flex w-barra shrink-0 flex-col gap-4 overflow-y-auto pt-2 pb-4 pl-2"
+      className="flex w-barra shrink-0 flex-col gap-4 overflow-y-auto pt-2 pb-4 pl-2 max-largo:min-h-0 max-largo:flex-1"
     >
       <ul className="flex flex-col pr-2">
         {TELAS.map((tela) => (
@@ -31,6 +41,7 @@ export function Gaveta({ aberta, telaAtual, destinos, refEspaco }: PropsGaveta) 
               tela={tela}
               destino={destinos[tela]}
               atual={tela === telaAtual}
+              aoNavegar={aoNavegar}
             />
           </li>
         ))}

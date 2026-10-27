@@ -19,7 +19,7 @@ type PropsSeletorVisao = {
   data: DataCivil;
 };
 
-/** Dia / Semana / Mês, num menu como o do Google; trocar mantém a data. */
+/** Dia / Semana, num menu como o do Google; trocar mantém a data. */
 export function SeletorVisao({ visao, data }: PropsSeletorVisao) {
   const irPara = useIrPara();
 

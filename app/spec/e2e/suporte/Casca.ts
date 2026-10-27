@@ -57,6 +57,26 @@ export class Casca {
     });
   }
 
+  /**
+   * A caixa do painel principal (o `main`), também com a folha da gaveta
+   * aberta por cima: ela esconde o resto da página da árvore de
+   * acessibilidade, e por isso o `main` é achado com `includeHidden`.
+   */
+  async caixaDoPainel(): Promise<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }> {
+    const caixa = await this.page
+      .getByRole("main", { includeHidden: true })
+      .boundingBox();
+    if (caixa === null) {
+      throw new Error("o painel principal não está na tela");
+    }
+    return caixa;
+  }
+
   /** Confere o caminho da URL (sem origem nem query). */
   async esperarCaminho(caminho: string): Promise<void> {
     await expect(this.page).toHaveURL((url) => url.pathname === caminho);

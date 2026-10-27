@@ -186,6 +186,51 @@ v1, ao lado da que o contrato pedia na 5.
 
 ---
 
+## Fase 39 — A casca compacta
+
+**As classes do compacto são `max-largo:`, por cima das do largo**, e não
+`order` e `basis-full` sob `largo:`, como dizia a montagem. As do largo
+ficaram literais, então o largo não muda por construção. O `@theme` dá os
+dois variantes, `largo:` e `max-largo:`; só o `main` usa `largo:`.
+
+**O breakpoint é `1024px`, em px.** Assim o CSS e o `matchMedia` do
+`useLayoutCompacto` concordam com qualquer tamanho de fonte padrão do
+navegador. O custo é a ordem: o Tailwind 4.3.3 compara a unidade antes do
+valor, e "px" vem antes de "rem", então o `largo:` sai no CSS antes de `sm:`,
+`md:` e `lg:`, e o `max-largo:` antes de `max-xl:` e `max-2xl:`. No mesmo
+elemento e na mesma propriedade, o breakpoint menor vence acima de 1024 (o
+`sm:max-w-lg` do `DialogContent` do shadcn venceria um `largo:max-w-…`). Hoje
+ninguém combina os dois; o handoff avisa as fases 41 a 43.
+
+**A primeira linha do cabeçalho compacto nunca quebra.** O ≡, o indicador e
+o avatar ficam nela, e o título cede: encolhe e corta com reticências (o
+texto inteiro fica no DOM, para os page objects). Sem isso, num `flex-wrap`,
+o indicador e o avatar desciam antes de o título encolher, e o cabeçalho
+ganhava uma terceira linha na semana que vira o ano (a Análise a 412 px, a
+Agenda a 360 px). Achado do revisor, decisão do subcoordenador. O design
+§5.2 diz isso.
+
+**A folha da gaveta é modal, cobre a altura toda e repete o ≡ e a marca no
+topo**, no mesmo lugar do ≡ do cabeçalho. A modal tira o cabeçalho dos
+cliques e da árvore de acessibilidade, e o ≡ repetido mantém o "o ≡ abre e
+fecha" no mesmo lugar para o dedo. O título que o Radix exige é a marca
+visível ("Agenda"), e não um texto escondido. Sair do compacto fecha a folha:
+quem volta a encontra fechada. O design §5.2 diz isso.
+
+**Os campos De e Até do Personalizado continuam no conteúdo da Análise**
+(`TelaAnalise`), e não na segunda linha do cabeçalho, como pediam o escopo §2
+e a montagem: eles nunca estiveram no `NoCabecalho`, e levá-los é mexer na
+Análise por dentro, que é da fase 43. Se forem para o cabeçalho, só no
+compacto, porque no largo eles não cabem a 1280 px (decisão da v2). O
+contrato da 43 ganhou uma emenda com isso.
+
+**`Cabecalho.menuPrincipal` é procurado na página, e não no `banner`**, para
+valer nos dois layouts: com a folha aberta, o `banner` sai da árvore de
+acessibilidade, e o ≡ que resolve é o da folha. No largo há um ≡ só, o de
+sempre, e nenhum spec mudou de afirmação.
+
+---
+
 ## Fase 40 — A Agenda alcançável pelo celular
 
 **Sem `VITE_API_PORTA`, nenhuma requisição sai.** O `RequisicaoService`

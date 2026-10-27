@@ -4,6 +4,16 @@
 @import "@fontsource-variable/roboto";
 
 /*
+ * Os dois layouts (design §5): de `largo` em diante, o largo; abaixo, o
+ * compacto (o celular). O valor repete `LARGURA_LAYOUT_LARGO_PX`
+ * (`shared/config/constantes.ts`), que o `useLayoutCompacto` lê: os dois
+ * mudam juntos. Dá os variantes `largo:` e `max-largo:`.
+ */
+@theme {
+  --breakpoint-largo: 1024px;
+}
+
+/*
  * Tokens da Agenda, no padrão do shadcn: as variáveis cruas moram em :root
  * (tema claro) e no bloco `prefers-color-scheme: dark` (tema escuro), e o
  * `@theme inline` as expõe ao Tailwind (`bg-superficie`, `text-primary`...).

@@ -18,12 +18,15 @@ type PropsNavegacaoDaAnalise = {
 
 /**
  * "Hoje", ‹ › e o título do período, como na Agenda. No Personalizado, só o
- * título: o período sai dos campos dele.
+ * título: o período sai dos campos dele. No compacto, o título fica na
+ * primeira linha do cabeçalho, e Hoje e ‹ ›, na segunda; se ele não couber
+ * na primeira, corta com reticências, e o indicador e o avatar continuam
+ * nela (as mesmas classes do `TituloDaTela` da casca).
  */
 export function NavegacaoDaAnalise({ periodo, hoje }: PropsNavegacaoDaAnalise) {
   const irPara = useIrParaAnalise();
   const titulo = (
-    <h1 className="ml-3 text-[22px] leading-7 font-normal whitespace-nowrap">
+    <h1 className="ml-3 text-[22px] leading-7 font-normal whitespace-nowrap max-largo:order-1 max-largo:ml-1 max-largo:max-w-max max-largo:min-w-0 max-largo:grow max-largo:basis-0 max-largo:truncate max-largo:text-lg">
       {tituloDaAnalise(periodo)}
     </h1>
   );
@@ -33,10 +36,10 @@ export function NavegacaoDaAnalise({ periodo, hoje }: PropsNavegacaoDaAnalise) {
   const { tipo, data } = periodo;
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 max-largo:contents">
       <Button
         variant="outline"
-        className="mr-3 h-9 rounded-full border-input bg-transparent px-4 text-sm hover:bg-sobreposicao"
+        className="mr-3 h-9 rounded-full border-input bg-transparent px-4 text-sm hover:bg-sobreposicao max-largo:order-3 max-largo:mr-0 max-largo:ml-2"
         title={dataPorExtenso(hoje)}
         onClick={() => {
           irPara({ tipo, data: hoje });
@@ -47,7 +50,7 @@ export function NavegacaoDaAnalise({ periodo, hoje }: PropsNavegacaoDaAnalise) {
       <Button
         variant="ghost"
         size="icon"
-        className="size-9 rounded-full hover:bg-sobreposicao [&_svg:not([class*='size-'])]:size-5"
+        className="size-9 rounded-full hover:bg-sobreposicao max-largo:order-3 [&_svg:not([class*='size-'])]:size-5"
         aria-label={ROTULO_ANTERIOR[tipo]}
         title={ROTULO_ANTERIOR[tipo]}
         onClick={() => {
@@ -59,7 +62,7 @@ export function NavegacaoDaAnalise({ periodo, hoje }: PropsNavegacaoDaAnalise) {
       <Button
         variant="ghost"
         size="icon"
-        className="size-9 rounded-full hover:bg-sobreposicao [&_svg:not([class*='size-'])]:size-5"
+        className="size-9 rounded-full hover:bg-sobreposicao max-largo:order-3 [&_svg:not([class*='size-'])]:size-5"
         aria-label={ROTULO_PROXIMO[tipo]}
         title={ROTULO_PROXIMO[tipo]}
         onClick={() => {

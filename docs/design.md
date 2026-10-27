@@ -344,7 +344,13 @@ fica fora do cumprimento até chegar o dia ou ser concluída.
 
 ## 5. Telas
 
-Desktop apenas (largura mínima de 1280 px). Texto em pt-BR, com acento.
+Dois layouts, pela largura da janela (escopo v3 §1): de
+`LARGURA_LAYOUT_LARGO_PX` (1024 px) em diante, o **largo**, que é o que este
+documento descreve; abaixo, o **compacto**, o do celular (em pé ou deitado) e
+o de uma janela estreita no PC. É o mesmo app, na mesma URL: a largura
+decide, e cruzá-la muda a arrumação na hora, sem recarregar. No compacto, a
+casca se rearruma (§5.2), e a página não rola na horizontal. Texto em pt-BR,
+com acento.
 
 ### 5.1 Login
 
@@ -393,6 +399,26 @@ remonta.
   período, ou com um que não vale (data que não existe, `de` depois de `até`,
   mais de `PERIODO_MAXIMO_DIAS`), vai para a semana de hoje. Voltar e avançar
   do navegador funcionam.
+- **No compacto** (abaixo de `LARGURA_LAYOUT_LARGO_PX`; escopo v3 §2):
+  - o **cabeçalho** tem duas linhas. Na primeira, ≡, o título da tela, o
+    indicador de produtividade e, à direita, o avatar, sem o ícone e sem o
+    nome "Agenda". Na Agenda, o título é o curto: "6 de out. de 2026" no Dia;
+    "out. de 2026", "set. – out. de 2026" e "dez. de 2026 – jan. de 2027" na
+    Semana. Na Análise, os títulos de sempre. Se o título não couber na
+    primeira linha (a semana que vira o ano, numa tela estreita), é cortado
+    com reticências, e o indicador e o avatar continuam nela. Na segunda
+    linha, "Hoje", ‹ › e, à direita, o seletor (na Análise, o de período). Em
+    Categorias, só a primeira linha;
+  - a **gaveta** é uma folha sobre o conteúdo, pela esquerda, com o fundo
+    escurecido, **fechada por padrão**. No topo dela, o ≡ e o nome "Agenda",
+    no mesmo lugar em que estariam no cabeçalho. O ≡ a abre e a fecha; tocar
+    num link, no fundo ou Esc também a fecham. O conteúdo é o do largo: os
+    links e, na Agenda, o painel Produtividade e a pizza do planejado. O
+    estado da folha não é o da gaveta do largo: cruzar a largura não leva um
+    para o outro, e quem volta ao compacto encontra a folha fechada;
+  - o **painel principal** ocupa a largura toda, sem as margens e os cantos
+    arredondados do largo;
+  - nem a casca nem o login rolam na horizontal.
 
 ### 5.3 Visões Dia e Semana
 
@@ -1112,7 +1138,7 @@ iguais, e a API é a autoridade.
 | `LIMIAR_ARRASTE_PX` | 5 | §5.8, clique × arraste (só no app; medido na fase 01) |
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
-| `LARGURA_MINIMA_PX` | 1280 | §5 |
+| `LARGURA_LAYOUT_LARGO_PX` | 1024 | §5, de onde a janela usa o layout largo; abaixo, o compacto. O `--breakpoint-largo` do `index.css` repete o valor, como a paleta repete as cores (só no app; fase 39, no lugar da largura mínima de 1280) |
 | `SEMANAS_SELETOR_DATA` | 6 | §5.11, o seletor de data do Personalizado da Análise tem sempre seis linhas, como no Google (só no app; fase 08) |
 | `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado, e as da mesma categoria que só se cruzam por ela viram o bloco agrupado (só no app; fase 09, renomeada na fase 24; o bloco agrupado é ajuste da v2.1) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
@@ -1134,6 +1160,13 @@ iguais, e a API é a autoridade.
   ancorada em outubro de 2026. Duas jornadas usam o sistema de ponta a ponta,
   a da v1 (`jornada.spec.ts`) e a da v2 (`jornada-v2.spec.ts`), com o usuário
   da massa que não tem tarefa nenhuma.
+- **O celular:** os cenários do compacto rodam no Pixel 7 emulado do
+  Playwright (412 × 839, `isMobile`, com toque), em specs próprios
+  (`casca-celular.spec.ts`), que começam com `test.use(CELULAR)` (de
+  `spec/e2e/suporte/celular.ts`), na mesma suíte e no mesmo projeto. Os
+  specs de sempre continuam a 1440 × 900 e são a prova de que o largo não
+  mudou. A conferência padrão do compacto é `semRolagemHorizontal(page)`: a
+  página não passa da largura da janela.
 - **A massa tem categorias:** cada usuário recebe a lista inicial pela mesma
   função da migração 005 (`007-categorias.sql`, doze ids seguidos por
   usuário, na ordem da função), e toda tarefa da massa tem uma, achada pelo

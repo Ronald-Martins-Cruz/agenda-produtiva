@@ -1,10 +1,17 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
-import { deslocar, tituloDoPeriodo, type Visao } from "@/entities/visao";
+import {
+  deslocar,
+  tituloCurtoDoPeriodo,
+  tituloDoPeriodo,
+  type Visao,
+} from "@/entities/visao";
+import { useLayoutCompacto } from "@/shared/hooks";
 import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
 import { Button } from "@/shared/shadcn/button";
 
 import { ROTULO_ANTERIOR, ROTULO_PROXIMO } from "./_textosDaVisao";
+import { TituloDaTela } from "./TituloDaTela";
 import { useIrPara } from "./_useIrPara";
 
 type PropsNavegacaoPeriodo = {
@@ -13,15 +20,22 @@ type PropsNavegacaoPeriodo = {
   hoje: DataCivil;
 };
 
-/** "Hoje", ‹ › e o título do período exibido. */
+/**
+ * "Hoje", ‹ › e o título do período exibido. No compacto, o título é o curto
+ * e fica na primeira linha do cabeçalho; Hoje e ‹ ›, na segunda.
+ */
 export function NavegacaoPeriodo({ visao, data, hoje }: PropsNavegacaoPeriodo) {
   const irPara = useIrPara();
+  const compacto = useLayoutCompacto();
+  const titulo = compacto
+    ? tituloCurtoDoPeriodo(visao, data)
+    : tituloDoPeriodo(visao, data);
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 max-largo:contents">
       <Button
         variant="outline"
-        className="mr-3 h-9 rounded-full border-input bg-transparent px-4 text-sm hover:bg-sobreposicao"
+        className="mr-3 h-9 rounded-full border-input bg-transparent px-4 text-sm hover:bg-sobreposicao max-largo:order-3 max-largo:mr-0 max-largo:ml-2"
         title={dataPorExtenso(hoje)}
         onClick={() => {
           irPara(visao, hoje);
@@ -32,7 +46,7 @@ export function NavegacaoPeriodo({ visao, data, hoje }: PropsNavegacaoPeriodo) {
       <Button
         variant="ghost"
         size="icon"
-        className="size-9 rounded-full hover:bg-sobreposicao [&_svg:not([class*='size-'])]:size-5"
+        className="size-9 rounded-full hover:bg-sobreposicao max-largo:order-3 [&_svg:not([class*='size-'])]:size-5"
         aria-label={ROTULO_ANTERIOR[visao]}
         title={ROTULO_ANTERIOR[visao]}
         onClick={() => {
@@ -44,7 +58,7 @@ export function NavegacaoPeriodo({ visao, data, hoje }: PropsNavegacaoPeriodo) {
       <Button
         variant="ghost"
         size="icon"
-        className="size-9 rounded-full hover:bg-sobreposicao [&_svg:not([class*='size-'])]:size-5"
+        className="size-9 rounded-full hover:bg-sobreposicao max-largo:order-3 [&_svg:not([class*='size-'])]:size-5"
         aria-label={ROTULO_PROXIMO[visao]}
         title={ROTULO_PROXIMO[visao]}
         onClick={() => {
@@ -53,9 +67,7 @@ export function NavegacaoPeriodo({ visao, data, hoje }: PropsNavegacaoPeriodo) {
       >
         <ChevronRightIcon />
       </Button>
-      <h1 className="ml-3 text-[22px] leading-7 font-normal whitespace-nowrap">
-        {tituloDoPeriodo(visao, data)}
-      </h1>
+      <TituloDaTela>{titulo}</TituloDaTela>
     </div>
   );
 }

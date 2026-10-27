@@ -33,8 +33,12 @@ export const LIMIAR_ARRASTE_PX = 5;
 /** Design §5.9: quanto tempo o aviso de desfazer fica na tela. */
 export const DURACAO_AVISO_DESFAZER_MS = 8000;
 
-/** Design §5: largura mínima de tela suportada, em px. */
-export const LARGURA_MINIMA_PX = 1280;
+/**
+ * Design §5 (só no app): de onde, em px, a janela usa o layout largo; abaixo,
+ * o compacto. O `--breakpoint-largo` do `index.css` repete o valor (o
+ * variante `largo:`), e o `useLayoutCompacto` o lê.
+ */
+export const LARGURA_LAYOUT_LARGO_PX = 1024;
 
 /**
  * Contrato 08, renomeada na fase 23 (só no app): o seletor de data do

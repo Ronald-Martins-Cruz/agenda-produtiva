@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 38 (vaga 1), 39 (vaga 2) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 27/10/2026 (fase 40 integrada) · **Último commit integrado:** `0df4632` (fase 40)
+**Em andamento:** 39 (vaga 2) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 27/10/2026 (fases 40 e 38 integradas) · **Último commit integrado:** `a7742f4` (fase 38)
 
 ---
 
@@ -72,7 +72,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
-| 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | 🔄 em andamento | 1    | —      | —       |
+| 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | ✅ concluída | —    | `a7742f4` | [38](handoffs/38-sai-visao-mes.md) |
 | 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | 🔄 em andamento | 2    | —      | —       |
 | 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ✅ concluída | —    | `0df4632` | [40](handoffs/40-acesso-celular.md) |
 | 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ⬜ a fazer | —    | —      | —       |
@@ -113,7 +113,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 38   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 39   |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -164,11 +164,15 @@ ajustes depois da v2.1 fecharam estão riscadas.
   ajusta.*
 - **O design ainda lista o celular como fora de escopo** (fase 40; linha 42
   do `design.md`): *a 45 ajusta, se a 39 não ajustar.*
+- **Comentários da casca que ainda citam o Mês** (fase 38): `_SeletorVisao.tsx`,
+  `ControlesDaAgenda.tsx` e `features/casca/README.md` ainda dizem "Dia /
+  Semana / Mês"; a 38 os deixou para não colidir com a 39. *A 41 corrige de
+  passagem, se a 39 não corrigiu no rebase.*
 
 **Da v2.1:**
 
 - ~~**Versão do `openapi.yaml`**~~ (fase 35): *fechada depois da v2.1*: o
-  contrato está em `0.11.0`. A fase 38 o leva a `0.12.0`.
+  contrato está em `0.12.0` desde a fase 38.
 - **Números da massa fixos** (fase 35): os testes `dosDias` de
   `GestorAnalise.spec.ts` e `AnaliseControlador.spec.ts` fixam números da
   massa do usuário 1 em outubro (114 pontos, a semana de 04 a 10/10). Quem
@@ -194,8 +198,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **A aparência da "Não fiz" está escrita em cinco lugares** (fase 34,
   revisor): `grade-horarios/ui/_contorno.ts`, `grade-mensal/ui/_TarefaMes.tsx`,
   `grade-mensal/ui/_MarcadorDaLinha.tsx`, `mover-tarefa/ui/_CaixaDoFantasma.tsx`
-  e `detalhes-tarefa/ui/_QuadradinhoDaTarefa.tsx`. *A fase 38 apaga os dois
-  da grade mensal: ficam três.*
+  e `detalhes-tarefa/ui/_QuadradinhoDaTarefa.tsx`. *Desde a fase 38 são três:
+  os dois da grade mensal saíram.*
 - **Nenhum teste prova que a carga não muda com o "Não fiz"** (fases 35/36 ×
   33/34, revisor): hoje vale porque a soma nem recebe o estado da tarefa.
   Faltaria um caso no Vitest (`Carga.spec.ts`).
@@ -225,8 +229,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **Concluída esmaecida nos popovers** (fase 28, revisor): a cor da concluída
   se mistura com `--background`, mas os popovers do "+N mais" e dos detalhes
   usam `--popover`. No escuro, o bloco concluído fica mais escuro que o fundo
-  do popover. Só visual. *A fase 38 tira o "+N mais" do Mês; fica o dos
-  detalhes e o da faixa.*
+  do popover. Só visual. *Desde a fase 38 ficam o dos detalhes e o
+  da faixa.*
 - **Candidatas a fase futura** (veredito da fase 32): `pool.on("error")`, o
   guarda do botão na vigia da manhã e o `api/docs/openapi.html`, que nunca é
   regenerado (apagar ou ganhar um comando). *O `TS2352` dos specs no
@@ -332,14 +336,13 @@ ajustes depois da v2.1 fecharam estão riscadas.
   (`--no-file-parallelism`).
 - **Referência ingênua duplicada** (fase 06): a da fase 03 está copiada em
   `api/spec/modulos/produtividade/referenciaIngenua.ts`.
-- **`nomeDaTarefa` duplicada** (fase 10): está em `features/grade-horarios` e
-  em `features/grade-mensal`. *A fase 38 apaga a grade mensal: fecha.*
+- ~~**`nomeDaTarefa` duplicada**~~ (fase 10): está em `features/grade-horarios` e
+  em `features/grade-mensal`. *Fechada pela fase 38.*
 - **Operação durante um desfazer** (fase 07, revisor): uma operação sobre a
   mesma tarefa que espere a trava do desfazer responde 404. Janela de
   milissegundos.
-- **"+N mais" do Mês com o fantasma** (fase 12, revisor): numa célula onde só
-  cabe uma linha, o rótulo vira "+(n+1) mais" com só n escondidas. *A fase 38
-  apaga o Mês: fecha.*
+- ~~**"+N mais" do Mês com o fantasma**~~ (fase 12, revisor): numa célula onde só
+  cabe uma linha, o rótulo vira "+(n+1) mais" com só n escondidas. *Fechada pela fase 38.*
 - **Excluir duas vezes a mesma tarefa** (fase 12, revisor): com o `DELETE`
   pendente, excluir de novo dá 404 e uma mensagem de erro.
 - **Decisão de produto em aberto** (fase 12): com a criação ou os detalhes
@@ -349,8 +352,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **Arraste durante um movimento pendente, ordem otimista no Mês e na faixa,
   recarga atropelada, arraste sem limpeza na desmontagem, toque e rolagem
   automática** (fase 14, revisor): janelas curtas e uso com mouse; nenhuma
-  perde dado. *A fase 38 apaga a parte do Mês; a 44 faz o toque e a rolagem
-  automática.*
+  perde dado. *A parte do Mês saiu com a fase 38; a 44 faz o toque e a
+  rolagem automática.*
 - **Fechar a aba com mudança não salva** (fase 13): sem `beforeunload`.
 - **Atalho enganoso numa ocorrência movida** (fase 13, revisor) e
   **ocorrência movida aberta pelo endereço** (fase 13).

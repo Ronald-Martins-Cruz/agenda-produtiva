@@ -1,6 +1,9 @@
 import type { Ocorrencia } from "@/entities/ocorrencia";
 
-import { MINUTOS_NA_HORA } from "../model";
+import { MINUTOS_NA_HORA, type BlocoAgrupado } from "../model";
+
+/** O que liga os títulos no bloco agrupado: "Alongar + Vitaminas". */
+export const LIGACAO_DOS_TITULOS = " + ";
 
 /** "10:00" a partir do minuto do dia. */
 export function textoDaHora(minutos: number): string {
@@ -19,6 +22,17 @@ export function nomeDaTarefa(ocorrencia: Ocorrencia): string {
   ]
     .filter((parte): parte is string => parte !== null)
     .join(", ");
+}
+
+/**
+ * O nome do bloco agrupado e do popover dele: os títulos ligados por " + " e
+ * o início da primeira ("Alongar + Vitaminas, 06:00").
+ */
+export function nomeDoGrupo({ ocorrencias, hora }: BlocoAgrupado): string {
+  const titulos = ocorrencias
+    .map((ocorrencia) => ocorrencia.titulo)
+    .join(LIGACAO_DOS_TITULOS);
+  return hora === null ? titulos : `${titulos}, ${hora}`;
 }
 
 /**

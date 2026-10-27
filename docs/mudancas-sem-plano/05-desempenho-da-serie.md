@@ -27,7 +27,7 @@ tudo; o que interessa num hábito é o histórico daquela série.
 - **A janela:** 30 dias fixos (uma constante nova), ou desde o começo da
   série.
 - **As excluídas** ficam fora. **As movidas** contam pela data efetiva.
-- Se o estado "Não fiz" ([01-estado-nao-fiz.md](01-estado-nao-fiz.md)) existir, se
+- Se o estado "Não fiz" ([13-estado-nao-fiz.md](13-estado-nao-fiz.md)) existir, se
   ele quebra a sequência como a pendente.
 
 ## Custo

@@ -3,6 +3,7 @@ import { cliqueNoEspacoLivre } from "@/shared/lib/clique";
 import { dataPorExtenso, type DataCivil } from "@/shared/lib/data-civil";
 
 import type { Bloco, Intervalo } from "../model";
+import { BlocoDoGrupo } from "./_BlocoDoGrupo";
 import { BlocoFantasma } from "./_BlocoFantasma";
 import { BlocoTarefa } from "./_BlocoTarefa";
 import { cliqueNaColuna } from "./_cliqueNaColuna";
@@ -63,15 +64,25 @@ export function ColunaHorarios({
       className="relative min-w-0 flex-1 border-l border-linha"
     >
       <div className="absolute inset-y-0 right-3 left-0">
-        {blocos.map((bloco) => (
-          <BlocoTarefa
-            key={bloco.ocorrencia.chave}
-            bloco={bloco}
-            aoAbrir={aoAbrirTarefa}
-            aoAlternar={aoAlternarSituacao}
-            arraste={arraste}
-          />
-        ))}
+        {blocos.map((bloco) =>
+          bloco.tipo === "tarefa" ? (
+            <BlocoTarefa
+              key={bloco.ocorrencia.chave}
+              bloco={bloco}
+              aoAbrir={aoAbrirTarefa}
+              aoAlternar={aoAlternarSituacao}
+              arraste={arraste}
+            />
+          ) : (
+            <BlocoDoGrupo
+              key={bloco.ocorrencias.map((ocorrencia) => ocorrencia.chave).join("+")}
+              bloco={bloco}
+              aoAbrir={aoAbrirTarefa}
+              aoAlternar={aoAlternarSituacao}
+              arraste={arraste}
+            />
+          ),
+        )}
         {fantasma === null ? null : (
           <BlocoFantasma rascunho={fantasma.rascunho} trecho={fantasma.trecho} />
         )}

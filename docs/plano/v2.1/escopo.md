@@ -1,10 +1,11 @@
 # Agenda v2.1 — "Não fiz", carga planejada e preferências
 
 > **Decidida, ainda não construída** (15/10/2026). Os dois primeiros itens vêm
-> da lista de [mudanças sem plano](../../mudancas-sem-plano/README.md) (a 01 e
-> a 02), e o terceiro é um pedido novo. As decisões saíram da conversa de
-> montagem deste plano (§6). O [design.md](../../design.md) continua
-> descrevendo o sistema como está, e cada fase reescreve as seções que muda.
+> da lista de [mudanças sem plano](../../mudancas-sem-plano/README.md) (o
+> "Não fiz" e a carga planejada nos dias futuros), e o terceiro é um pedido
+> novo. As decisões saíram da conversa de montagem deste plano (§6). O
+> [design.md](../../design.md) continua descrevendo o sistema como está, e
+> cada fase reescreve as seções que muda.
 
 Três mudanças pequenas sobre a v2. A primeira deixa registrar o que você
 decidiu não fazer. A segunda mostra, ao montar a semana, quanto já está

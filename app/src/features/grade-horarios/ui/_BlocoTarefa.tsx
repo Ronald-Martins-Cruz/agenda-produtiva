@@ -2,7 +2,7 @@ import { useCorDaTarefa } from "@/entities/categoria";
 import { AlternadorDaSituacao } from "@/entities/ocorrencia";
 import { cn } from "@/shared/lib/tailwind";
 
-import type { Bloco } from "../model";
+import type { BlocoDeTarefa } from "../model";
 import { CLASSES_DO_CONTORNO, corNoEstilo } from "./_contorno";
 import type {
   AoAbrirTarefa,
@@ -16,7 +16,7 @@ import { TextoDoBloco } from "./_TextoDoBloco";
 const CEM_POR_CENTO = 100;
 
 type PropsBlocoTarefa = {
-  bloco: Bloco;
+  bloco: BlocoDeTarefa;
   aoAbrir?: AoAbrirTarefa | undefined;
   aoAlternar?: AoAlternarSituacao | undefined;
   arraste?: EncaixeArraste | undefined;

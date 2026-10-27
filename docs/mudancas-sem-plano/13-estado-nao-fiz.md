@@ -8,6 +8,8 @@
 > tarefa pesar duas vezes. A futura marcada conta já; mover e excluir a
 > atrasada ficam como estão; a Análise só mostra o efeito no cumprimento; a
 > aparência é em contorno.)*
+>
+> *(16/10/2026: feita, nas fases 33 e 34.)*
 
 ## A brecha
 

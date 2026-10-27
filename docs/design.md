@@ -410,9 +410,10 @@ não atravessa para o dia seguinte (a noite de 23:50 – 00:20 é desenhada com
 10 min, e a manhã, de 00:00 às 00:30, com 30). O texto do bloco também segue o Google: o título e o intervalo
 ("14:00 – 16:30") quando cabem em duas linhas; no bloco curto, o título e o
 início numa linha só. Blocos **desenhados** que se cruzam ficam lado a lado e
-dividem a largura; encostar não sobrepõe (14:00 – 15:00 e 15:00 – 16:00 ficam
-cada um com a largura toda, e 14:00 – 14:10 fica ao lado da das 14:15, porque
-é desenhada até 14:30). A tarefa que atravessa a meia-noite (23:00 – 07:00)
+dividem a largura, salvo os que se juntam no bloco agrupado (abaixo); encostar
+não sobrepõe (14:00 – 15:00 e 15:00 – 16:00 ficam cada um com a largura toda,
+e 14:00 – 14:10 fica ao lado da das 14:15 de outra categoria, porque é
+desenhada até 14:30). A tarefa que atravessa a meia-noite (23:00 – 07:00)
 aparece nas duas colunas, quando as duas estão na tela: de 23:00 a 24:00 na
 do dia do início e de 00:00 a 07:00 na do dia seguinte, as duas com o
 intervalo inteiro e cada uma no lado a lado da sua coluna. A manhã do
@@ -445,6 +446,31 @@ espera a API, outro clique na mesma tarefa não faz nada. O clique no resto
 da tarefa continua abrindo os detalhes, e pressionar e arrastar pelo ícone
 move a tarefa, como no resto dela (§5.8). Vale para o bloco, para as duas
 partes da meia-noite e para a faixa "dia inteiro".
+
+**O bloco agrupado** (ajuste da v2.1, 27/10/2026) junta num bloco só as
+tarefas curtas que a altura mínima espremeria lado a lado. Juntam-se as
+tarefas com hora da mesma categoria (a subcategoria conta como a categoria
+dela, que lhe dá a cor) cujos blocos desenhados se cruzam sem que os
+horários coincidam: no horário, uma termina antes de a outra começar, ou
+quando ela começa (Alongar 06:00 – 06:10, Vitaminas 06:15 – 06:20 e Meditar
+06:25 – 06:40, de Saúde). A junção vale em cadeia. As que coincidem de
+verdade no horário continuam lado a lado (Faxina 09:00 – 12:00 e Ligar para
+a mãe às 10:00, de FAR), e as partes da que atravessa a meia-noite não se
+juntam. O bloco vai do início da primeira ao fim do desenho que vai mais
+longe e entra no lado a lado como qualquer outro. O texto traz os títulos
+ligados por " + ", na ordem do início, cada um com a situação da tarefa
+(riscado na concluída, com o ✕ antes na "Não fiz"), e segue a regra de uma
+ou duas linhas: "Alongar + Vitaminas + Meditar, 06:00", ou os títulos e,
+embaixo, o intervalo do grupo, do início da primeira ao término da que
+termina por último ("06:00 – 06:40"). A cor é a da categoria: esmaecida
+quando todas estão concluídas, em contorno quando todas são "Não fiz", e
+cheia no resto. O bloco não tem ícone e não se arrasta (§5.8). O clique
+abre um popover ao lado dele, com o intervalo, o Fechar e uma linha por
+tarefa ("Alongar, 06:00"), na cor e com o ícone dela. O ícone alterna a
+situação com o popover aberto; o clique no resto da linha fecha o popover
+e abre os detalhes, ao lado do bloco, como os de uma tarefa sozinha; e
+arrastar a linha move a tarefa (o popover fecha quando o arraste começa).
+Esc e o clique fora também o fecham.
 
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
@@ -588,7 +614,9 @@ repetida pergunta o escopo (§3.1).
   duas colunas. Na tarefa que atravessa a meia-noite, o arraste começa pela
   parte do dia do início; a manhã, no dia seguinte, não se arrasta (o ponteiro
   sobre ela é o de clique): pressioná-la, andar e soltar, em qualquer lugar,
-  não move nada nem abre a criação, e o clique abre os detalhes.
+  não move nada nem abre a criação, e o clique abre os detalhes. O bloco
+  agrupado (§5.3) também não se arrasta, do mesmo jeito (o clique abre o
+  popover dele); cada tarefa dele se arrasta pela linha do popover.
 - **Mês:** muda o dia e mantém a hora.
 - Soltar com o mesmo dia e a mesma hora de origem não altera nada. Soltar
   fora da grade, da faixa ou de uma célula do mês, ou apertar Esc durante o
@@ -1078,7 +1106,7 @@ iguais, e a API é a autoridade.
 | `LARGURA_MINIMA_PX` | 1280 | §5 |
 | `SEMANAS_MINIMAS_MES` | 5 | §5.4, a grade do mês nunca tem menos (só no app; fase 08) |
 | `SEMANAS_SELETOR_DATA` | 6 | §5.11, o seletor de data do Personalizado da Análise tem sempre seis linhas, como no Google (só no app; fase 08) |
-| `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado (só no app; fase 09, renomeada na fase 24) |
+| `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado, e as da mesma categoria que só se cruzam por ela viram o bloco agrupado (só no app; fase 09, renomeada na fase 24; o bloco agrupado é ajuste da v2.1) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
 | `MINUTOS_ACIMA_NA_ROLAGEM` | 60 | §5.3, a rolagem inicial deixa a hora atual uma hora abaixo do topo da grade (só no app; fase 09) |
 | `MINUTOS_TRECHO_CLIQUE` | 30 | §5.5, o clique num horário vazio cria no começo do trecho de meia hora clicado, como no Google (só no app; fase 12) |

@@ -34,6 +34,11 @@ function escaparRegex(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** O nome do bloco agrupado e do popover dele: os títulos ligados por " + ", e a hora. */
+function nomeDoGrupo(titulos: readonly string[]): RegExp {
+  return new RegExp(`^${escaparRegex(titulos.join(" + "))}, \\d{2}:\\d{2}$`);
+}
+
 /**
  * A grade de horários do Dia e da Semana, dentro da área principal:
  * - a faixa "dia inteiro" (grupo "Dia inteiro"), com uma célula por dia
@@ -42,6 +47,10 @@ function escaparRegex(texto: string): string {
  * - uma coluna por dia ("Horários de terça-feira, 6 de outubro de 2026");
  * - as tarefas, botões com o nome "título[, hora][, concluída | não feita]",
  *   com o ícone que alterna a situação dentro (outro botão);
+ * - o bloco agrupado (ajuste da v2.1), um botão com os títulos ligados por
+ *   " + " e o início ("Alongar + Vitaminas, 06:00"), que abre o popover do
+ *   grupo (um `dialog` com o mesmo nome), com uma linha por tarefa e o
+ *   botão "Fechar";
  * - a linha da hora atual ("Hora atual, 10:00").
  *
  * Os dias são passados pela data por extenso, como no cabeçalho das colunas.
@@ -60,7 +69,7 @@ export class GradeHorarios {
    */
   readonly fantasmaDoArraste: Locator;
 
-  constructor(page: Page) {
+  constructor(readonly page: Page) {
     this.fantasmaDoArraste = page.getByRole("img", { name: /^Movendo: / });
     this.main = page.getByRole("main");
     this.faixa = this.main.getByRole("group", {
@@ -139,6 +148,29 @@ export class GradeHorarios {
   /** O círculo com o ✓ da tarefa concluída. */
   iconeConcluida(tarefa: Locator): Locator {
     return iconeConcluidaDa(tarefa);
+  }
+
+  /**
+   * O bloco agrupado com estas tarefas, na ordem do bloco, dentro de `onde`:
+   * o botão "Alongar + Vitaminas, 06:00".
+   */
+  grupo(onde: Locator, titulos: readonly string[]): Locator {
+    return onde.getByRole("button", { name: nomeDoGrupo(titulos) });
+  }
+
+  /** O popover que o bloco agrupado com estas tarefas abre. */
+  popoverDoGrupo(titulos: readonly string[]): Locator {
+    return this.page.getByRole("dialog", { name: nomeDoGrupo(titulos) });
+  }
+
+  /** O botão que fecha o popover do grupo. */
+  fechar(popover: Locator): Locator {
+    return popover.getByRole("button", { name: "Fechar", exact: true });
+  }
+
+  /** O título de uma das tarefas, dentro do bloco agrupado. */
+  tituloNoGrupo(grupo: Locator, titulo: string): Locator {
+    return grupo.getByText(titulo, { exact: true });
   }
 
   /** A tarefa pelo nome acessível inteiro ("Caminhada, 07:00, concluída"). */

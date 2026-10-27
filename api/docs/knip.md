@@ -13,5 +13,3 @@ O Knip pode ajudar com:
 - Mostrar dependencias instaladas e nao usadas, revelando pacotes que entraram
   no template mas nao sao consumidos pela API gerada.
 - Acusar dependencias usadas mas nao declaradas no `package.json`.
-- Ajudar a impedir que o projeto-padrao gere APIs ja nascendo com entulho
-  tecnico.

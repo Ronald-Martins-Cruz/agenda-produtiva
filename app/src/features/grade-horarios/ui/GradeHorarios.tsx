@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 
+import { useCategorias } from "@/entities/categoria";
 import { useOcorrencias } from "@/entities/ocorrencia";
 import type { Rascunho } from "@/entities/tarefa";
 import { useAgora } from "@/shared/hooks";
@@ -65,8 +66,9 @@ const NENHUM: readonly Bloco[] = [];
 /**
  * O corpo do Dia e da Semana: a faixa "dia inteiro" com as tarefas sem hora
  * e, abaixo, a grade de 00:00 a 24:00 que rola, com as tarefas com hora. As
- * tarefas vêm do `ProvedorOcorrencias` (o período da tela); a grade só
- * desenha.
+ * tarefas vêm do `ProvedorOcorrencias` (o período da tela), e as categorias,
+ * que decidem quais se juntam num bloco só, do `ProvedorCategorias`; a grade
+ * só desenha.
  */
 export function GradeHorarios({
   dias,
@@ -77,13 +79,18 @@ export function GradeHorarios({
   arraste,
 }: PropsGradeHorarios) {
   const { ocorrencias } = useOcorrencias();
+  const { buscar } = useCategorias();
   const agora = useAgora();
   const rolagem = useRef<HTMLDivElement>(null);
   useRolagemInicial(rolagem);
   const exibir = arraste?.exibir;
   const porDia = useMemo(
-    () => separarPorDia(exibir === undefined ? ocorrencias : exibir(ocorrencias)),
-    [ocorrencias, exibir],
+    () =>
+      separarPorDia(
+        exibir === undefined ? ocorrencias : exibir(ocorrencias),
+        buscar,
+      ),
+    [ocorrencias, exibir, buscar],
   );
 
   return (

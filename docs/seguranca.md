@@ -216,7 +216,7 @@ tabelas de lá.
 ## Fora deste relatório
 
 - Backup do banco é disponibilidade, não segurança: está em
-  [mudancas-sem-plano/04-backup-do-banco.md](mudancas-sem-plano/04-backup-do-banco.md).
+  [mudancas-sem-plano/01-backup-do-banco.md](mudancas-sem-plano/01-backup-do-banco.md).
 - Vários usuários com perfis de acesso: fora do escopo do sistema
   (design §7).
 

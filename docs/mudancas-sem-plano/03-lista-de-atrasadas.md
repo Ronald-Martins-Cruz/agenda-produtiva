@@ -19,7 +19,7 @@ voltar período por período: nenhuma tela mostra o que ficou para trás.
   ([design §5.9](../design.md#59-desfazer)). O clique no título leva à visão
   Dia daquela data.
 - As tarefas marcadas como "Não fiz"
-  ([01-estado-nao-fiz.md](01-estado-nao-fiz.md)) não entram na lista. Então a
+  ([13-estado-nao-fiz.md](13-estado-nao-fiz.md)) não entram na lista. Então a
   lista diminui de dois jeitos: concluindo ou marcando "Não fiz". Mover e
   excluir também tiram a tarefa da lista, mas mexem na produtividade do
   passado.

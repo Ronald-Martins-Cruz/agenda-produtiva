@@ -13,4 +13,9 @@ export {
 } from "./horario";
 export type { Intervalo } from "./horario";
 export { separarPorDia } from "./porDia";
-export type { Bloco, TarefasDoDia } from "./porDia";
+export type {
+  Bloco,
+  BlocoAgrupado,
+  BlocoDeTarefa,
+  TarefasDoDia,
+} from "./porDia";

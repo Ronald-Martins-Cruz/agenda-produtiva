@@ -36,3 +36,20 @@ física: 4 h por semana", "Faculdade: 30 pontos por semana".
 
 Grande: tabela nova, rotas, a tela Categorias e a Análise. Talvez a maior
 das ideias.
+
+## Complemento (27/10/2026)
+
+Da comparação com outros apps. Nenhum tem meta por categoria com peso: o
+Todoist tem meta diária e semanal de tarefas concluídas, com sequência de
+dias; o Week Plan tem as tarefas de alto impacto da semana e metas
+trimestrais ligadas às tarefas. A meta em pontos ou em horas por categoria é
+só sua.
+
+- **Três leituras, não duas:** com a meta ao lado do planejado e do
+  concluído, cada categoria cai num de três casos: não planejou o
+  suficiente (planejado < meta), planejou e não fez (planejado ≥ meta >
+  concluído) ou fez (concluído ≥ meta). A tabela pode dizer qual.
+- **Meta do Total** além das metas por categoria: "60 pontos por semana",
+  que o painel Produtividade da gaveta mostraria ao lado do "18 de 23".
+- **Com o backlog por categoria** ([04](04-backlog-por-categoria.md)),
+  a fila diz se há o que puxar para bater a meta da semana.

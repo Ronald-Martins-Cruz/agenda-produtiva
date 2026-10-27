@@ -56,7 +56,9 @@ export const DURACAO_PADRAO_MINUTOS = 60;
  * Contrato 09, renomeada na fase 24 (só no app): o bloco da tarefa com hora
  * vai do início ao término, mas nunca é mais baixo que estes minutos, para
  * caber o título (a tarefa de 10 min ocupa 30 na grade). O lado a lado conta
- * o bloco desenhado: os que se cruzam nessa altura dividem a largura.
+ * o bloco desenhado: os que se cruzam nessa altura dividem a largura, e os da
+ * mesma categoria que só se cruzam por ela viram o bloco agrupado (ajuste da
+ * v2.1).
  */
 export const MINUTOS_MINIMOS_BLOCO = 30;
 /**

@@ -13,7 +13,8 @@ expande repetição nem decide regra, e não calcula término para gravar.
   mínimo `MINUTOS_MINIMOS_BLOCO` (30 min), para caber o título, e cortado à
   meia-noite: a altura mínima não atravessa (a noite de 23:50 – 00:20 tem
   10 min desenhados). O lado a lado conta esse trecho desenhado: 14:00 – 14:10 é
-  desenhada até 14:30 e fica ao lado da das 14:15.
+  desenhada até 14:30 e fica ao lado da das 14:15 de outra categoria (da
+  mesma, as duas viram o bloco agrupado).
 - O texto: com pelo menos `MINUTOS_PARA_DUAS_LINHAS` (45 min, `ui/_medidas.ts`)
   desenhados, o título e o intervalo ("14:00 – 16:30") em duas linhas; abaixo,
   "título, 14:00" numa linha. O nome acessível continua "título[, hora][,
@@ -26,6 +27,33 @@ expande repetição nem decide regra, e não calcula término para gravar.
   intervalo inteiro ("23:00 – 07:00") e entram no lado a lado da coluna
   delas. A manhã não se arrasta (o ponteiro é o de clique); o clique, nas
   duas, abre os detalhes.
+
+## O bloco agrupado (ajuste da v2.1)
+
+- `separarPorDia(ocorrencias, buscar)` junta num bloco só as tarefas da mesma
+  categoria de topo (`buscar(categoriaId)?.paiId ?? categoriaId`, com o
+  `buscar` de `useCategorias`) cujos trechos desenhados se cruzam sem que os
+  horários coincidam: no horário, uma termina antes de a outra começar, ou
+  quando ela começa (`gruposQueSeJuntam`, em `model/grupos.ts`, em cadeia).
+  As partes da que atravessa a meia-noite não se juntam. O `Bloco` passa a
+  ser `BlocoDeTarefa` (`tipo: "tarefa"`) ou `BlocoAgrupado` (`tipo:
+  "grupo"`, com as `ocorrencias` na ordem do início, a `hora` da primeira e
+  o `horaFim` da que termina por último), e o grupo entra no lado a lado
+  como um bloco, do início da primeira ao fim do desenho que vai mais longe.
+- O bloco (`ui/_BlocoDoGrupo.tsx`): `<button>` com o nome "Alongar +
+  Vitaminas, 06:00" (`nomeDoGrupo`), sem ícone e sem arraste (o `pointerdown`
+  vai a `arraste.aoPressionarSemArrastar`, como na manhã). O texto
+  (`_TextoDoGrupo.tsx`) liga os títulos por " + ", cada um riscado na
+  concluída, com o ✕ antes na "Não fiz" e esmaecido enquanto é arrastado; e
+  segue a regra das duas linhas, com o intervalo do grupo. A cor: esmaecida
+  quando todas estão concluídas, em contorno quando todas são "Não fiz".
+- O clique abre o popover (`_ConteudoDoGrupo.tsx`), um `dialog` com o mesmo
+  nome do bloco, à direita dele: o intervalo, o "Fechar" e uma linha por
+  tarefa (`_TarefaDoGrupo.tsx`, o botão "título, hora" com o ícone). O ícone
+  alterna a situação com o popover aberto; o clique abre os detalhes, com
+  `ancora` = o retângulo do bloco agrupado (o popover do grupo fecha quando
+  eles abrem); e o arraste move a tarefa, fechando o popover quando começa
+  (`aoComecar`).
 
 ## A cor (fase 28)
 
@@ -55,7 +83,8 @@ e o `pointerdown` sobe (arrastar pelo ícone move a tarefa).
 
 - `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoAlternarSituacao?, aoClicarHorario?, arraste? })`: um
   dia no Dia, sete na Semana. Precisa estar dentro de um `ProvedorOcorrencias`
-  (a rota o põe em volta da casca).
+  (a rota o põe em volta da casca) e de um `ProvedorCategorias` (o
+  `App.tsx`), que dá a cor e a categoria de topo do bloco agrupado.
 - Encaixes da fase 12 (a rota liga às features de criação e de detalhes):
   - `aoAbrirTarefa(ocorrencia, ancora: DOMRect)`: o clique numa tarefa (faixa
     ou bloco); `ancora` é o retângulo dela na hora do clique;
@@ -110,6 +139,7 @@ e o `pointerdown` sobe (arrastar pelo ícone move a tarefa).
 ## Segmentos
 
 - `model/`: puro, sem React. `disporLadoALado` (o algoritmo de colunas),
+  `gruposQueSeJuntam` (o bloco agrupado),
   `divisaoDaFaixa` e `faixaTransborda` (o "+N mais"), `separarPorDia`,
   `partesDoHorario` (a noite e a manhã), `intervaloDesenhado` (a altura
   mínima), `trechoDoFantasma` e `rolagemInicial`.

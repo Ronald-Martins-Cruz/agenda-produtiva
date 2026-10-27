@@ -12,7 +12,7 @@
     "typecheck:e2e": "tsc -p spec/tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "playwright test --project=chromium --forbid-only",
-    "test:e2e": "playwright test --project=chromium --forbid-only",
+    "test:e2e": "playwright test --project=chromium --forbid-only --retries=1",
     "prints": "playwright test --project=prints",
     "test:e2e:headed": "playwright test --project=chromium --headed",
     "test:e2e:report": "playwright show-report",

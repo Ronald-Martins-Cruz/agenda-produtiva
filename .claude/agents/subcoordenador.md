@@ -93,18 +93,20 @@ desvios do contrato que o construtor declarou, para que o revisor os julgue.
 - Quando o revisor aponta uma escolha que o design não resolve, **decida
   você** e diga a decisão ao construtor. Não devolva a dúvida.
 
-### 4. Conferir a verificação
+### 4. Verificar
 
-A verificação completa roda uma vez para cada estado do código, por quem
-mexeu nele por último: o construtor, que a roda no fim e dá o resultado de
-cada comando. Não a repita. Confira que o relatório dele diz que os cinco
-comandos passaram depois da última mudança, e que ninguém mexeu no código
-desde então (o revisor não escreve).
+A suíte completa de E2E roda **uma vez por fase**, depois da revisão, sobre
+o estado final do código. Antes da revisão, o construtor roda só os quatro
+comandos baratos e os specs que a fase tocou (o handoff diz o resultado).
+Quem roda a verificação completa:
 
-Rode você mesmo só quando o código mudou depois da última verificação
-relatada (você entrou depois de duas falhas do construtor, por exemplo) ou
-quando o relatório não traz o resultado de algum comando. Na raiz, e nunca
-as duas suítes ao mesmo tempo (as duas usam o banco de testes da raiz):
+- **o construtor**, quando voltou para corrigir o que o revisor apontou: ele
+  roda os cinco comandos depois da última mudança e dá o resultado de cada
+  um no relatório. Confira que o relatório diz isso e que ninguém mexeu no
+  código desde então (o revisor não escreve);
+- **você**, quando o revisor não devolveu nada ao construtor, ou quando o
+  relatório não traz o resultado de algum comando. Na raiz, e nunca as duas
+  suítes ao mesmo tempo (as duas usam o banco de testes da raiz):
 
 ```powershell
 pnpm -C <raiz>/api check:static
@@ -117,7 +119,11 @@ pnpm -C <raiz>/app test:e2e
 As suítes de outras vagas rodando ao mesmo tempo não interferem: o banco e as
 portas são outros.
 
-Algum comando falhou → volte ao passo 3. Nunca commite código quebrado.
+O `test:e2e` repete uma vez o teste que falhou: o que passa na repetição sai
+como `flaky` e **não** pede rodada nova. Registre quais foram no relatório.
+Algum comando falhou → volte ao passo 3 (o construtor corrige, o revisor revê
+a correção, e os cinco comandos rodam de novo depois dela). Nunca commite
+código quebrado.
 
 ### 5. Documentos do plano
 
@@ -187,7 +193,7 @@ linhas:
   clicando na grade"*, não *"implementei `PopoverCriacao.tsx`"*).
 - **Migração nova:** qual, ou nenhuma.
 - **Verificação:** os cinco comandos passaram depois da última mudança no
-  código, quem os rodou e o número de testes do E2E.
+  código, quem os rodou, o número de testes do E2E e os `flaky`, se houve.
 - **Pendências novas:** o texto pronto para o `ESTADO.md`.
 - **O que mudou fora da fase:** design, contratos de outras fases e
   decisões que outras fases precisam conhecer, principalmente as que já

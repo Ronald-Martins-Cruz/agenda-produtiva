@@ -27,12 +27,13 @@ vagas: não olhe para elas.
    contrato), que é o que o construtor diz que fez.
 3. Rode `git status` e `git diff` na raiz, e leia os arquivos novos. É o que
    ele realmente fez.
-4. Não repita a verificação completa: o construtor a rodou depois da última
-   mudança e dá no handoff o resultado de cada comando. Handoff que não diz
-   que os cinco passaram (`check:static`, `test` da API, `typecheck`, `lint`
-   e `test:e2e` do app) bloqueia o commit. Para provar um achado, rode só o
-   spec ou o teste que o mostra (nunca as duas suítes ao mesmo tempo na
-   raiz).
+4. Não repita a verificação. O construtor rodou, depois da última mudança,
+   `check:static`, `test` da API, `typecheck` e `lint`, mais os specs de E2E
+   que a fase tocou, e dá no handoff o resultado de cada um. Handoff que não
+   diz isso bloqueia a revisão: devolva. A suíte completa de E2E roda uma
+   vez por fase, depois da sua revisão, sobre o código final; não é você
+   quem a roda nem quem a confere. Para provar um achado, rode só o spec ou
+   o teste que o mostra (nunca as duas suítes ao mesmo tempo na raiz).
 
 ## O que procurar, nesta ordem
 

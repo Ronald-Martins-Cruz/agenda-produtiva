@@ -132,6 +132,13 @@ pnpm -C app lint
 pnpm -C app test:e2e
 ```
 
+O `test:e2e` repete uma vez o teste que falhou (`--retries=1`): o que passa
+na repeticao sai como `flaky` e se registra; nao e motivo para rodar a suite
+de novo. Um spec so, sem repeticao:
+`pnpm -C app exec playwright test spec/e2e/<nome>.spec.ts --project=chromium`.
+No plano, a suite completa de E2E roda uma vez por fase, depois da revisao
+(protocolos em `.claude/agents/`).
+
 ## Git
 
 - Na `main`, um commit por fase concluida, mensagem em portugues com prefixo

@@ -113,11 +113,15 @@ a `main`, uma fase por vez:
 Assim a `main` só recebe código que passou na verificação já em cima dela,
 e o histórico continua com um commit por fase, em fila.
 
-A verificação completa roda uma vez para cada estado do código, por quem
-mexeu nele por último, e quem vem depois confia no relatório. O revisor e o
-subcoordenador não a repetem sobre o código que o construtor já verificou,
-e o coordenador só a roda quando o rebase trouxe código novo. Repetir a
-suíte sobre o mesmo código custava uns 10 minutos de E2E por vez.
+A suíte completa de E2E roda uma vez por fase, depois da revisão, sobre o
+código final: pelo construtor, se ele voltou para corrigir o que o revisor
+apontou, ou pelo subcoordenador, se não voltou. Antes da revisão, o
+construtor roda só os quatro comandos baratos e os specs que a fase tocou,
+porque a revisão quase sempre pede mudança, e cada rodada completa custa
+uns 20 minutos. Quem vem depois confia no relatório; o coordenador só roda
+a verificação de novo quando o rebase trouxe código novo. O `test:e2e`
+repete uma vez o teste que falhou (`flaky` no relatório), e isso se
+registra em vez de virar rodada nova.
 
 Conflito no rebase volta para o subcoordenador da fase, que tem o contexto
 para resolvê-lo. Os arquivos que mais colidem são os que várias fases tocam:

@@ -130,9 +130,10 @@ vaga com ela, para nada se perder. Siga para o passo 5.
    pnpm -C <vaga>/app test:e2e
    ```
 
-   Falhou → devolva ao subcoordenador, com a falha, como no passo 3. Se
-   falhar de novo depois da correção, marque a fase ⛔ e registre em
-   Pendências.
+   O `test:e2e` repete uma vez o teste que falhou: o que passa na repetição
+   sai como `flaky`, e isso se registra, não se repete. Falhou → devolva ao
+   subcoordenador, com a falha, como no passo 3. Se falhar de novo depois da
+   correção, marque a fase ⛔ e registre em Pendências.
 5. **Main**, na worktree principal:
 
    ```powershell

@@ -3,7 +3,7 @@ import { useMemo, useRef } from "react";
 import { useCategorias } from "@/entities/categoria";
 import { useOcorrencias } from "@/entities/ocorrencia";
 import type { Rascunho } from "@/entities/tarefa";
-import { useAgora } from "@/shared/hooks";
+import { useAgora, useLayoutCompacto } from "@/shared/hooks";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import {
@@ -83,6 +83,8 @@ export function GradeHorarios({
   const agora = useAgora();
   const rolagem = useRef<HTMLDivElement>(null);
   useRolagemInicial(rolagem);
+  // A Semana compacta (fase 41): as colunas estreitas ficam sem o ícone.
+  const semIcone = useLayoutCompacto() && dias.length > 1;
   const exibir = arraste?.exibir;
   const porDia = useMemo(
     () =>
@@ -99,6 +101,7 @@ export function GradeHorarios({
         dias={dias}
         porDia={porDia}
         rascunho={rascunho}
+        semIcone={semIcone}
         aoAbrirTarefa={aoAbrirTarefa}
         aoAlternarSituacao={aoAlternarSituacao}
         aoClicarHorario={aoClicarHorario}
@@ -119,6 +122,7 @@ export function GradeHorarios({
                 blocos={porDia.get(dia)?.blocos ?? NENHUM}
                 minutosAgora={dia === agora.data ? agora.minutos : null}
                 fantasma={fantasmaDaColuna(rascunho, dia)}
+                semIcone={semIcone}
                 aoAbrirTarefa={aoAbrirTarefa}
                 aoAlternarSituacao={aoAlternarSituacao}
                 aoClicarHorario={aoClicarHorario}

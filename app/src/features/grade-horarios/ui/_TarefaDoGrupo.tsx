@@ -48,6 +48,8 @@ export function TarefaDoGrupo({
       }}
       className={cn(
         "flex h-5.5 w-full min-w-0 shrink-0 items-center gap-1 rounded px-1.5 text-left text-xs select-none",
+        // A área de toque do ícone, com o dedo, não passa da linha.
+        "pointer-coarse:overflow-hidden",
         ocorrencia.concluida && "line-through",
         ocorrencia.naoFeita && CLASSES_DO_CONTORNO,
         arraste?.arrastada === ocorrencia.chave && "opacity-40",

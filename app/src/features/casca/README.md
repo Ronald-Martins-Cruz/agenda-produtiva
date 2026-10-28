@@ -23,7 +23,8 @@ dela pelo `NoCabecalho` e pelo `NaGaveta`.
 - `<AreaDaAgenda visao data hoje>{grade}</AreaDaAgenda>`: a região da visão ("Semana", "Dia"), com o
   cabeçalho das colunas e o corpo. No Dia e na Semana, o canto de cada coluna desenha, de
   `@/entities/produtividade`, o `PercentualDoDia` nos dias antes de hoje e o `PlanejadoDoDia` (a carga) de
-  hoje em diante, por isso precisa do `ProvedorProdutividade` acima (com a carga, no Dia e na Semana).
+  hoje em diante, por isso precisa do `ProvedorProdutividade` acima (com a carga, no Dia e na Semana). Na
+  Semana compacta (fase 41), o número é menor e o canto desce para baixo dele, só com o % ou os pontos.
 - `TELAS` (`["agenda", "analise", "categorias"]`), `Tela`, `DestinosDaGaveta`.
 
 ## Os dois layouts (fase 39)

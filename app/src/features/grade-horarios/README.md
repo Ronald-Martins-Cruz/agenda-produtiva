@@ -79,6 +79,21 @@ botão dentro do da tarefa ("Concluir", "Marcar como não feita" ou "Marcar
 como pendente"): o clique chama `aoAlternarSituacao(ocorrencia)` e não sobe,
 e o `pointerdown` sobe (arrastar pelo ícone move a tarefa).
 
+## O compacto (fase 41)
+
+- A calha das horas (`w-calha`) encolhe sozinha abaixo de 1024 px: o
+  `--largura-calha` do `index.css` muda no `@variant max-largo`.
+- Na Semana compacta (`useLayoutCompacto()` e mais de um dia), os blocos e as
+  tarefas da faixa ficam sem o ícone (`semIcone`, da `GradeHorarios` até o
+  `BlocoTarefa` e a `TarefaDiaInteiro`); o bloco agrupado já não tinha.
+- Com o dedo (`pointer-coarse:`, o tipo do ponteiro, não a largura), o ícone
+  tem a área de toque maior que o desenho (o `AlternadorDaSituacao`); a
+  `TarefaDiaInteiro` e a `TarefaDoGrupo` a cortam com
+  `pointer-coarse:overflow-hidden` (o bloco já cortava), para ela não cobrir a
+  tarefa vizinha.
+- O toque não arrasta: quem decide é a feature de mover (`pointerType`
+  "touch"); a grade continua mandando todo `pointerdown` ao `arraste`.
+
 ## Interface pública
 
 - `GradeHorarios({ dias, rascunho?, aoAbrirTarefa?, aoAlternarSituacao?, aoClicarHorario?, arraste? })`: um

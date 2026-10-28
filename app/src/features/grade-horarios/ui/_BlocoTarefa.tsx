@@ -17,6 +17,8 @@ const CEM_POR_CENTO = 100;
 
 type PropsBlocoTarefa = {
   bloco: BlocoDeTarefa;
+  /** Sem o ícone da situação (a Semana compacta, fase 41). */
+  semIcone: boolean;
   aoAbrir?: AoAbrirTarefa | undefined;
   aoAlternar?: AoAlternarSituacao | undefined;
   arraste?: EncaixeArraste | undefined;
@@ -28,7 +30,7 @@ type PropsBlocoTarefa = {
  * da categoria (`useCorDaTarefa`; esmaecida e riscada na concluída; em
  * contorno na "Não fiz"). O ícone é o da situação (`AlternadorDaSituacao`:
  * o círculo vazio, o ✓ ou o ✕), e o clique nele a alterna sem abrir os
- * detalhes. A
+ * detalhes; na Semana compacta, sem ele (`semIcone`). A
  * largura é a da coluna dividida pelas tarefas cujos blocos se cruzam
  * (`disporLadoALado`). Pressionar e arrastar move a tarefa; o original fica
  * esmaecido enquanto o fantasma segue o ponteiro. A manhã de uma tarefa que
@@ -39,6 +41,7 @@ type PropsBlocoTarefa = {
  */
 export function BlocoTarefa({
   bloco,
+  semIcone,
   aoAbrir,
   aoAlternar,
   arraste,
@@ -76,11 +79,13 @@ export function BlocoTarefa({
         ...corNoEstilo(ocorrencia.naoFeita, cor),
       }}
     >
-      <AlternadorDaSituacao
-        ocorrencia={ocorrencia}
-        aoAlternar={aoAlternar}
-        className="mt-px"
-      />
+      {semIcone ? null : (
+        <AlternadorDaSituacao
+          ocorrencia={ocorrencia}
+          aoAlternar={aoAlternar}
+          className="mt-px"
+        />
+      )}
       <TextoDoBloco
         ocorrencia={ocorrencia}
         duasLinhas={bloco.fim - bloco.inicio >= MINUTOS_PARA_DUAS_LINHAS}

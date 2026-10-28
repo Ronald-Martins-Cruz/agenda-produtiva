@@ -19,6 +19,8 @@ type PropsFaixaDiaInteiro = {
   porDia: ReadonlyMap<DataCivil, TarefasDoDia>;
   /** A tarefa sendo criada; aparece aqui quando não tem hora. */
   rascunho: Rascunho | null;
+  /** As tarefas sem o ícone da situação (a Semana compacta, fase 41). */
+  semIcone: boolean;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
   aoAlternarSituacao?: AoAlternarSituacao | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
@@ -38,6 +40,7 @@ export function FaixaDiaInteiro({
   dias,
   porDia,
   rascunho,
+  semIcone,
   aoAbrirTarefa,
   aoAlternarSituacao,
   aoClicarHorario,
@@ -83,6 +86,7 @@ export function FaixaDiaInteiro({
           dia={dia}
           tarefas={tarefasDe(dia)}
           expandida={expandida}
+          semIcone={semIcone}
           aoExpandir={() => {
             setExpandida(true);
           }}

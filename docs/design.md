@@ -276,7 +276,20 @@ fiz" conta no período e não aparece no dia dela.
     sem o parêntese quando nenhuma é de dia inteiro, e sem a segunda frase
     quando nenhuma tem horário. Quando não cabe numa linha ao lado do nome
     do dia (a Semana a 1280 px, com a gaveta aberta), quebra em duas: os
-    pontos em cima e as horas embaixo, sem cobrir o nome nem o número.
+    pontos em cima e as horas embaixo, sem cobrir o nome nem o número. Nunca
+    passa de duas linhas (o "·" some na quebra e não desce sozinho): na
+    coluna mais estreita do largo (a Semana a 1024 px, com a gaveta aberta)
+    ela continua acima do número, e a parte que não cabe na largura é
+    cortada pela direita, com reticências ("10 …" sobre "30 …" a 1024 px),
+    nunca pela esquerda
+    (que mostraria outro número); o nome e o hover continuam com a carga
+    inteira.
+
+  **No compacto** (§5.2, fase 41), o Dia tem o canto do largo, com a carga
+  inteira. Na Semana, as colunas têm uns 50 px e o canto não cabe ao lado do
+  nome: ele desce para baixo do número (que fica menor), centrado, e mostra
+  só o % (antes de hoje) ou os pontos da carga ("12 pts", sem as horas), com
+  o mesmo nome acessível e o mesmo hover do largo (a carga inteira).
 
   A Análise não mostra nem o % por dia nem a carga, e não os pede.
 
@@ -498,6 +511,34 @@ Esc e o clique fora também o fecham.
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
 número do dia abre a visão Dia.
+
+**A grade compacta e o toque simples** (v3, fase 41; [escopo
+v3](plano/v3/escopo.md) §3). Abaixo de `LARGURA_LAYOUT_LARGO_PX` (§5.2), a
+calha das horas fica mais estreita (2,75rem no lugar de 4,5rem, no
+`index.css`). O Dia, a visão principal do celular, é o do largo: o cabeçalho
+com o dia da semana e o número, o canto com o % ou a carga inteira (§4.3), os
+blocos com o texto de sempre e o ícone, a faixa "dia inteiro" com o "+N
+mais", a linha da hora e a rolagem inicial. A Semana mantém os sete dias, de
+uns 50 px cada num celular de 412 px: o número do dia é menor, o canto fica
+embaixo dele, só com o % ou os pontos (§4.3), e os blocos e as tarefas da
+faixa ficam sem o ícone, com o texto que couber (a largura corta). Ela serve
+para ver a carga dos dias e abrir um deles; a alternância da situação é no
+Dia ou nos detalhes.
+
+O dedo não arrasta (o toque longo é da fase 44): o `pointerdown` de toque
+não começa o arraste nem a vigia da manhã e do bloco agrupado. O toque
+simples faz o que o clique faz: numa tarefa, abre os detalhes (no bloco
+agrupado, o popover dele); num horário vazio ou no espaço livre da faixa, a
+criação; no número do dia, o Dia; no "+N mais", expande a faixa. O dedo que
+começa sobre uma tarefa rola a grade, sem abrir nem mover nada, e o toque que
+anda menos que a folga do navegador continua sendo toque (abre os detalhes,
+também na manhã que não se arrasta). Com o dedo (o ponteiro grosso,
+`pointer: coarse`), o ícone da situação tem área de toque de 40 px
+(`--area-toque`), centrada nele e cortada pela tarefa, sem mudar o desenho;
+no celular, é o ícone do Dia (os blocos e a faixa da Semana compacta não
+têm ícone). O que
+depende do dedo olha o tipo do ponteiro, não a largura: com o mouse, nada
+muda, numa janela estreita ou larga.
 
 ### 5.4 Visão Mês
 

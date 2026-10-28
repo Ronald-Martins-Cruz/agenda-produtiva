@@ -61,6 +61,7 @@
   --spacing-barra: var(--largura-barra);
   --spacing-calha: var(--largura-calha);
   --spacing-hora: var(--altura-hora);
+  --spacing-toque: var(--area-toque);
   --color-tarefa: var(--tarefa);
   --color-tarefa-foreground: var(--tarefa-foreground);
   --color-tarefa-concluida: var(--tarefa-concluida);
@@ -105,6 +106,17 @@
   /* Altura de uma hora na grade do Dia e da Semana. A posição e a altura dos
      blocos e da linha da hora atual derivam dela. */
   --altura-hora: 3rem;
+  /* A área de toque do ícone da situação com o dedo (fase 41): vale com o
+     ponteiro grosso (`pointer-coarse:`), em qualquer largura; maior que o
+     desenho, centrada nele e cortada pela tarefa. */
+  --area-toque: 2.5rem;
+
+  /* As medidas do compacto (fase 41), pelo mesmo ponto de corte dos
+     variantes `largo:` e `max-largo:`: a calha das horas mais estreita, para
+     a Semana manter os sete dias com uns 50 px cada num celular de 412 px. */
+  @variant max-largo {
+    --largura-calha: 2.75rem;
+  }
 
   /* Tema claro. */
   --superficie: #f8fafd;

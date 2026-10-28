@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { AvisoDesfazer } from "./suporte/AvisoDesfazer";
+import { cortadoComReticencias } from "./suporte/celular";
 import { GradeHorarios } from "./suporte/GradeHorarios";
 import { restaurarMassa } from "./suporte/massa";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
@@ -269,6 +270,42 @@ test.describe("cabe no cabeçalho", () => {
     const horas = await grade.caixa(produtividade.parteDoPlanejado(hoje, "30 min"));
     expect(horas.y).toBe(pontos.y);
     expect(horas.x).toBeGreaterThan(pontos.x + pontos.width);
+  });
+});
+
+test.describe("cabe no cabeçalho estreito", () => {
+  // O largo começa em 1024 px (LARGURA_LAYOUT_LARGO_PX); com a gaveta aberta,
+  // a coluna da Semana tem 95 px, e a carga, ao lado do nome, uns 24 px.
+  test.use({ viewport: { width: 1024, height: 720 } });
+
+  test("na Semana, a 1024 px e com a gaveta aberta, a carga não desce sobre o número do dia nem cobre o nome, e o que não cabe é cortado pela direita", async ({
+    page,
+  }) => {
+    const casca = await entrar(page, "/semana/2026/10/6");
+    const area = casca.areaPrincipal;
+    const grade = new GradeHorarios(page);
+    const produtividade = new Produtividade(page);
+    await expect(casca.gaveta.regiao).toBeVisible();
+
+    const planejado = produtividade.planejadoDoDia(area.coluna(TER_06));
+    await expect(planejado).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
+    const caixa = await grade.caixa(planejado);
+    expect(seCruzam(caixa, await grade.caixa(area.nomeDoDia(TER_06)))).toBe(false);
+    expect(seCruzam(caixa, await grade.caixa(area.numeroDoDia(TER_06)))).toBe(false);
+
+    // "10 pts" (31 px) não cabe nos 23,5 px: o corte é pela direita, com
+    // reticências ("10 …" sobre "30 …"), e nunca pela esquerda, que
+    // mostraria outro número ("0 pts"). O nome e o detalhe continuam com a
+    // carga inteira.
+    for (const texto of ["10 pts", "30 min"]) {
+      const parte = produtividade.parteDoPlanejado(planejado, texto);
+      expect((await grade.caixa(parte)).x).toBeGreaterThanOrEqual(caixa.x);
+      expect(await cortadoComReticencias(parte)).toBe(true);
+    }
+    await expect(planejado).toHaveAttribute(
+      "title",
+      "Planejado: 10 pontos e 30 min. Horas: só tarefas com horário (1 de dia inteiro fora).",
+    );
   });
 });
 

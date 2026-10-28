@@ -25,6 +25,8 @@ type PropsColunaHorarios = {
    * coluna, ou `null` se ela não cai aqui.
    */
   fantasma: { rascunho: Rascunho & { hora: string }; trecho: Intervalo } | null;
+  /** Os blocos sem o ícone da situação (a Semana compacta, fase 41). */
+  semIcone: boolean;
   aoAbrirTarefa?: AoAbrirTarefa | undefined;
   aoAlternarSituacao?: AoAlternarSituacao | undefined;
   aoClicarHorario?: AoClicarHorario | undefined;
@@ -44,6 +46,7 @@ export function ColunaHorarios({
   blocos,
   minutosAgora,
   fantasma,
+  semIcone,
   aoAbrirTarefa,
   aoAlternarSituacao,
   aoClicarHorario,
@@ -69,6 +72,7 @@ export function ColunaHorarios({
             <BlocoTarefa
               key={bloco.ocorrencia.chave}
               bloco={bloco}
+              semIcone={semIcone}
               aoAbrir={aoAbrirTarefa}
               aoAlternar={aoAlternarSituacao}
               arraste={arraste}

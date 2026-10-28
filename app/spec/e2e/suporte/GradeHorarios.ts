@@ -295,6 +295,22 @@ export class GradeHorarios {
     });
   }
 
+  /**
+   * Toca (com o dedo, `tap`) na coluna de um dia no minuto `minutos`, no meio
+   * da largura, como `clicarNoHorario` faz com o mouse: um horário vazio abre
+   * a criação. Para os specs do celular (fase 41).
+   */
+  async tocarNoHorario(dia: string, minutos: number): Promise<void> {
+    const coluna = this.coluna(dia);
+    const caixa = await this.caixa(coluna);
+    await coluna.tap({
+      position: {
+        x: caixa.width / 2,
+        y: (minutos / MINUTOS_NO_DIA) * caixa.height,
+      },
+    });
+  }
+
   /** Clica no espaço livre da célula da faixa "dia inteiro" de um dia. */
   async clicarNaFaixa(dia: string): Promise<void> {
     const celula = this.diaInteiro(dia);

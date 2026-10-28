@@ -39,7 +39,8 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 
 ## Como funciona
 
-1. `pointerdown` (botão principal) numa tarefa guarda a pega (o ponto da
+1. `pointerdown` (botão principal; o de toque não começa nada, fase 41:
+   o dedo rola a grade e o toque simples vira clique) numa tarefa guarda a pega (o ponto da
    tarefa sob o ponteiro) e liga `pointermove`, `pointerup`,
    `pointercancel`, `keydown` e `scroll` na janela.
 2. O arraste só começa depois de `LIMIAR_ARRASTE_PX` (5 px): antes disso,

@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 41 (vaga 1), 42 (vaga 2), 43 (vaga 3) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 27/10/2026 (fases 40, 38 e 39 integradas) · **Último commit integrado:** `37a7f2f` (fase 39)
+**Em andamento:** 41 (vaga 1), 42 (vaga 2) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 28/10/2026 (fase 43 integrada) · **Último commit integrado:** `04df9b2` (fase 43)
 
 ---
 
@@ -79,7 +79,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ✅ concluída | —    | `0df4632` | [40](handoffs/40-acesso-celular.md) |
 | 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | 🔄 em andamento | 1    | —      | —       |
 | 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | 🔄 em andamento | 2    | —      | —       |
-| 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | 🔄 em andamento | 3    | —      | —       |
+| 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ✅ concluída | —    | `04df9b2` | [43](handoffs/43-analise-categorias-compactas.md) |
 | 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | ⬜ a fazer | —    | —      | —       |
 | 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | ⬜ a fazer | —    | —      | —       |
 
@@ -117,7 +117,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
 | 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 41   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 42   |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | 43   |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
 
@@ -175,9 +175,9 @@ ajustes depois da v2.1 fecharam estão riscadas.
   cobre o número do dia. Antes, essas larguras tinham rolagem horizontal; com
   o `minWidth` fora, passaram a ser desenhadas assim. A fase 36 só testa a
   1280 px. *Candidata à 41, que reescreve o `_CabecalhoColunas`, ou aceitar.*
-- **Seletor sobre o avatar a 1024 px** (fase 39, revisor): na Análise da semana
+- ~~**Seletor sobre o avatar a 1024 px**~~ (fase 39, revisor): na Análise da semana
   que vira o ano, o seletor "Período" se sobrepõe ao avatar em 33 px, sem
-  rolagem. *Candidata à 43.*
+  rolagem. *Fechada pela 43: o título da Análise corta com reticências.*
 - **`largo:` e os breakpoints do Tailwind** (fase 39; para a 41, a 42 e a 43):
   no Tailwind 4.3.3, o `largo:` (em px) vem no CSS antes de `sm:`, `md:` e
   `lg:`, e o `max-largo:` antes de `max-xl:` e `max-2xl:`. Combinar `largo:`
@@ -189,6 +189,25 @@ ajustes depois da v2.1 fecharam estão riscadas.
   relatar. O coordenador amendou as cinco mudanças em stage (cobertas pela
   verificação das 16:41 às 17:06) e escreveu o parágrafo final da seção
   Verificação do handoff.
+- **A tabela da Análise a 360 px** (fase 43, revisor): invade 4 px da margem
+  direita (o conteúdo termina em 344 px e a tabela em 348), sem rolar. A
+  375 px e no Pixel 7 fica certa; numa janela de ~340 px o painel começaria
+  a rolar.
+- **A Agenda a 1024 px na semana que vira o ano** (fase 43): não foi medida.
+  O `TituloDaTela` da casca continua `whitespace-nowrap` no largo; se o
+  seletor de visão cobrir o avatar, o conserto é o mesmo da Análise
+  (`min-w-0 truncate`).
+- **Conferência de rolagem no painel** (fase 43; para a 41): a 43 criou
+  `app/spec/e2e/suporte/painel.ts` (`semRolagemHorizontalNoPainel`), porque o
+  `semRolagemHorizontal` da 39 só mede o documento. Se a 41 criou algo
+  equivalente para a grade, unificar no rebase.
+- **O `title` das colunas da Análise** (fase 43): o contrato dizia que "o
+  período continua no `title`", mas ele nunca esteve lá. Vale o período no
+  `h1` e o `title` sem mudança (`decisoes.md`, fase 43).
+- **A formatação das tabelas do `design.md`** (27/10, 23:06): uma mudança só
+  de alinhamento, sem commit, fora das fases (provavelmente o formatador do
+  editor). O coordenador a guarda em `git stash` para integrar cada fase
+  que mexe no `design.md` e a devolve depois.
 
 **Da v2.1:**
 
@@ -276,8 +295,9 @@ ajustes depois da v2.1 fecharam estão riscadas.
   fase 39 roda `shadcn add sheet`: confira que o `chart.tsx` não voltou.*
 - **Tons que se repetem** (fase 31, revisor): numa categoria com cinco ou
   mais subcategorias, a 1ª e a 5ª têm o mesmo tom.
-- **A web-design-guidelines não foi aplicada** na fase 31, porque não havia
-  rede. *A fase 43 tenta de novo.*
+- ~~**A web-design-guidelines não foi aplicada**~~ na fase 31, porque não havia
+  rede. *Fechada pela 43: aplicada à Análise e a Categorias, sem a parte de
+  teclado e leitor de tela.*
 - **A Agenda pede `GET /analise` a cada carga** (fase 31): é a pizza da
   gaveta. A carga da fase 36 é outra consulta, só no Dia e na Semana.
 - ~~**Spec da API com erro de tipo fora da verificação**~~ (fase 27):

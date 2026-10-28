@@ -12,6 +12,18 @@ type PropsAlternadorDaSituacao = {
   className?: string;
 };
 
+/**
+ * A área de toque do dedo (fase 41): com o ponteiro grosso (`pointer:
+ * coarse`, o toque), um quadrado de `--area-toque` (40 px) centrado no
+ * ícone, desenhado por um `::before` vazio, que recebe o toque sem mudar o
+ * desenho nem o lugar do ícone. Segue o ponteiro, não a largura: com o mouse,
+ * numa janela estreita ou larga, não há área. Quem usa o ícone corta a área
+ * na própria caixa (`pointer-coarse:overflow-hidden`), para ela não cobrir a
+ * tarefa ao lado.
+ */
+const AREA_DE_TOQUE =
+  "pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-toque pointer-coarse:before:-translate-x-1/2 pointer-coarse:before:-translate-y-1/2";
+
 /** O nome do botão: o que o clique faz, pela situação para onde ele leva. */
 const NOME_DO_PASSO: Record<Situacao, string> = {
   concluida: "Concluir",
@@ -45,7 +57,8 @@ function IconeDaSituacao({ situacao }: { situacao: Situacao }) {
  * o clique alterna a situação (`proximaSituacao`) sem abrir os detalhes nem
  * a criação (não sobe), e o nome diz o que ele faz ("Concluir", "Marcar como
  * não feita", "Marcar como pendente"). O `pointerdown` sobe: pressionar e
- * arrastar pelo ícone move a tarefa, como no resto dela.
+ * arrastar pelo ícone move a tarefa, como no resto dela. Com o dedo, o
+ * botão tem a área de toque maior que o desenho (`AREA_DE_TOQUE`).
  */
 export function AlternadorDaSituacao({
   ocorrencia,
@@ -72,6 +85,7 @@ export function AlternadorDaSituacao({
       }}
       className={cn(
         "flex shrink-0 cursor-pointer rounded-full transition-transform hover:scale-125",
+        AREA_DE_TOQUE,
         className,
       )}
     >

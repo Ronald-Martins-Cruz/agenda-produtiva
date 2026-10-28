@@ -18,6 +18,8 @@ type PropsCelulaDiaInteiro = {
   tarefas: readonly Ocorrencia[];
   /** A faixa está expandida: mostra todas as tarefas. */
   expandida: boolean;
+  /** As tarefas sem o ícone da situação (a Semana compacta, fase 41). */
+  semIcone: boolean;
   /** O "+N mais" expande a faixa inteira, como no Google. */
   aoExpandir: () => void;
   /** A tarefa sem hora sendo criada neste dia (o fantasma), ou `null`. */
@@ -38,6 +40,7 @@ export function CelulaDiaInteiro({
   dia,
   tarefas,
   expandida,
+  semIcone,
   aoExpandir,
   fantasma,
   aoAbrirTarefa,
@@ -66,6 +69,7 @@ export function CelulaDiaInteiro({
         <TarefaDiaInteiro
           key={ocorrencia.chave}
           ocorrencia={ocorrencia}
+          semIcone={semIcone}
           aoAbrir={aoAbrirTarefa}
           aoAlternar={aoAlternarSituacao}
           arraste={arraste}

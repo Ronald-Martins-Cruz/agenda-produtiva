@@ -13,7 +13,7 @@ import { LIMIAR_ARRASTE_PX } from "@/shared/config/constantes";
 import { alturaNaColuna, destinoDoArraste } from "../model";
 import { alvoSob, type AlvoNaTela } from "./_alvoSob";
 import type { Fantasma, LojaFantasma } from "./_LojaFantasma";
-import { usePressionarSemArrastar } from "./_usePressionarSemArrastar";
+import { ehToque, usePressionarSemArrastar } from "./_usePressionarSemArrastar";
 
 /** A tarefa pressionada: onde o ponteiro desceu e em que ponto dela. */
 type Pega = {
@@ -36,7 +36,8 @@ export type ControleArraste = {
   /**
    * O `pointerdown` numa tarefa. O arraste só começa depois de o ponteiro
    * andar `LIMIAR_ARRASTE_PX`; antes disso, soltar é um clique. `aoComecar`
-   * roda quando ele começa (o popover do bloco agrupado se fecha).
+   * roda quando ele começa (o popover do bloco agrupado se fecha). O toque
+   * (`pointerType` "touch") não começa nada (`ehToque`).
    */
   pressionar: (
     ocorrencia: Ocorrencia,
@@ -161,7 +162,7 @@ export function useArraste(
 
   const pressionar = useCallback<ControleArraste["pressionar"]>(
     (ocorrencia, evento, aoComecar) => {
-      if (evento.button !== 0 || bloqueado) {
+      if (evento.button !== 0 || ehToque(evento) || bloqueado) {
         return;
       }
       const pega = pegaDe(ocorrencia, evento);

@@ -265,6 +265,73 @@ critério da 45 já se limita ao design, ao `CLAUDE.md` e ao README.
 
 ---
 
+## Fase 41 — A grade compacta: Dia e Semana
+
+**O dedo do E2E é o `Input.dispatchTouchEvent`, e não o
+`Input.synthesizeScrollGesture`** que o contrato pedia. O gesto sintético
+com `gestureSourceType: "touch"` não rola nada no Chromium do Playwright: o
+construtor sondou sobre um bloco, num horário vazio e na calha, e o revisor
+confirmou numa página mínima (o `scrollTop` não muda com `"touch"`, e muda
+com `"mouse"` e com o `dispatchTouchEvent`). O dedo mora em
+`spec/e2e/suporte/dedo.ts` (`Dedo.pousar`, `andar` e `levantar`), e a 44 o
+usa para o toque longo, como as decisões da montagem já previam.
+
+**A prova de que o dedo não arrasta é instantânea.** O cenário confere que
+não há fantasma com 8 px andados, antes da folga do navegador (uns 15 px),
+depois da qual o navegador rola e manda `pointercancel`. As conferências do
+fim (a tarefa no lugar, nenhum `PATCH`, nenhum `dialog`) passariam também
+com o código antigo, porque o `pointercancel` encerra o arraste. Se o arraste
+do dedo voltar por engano, esse teste pode passar por acaso, mas nunca falha
+sem motivo. A 44, que troca a volta por `ehToque` pelo toque longo, mantém um
+cenário em que o dedo que anda antes do temporizador não arrasta.
+
+**A área de toque do ícone segue o ponteiro grosso (`pointer-coarse:`), e
+não a largura.** Na primeira versão ela valia em todo o compacto
+(`max-largo:`), e o clique do mouse numa janela de 900 px, no começo do
+título, alternava a situação em vez de abrir os detalhes (achado do revisor).
+Decisão do subcoordenador, pela da montagem ("toque é pelo tipo do
+ponteiro"): `pointer-coarse:` sozinho, no ícone e no corte da área nas
+tarefas da faixa e do grupo. O Pixel 7 do Playwright dá `(pointer: coarse)`,
+e um PC a 900 px dá `(pointer: fine)`; um cenário a 900 px com o mouse prova
+que o clique ao lado do ícone abre os detalhes. Um tablet largo com o dedo
+também ganha a área.
+
+**A área de toque efetiva fica abaixo dos 40 px do contrato.** É um quadrado
+de 40 px (`--area-toque`) centrado no ícone e cortado pela tarefa
+(`overflow-hidden`): 32 × 24 px num bloco de 30 min e 33 × 22 px numa
+tarefa da faixa. Passar da tarefa roubaria o toque do horário de cima e da
+tarefa vizinha, e um quadrado de 40 px por dentro dela teria de sair do
+centro do ícone ou cobrir 48 px do título. O desenho do ícone não muda. O
+revisor aceitou.
+
+**O canto da carga corta pela direita, com reticências** (pendência da fase
+39, a carga sobre o número do dia no largo estreito). Entre 1024 e ~1110 px,
+com a gaveta aberta, a coluna do largo é estreita demais para a carga ao lado
+do nome: ela ia a três linhas, sobre o número, e o corte pela esquerda
+mostrava outro número ("0 pts" no lugar de "10 pts"). Agora o "·" é um
+`::after` dos pontos, a carga não passa de duas linhas, e cada parte corta
+pela direita ("10 …" sobre "30 …" a 1024 px; "10 p…" de ~1065 a ~1110 px),
+com o nome acessível e o `title` da carga inteira. A 1280 e a 1440 px nada
+que se veja mudou: o revisor comparou o antes e o depois pixel a pixel.
+Decisão do subcoordenador; o design §4.3 diz isso.
+
+**O ícone da Semana compacta não é montado** (`semIcone`, que o
+`GradeHorarios` decide pelo `useLayoutCompacto` e pelo número de dias), em
+vez de escondido por CSS. As linhas do popover do bloco agrupado, abertas da
+Semana compacta, continuam com o ícone e a área de toque; a 42 troca esse
+popover pela folha.
+
+**"Sem rolagem horizontal" na grade é a conferência da fase 43**,
+`semRolagemHorizontalNoPainel(page)` (`spec/e2e/suporte/painel.ts`), ao lado
+do `semRolagemHorizontal` do documento. A primeira versão da 41 tinha um
+método próprio no page object (`GradeHorarios.transbordoHorizontal()`), que
+saiu no rebase sobre a 43, a pedido do coordenador: uma conferência só, e
+menos mudança nos page objects que a 42 também mexe. Uma mutação que alarga
+as colunas prova que ela pega a grade. O que o método antigo via a mais (o
+cabeçalho das colunas e a faixa, com `overflow-hidden`) corta e não rola.
+
+---
+
 ## Fase 43 — Análise e Categorias no compacto
 
 **O título da Análise corta no largo estreito** (a pendência "seletor sobre

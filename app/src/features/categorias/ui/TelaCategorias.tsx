@@ -23,6 +23,9 @@ import { useExecutar } from "./_useExecutar";
  * árvore depois (`useCategorias().recarregar`). Arquivar e desarquivar valem
  * na hora, e a recusa aparece na linha; o resto abre um diálogo. Sem desfazer
  * (decisão 22).
+ *
+ * No compacto, a margem lateral é a do celular (a mesma da Análise), e os
+ * diálogos já cabem na largura da tela (o do shadcn deixa 1 rem de cada lado).
  */
 export function TelaCategorias() {
   const { arvore, carregando, falhou } = useCategorias();
@@ -55,7 +58,7 @@ export function TelaCategorias() {
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-6 py-6">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-6 py-6 max-largo:px-4 max-largo:py-4">
         <Button
           type="button"
           variant="outline"

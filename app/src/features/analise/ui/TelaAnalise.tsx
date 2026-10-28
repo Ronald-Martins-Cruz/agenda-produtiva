@@ -42,7 +42,7 @@ export function TelaAnalise({ periodo, hoje }: PropsTelaAnalise) {
 
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="flex flex-col gap-6 px-6 pt-4 pb-8">
+      <div className="flex flex-col gap-6 px-6 pt-4 pb-8 max-largo:px-4">
         <div className="flex flex-wrap items-start gap-4">
           {periodo.tipo === "personalizado" ? (
             <PeriodoPersonalizado

@@ -1,14 +1,10 @@
 import { useAnalise } from "@/entities/analise";
-import { periodoCurtoDaAnalise, type PeriodoAnalise } from "@/entities/visao";
+import type { PeriodoAnalise } from "@/entities/visao";
 
 import { numerosNa, type Unidade } from "../model";
+import { CabecalhoDaTabela } from "./_CabecalhoDaTabela";
 import { corDaCategoria, nomeDaSubcategoria } from "./_dadosDosGraficos";
 import { LinhaDaTabela } from "./_LinhaDaTabela";
-import {
-  COLUNAS,
-  detalheDaColuna,
-  NOME_DA_COLUNA,
-} from "./_textosDaAnalise";
 
 type PropsTabelaAnalise = {
   periodo: PeriodoAnalise;
@@ -30,6 +26,10 @@ const AVISO = "text-sm text-muted-foreground";
  * formatam. Sem tarefa no período, só o aviso. Clicar na linha de uma
  * categoria abre o detalhe dela nos gráficos; a tabela continua com os dois
  * níveis e marca a linha da categoria aberta.
+ *
+ * No compacto, os rótulos das colunas ficam só com o nome
+ * (`CabecalhoDaTabela`), as células encolhem o espaçamento, e o nome de uma
+ * linha quebra em vez de alargar a tabela, para ela caber na largura da tela.
  */
 export function TabelaAnalise({
   periodo,
@@ -47,36 +47,17 @@ export function TabelaAnalise({
   if (analise.vazia) {
     return <p className={AVISO}>Nenhuma tarefa neste período.</p>;
   }
-  const curto = periodoCurtoDaAnalise(periodo);
 
   return (
     <table
       aria-label="Análise por categoria"
       className="w-full max-w-4xl border-collapse text-sm"
     >
-      <thead>
-        <tr className="border-b border-linha text-xs text-muted-foreground">
-          <th scope="col" className="py-2 pr-4 text-left font-medium">
-            Categoria
-          </th>
-          {COLUNAS.map((coluna) => (
-            <th
-              key={coluna}
-              scope="col"
-              title={detalheDaColuna(
-                coluna,
-                periodo.tipo,
-                unidade,
-                analise.total.diaInteiro,
-              )}
-              className="px-4 py-2 text-right font-medium whitespace-nowrap"
-            >
-              <span className="text-foreground">{NOME_DA_COLUNA[coluna]}</span>
-              {` · ${curto}`}
-            </th>
-          ))}
-        </tr>
-      </thead>
+      <CabecalhoDaTabela
+        periodo={periodo}
+        unidade={unidade}
+        diaInteiro={analise.total.diaInteiro}
+      />
       {analise.categorias.map((categoria) => (
         <tbody key={categoria.id} className="border-b border-linha">
           <LinhaDaTabela

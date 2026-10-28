@@ -688,6 +688,13 @@ A árvore é carregada uma vez por sessão, acima das rotas, e de novo depois de
 cada ação; a regra (dois níveis, arquivar levando as subcategorias, nome
 repetido, excluir só sem tarefa) é da API (§8.1).
 
+**No compacto** (§5.2), a mesma tela, com 16 px de margem dos lados (24 no
+largo): a árvore, "Nova categoria", "Nova subcategoria" e os diálogos cabem
+na largura da tela e funcionam no toque, sem rolar na horizontal. Um nome que
+não cabe na linha corta com reticências. O ⋮ de cada linha cresce para 40 px,
+a altura da linha, para o dedo. Os diálogos são os mesmos, com 1 rem de folga
+de cada lado.
+
 ### 5.11 Análise
 
 `/analise/...` (URL no §5.2): no cabeçalho, o período; no painel, o
@@ -795,6 +802,21 @@ as marcas do eixo caírem em horas cheias).
   da cor cheia em pelo menos um passo de luminosidade; da quinta
   subcategoria em diante, os tons se repetem (a legenda as separa).
 
+**No compacto** (§5.2), a mesma tela, arrumada para a largura do celular,
+com 16 px de margem dos lados, sem nada rolar na horizontal. Os campos De e
+Até do Personalizado ficam numa linha própria, a primeira do painel, logo
+abaixo do cabeçalho, e dividem a largura (o alternador desce para a linha
+seguinte). As duas pizzas ficam uma abaixo da outra, cada uma com a legenda.
+As barras ocupam a largura toda, com os rótulos das colunas em letra menor:
+no Ano, as doze colunas afinam, e os doze meses aparecem. A tabela tem as
+colunas só com o nome, "Planejado", "Concluído" e "Cumprimento", porque o
+período está no título do cabeçalho (o detalhe continua no hover), com menos
+espaço entre as colunas; um nome que não cabe quebra em mais de uma linha. O
+alternador, o detalhe de uma categoria e a volta não mudam. No largo, numa
+janela estreita (a 1024 px, a semana que vira o ano), o título do período
+corta com reticências, para o seletor de período não passar por cima do
+avatar; a 1280 px, ele cabe inteiro.
+
 ### 5.12 Preferências
 
 No menu do usuário (o avatar do cabeçalho), "Preferências", com uma
@@ -822,6 +844,9 @@ As preferências são carregadas uma vez por sessão, acima das rotas, como as
 categorias, e de novo depois de salvar; sair as descarta. A raiz espera por
 elas, para não abrir a semana e pular para o dia. Se a carga falha, a raiz
 abre a Semana.
+
+**No compacto** (§5.2), o diálogo é o mesmo: abre pelo avatar, cabe na
+largura da tela, com 1 rem de folga de cada lado, e funciona no toque.
 
 ## 6. Visual
 

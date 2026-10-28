@@ -8,6 +8,7 @@ import {
   type BarShapeProps,
 } from "recharts";
 
+import { useLayoutCompacto } from "@/shared/hooks";
 import {
   ChartContainer,
   ChartTooltip,
@@ -42,6 +43,23 @@ type PropsGraficoBarras = {
 const ESPESSURA_MAXIMA = 24;
 const LARGURA_DO_EIXO = 48;
 const PILHA = "pilha";
+/**
+ * No compacto, os rótulos das colunas em letra menor e mais juntos, para os
+ * doze meses do Ano caberem na largura de um celular. O Recharts mede o texto
+ * com esse tamanho e só esconde um rótulo se mesmo assim ele não couber (um
+ * período longo, com muitas colunas).
+ */
+const ROTULOS_DO_COMPACTO = { fontSize: 10, minTickGap: 2 } as const;
+
+/** O eixo de baixo: o rótulo de cada coluna, sem traço, sobre a linha de base. */
+function propsDoEixoX(compacto: boolean) {
+  return {
+    dataKey: "rotulo",
+    tickLine: false,
+    axisLine: { stroke: "var(--linha)" },
+    ...(compacto ? ROTULOS_DO_COMPACTO : {}),
+  } as const;
+}
 
 /**
  * Barras empilhadas sobre o `Chart` do shadcn (Recharts), puras: uma coluna
@@ -52,7 +70,8 @@ const PILHA = "pilha";
  * (sem teclado: CLAUDE.md). Segmento de valor zero não aparece. Eixo
  * vertical com marcas inteiras e linhas de grade discretas; sem animação; a
  * legenda fica fora, em texto (`LegendaDoGrafico`). As alturas ficam com o
- * Recharts: aqui nada se soma.
+ * Recharts: aqui nada se soma. Ocupa a largura de quem o contém; no
+ * compacto, as colunas afinam com ela, e os rótulos ficam menores.
  */
 export function GraficoBarras({
   series,
@@ -67,6 +86,7 @@ export function GraficoBarras({
     colunas,
   );
   const papel = aoClicar === undefined ? "img" : "button";
+  const eixoX = propsDoEixoX(useLayoutCompacto());
 
   return (
     <ChartContainer
@@ -75,11 +95,7 @@ export function GraficoBarras({
     >
       <BarChart data={linhas}>
         <CartesianGrid vertical={false} stroke="var(--linha)" />
-        <XAxis
-          dataKey="rotulo"
-          tickLine={false}
-          axisLine={{ stroke: "var(--linha)" }}
-        />
+        <XAxis {...eixoX} />
         <YAxis
           allowDecimals={false}
           tickFormatter={formatarMarca}

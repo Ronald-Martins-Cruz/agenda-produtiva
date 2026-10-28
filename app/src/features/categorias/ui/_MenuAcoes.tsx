@@ -38,7 +38,10 @@ type PropsMenuAcoes = {
   aoEscolher: (acao: AcaoDaLinha, categoria: Categoria) => void;
 };
 
-/** O ⋮ no fim da linha, com as ações que valem para ela. */
+/**
+ * O ⋮ no fim da linha, com as ações que valem para ela. No compacto, o botão
+ * cresce para a altura da linha, um alvo de toque para o dedo.
+ */
 export function MenuAcoes({ categoria, nome, aoEscolher }: PropsMenuAcoes) {
   const rotulo = rotuloDasAcoes(nome);
 
@@ -48,7 +51,7 @@ export function MenuAcoes({ categoria, nome, aoEscolher }: PropsMenuAcoes) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-8 rounded-full text-muted-foreground hover:bg-sobreposicao"
+          className="size-8 rounded-full text-muted-foreground hover:bg-sobreposicao max-largo:size-10"
           aria-label={rotulo}
           title={rotulo}
         >

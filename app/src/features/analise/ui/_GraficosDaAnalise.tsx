@@ -57,7 +57,7 @@ export function GraficosDaAnalise({
       {nivel.categoria === null ? null : (
         <CabecalhoDoDetalhe categoria={nivel.categoria} aoVoltar={aoVoltar} />
       )}
-      <div className="flex flex-wrap items-start gap-12">
+      <div className="flex flex-wrap items-start gap-12 max-largo:flex-col max-largo:gap-8">
         <PizzaDaAnalise
           nome={NOME_DA_COLUNA.planejado}
           periodo={curto}

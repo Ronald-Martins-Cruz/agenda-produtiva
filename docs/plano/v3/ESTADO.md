@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 39 (vaga 2) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 27/10/2026 (fases 40 e 38 integradas) · **Último commit integrado:** `a7742f4` (fase 38)
+**Em andamento:** 41 (vaga 1), 42 (vaga 2), 43 (vaga 3) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 27/10/2026 (fases 40, 38 e 39 integradas) · **Último commit integrado:** `37a7f2f` (fase 39)
 
 ---
 
@@ -42,9 +42,11 @@ Não trava fase nenhuma: o E2E emula o celular. É o que você faz, uma vez,
 para abrir a agenda no celular de verdade, seguindo o README ("No celular")
 e o [handoff da fase 40](handoffs/40-acesso-celular.md):
 
-- [ ] em `app/.env.development`, tirar `VITE_API_URL=http://localhost:4711`
+- [x] em `app/.env.development`, tirar `VITE_API_URL=http://localhost:4711`
   e pôr `VITE_API_PORTA=4711` e `HOSTS_PERMITIDOS=.ts.net`; o mesmo
   `VITE_API_PORTA=4711` no `app/.env.production`, se ele existir;
+  *(feito pelo coordenador em 27/10/2026; o `VITE_API_URL` antigo está no
+  `app/.env.development.bak-antes-da-40`)*
 - [ ] em `api/.env.development`,
   `ORIGIN=http://localhost:4710,http://<maquina>.<tailnet>.ts.net:4710`;
 - [ ] o Tailscale no PC e no celular; no PC, uma vez,
@@ -73,11 +75,11 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
 | 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | ✅ concluída | —    | `a7742f4` | [38](handoffs/38-sai-visao-mes.md) |
-| 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | 🔄 em andamento | 2    | —      | —       |
+| 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | ✅ concluída | —    | `37a7f2f` | [39](handoffs/39-casca-compacta.md) |
 | 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ✅ concluída | —    | `0df4632` | [40](handoffs/40-acesso-celular.md) |
-| 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ⬜ a fazer | —    | —      | —       |
-| 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | ⬜ a fazer | —    | —      | —       |
-| 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ⬜ a fazer | —    | —      | —       |
+| 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | 🔄 em andamento | 1    | —      | —       |
+| 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | 🔄 em andamento | 2    | —      | —       |
+| 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | 🔄 em andamento | 3    | —      | —       |
 | 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | ⬜ a fazer | —    | —      | —       |
 | 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | ⬜ a fazer | —    | —      | —       |
 
@@ -113,9 +115,9 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 39   |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 41   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 42   |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | 43   |
 
 ---
 
@@ -164,10 +166,29 @@ ajustes depois da v2.1 fecharam estão riscadas.
   ajusta.*
 - **O design ainda lista o celular como fora de escopo** (fase 40; linha 42
   do `design.md`): *a 45 ajusta, se a 39 não ajustar.*
-- **Comentários da casca que ainda citam o Mês** (fase 38): `_SeletorVisao.tsx`,
+- ~~**Comentários da casca que ainda citam o Mês**~~ (fase 38): `_SeletorVisao.tsx`,
   `ControlesDaAgenda.tsx` e `features/casca/README.md` ainda dizem "Dia /
-  Semana / Mês"; a 38 os deixou para não colidir com a 39. *A 41 corrige de
-  passagem, se a 39 não corrigiu no rebase.*
+  Semana / Mês"; a 38 os deixou para não colidir com a 39. *Fechada pela 39, no
+  rebase.*
+- **Carga sobre o número do dia no largo estreito** (fase 39, revisor): entre
+  1024 e ~1150 px, na Agenda com a gaveta aberta, a carga "10 pts · 30 min"
+  cobre o número do dia. Antes, essas larguras tinham rolagem horizontal; com
+  o `minWidth` fora, passaram a ser desenhadas assim. A fase 36 só testa a
+  1280 px. *Candidata à 41, que reescreve o `_CabecalhoColunas`, ou aceitar.*
+- **Seletor sobre o avatar a 1024 px** (fase 39, revisor): na Análise da semana
+  que vira o ano, o seletor "Período" se sobrepõe ao avatar em 33 px, sem
+  rolagem. *Candidata à 43.*
+- **`largo:` e os breakpoints do Tailwind** (fase 39; para a 41, a 42 e a 43):
+  no Tailwind 4.3.3, o `largo:` (em px) vem no CSS antes de `sm:`, `md:` e
+  `lg:`, e o `max-largo:` antes de `max-xl:` e `max-2xl:`. Combinar `largo:`
+  com essas classes na mesma propriedade não funciona. Detalhe no handoff da
+  39. A 39 também emendou o contrato da 43 (os campos De e Até ficam no
+  conteúdo da Análise e só vão ao cabeçalho no compacto).
+- **O commit da 39 foi fechado pelo coordenador** (27/10/2026): o
+  subcoordenador caiu com a sessão depois de verificar e antes de amendar e
+  relatar. O coordenador amendou as cinco mudanças em stage (cobertas pela
+  verificação das 16:41 às 17:06) e escreveu o parágrafo final da seção
+  Verificação do handoff.
 
 **Da v2.1:**
 

@@ -262,3 +262,53 @@ que o `playwright.config.ts` e o `acesso.spec.ts` usam, porque o lint barra o
 **"`git grep VITE_API_URL` não acha nada" vale fora de `docs/plano/`.** Os
 contratos, os handoffs e as decisões do plano citam o nome e não mudam. O
 critério da 45 já se limita ao design, ao `CLAUDE.md` e ao README.
+
+---
+
+## Fase 43 — Análise e Categorias no compacto
+
+**O título da Análise corta no largo estreito** (a pendência "seletor sobre
+o avatar a 1024 px", da 39). O contrato diz "no largo, nada muda"; o
+subcoordenador permitiu o conserto desde que nada mudasse a 1280 px. O `h1`
+de `_NavegacaoDaAnalise` passou a `min-w-0 truncate` nos dois layouts, e o
+grupo Hoje / ‹ › / título a `min-w-0`: a 1024 px, na semana que vira o ano,
+o título corta com reticências e o seletor fica antes do avatar; a 1280 px,
+cabe inteiro. A casca não mudou. A Agenda a 1024 px (o `TituloDaTela`, ainda
+`whitespace-nowrap` no largo) não foi medida; se tiver a mesma sobreposição,
+o conserto é o mesmo.
+
+**A rolagem dentro do painel tem conferência própria.** O
+`semRolagemHorizontal` da 39 mede só o documento, e a Análise e Categorias
+rolam dentro do `div` `overflow-auto` do painel: antes desta fase, a tabela
+da Análise rolava ali no Pixel 7 (634 px numa caixa de 412) e nenhum teste
+via. O `spec/e2e/suporte/painel.ts` (`semRolagemHorizontalNoPainel`, arquivo
+novo para não colidir com as vagas 1 e 2) confere o `main` e todo contêiner
+com rolagem dentro dele. A grade da 41 rola no mesmo painel: se ela tiver
+criado uma conferência equivalente, as duas se unificam no rebase.
+
+**O "período no `title`" da tarefa 1 do contrato** se leu pela regra: o
+atributo `title` das colunas nunca teve o período (tem o detalhe, "Todas as
+tarefas da semana, inclusive as futuras."), e continua igual. No compacto,
+os rótulos são "Planejado", "Concluído" e "Cumprimento", escolhidos pelo
+`useLayoutCompacto` (texto, não CSS, como a regra da 39), e o período fica no
+`h1` do cabeçalho. As `figure` dos gráficos continuam com o período no nome.
+
+**As pizzas empilham em todo o compacto**, também a 768 px, onde caberiam
+lado a lado: a regra é "uma abaixo da outra" abaixo de 1024 px.
+
+**A margem do compacto é 16 px** na Análise e em Categorias (24 no largo). O
+⋮ de Categorias cresce para 40 px, a altura da linha. As Preferências não
+mudaram: o `DialogContent` do shadcn já deixa 1 rem de cada lado.
+
+**O eixo das barras no compacto vai nas props do Recharts** (`fontSize: 10`,
+`minTickGap: 2`): o Recharts esconde os rótulos que se sobrepõem medindo o
+texto pelo `fontSize` das props, e uma classe CSS menor não bastaria. Assim
+os doze meses do Ano aparecem no Pixel 7.
+
+**A `web-design-guidelines` foi aplicada** (a pendência da 31), com as
+diretrizes baixadas uma vez pelo subcoordenador. Ficou o que é layout,
+legibilidade e toque (`min-w-0` para cortar, nada rolando na horizontal, nome
+longo quebrando na tabela, alvo de toque do ⋮); saiu tudo o que o `CLAUDE.md`
+deixa fora (teclado, foco, leitor de tela), o que é global
+(`touch-action`, `safe-area`, `theme-color`, fora desta fase) e o que mudaria
+textos que os specs afirmam. A lista está no handoff.

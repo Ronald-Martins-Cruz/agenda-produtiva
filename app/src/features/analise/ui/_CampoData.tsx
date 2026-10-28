@@ -16,13 +16,17 @@ type PropsCampoData = {
   aoMudar: (texto: string) => void;
 };
 
-/** Rótulo, campo de texto dd/mm/aaaa e o botão que abre o seletor de data. */
+/**
+ * Rótulo, campo de texto dd/mm/aaaa e o botão que abre o seletor de data. No
+ * compacto, divide a linha com o outro campo: numa tela estreita, o campo de
+ * texto encolhe (o `Input` do shadcn tem `min-w-0`).
+ */
 export function CampoData({ rotulo, valor, hoje, aoMudar }: PropsCampoData) {
   const id = useId();
   const lida = lerDataDigitada(valor);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 max-largo:min-w-0 max-largo:flex-1">
       <Label htmlFor={id} className="shrink-0 text-xs text-muted-foreground">
         {rotulo}
       </Label>

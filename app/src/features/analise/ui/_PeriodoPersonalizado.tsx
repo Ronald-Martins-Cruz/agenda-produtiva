@@ -28,6 +28,10 @@ type PropsPeriodoPersonalizado = {
  *
  * Os campos guardam o que foi escrito. Quando a URL muda por outro caminho
  * (o voltar do navegador), eles passam a mostrar o período dela.
+ *
+ * No compacto, os dois campos ocupam uma linha só, a primeira do painel,
+ * logo abaixo do cabeçalho, e dividem a largura da tela (os campos de texto
+ * encolhem); o alternador desce para a linha seguinte.
  */
 export function PeriodoPersonalizado({
   de,
@@ -61,7 +65,7 @@ export function PeriodoPersonalizado({
     <div
       role="group"
       aria-label="Período personalizado"
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-1 max-largo:w-full"
     >
       <div className="flex items-center gap-4">
         <CampoData

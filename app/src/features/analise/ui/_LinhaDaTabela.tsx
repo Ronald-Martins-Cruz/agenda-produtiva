@@ -22,13 +22,16 @@ type PropsLinhaDaTabela = {
   aoClicar?: (() => void) | undefined;
 };
 
-const CELULA = "px-4 py-2 text-right tabular-nums";
+const CELULA =
+  "px-4 py-2 text-right tabular-nums max-largo:px-2 max-largo:last:pr-0";
 
 /**
  * Uma linha da tabela: o nome (com a cor, na categoria; recuado, na
  * subcategoria), o planejado, o concluído e o cumprimento, com o detalhe do
  * cumprimento no hover ("50 de 80 pontos"). A da categoria se clica (abre o
- * detalhe dos gráficos) e, aberta, fica marcada.
+ * detalhe dos gráficos) e, aberta, fica marcada. No compacto, o
+ * espaçamento encolhe, e um nome que não cabe quebra em mais de uma linha,
+ * em vez de alargar a tabela além da tela.
  */
 export function LinhaDaTabela({
   nome,
@@ -53,13 +56,13 @@ export function LinhaDaTabela({
       <th
         scope="row"
         className={cn(
-          "py-2 pr-4 text-left font-[inherit]",
+          "py-2 pr-4 text-left font-[inherit] max-largo:pr-2",
           nivel === "subcategoria" && "pl-9",
         )}
       >
         <span className="flex items-center gap-3">
           {cor === undefined ? null : <AmostraCor cor={cor} />}
-          <span className="truncate">{nome}</span>
+          <span className="truncate max-largo:whitespace-normal">{nome}</span>
         </span>
       </th>
       <td className={CELULA}>{textoDoValor(numeros.planejado, unidade)}</td>

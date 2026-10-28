@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 45 (vaga 1, retomada na revisão) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 28/10/2026 (fases 43, 41, 42 e 44 integradas) · **Último commit integrado:** `1163743` (fase 44)
+**Em andamento:** — (todas as fases concluídas) · **Vagas:** removidas no fim da v3
+**Última atualização:** 28/10/2026 · **Último commit integrado:** `171809c` (fase 45)
 
 ---
 
@@ -81,7 +81,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | ✅ concluída | —    | `b19e51a` | [42](handoffs/42-janelas-compactas.md) |
 | 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ✅ concluída | —    | `04df9b2` | [43](handoffs/43-analise-categorias-compactas.md) |
 | 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | ✅ concluída | —    | `1163743` | [44](handoffs/44-arrastar-toque.md) |
-| 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | 🔄 em andamento | 1    | —      | —       |
+| 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | ✅ concluída | —    | `171809c` | [45](handoffs/45-entrega.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -112,10 +112,12 @@ e com banco de testes e portas próprios no `api/.env.test` dela. Nenhuma tem
 receita do handoff da 01b (`docs/plano/v1/handoffs/01b-vagas.md`). São no
 máximo três fases ao mesmo tempo, uma por vaga.
 
+*Removidas em 28/10/2026, no fim da v3. Os bancos de teste ficaram.*
+
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 45   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -145,19 +147,21 @@ ajustes depois da v2.1 fecharam estão riscadas.
 
 **Da v3:**
 
-- **A fase 45 parou antes da revisão, a seu pedido** (28/10/2026): o construtor
-  terminou, e o trabalho está em stage na vaga 1, branch `fase/45-entrega`, sem
-  commit (handoff em `docs/plano/v3/handoffs/45-entrega.md` da vaga). Rodaram
-  `check:static`, a API (881), `typecheck`, `lint` e a jornada nova 3 vezes;
-  a suíte E2E completa não. Para retomar: um subcoordenador na vaga 1, dizendo
-  que é retomada a partir da revisão; o revisor julga os desvios que o
-  construtor declarou (três "1280" do design sem o número, "Programação"
-  virou "visão de lista" no backlog, o `shadcn` na tabela de desenvolvimento
-  do `VERSOES-INSTALADAS`, `GradeHorarios.tocarNaFaixa` novo, prints não
-  gerados). Depois, os cinco comandos, o commit, a integração e a tag `v3.0`.
-  O construtor recomenda o `git stash drop` da formatação do `design.md`: o
-  §1, §5, §10, §11 e §12 mudaram, e reaplicar daria conflito.
-
+- **Conferir no celular, com você** (fase 45): o teclado na criação (42), o
+  toque longo e o tremor do dedo (44), e o `Host` do `tailscale serve` e o
+  `strictPort` (40). O que olhar, o esperado e o conserto de cada um estão no
+  [handoff da 45](handoffs/45-entrega.md), em "Conferência manual no celular".
+- **Prints do celular nunca gerados** (fase 45): o `celular.prints.ts` só
+  passou no `typecheck` e no `--list`. `pnpm prints` gera as 8 telas novas (o
+  Dia, a Semana, a Análise e Categorias, nos dois temas). A primeira rodada
+  fica com você.
+- **O veredito das pendências antigas** está na tabela do handoff da 45
+  (aceitas ou candidatas). A candidata mais provável de aparecer no uso é a
+  rede fora pela tailnet: "Falha de carga sem aviso", as das Preferências e
+  de Categorias, e o `pool.on("error")`.
+- **A fase 45 parou antes da revisão** (28/10/2026), a seu pedido, e foi
+  retomada no mesmo dia: o revisor aceitou os cinco desvios declarados, e a
+  suíte completa (373) rodou na bateria, em 32,4 min, sem `flaky`.
 - **Ajuste de 27/10/2026 (`6ee8518`), fora das fases:** o `test:e2e` repete uma vez o
   teste que falhou (`--retries=1`; o que passa na repetição sai como `flaky`
   e se registra), e a suíte completa de E2E roda uma vez por fase, depois da
@@ -172,13 +176,13 @@ ajustes depois da v2.1 fecharam estão riscadas.
   sem o código estar errado.
 - **Não conferido sem o celular** (fase 40): se o `tailscale serve` repassa o
   `Host` original e se o `strictPort` do Vite convive com a 4710 publicada.
-  O revisor espera que sim nos dois casos. Fica para o primeiro teste no
-  celular.
-- **`dev:rede` no `app/CLAUDE.md`** (fase 40): continua como "`dev` exposto
-  na rede local", sem dizer que não é o caminho do celular. *A fase 45
-  ajusta.*
-- **O design ainda lista o celular como fora de escopo** (fase 40; linha 42
-  do `design.md`): *a 45 ajusta, se a 39 não ajustar.*
+  O revisor espera que sim nos dois casos. *Conferir no celular, com você
+  (handoff da 45 traz o plano B da 8710).*
+- ~~**`dev:rede` no `app/CLAUDE.md`**~~ (fase 40): continua como "`dev` exposto
+  na rede local", sem dizer que não é o caminho do celular. *Fechada pela 45,
+  também no README.*
+- ~~**O design ainda lista o celular como fora de escopo**~~ (fase 40; linha 42
+  do `design.md`): *fechada pela 45.*
 - ~~**Comentários da casca que ainda citam o Mês**~~ (fase 38): `_SeletorVisao.tsx`,
   `ControlesDaAgenda.tsx` e `features/casca/README.md` ainda dizem "Dia /
   Semana / Mês"; a 38 os deixou para não colidir com a 39. *Fechada pela 39, no
@@ -207,10 +211,11 @@ ajustes depois da v2.1 fecharam estão riscadas.
   direita (o conteúdo termina em 344 px e a tabela em 348), sem rolar. A
   375 px e no Pixel 7 fica certa; numa janela de ~340 px o painel começaria
   a rolar.
-- **A Agenda a 1024 px na semana que vira o ano** (fase 43): não foi medida.
+- ~~**A Agenda a 1024 px na semana que vira o ano**~~ (fase 43): não foi medida.
   O `TituloDaTela` da casca continua `whitespace-nowrap` no largo; se o
   seletor de visão cobrir o avatar, o conserto é o mesmo da Análise
-  (`min-w-0 truncate`).
+  (`min-w-0 truncate`). *Fechada pela 45, por medição: o seletor vai até
+  960 px, e o avatar começa em 968.*
 - ~~**Conferência de rolagem no painel**~~ (fase 43; para a 41): a 43 criou
   `app/spec/e2e/suporte/painel.ts` (`semRolagemHorizontalNoPainel`), porque o
   `semRolagemHorizontal` da 39 só mede o documento. *Fechada pela 41: a grade
@@ -223,7 +228,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
   editor). Voltou sem conflito depois da 43, mas não depois da 41: está no
   `git stash` ("formatacao das tabelas do design.md"), e o `design.md` da
   worktree principal é o da `main`. *Com você:* descartar
-  (`git stash drop`) ou reformatar quando a v3 acabar.
+  (`git stash drop`, o que a 45 recomenda, porque o `design.md` mudou muito)
+  ou reformatar.
 - **Carga com três dígitos no largo estreito** (fase 41, revisor): entre 1024
   e ~1110 px, com a gaveta aberta, "100 pts" aparece como "10…". O corte é
   pela direita e o `title` traz a carga inteira, mas ainda mostra outro
@@ -254,16 +260,16 @@ ajustes depois da v2.1 fecharam estão riscadas.
   não quebra (um `flex-wrap` resolveria). A 412 px cabe.
 - **Teclado do celular na criação** (fase 42, revisor): a folha foca o título
   e abre o teclado, e o Salvar provavelmente fica atrás dele até a pessoa
-  fechá-lo. *Conferir no teste manual da 45.*
+  fechá-lo. *Conferir no celular, com você.*
 - **O toque longo não foi visto num celular de verdade** (fase 44): no Chromium
   emulado, segurar não dispara `contextmenu`. Se no Android o arraste cair
   perto dos 500 ms, o conserto é um `preventDefault` no `contextmenu` enquanto
   a pressão do dedo está armada (`mover-tarefa/ui/_pressao.ts`). *Conferir no
-  teste manual da 45.*
+  celular, com você.*
 - **O tremor do dedo contra o limiar** (fase 44, revisor): o dedo que anda
   `LIMIAR_ARRASTE_PX` (5 px) antes dos 500 ms não arrasta, e a folga do Android
   é de 8 dp (~21 px no Pixel 7). Se o arraste falhar no aparelho, a saída é um
-  limiar próprio do dedo, no §9. *Conferir na 45.*
+  limiar próprio do dedo, no §9. *Conferir no celular, com você.*
 - **O CDP solta os dedos por id crescente** (fase 44; para a 45): no
   `touchEnd`, não pela ordem da lista. O `suporte/toque.ts` tem
   `tocarESegurar`, `segurarEArrastar` e `DoisDedos`.
@@ -344,9 +350,9 @@ ajustes depois da v2.1 fecharam estão riscadas.
   regenerado (apagar ou ganhar um comando). *O `TS2352` dos specs no
   `check:static` foi fechado por um ajuste depois da v2.1.* Ficaram fora da
   v3 (escopo §9).
-- **VERSOES-INSTALADAS incompleto** (fase 32): o `app/VERSOES-INSTALADAS.md`
-  não lista o `cmdk` 1.1.1 nem o `@fontsource-variable/roboto` 5.3.0. *A
-  fase 45 completa.*
+- ~~**VERSOES-INSTALADAS incompleto**~~ (fase 32): o `app/VERSOES-INSTALADAS.md`
+  não lista o `cmdk` 1.1.1 nem o `@fontsource-variable/roboto` 5.3.0. *Fechada
+  pela 45.*
 - **Comentário velho na massa** (fase 32, revisor):
   `api/sql/teste/007-categorias.sql:16` diz que a primeira categoria criada
   pela API tem id 50. Desde a `050-analise.sql` é o 62.

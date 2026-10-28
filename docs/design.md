@@ -506,7 +506,8 @@ tarefa ("Alongar, 06:00"), na cor e com o ícone dela. O ícone alterna a
 situação com o popover aberto; o clique no resto da linha fecha o popover
 e abre os detalhes, ao lado do bloco, como os de uma tarefa sozinha; e
 arrastar a linha move a tarefa (o popover fecha quando o arraste começa).
-Esc e o clique fora também o fecham.
+Esc e o clique fora também o fecham. No compacto, ele é uma folha pela base,
+como a criação (§5.5), e os detalhes de uma linha tomam o lugar dela.
 
 Linha vermelha da hora atual na coluna de hoje. Rolagem inicial perto da hora
 atual, como no Google (`MINUTOS_ACIMA_NA_ROLAGEM` acima dela). Clicar no
@@ -528,7 +529,7 @@ Dia ou nos detalhes.
 O dedo não arrasta (o toque longo é da fase 44): o `pointerdown` de toque
 não começa o arraste nem a vigia da manhã e do bloco agrupado. O toque
 simples faz o que o clique faz: numa tarefa, abre os detalhes (no bloco
-agrupado, o popover dele); num horário vazio ou no espaço livre da faixa, a
+agrupado, a janela dele, que no compacto é a folha); num horário vazio ou no espaço livre da faixa, a
 criação; no número do dia, o Dia; no "+N mais", expande a faixa. O dedo que
 começa sobre uma tarefa rola a grade, sem abrir nem mover nada, e o toque que
 anda menos que a folga do navegador continua sendo toque (abre os detalhes,
@@ -558,7 +559,11 @@ inteiro", sem hora, e tirar o "Dia inteiro" põe o próximo horário
 cheio de hoje e o término 1 h depois. Enquanto o popover está aberto, um
 bloco fantasma mostra na grade onde a tarefa vai ficar, do início ao término
 digitados (passando da meia-noite, também na manhã do dia seguinte, como a
-tarefa gravada).
+tarefa gravada). No compacto (abaixo de `LARGURA_LAYOUT_LARGO_PX`), o
+popover é uma folha que sobe pela base da tela, na largura toda e com o fundo
+escurecido, de até 90 % da altura e com rolagem própria, com o mesmo
+conteúdo; o fantasma fica na grade, atrás, e o toque fora só fecha a folha,
+sem abrir outra criação no horário tocado.
 
 - **Início e Término**, como no Google: mudar o início leva o término junto,
   mantendo a duração (15:30 – 17:15 com o início em 16:00 dá 16:00 – 17:45);
@@ -602,7 +607,8 @@ da conclusão ("Marcar como concluída" ou "Marcar como não concluída"); a
 "Não fiz" numa concluída tira a conclusão, e concluir uma "Não fiz" tira a
 marca (§2). Na repetida, o "Não fiz" vale só para a ocorrência, sem
 perguntar o escopo, como a conclusão. A situação também se alterna sem
-abrir os detalhes, pelo ícone da tarefa nas grades (§5.3). Esc fecha.
+abrir os detalhes, pelo ícone da tarefa nas grades (§5.3). Esc fecha. No
+compacto, os detalhes são uma folha pela base, como a criação (§5.5).
 
 ### 5.7 Página de edição
 
@@ -647,6 +653,9 @@ repetida pergunta o escopo (§3.1).
   o término ou a categoria também conta; com "Dia inteiro", o início e o
   término dos campos não contam) pergunta se descarta.
 - Depois de salvar, volta à visão de onde veio, na data da tarefa.
+- No celular (412 px), a página, o diálogo de escopo, o Personalizar e o
+  "descartar" cabem na largura, sem rolagem horizontal, e a lista da
+  categoria não passa das bordas da tela.
 
 ### 5.8 Arrastar e soltar
 
@@ -690,6 +699,12 @@ alteração delas passa a ser a última, e o desfazer da anterior seria recusado
 canto mostra as falhas ("Não foi possível desfazer", "Não foi possível mover
 a tarefa."), com "×" e pelo mesmo tempo, e há um aviso só por vez: o mais
 novo substitui o anterior.
+
+No compacto, o aviso ocupa a base da tela, de lado a lado (16 px das bordas),
+por cima das folhas (§5.5). Enquanto ele está na tela, a folha aberta abre
+espaço na base para ele (a altura dele, com a margem e um respiro), e a
+última linha e os botões dela ficam acima do aviso. Tocar no aviso
+("Desfazer" ou "×") não fecha a folha: ele está por cima dela, não fora.
 
 O aviso não sobrevive à sessão: sair, ou a sessão acabar, o descarta, e ao
 entrar de novo ele não volta.

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
@@ -9,6 +9,7 @@ import {
 } from "@/entities/alteracao";
 import { useOcorrencias } from "@/entities/ocorrencia";
 import { DURACAO_AVISO_DESFAZER_MS } from "@/shared/config/constantes";
+import { usePorCimaDasFolhas } from "@/shared/ui/porCimaDasFolhas";
 
 import { FALHA_AO_DESFAZER, textoDoAviso } from "./_textos";
 
@@ -18,6 +19,8 @@ function AvisoAberto({ aviso }: PropsAvisoAberto) {
   const { avisarFalhaSe, fecharAviso } = useAlteracoes();
   const { recarregar } = useOcorrencias();
   const [ocupado, setOcupado] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  usePorCimaDasFolhas(caixa);
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -45,8 +48,9 @@ function AvisoAberto({ aviso }: PropsAvisoAberto) {
 
   return createPortal(
     <div
+      ref={caixa}
       role="alert"
-      className="fixed bottom-6 left-6 z-50 flex items-center gap-3 rounded-md bg-foreground py-2 pr-2 pl-4 text-sm text-background shadow-popover"
+      className="fixed bottom-6 left-6 z-50 flex items-center gap-3 rounded-md bg-foreground py-2 pr-2 pl-4 text-sm text-background shadow-popover max-largo:pointer-events-auto max-largo:right-4 max-largo:bottom-4 max-largo:left-4 max-largo:z-60 max-largo:[&>button:first-of-type]:ml-auto"
     >
       {aviso.tipo === "desfazer"
         ? textoDoAviso(aviso.alteracao.acao)

@@ -1,7 +1,5 @@
 import { X } from "lucide-react";
 
-import { PopoverContent } from "@/shared/shadcn/popover";
-
 import type { BlocoAgrupado } from "../model";
 import type {
   AoAbrirTarefa,
@@ -9,7 +7,7 @@ import type {
   EncaixeArraste,
 } from "./_interacoes";
 import { TarefaDoGrupo } from "./_TarefaDoGrupo";
-import { nomeDoGrupo, textoDoIntervalo } from "./_textos";
+import { textoDoIntervalo } from "./_textos";
 
 type PropsConteudoDoGrupo = {
   bloco: BlocoAgrupado;
@@ -21,8 +19,9 @@ type PropsConteudoDoGrupo = {
 };
 
 /**
- * O popover do bloco agrupado, ao lado dele: um `dialog` com o nome do bloco
- * ("Alongar + Vitaminas, 06:00"), o intervalo do grupo, o Fechar e uma linha
+ * O conteúdo da janela do bloco agrupado (o popover ao lado dele; no
+ * compacto, a folha pela base), que é um `dialog` com o nome do bloco
+ * ("Alongar + Vitaminas, 06:00"): o intervalo do grupo, o Fechar e uma linha
  * por tarefa (`TarefaDoGrupo`), na ordem do bloco. Fecha também com Esc e
  * com o clique fora.
  */
@@ -34,14 +33,7 @@ export function ConteudoDoGrupo({
   fechar,
 }: PropsConteudoDoGrupo) {
   return (
-    <PopoverContent
-      aria-label={nomeDoGrupo(bloco)}
-      side="right"
-      align="start"
-      sideOffset={8}
-      collisionPadding={16}
-      className="w-56 gap-2 rounded-2xl p-3 shadow-popover ring-0"
-    >
+    <div className="flex flex-col gap-2 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-muted-foreground">
           {textoDoIntervalo(bloco)}
@@ -67,6 +59,6 @@ export function ConteudoDoGrupo({
           />
         ))}
       </div>
-    </PopoverContent>
+    </div>
   );
 }

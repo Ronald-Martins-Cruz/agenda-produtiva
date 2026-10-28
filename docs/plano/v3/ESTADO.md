@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 41 (vaga 1), 42 (vaga 2) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 28/10/2026 (fase 43 integrada) · **Último commit integrado:** `04df9b2` (fase 43)
+**Em andamento:** 42 (vaga 2) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 28/10/2026 (fases 43 e 41 integradas) · **Último commit integrado:** `f1c9490` (fase 41)
 
 ---
 
@@ -77,7 +77,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 38  | [Sai a visão Mês](fases/38-sai-visao-mes.md)                                     | —          | ✅ concluída | —    | `a7742f4` | [38](handoffs/38-sai-visao-mes.md) |
 | 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | ✅ concluída | —    | `37a7f2f` | [39](handoffs/39-casca-compacta.md) |
 | 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ✅ concluída | —    | `0df4632` | [40](handoffs/40-acesso-celular.md) |
-| 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | 🔄 em andamento | 1    | —      | —       |
+| 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ✅ concluída | —    | `f1c9490` | [41](handoffs/41-grade-compacta.md) |
 | 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | 🔄 em andamento | 2    | —      | —       |
 | 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ✅ concluída | —    | `04df9b2` | [43](handoffs/43-analise-categorias-compactas.md) |
 | 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | ⬜ a fazer | —    | —      | —       |
@@ -115,7 +115,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 41   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 42   |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -170,11 +170,12 @@ ajustes depois da v2.1 fecharam estão riscadas.
   `ControlesDaAgenda.tsx` e `features/casca/README.md` ainda dizem "Dia /
   Semana / Mês"; a 38 os deixou para não colidir com a 39. *Fechada pela 39, no
   rebase.*
-- **Carga sobre o número do dia no largo estreito** (fase 39, revisor): entre
+- ~~**Carga sobre o número do dia no largo estreito**~~ (fase 39, revisor): entre
   1024 e ~1150 px, na Agenda com a gaveta aberta, a carga "10 pts · 30 min"
   cobre o número do dia. Antes, essas larguras tinham rolagem horizontal; com
   o `minWidth` fora, passaram a ser desenhadas assim. A fase 36 só testa a
-  1280 px. *Candidata à 41, que reescreve o `_CabecalhoColunas`, ou aceitar.*
+  1280 px. *Fechada pela 41: a carga não passa de duas linhas e corta pela
+  direita.*
 - ~~**Seletor sobre o avatar a 1024 px**~~ (fase 39, revisor): na Análise da semana
   que vira o ano, o seletor "Período" se sobrepõe ao avatar em 33 px, sem
   rolagem. *Fechada pela 43: o título da Análise corta com reticências.*
@@ -197,17 +198,36 @@ ajustes depois da v2.1 fecharam estão riscadas.
   O `TituloDaTela` da casca continua `whitespace-nowrap` no largo; se o
   seletor de visão cobrir o avatar, o conserto é o mesmo da Análise
   (`min-w-0 truncate`).
-- **Conferência de rolagem no painel** (fase 43; para a 41): a 43 criou
+- ~~**Conferência de rolagem no painel**~~ (fase 43; para a 41): a 43 criou
   `app/spec/e2e/suporte/painel.ts` (`semRolagemHorizontalNoPainel`), porque o
-  `semRolagemHorizontal` da 39 só mede o documento. Se a 41 criou algo
-  equivalente para a grade, unificar no rebase.
+  `semRolagemHorizontal` da 39 só mede o documento. *Fechada pela 41: a grade
+  usa a mesma conferência, e o `GradeHorarios.transbordoHorizontal()` saiu.*
 - **O `title` das colunas da Análise** (fase 43): o contrato dizia que "o
   período continua no `title`", mas ele nunca esteve lá. Vale o período no
   `h1` e o `title` sem mudança (`decisoes.md`, fase 43).
 - **A formatação das tabelas do `design.md`** (27/10, 23:06): uma mudança só
   de alinhamento, sem commit, fora das fases (provavelmente o formatador do
-  editor). O coordenador a guarda em `git stash` para integrar cada fase
-  que mexe no `design.md` e a devolve depois.
+  editor). Voltou sem conflito depois da 43, mas não depois da 41: está no
+  `git stash` ("formatacao das tabelas do design.md"), e o `design.md` da
+  worktree principal é o da `main`. *Com você:* descartar
+  (`git stash drop`) ou reformatar quando a v3 acabar.
+- **Carga com três dígitos no largo estreito** (fase 41, revisor): entre 1024
+  e ~1110 px, com a gaveta aberta, "100 pts" aparece como "10…". O corte é
+  pela direita e o `title` traz a carga inteira, mas ainda mostra outro
+  número num caso raro.
+- **A prova de "o dedo não arrasta" é instantânea** (fase 41, revisor): só a
+  conferência com 8 px andados separa o código novo do antigo. *A 44 mantém
+  um cenário em que o dedo que anda antes do temporizador não arrasta.* O
+  toque é tratado por `ehToque` em `_usePressionarSemArrastar.ts`, e o handoff
+  da 41 diz o que a 44 troca.
+- **A área de toque efetiva fica abaixo de 40 px** (fase 41): 32 × 24 px num
+  bloco de 30 min e 33 × 22 px na faixa, porque a tarefa corta a área.
+  Decisão registrada (`decisoes.md`, fase 41), com a área presa ao
+  `pointer-coarse:`.
+- **E2E na bateria** (28/10/2026): com o notebook na bateria (de 98 % a 65 % em
+  ~40 min) e duas vagas rodando, as suítes da 41 e da 42 levaram ~50 min, e
+  algumas caíram por tempo esgotado no `page.goto` e no login, sem nenhuma
+  suspensão. Na tomada, a da 41 passou inteira em 17,6 min.
 
 **Da v2.1:**
 
@@ -229,8 +249,7 @@ ajustes depois da v2.1 fecharam estão riscadas.
   subcoordenadores nomeiam os logs com a vaga (`vaga3-*.log`).
 - **O "·" cortado da carga sem E2E** (fase 36): quando a carga quebra em duas
   linhas, o "·" é cortado pelo `overflow`, e o `toBeVisible` não vê esse
-  corte. *A fase 41 mexe no canto (a Semana compacta mostra só os pontos) e
-  pode fechar isto no compacto; no largo continua.*
+  corte. *Fechada no compacto pela 41; no largo continua.*
 - **Asserções "sem %" por construção** (fase 36): em dias só futuros da
   Semana, algumas continuam e passam sempre, porque o cabeçalho não desenha %
   de hoje em diante (`jornada.spec.ts` passo 4, o "antes" da virada em
@@ -249,8 +268,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **Vigia da manhã sem o guarda do botão** (fase 24, revisor): o `pointermove`
   de `mover-tarefa/ui/_usePressionarSemArrastar.ts` não confere `ev.buttons`.
   Se o `pointerup` se perder, o próximo clique de verdade é engolido uma vez.
-  O conserto é o guarda do `useArraste`. *A fase 41 e a 44 mexem nesse
-  arquivo (o toque) e podem fechar isto de passagem; não é obrigatório.*
+  O conserto é o guarda do `useArraste`. *A 41 não fechou; a 44 mexe nesse
+  arquivo (o toque) e pode fechar isto de passagem; não é obrigatório.*
 - **API de teste cai com `ECONNRESET`** (fase 24): o pool do `pg` não tem
   `on("error")`, e um reset do Postgres num cliente ocioso derruba a API e o
   resto da suíte E2E (e também o `pnpm dev`).
@@ -365,7 +384,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
   candidata a fase futura.*
 - **Faixa expandida sem limite de altura** (fase 09, revisor): com ~27 ou mais
   tarefas sem hora num dia ela aperta a grade, e com ~31 a grade some. *No
-  compacto a grade é mais curta; a fase 41 registra se piorou.*
+  compacto piorou pouco (fase 41): a 412 × 915, com 27 a grade fica com 9 px,
+  e com 28 some.*
 - **Teste de custo da produtividade com folga curta** (fase 06): a folga é de
   ~1,8× e pode reprovar sob a carga de E2E de outras vagas. Se reprovar, rode
   de novo e registre; não afrouxe o limite. A fase 33 mediu de novo (45,6 ms

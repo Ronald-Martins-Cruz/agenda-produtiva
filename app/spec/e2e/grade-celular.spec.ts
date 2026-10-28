@@ -387,7 +387,12 @@ test.describe("o ícone com o mouse numa janela estreita", () => {
 
     const icone = await caixaDe(grade.alternador(d));
     await page.mouse.click(icone.x + icone.width / 2 + 18, icone.y + icone.height / 2);
-    await expect(new PopoverDetalhes(page).titulo).toHaveText("D");
+    const detalhes = new PopoverDetalhes(page);
+    await expect(detalhes.titulo).toHaveText("D");
+    // No compacto, os detalhes são a folha modal (fase 42), que tira a grade
+    // da árvore de acessibilidade: fecha-se a folha antes de conferir o bloco.
+    await page.keyboard.press("Escape");
+    await expect(detalhes.dialogo).toHaveCount(0);
     await expect(d).toHaveAccessibleName("D, 14:00");
   });
 });

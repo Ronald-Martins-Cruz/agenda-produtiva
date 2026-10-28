@@ -14,7 +14,8 @@ export const AVISO_DO_TERMINO = "O término precisa ser diferente do início.";
  * (`HH:mm`, campos de hora; somem com "Dia inteiro"), a caixa "Dia inteiro",
  * "Categoria" (`CampoCategoria`, fase 27), "Peso" (1 a 10) e "Descrição", e o
  * botão "Salvar". Ao lado do término, "(dia seguinte)" quando ele atravessa a
- * meia-noite; embaixo, o aviso do término igual ao início.
+ * meia-noite; embaixo, o aviso do término igual ao início. No compacto (o
+ * celular), é a folha que sobe pela base, com o mesmo nome e os mesmos campos.
  */
 export class PopoverCriacao {
   readonly dialogo: Locator;
@@ -29,6 +30,8 @@ export class PopoverCriacao {
   readonly peso: Locator;
   readonly descricao: Locator;
   readonly salvar: Locator;
+  /** "Mais opções": leva à página completa com o que foi digitado (fase 13). */
+  readonly maisOpcoes: Locator;
   readonly erro: Locator;
 
   constructor(page: Page) {
@@ -50,6 +53,10 @@ export class PopoverCriacao {
       exact: true,
     });
     this.salvar = this.dialogo.getByRole("button", { name: "Salvar", exact: true });
+    this.maisOpcoes = this.dialogo.getByRole("button", {
+      name: "Mais opções",
+      exact: true,
+    });
     this.erro = this.dialogo.getByRole("alert");
   }
 

@@ -1,6 +1,7 @@
 # desfazer-tarefa
 
-O aviso do canto inferior esquerdo (design §5.9) e o desfazer.
+O aviso do canto inferior esquerdo (design §5.9) e o desfazer. No compacto,
+ele ocupa a base da tela, de lado a lado, por cima das folhas.
 
 ## Interface pública
 

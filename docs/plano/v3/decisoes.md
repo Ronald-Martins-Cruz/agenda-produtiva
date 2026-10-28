@@ -332,6 +332,60 @@ cabeçalho das colunas e a faixa, com `overflow-hidden`) corta e não rola.
 
 ---
 
+## Fase 42 — As janelas da tarefa no compacto
+
+**O `PopoverOuFolha` aceita `ancora` ou `gatilho`.** O contrato falava na
+`AncoraFixa`, mas o bloco agrupado se ancora no próprio botão
+(`PopoverTrigger`). Trocá-lo pela `AncoraFixa` mudaria o largo: o popover
+deixaria de seguir o bloco na rolagem, e o clique no bloco com ele aberto o
+reabriria em vez de fechar. A criação e os detalhes passam o retângulo; o
+grupo passa o botão. No compacto, os dois viram a mesma folha.
+
+**A folha fecha quando o foco vai para outra janela**, como o popover não
+modal, e só se ainda estiver aberta. É o que tira a folha do grupo quando os
+detalhes de uma linha abrem. Sem a guarda, abrir o diálogo de escopo pelos
+detalhes desmontava tudo.
+
+**A folha não tem `SheetTitle`**: o nome vem do `aria-label`, como no
+popover. O `react-dialog` 1.2 instalado não reclama sem título (o handoff da
+39 dizia que sim), e um título seria um segundo `heading` nos detalhes.
+
+**O aviso de desfazer fica por cima das folhas e a folha abre espaço para
+ele.** Na primeira entrega, o aviso (`z-60`) cobria a base das folhas por até
+8 s. Os botões dos detalhes e as duas últimas linhas do grupo ficavam
+embaixo dele, e o toque caía no aviso, que fechava a folha. Achado do
+revisor, decisão do subcoordenador. Enquanto o aviso está na tela, a folha
+aberta reserva na base a altura real dele, mais a margem e um respiro de
+8 px. Tocar no aviso ("Desfazer" ou "×") não fecha a folha, porque ele está
+por cima dela, não fora. No largo, o clique no aviso continua fechando o
+popover, como antes. O mecanismo é uma peça só em `shared/ui`
+(`porCimaDasFolhas.ts`, arquivo fora do contrato): o aviso publica a altura
+numa variável CSS no `<html>`, e o `PopoverOuFolha` a lê. O design §5.9 diz
+isso. O custo é que, com a folha aberta, o conteúdo dela sobe 68 px quando o
+aviso entra e desce quando ele sai.
+
+**A página de edição e os diálogos não mudaram.** A 412 px, nada passa da
+largura, nem com "(dia seguinte)" no término. A 360 px, com "(dia seguinte)",
+a página rola na horizontal: a linha das horas, em
+`entities/tarefa/ui/CamposHorario.tsx`, não quebra. Ficou como pendência,
+porque o contrato fala em 412 px.
+
+**Os 90 % da altura são `max-h-[90svh]`, na classe.** É medida de tela, como
+`w-104`, e não número de comportamento (design §9). O `svh` é a menor altura
+visível do celular, com a barra do navegador à mostra.
+
+**No rebase sobre a 41, um cenário dela fecha a folha antes de conferir o
+bloco.** Em `grade-celular.spec.ts`, "o clique ao lado do ícone, já no
+título, abre os detalhes e não alterna a situação" roda numa janela de
+900 px, que é o compacto. Lá, os detalhes passaram a ser a folha modal, que
+tira a grade da árvore de acessibilidade, e o bloco deixou de ser achado.
+Decisão do subcoordenador: o cenário aperta Esc, espera a folha sair e só
+então faz a mesma afirmação ("D, 14:00"). A afirmação e o `GradeHorarios`
+não mudaram. Na mesma passada, o `tarefa-celular.spec.ts` trocou o
+`tocarNoHorario` local pelo `GradeHorarios.tocarNoHorario` da 41.
+
+---
+
 ## Fase 43 — Análise e Categorias no compacto
 
 **O título da Análise corta no largo estreito** (a pendência "seletor sobre

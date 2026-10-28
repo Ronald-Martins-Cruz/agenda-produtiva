@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import { useCorDaTarefa } from "@/entities/categoria";
 import { cn } from "@/shared/lib/tailwind";
-import { Popover, PopoverTrigger } from "@/shared/shadcn/popover";
+import { PopoverOuFolha } from "@/shared/ui/PopoverOuFolha";
 
 import type { BlocoAgrupado } from "../model";
 import { ConteudoDoGrupo } from "./_ConteudoDoGrupo";
@@ -57,8 +57,12 @@ export function BlocoDoGrupo({
   const largura = CEM_POR_CENTO / bloco.colunas;
 
   return (
-    <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger asChild>
+    <PopoverOuFolha
+      aberto={aberto}
+      aoMudarAberto={setAberto}
+      rotulo={nomeDoGrupo(bloco)}
+      largura="w-56"
+      gatilho={
         <button
           ref={botao}
           type="button"
@@ -84,7 +88,8 @@ export function BlocoDoGrupo({
             arrastada={arraste?.arrastada ?? null}
           />
         </button>
-      </PopoverTrigger>
+      }
+    >
       <ConteudoDoGrupo
         bloco={bloco}
         aoAbrir={
@@ -99,6 +104,6 @@ export function BlocoDoGrupo({
           setAberto(false);
         }}
       />
-    </Popover>
+    </PopoverOuFolha>
   );
 }

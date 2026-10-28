@@ -26,7 +26,8 @@ fantasma da tarefa (o `rascunho`).
     salvar que termina): um salvar que termina depois de o usuário abrir
     outra criação não fecha a nova.
   - `alterar(campos)`, `formulario`, `ancora`.
-- `PopoverCriacao({ criacao })`: o popover. Fica dentro do
+- `PopoverCriacao({ criacao })`: o popover; no compacto, a folha pela base
+  (o `PopoverOuFolha` de `shared/ui` escolhe). Fica dentro do
   `ProvedorOcorrencias` e do `ProvedorAlteracoes`: salvar faz `POST /tarefas`,
   guarda o `alteracaoId` (`registrar(id, "criar")`), chama o `recarregar` e
   só então fecha a própria abertura. Se a API recusa, mostra "Não foi possível salvar a tarefa."

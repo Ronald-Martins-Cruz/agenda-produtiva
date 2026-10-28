@@ -53,7 +53,9 @@ expande repetição nem decide regra, e não calcula término para gravar.
   alterna a situação com o popover aberto; o clique abre os detalhes, com
   `ancora` = o retângulo do bloco agrupado (o popover do grupo fecha quando
   eles abrem); e o arraste move a tarefa, fechando o popover quando começa
-  (`aoComecar`).
+  (`aoComecar`). No compacto, a janela é uma folha pela base: quem escolhe é
+  o `PopoverOuFolha` de `shared/ui` (fase 42), com o botão do bloco como
+  `gatilho`.
 
 ## A cor (fase 28)
 

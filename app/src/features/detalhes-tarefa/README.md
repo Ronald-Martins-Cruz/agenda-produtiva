@@ -15,7 +15,7 @@ clique fora e Fechar fecham.
   o que os detalhes usam para fechar a si mesmos, e concluir ou excluir que
   termina depois de o usuário abrir outra tarefa não fecha a outra).
 - `PopoverDetalhes({ detalhes, hoje })`: o popover (`dialog` "Detalhes da
-  tarefa"), dentro do `ProvedorOcorrencias`, do `ProvedorAlteracoes` e do
+  tarefa"; no compacto, a folha pela base, pelo `PopoverOuFolha`), dentro do `ProvedorOcorrencias`, do `ProvedorAlteracoes` e do
   roteador:
   - título (`heading`), data e horário no formato do Google ("terça-feira, 6
     de outubro · 14:00 – 16:30", ou "· 23:00 – 07:00 (dia seguinte)" quando

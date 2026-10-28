@@ -488,3 +488,34 @@ no aparelho, com o limiar de 5 px (contra a folga de 8 dp do Android).
 longo (a regra o cita, e sem ele nenhuma mutação do ouvinte falharia) e a
 rolagem automática com o mouse, a 1440 × 900, no `arrastar-celular.spec.ts`,
 para o `arrastar-tarefa.spec.ts` não mudar.
+
+## Fase 45 — Jornada no celular e entrega
+
+**O design não traz "1280" nem `VITE_API_URL`, nem citando.** O critério de
+aceite os proíbe no design, e as decisões 2 e 10 do escopo §12 os citam ao
+pé da letra. Na tabela da v3, no §11, as decisões 2, 7 e 10 ficam
+parafraseadas, e o texto literal continua no escopo. Os três "1280" que
+eram medidas de teste (§4.3, §5.11 e §9) viraram "numa tela comum de
+notebook" e "a largura mínima que a casca exigia até a v2.1". O revisor
+aceitou.
+
+**A "Programação" do backlog virou "uma visão de lista para o celular"**,
+como pede o §12 do contrato. Por isso saiu de "Visões Ano, Programação e N
+dias", e o item não aparece duas vezes.
+
+**A conferência manual no celular fica no handoff**, e não no README. São as
+quatro pendências que o Chromium emulado não alcança: o `Host` e o
+`strictPort` (40), o teclado na criação (42), o toque longo e o tremor
+contra o limiar (44). Para cada uma, o handoff diz o que olhar e o conserto,
+e o coordenador as leva ao `ESTADO.md`.
+
+**O subcoordenador corrigiu dois textos depois da revisão**, os dois achados
+menores do revisor. O plano B do `strictPort` no handoff passou a tirar a
+publicação da 4710 antes de publicar a 8710, e diz que, se a API cair pelo
+mesmo motivo, a configuração não basta. O `dev:rede` da tabela de comandos
+do README ganhou o mesmo aviso do `app/CLAUDE.md`. Nenhum código mudou.
+
+**Os prints do celular não foram gerados**: o protocolo do construtor
+proíbe. O `celular.prints.ts` passou no typecheck, no lint e no
+`--project=prints --list`, e a primeira rodada do `pnpm prints` fica com o
+usuário.

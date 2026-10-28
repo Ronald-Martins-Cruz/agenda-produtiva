@@ -318,6 +318,17 @@ export class GradeHorarios {
     await celula.click({ position: { x: caixa.width / 2, y: caixa.height - 4 } });
   }
 
+  /**
+   * Toca (com o dedo, `tap`) no espaço livre da célula da faixa "dia
+   * inteiro" de um dia, como `clicarNaFaixa` faz com o mouse: abre a criação
+   * sem hora. Para os specs do celular (fase 45).
+   */
+  async tocarNaFaixa(dia: string): Promise<void> {
+    const celula = this.diaInteiro(dia);
+    const caixa = await this.caixa(celula);
+    await celula.tap({ position: { x: caixa.width / 2, y: caixa.height - 4 } });
+  }
+
   async caixa(elemento: Locator): Promise<Caixa> {
     const caixa = await elemento.boundingBox();
     if (caixa === null) {

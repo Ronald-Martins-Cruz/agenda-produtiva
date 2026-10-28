@@ -3,16 +3,17 @@
 > Uma agenda pessoal no molde do Google Agenda, só com tarefas, e com um
 > número sempre à vista: a produtividade do período que você está olhando.
 
-Documento gerado a partir da sessão de grill de 06/10/2026 e reescrito ao fim
-da v2 (categorias, término e Análise, grill de 12/10/2026). É a fonte da
+Documento gerado a partir da sessão de grill de 06/10/2026, reescrito ao fim
+da v2 (categorias, término e Análise, grill de 12/10/2026) e conferido ao fim
+da v3 (o celular, montagem de 27/10/2026). É a fonte da
 verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
 ficam no `decisoes.md` de cada versão do plano (`docs/plano/vN/`, como
 [plano/v1/decisoes.md](plano/v1/decisoes.md)); se uma delas mudar este
 documento de forma permanente, este documento é atualizado junto.
 
 **Stack:** monorepo TypeScript — `api/` (Node + Express + PostgreSQL) e `app/`
-(React + Vite + Tailwind + shadcn) · **Uso:** pessoal, um usuário, nesta
-máquina, por `pnpm dev`
+(React + Vite + Tailwind + shadcn) · **Uso:** pessoal, um usuário, pelo
+`pnpm dev` desta máquina, aberto nela e no celular, pela tailnet
 
 ---
 
@@ -37,10 +38,18 @@ e Semana), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
 **Preferências**, um diálogo onde se escolhe a visão em que a agenda abre
 (§5.12).
 
+A agenda roda nesta máquina, pelo `pnpm dev`, e se usa nela e **no
+celular**, pela tailnet do Tailscale (§7): é o mesmo app, na mesma URL, sem
+app nativo e sem build de produção. A largura da janela escolhe o layout
+(§5): o **largo**, o do PC, e o **compacto**, o do celular, com a mesma
+agenda arrumada para a tela estreita e para o toque (o Dia como a visão
+principal, as janelas da tarefa como folhas pela base e o arraste pelo toque
+longo).
+
 Fica de fora, de propósito: vários calendários (a lista "Os meus
-calendários"), eventos, feriados, pesquisa, atalhos de teclado, uma tela de
-configurações (as preferências são só o diálogo, §5.12) e celular. O que pode
-voltar um dia está no backlog (§12).
+calendários"), eventos, feriados, pesquisa, atalhos de teclado e uma tela de
+configurações (as preferências são só o diálogo, §5.12). O que pode voltar um
+dia está no backlog (§12).
 
 ## 2. A tarefa
 
@@ -275,7 +284,8 @@ fiz" conta no período e não aparece no dia dela.
     pontos e 5 h. Horas: só tarefas com horário (2 de dia inteiro fora).",
     sem o parêntese quando nenhuma é de dia inteiro, e sem a segunda frase
     quando nenhuma tem horário. Quando não cabe numa linha ao lado do nome
-    do dia (a Semana a 1280 px, com a gaveta aberta), quebra em duas: os
+    do dia (a Semana numa tela comum de notebook, com a gaveta aberta),
+    quebra em duas: os
     pontos em cima e as horas embaixo, sem cobrir o nome nem o número. Nunca
     passa de duas linhas (o "·" some na quebra e não desce sozinho): na
     coluna mais estreita do largo (a Semana a 1024 px, com a gaveta aberta)
@@ -364,6 +374,14 @@ o de uma janela estreita no PC. É o mesmo app, na mesma URL: a largura
 decide, e cruzá-la muda a arrumação na hora, sem recarregar. No compacto, a
 casca se rearruma (§5.2), e a página não rola na horizontal. Texto em pt-BR,
 com acento.
+
+O que muda com o **toque** depende do tipo do ponteiro (o dedo), e não da
+largura. O toque simples faz o que o clique faz, e o único gesto do toque é o
+toque longo, que arrasta uma tarefa (§5.8): não há deslizar para trocar de
+dia, pinça nem puxar para atualizar. O detalhe que mora no hover (o "8 de 10
+pontos" do % do dia, o que a carga soma, o detalhe das colunas da Análise)
+não tem equivalente no toque: no celular, ficam os números à vista (escopo
+v3 §1).
 
 ### 5.1 Login
 
@@ -890,7 +908,7 @@ espaço entre as colunas; um nome que não cabe quebra em mais de uma linha. O
 alternador, o detalhe de uma categoria e a volta não mudam. No largo, numa
 janela estreita (a 1024 px, a semana que vira o ano), o título do período
 corta com reticências, para o seletor de período não passar por cima do
-avatar; a 1280 px, ele cabe inteiro.
+avatar; numa tela comum de notebook, ele cabe inteiro.
 
 ### 5.12 Preferências
 
@@ -1241,7 +1259,7 @@ iguais, e a API é a autoridade.
 | `ROLAGEM_ARRASTE_PX_POR_S` | 480 | §5.8, a velocidade da rolagem automática do arraste, em px por segundo (dez horas da grade por segundo; só no app; fase 44) |
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
-| `LARGURA_LAYOUT_LARGO_PX` | 1024 | §5, de onde a janela usa o layout largo; abaixo, o compacto. O `--breakpoint-largo` do `index.css` repete o valor, como a paleta repete as cores (só no app; fase 39, no lugar da largura mínima de 1280) |
+| `LARGURA_LAYOUT_LARGO_PX` | 1024 | §5, de onde a janela usa o layout largo; abaixo, o compacto. O `--breakpoint-largo` do `index.css` repete o valor, como a paleta repete as cores (só no app; fase 39, no lugar da largura mínima que a casca exigia até a v2.1) |
 | `SEMANAS_SELETOR_DATA` | 6 | §5.11, o seletor de data do Personalizado da Análise tem sempre seis linhas, como no Google (só no app; fase 08) |
 | `MINUTOS_MINIMOS_BLOCO` | 30 | §5.3, a altura mínima do bloco de tarefa com hora, para caber o título; o lado a lado conta o bloco desenhado, e as da mesma categoria que só se cruzam por ela viram o bloco agrupado (só no app; fase 09, renomeada na fase 24; o bloco agrupado é ajuste da v2.1) |
 | `LINHAS_FAIXA_RECOLHIDA` | 3 | §5.3, a faixa "dia inteiro" recolhida cresce até três linhas; com mais, duas tarefas e "+N mais" (só no app; fase 09) |
@@ -1260,16 +1278,23 @@ iguais, e a API é a autoridade.
   dados aleatórios com semente fixa.
 - **App:** Playwright E2E, com relógio fixo (`page.clock`), fuso
   `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
-  ancorada em outubro de 2026. Duas jornadas usam o sistema de ponta a ponta,
-  a da v1 (`jornada.spec.ts`) e a da v2 (`jornada-v2.spec.ts`), com o usuário
-  da massa que não tem tarefa nenhuma.
+  ancorada em outubro de 2026. Três jornadas usam o sistema de ponta a ponta,
+  a da v1 (`jornada.spec.ts`), a da v2 (`jornada-v2.spec.ts`) e a da v3, no
+  celular (`jornada-celular.spec.ts`), com o usuário da massa que não tem
+  tarefa nenhuma.
 - **O celular:** os cenários do compacto rodam no Pixel 7 emulado do
   Playwright (412 × 839, `isMobile`, com toque), em specs próprios
-  (`casca-celular.spec.ts`), que começam com `test.use(CELULAR)` (de
+  (`*-celular.spec.ts`: a casca, a grade, as janelas da tarefa, a Análise,
+  Categorias, o arraste e a jornada), que começam com `test.use(CELULAR)` (de
   `spec/e2e/suporte/celular.ts`), na mesma suíte e no mesmo projeto. Os
   specs de sempre continuam a 1440 × 900 e são a prova de que o largo não
-  mudou. A conferência padrão do compacto é `semRolagemHorizontal(page)`: a
-  página não passa da largura da janela.
+  mudou. As conferências padrão do compacto são `semRolagemHorizontal(page)`
+  (a página não passa da largura da janela) e
+  `semRolagemHorizontalNoPainel(page)` (nada rola na horizontal dentro do
+  painel, `suporte/painel.ts`). O toque simples é o `tap()` do Playwright; o
+  dedo que anda, o toque longo e os dois dedos são o
+  `Input.dispatchTouchEvent` do CDP (`suporte/dedo.ts` e `suporte/toque.ts`),
+  com o relógio parado da página andando o tempo do toque longo.
 - **A massa tem categorias:** cada usuário recebe a lista inicial pela mesma
   função da migração 005 (`007-categorias.sql`, doze ids seguidos por
   usuário, na ordem da função), e toda tarefa da massa tem uma, achada pelo
@@ -1280,15 +1305,18 @@ iguais, e a API é a autoridade.
   2026), e a Análise tem um usuário só dela (`050-analise.sql`, o usuário 5,
   com Trabalho e FAR arquivadas), onde o exemplo do §4.4 é literal.
 - **Prints:** o projeto Playwright `prints`, fora da suíte padrão, gera PNG das
-  telas nos dois temas em `app/prints/`, que o git ignora. É ferramenta
-  avulsa: nenhuma fase depende dele.
+  telas nos dois temas em `app/prints/`, que o git ignora: a página inicial e,
+  no Pixel 7, o Dia, a Semana, a Análise e Categorias
+  (`spec/prints/celular.prints.ts`). É ferramenta avulsa: nenhuma fase
+  depende dele.
 
 ## 11. Registro de decisões
 
 ### v1 (sessão de grill de 06/10/2026)
 
-As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte, e as
-marcadas com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)).
+As três marcadas com *(v2)* foram revistas pela v2, na tabela seguinte; as
+marcadas com *(v2.1)*, pela v2.1 ([escopo](plano/v2.1/escopo.md)); e as
+marcadas com *(v3)*, pela v3 (a última tabela).
 
 | # | Decisão |
 |---|---|
@@ -1318,11 +1346,12 @@ em [plano/v1/decisoes.md](plano/v1/decisoes.md).
 
 As 20 primeiras são as do [escopo da v2](plano/v2/escopo.md) (§9); as 21 a 24,
 as perguntas de produto que o usuário respondeu na montagem do plano
-([plano/v2/decisoes.md](plano/v2/decisoes.md)).
+([plano/v2/decisoes.md](plano/v2/decisoes.md)). As marcadas com *(v3)* foram
+revistas pela v3.
 
 | # | Decisão |
 |---|---|
-| 1 | O empenho se mede por pontos: planejado, concluído e cumprimento por categoria, com pizzas do planejado e do concluído lado a lado. |
+| 1 | O empenho se mede por pontos: planejado, concluído e cumprimento por categoria, com pizzas do planejado e do concluído lado a lado. *(v3: no compacto, uma abaixo da outra; §5.11)* |
 | 2 | O planejado é o período inteiro, inclusive as futuras pendentes. O cumprimento usa a regra da produtividade (só o que venceu). |
 | 3 | Dois níveis. A tarefa fica numa categoria ou numa subcategoria. |
 | 4 | Categoria obrigatória, sem valor padrão no popover. |
@@ -1339,12 +1368,12 @@ as perguntas de produto que o usuário respondeu na montagem do plano
 | 15 | Término obrigatório quando há hora, com padrão de 1 h. |
 | 16 | As tarefas de dia inteiro ficam fora das horas. |
 | 17 | O término pode atravessar a meia-noite, e a tarefa conta inteira no dia do início. |
-| 18 | Nenhum gesto novo na grade (nem esticar o bloco, nem arrastar para criar). |
+| 18 | Nenhum gesto novo na grade (nem esticar o bloco, nem arrastar para criar). *(v3: continua; no toque, o arraste é pelo toque longo, e nenhum outro gesto entra; v3 7 e 9)* |
 | 19 | A migração para se houver tarefas no banco. |
 | 20 | Antes desta versão, as correções da meia-noite e da repetição com "Todas" (a v1.1). O desfazer fora de ordem fica para depois. |
 | 21 | Excluir uma categoria leva as subcategorias junto, desde que nenhuma tenha tarefa; senão, a recusa diz quais têm. |
 | 22 | A tela Categorias não tem desfazer. Excluir pede confirmação; arquivar se reverte desarquivando. |
-| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. |
+| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. *(v3: no compacto, é uma folha sobreposta, fechada por padrão; v3 4)* |
 | 24 | A categoria "Família, amigos e relacionamentos" da lista inicial se chama "FAR". |
 
 As decisões técnicas da montagem e da construção da v2 estão em
@@ -1352,7 +1381,8 @@ As decisões técnicas da montagem e da construção da v2 estão em
 
 ### v2.1 (decisões de 15/10/2026)
 
-As do [escopo da v2.1](plano/v2.1/escopo.md) (§6).
+As do [escopo da v2.1](plano/v2.1/escopo.md) (§6). As marcadas com *(v3)*
+foram revistas pela v3.
 
 | # | Decisão |
 |---|---|
@@ -1363,12 +1393,36 @@ As do [escopo da v2.1](plano/v2.1/escopo.md) (§6).
 | 5 | A Análise não muda: o "Não fiz" aparece só no cumprimento. |
 | 6 | A "Não fiz" aparece em contorno: fundo vazio, borda na cor da categoria e ✕ antes do título. |
 | 7 | Hoje mostra a carga planejada, não o %. O % por dia fica nos dias até ontem. |
-| 8 | A carga mostra pontos e horas ("12 pts · 5 h"), só no Dia e na Semana. |
+| 8 | A carga mostra pontos e horas ("12 pts · 5 h"), só no Dia e na Semana. *(v3: na Semana compacta, só os pontos; v3 5)* |
 | 9 | As preferências ficam num diálogo aberto pelo menu do avatar. A primeira é a visão em que a agenda abre. |
 | 10 | *(ajuste de 16/10/2026, depois da entrega)* O ícone da tarefa nas grades alterna a situação: pendente → concluída → "Não fiz" → pendente, sem abrir os detalhes. A pendente deixa de mostrar o ✓. |
 
 As decisões técnicas da montagem e da construção da v2.1 estão em
 [plano/v2.1/decisoes.md](plano/v2.1/decisoes.md).
+
+### v3 (montagem de 27/10/2026)
+
+As do [escopo da v3](plano/v3/escopo.md) (§12), tomadas na montagem do plano,
+sem pergunta, a partir de um pedido de duas linhas: tornar a agenda usável no
+celular, possivelmente pelo Tailscale, e, se coubesse, tirar a visão Mês.
+
+| # | Decisão |
+|---|---|
+| 1 | A v3 torna a Agenda usável no celular, pela tailnet, sem app nativo e sem build de produção: o mesmo `pnpm dev` desta máquina. |
+| 2 | Dois layouts pela largura: largo (de 1024 px) e compacto (abaixo). O celular usa o compacto; uma janela estreita no PC também. A largura mínima da casca sai. |
+| 3 | A visão Mês sai da Agenda; a Análise continua com o Mês. `/mes/...` leva à Semana da data; nas Preferências, quem tinha Mês passa a Semana. |
+| 4 | No compacto, o cabeçalho tem duas linhas (título e % em cima; Hoje, ‹ › e o seletor embaixo), sem o nome "Agenda"; a gaveta é uma folha sobreposta, fechada por padrão. |
+| 5 | A Semana compacta mantém os sete dias: blocos sem ícone e com o texto cortado pela largura, e o canto só com o % ou os pontos. O Dia é a visão principal do celular. |
+| 6 | Criação, detalhes e o popover do bloco agrupado abrem como folhas pela base da tela no compacto, com o mesmo conteúdo. |
+| 7 | Arrastar no toque é pressionar e segurar; a grade rola sozinha perto das bordas. |
+| 8 | O detalhe do hover não ganha equivalente no toque nesta versão. |
+| 9 | Nenhum gesto além do toque longo (a decisão 18 da v2 continua). |
+| 10 | O app chama a API no host da página, na porta `VITE_API_PORTA`. |
+| 11 | O acesso pelo celular é por `tailscale serve`, com API e app ainda só no loopback, em HTTP (cifrado pelo WireGuard). HTTPS é opção documentada. |
+| 12 | O E2E do celular roda no Pixel 7 emulado, em specs próprios na mesma suíte; os specs de sempre provam que o largo não mudou. |
+
+As decisões técnicas da montagem e da construção da v3 estão em
+[plano/v3/decisoes.md](plano/v3/decisoes.md).
 
 ## 12. Backlog
 
@@ -1379,11 +1433,14 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
 - Atalhos de teclado.
 - As preferências que faltam no diálogo (§5.12): primeiro dia da semana,
   ocultar concluídas e tema manual.
-- Celular e layout responsivo.
+- O detalhe do hover ao toque: o "8 de 10 pontos" do % do dia, o que a
+  carga soma e o detalhe das colunas da Análise, que no celular não aparecem
+  (§5).
+- Uma visão de lista para o celular, a "Programação" do Google.
 - Lembretes e notificações.
 - Importar as tarefas do Google Tasks.
 - Subtarefas.
 - Build de produção e subir sozinha no logon.
-- Visões Ano, Programação e N dias.
+- Visões Ano e N dias.
 
 Fora de vez: vários calendários e feriados.

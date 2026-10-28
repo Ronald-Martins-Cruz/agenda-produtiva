@@ -28,11 +28,13 @@ pizzas, barras empilhadas e uma tabela. As tres telas (Agenda, Analise e
 Categorias) dividem a casca, com a gaveta de navegacao.
 
 Fica fora de escopo: varios calendarios, eventos (talvez no futuro) e
-feriados. Uso pessoal: um usuario, nesta maquina, por `pnpm dev`. O
+feriados. Uso pessoal: um usuario, pelo `pnpm dev` desta maquina, aberto
+nela e no celular, pela tailnet (Tailscale). A largura da janela escolhe o
+layout: o largo, no PC, e o compacto, no celular, com o toque. O
 comportamento completo esta em [docs/design.md](docs/design.md).
 
 Acessibilidade tambem fica fora: o sistema e para um usuario que enxerga e usa
-o mouse no PC ou o toque no celular (v3). Nao escreva codigo para navegacao
+o mouse no PC e o toque no celular. Nao escreva codigo para navegacao
 por teclado (foco, Tab, Enter ou Espaco em elemento proprio) nem para leitor
 de tela (texto `sr-only`,
 `aria-live`, nome da cor no nome acessivel), e nao faca auditoria de

@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 44 (vaga 1) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 28/10/2026 (fases 43, 41 e 42 integradas) · **Último commit integrado:** `b19e51a` (fase 42)
+**Em andamento:** 45 (vaga 1, retomada na revisão) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 28/10/2026 (fases 43, 41, 42 e 44 integradas) · **Último commit integrado:** `1163743` (fase 44)
 
 ---
 
@@ -80,8 +80,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ✅ concluída | —    | `f1c9490` | [41](handoffs/41-grade-compacta.md) |
 | 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | ✅ concluída | —    | `b19e51a` | [42](handoffs/42-janelas-compactas.md) |
 | 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ✅ concluída | —    | `04df9b2` | [43](handoffs/43-analise-categorias-compactas.md) |
-| 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | 🔄 em andamento | 1    | —      | —       |
-| 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | ⬜ a fazer | —    | —      | —       |
+| 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | ✅ concluída | —    | `1163743` | [44](handoffs/44-arrastar-toque.md) |
+| 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | 🔄 em andamento | 1    | —      | —       |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -115,7 +115,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 44   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 45   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -144,6 +144,19 @@ montagem do plano. As que uma fase da v3 resolve ou toca dizem qual. As que
 ajustes depois da v2.1 fecharam estão riscadas.
 
 **Da v3:**
+
+- **A fase 45 parou antes da revisão, a seu pedido** (28/10/2026): o construtor
+  terminou, e o trabalho está em stage na vaga 1, branch `fase/45-entrega`, sem
+  commit (handoff em `docs/plano/v3/handoffs/45-entrega.md` da vaga). Rodaram
+  `check:static`, a API (881), `typecheck`, `lint` e a jornada nova 3 vezes;
+  a suíte E2E completa não. Para retomar: um subcoordenador na vaga 1, dizendo
+  que é retomada a partir da revisão; o revisor julga os desvios que o
+  construtor declarou (três "1280" do design sem o número, "Programação"
+  virou "visão de lista" no backlog, o `shadcn` na tabela de desenvolvimento
+  do `VERSOES-INSTALADAS`, `GradeHorarios.tocarNaFaixa` novo, prints não
+  gerados). Depois, os cinco comandos, o commit, a integração e a tag `v3.0`.
+  O construtor recomenda o `git stash drop` da formatação do `design.md`: o
+  §1, §5, §10, §11 e §12 mudaram, e reaplicar daria conflito.
 
 - **Ajuste de 27/10/2026 (`6ee8518`), fora das fases:** o `test:e2e` repete uma vez o
   teste que falhou (`--retries=1`; o que passa na repetição sai como `flaky`
@@ -215,11 +228,11 @@ ajustes depois da v2.1 fecharam estão riscadas.
   e ~1110 px, com a gaveta aberta, "100 pts" aparece como "10…". O corte é
   pela direita e o `title` traz a carga inteira, mas ainda mostra outro
   número num caso raro.
-- **A prova de "o dedo não arrasta" é instantânea** (fase 41, revisor): só a
+- ~~**A prova de "o dedo não arrasta" é instantânea**~~ (fase 41, revisor): só a
   conferência com 8 px andados separa o código novo do antigo. *A 44 mantém
   um cenário em que o dedo que anda antes do temporizador não arrasta.* O
   toque é tratado por `ehToque` em `_usePressionarSemArrastar.ts`, e o handoff
-  da 41 diz o que a 44 troca.
+  da 41 diz o que a 44 troca. *Fechada pela 44.*
 - **A área de toque efetiva fica abaixo de 40 px** (fase 41): 32 × 24 px num
   bloco de 30 min e 33 × 22 px na faixa, porque a tarefa corta a área.
   Decisão registrada (`decisoes.md`, fase 41), com a área presa ao
@@ -242,6 +255,18 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **Teclado do celular na criação** (fase 42, revisor): a folha foca o título
   e abre o teclado, e o Salvar provavelmente fica atrás dele até a pessoa
   fechá-lo. *Conferir no teste manual da 45.*
+- **O toque longo não foi visto num celular de verdade** (fase 44): no Chromium
+  emulado, segurar não dispara `contextmenu`. Se no Android o arraste cair
+  perto dos 500 ms, o conserto é um `preventDefault` no `contextmenu` enquanto
+  a pressão do dedo está armada (`mover-tarefa/ui/_pressao.ts`). *Conferir no
+  teste manual da 45.*
+- **O tremor do dedo contra o limiar** (fase 44, revisor): o dedo que anda
+  `LIMIAR_ARRASTE_PX` (5 px) antes dos 500 ms não arrasta, e a folga do Android
+  é de 8 dp (~21 px no Pixel 7). Se o arraste falhar no aparelho, a saída é um
+  limiar próprio do dedo, no §9. *Conferir na 45.*
+- **O CDP solta os dedos por id crescente** (fase 44; para a 45): no
+  `touchEnd`, não pela ordem da lista. O `suporte/toque.ts` tem
+  `tocarESegurar`, `segurarEArrastar` e `DoisDedos`.
 - **Guarda sem etapa vermelha** (fase 42): o `!porCimaDasFolhas` do
   `onFocusOutside` do `PopoverOuFolha` é defesa sem caminho alcançável hoje;
   nenhum teste a prova.
@@ -292,8 +317,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **Vigia da manhã sem o guarda do botão** (fase 24, revisor): o `pointermove`
   de `mover-tarefa/ui/_usePressionarSemArrastar.ts` não confere `ev.buttons`.
   Se o `pointerup` se perder, o próximo clique de verdade é engolido uma vez.
-  O conserto é o guarda do `useArraste`. *A 41 não fechou; a 44 mexe nesse
-  arquivo (o toque) e pode fechar isto de passagem; não é obrigatório.*
+  O conserto é o guarda do `useArraste`. *Nem a 41 nem a 44 fecharam (era
+  opcional).*
 - **API de teste cai com `ECONNRESET`** (fase 24): o pool do `pg` não tem
   `on("error")`, e um reset do Postgres num cliente ocioso derruba a API e o
   resto da suíte E2E (e também o `pnpm dev`).
@@ -437,8 +462,11 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **Arraste durante um movimento pendente, ordem otimista no Mês e na faixa,
   recarga atropelada, arraste sem limpeza na desmontagem, toque e rolagem
   automática** (fase 14, revisor): janelas curtas e uso com mouse; nenhuma
-  perde dado. *A parte do Mês saiu com a fase 38; a 44 faz o toque e a
-  rolagem automática.*
+  perde dado. *A parte do Mês saiu com a fase 38; o toque e a rolagem
+  automática, com a 44. O laço da rolagem automática também não para na
+  desmontagem: se a grade sair da tela no meio de um arraste, o
+  `requestAnimationFrame` segue até o gesto acabar, sem efeito (fase 44,
+  revisor).*
 - **Fechar a aba com mudança não salva** (fase 13): sem `beforeunload`.
 - **Atalho enganoso numa ocorrência movida** (fase 13, revisor) e
   **ocorrência movida aberta pelo endereço** (fase 13).

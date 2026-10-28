@@ -11,7 +11,8 @@ Design (FSD).
 ## Comandos (pnpm)
 
 - `dev`: servidor de desenvolvimento do Vite.
-- `dev:rede`: `dev` exposto na rede local.
+- `dev:rede`: `dev` exposto na rede local. Nao e o caminho do celular: o
+  celular abre o `dev` de sempre pela tailnet (README, "No celular").
 - `build`: `tsc -b && vite build`.
 - `typecheck`: `tsc -b` (`src/` e configs) e, em seguida, `typecheck:e2e`.
 - `typecheck:e2e`: valida os tipos de `spec/**/*.ts` sem emitir artefatos.

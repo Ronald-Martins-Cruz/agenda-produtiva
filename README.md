@@ -18,7 +18,8 @@ planejado, o concluído e o cumprimento da semana, do mês, do ano ou de um
 período seu, em pontos ou em horas.
 
 Roda nesta máquina, para um usuário só, em português e no tema claro ou
-escuro do sistema.
+escuro do sistema, e abre também no celular, pela sua tailnet do Tailscale
+(abaixo, em "No celular").
 
 ## Como subir
 
@@ -157,13 +158,36 @@ Uma vez só:
    um ícone que abre a agenda direto.
 
 Daí em diante, o celular abre a agenda sempre que ela estiver no ar no PC e
-o Tailscale estiver ligado nos dois.
+o Tailscale estiver ligado nos dois. O login vale 30 dias, como no PC.
 
 **HTTPS, se quiser:** ligue "Enable HTTPS" na tailnet (painel do Tailscale,
 DNS), rode `tailscale serve reset` e os dois comandos do passo 2 com
 `--https` no lugar de `--http`, e ponha a origem com `https` na `ORIGIN`
 (`https://<maquina>.<tailnet>.ts.net:4710`). O código não muda: o app usa o
 protocolo da página.
+
+**Como fica no celular.** Abaixo de 1024 px de largura (o celular, em pé ou
+deitado, ou uma janela estreita no PC), a mesma agenda se arruma para a tela
+estreita e para o dedo, sem nada rolar para o lado:
+
+- o cabeçalho tem duas linhas: em cima, ≡, o período, o % e o avatar;
+  embaixo, Hoje, ‹ › e Dia / Semana. O ≡ abre a gaveta por cima da tela, com
+  as três telas, o painel Produtividade e a pizza; tocar num link ou fora dela
+  a fecha;
+- o **Dia** é a visão do celular: a grade inteira, com o % ou a carga do dia
+  no canto e o ícone de cada tarefa (toque nele para concluir, marcar "Não
+  fiz" ou voltar a pendente);
+- a **Semana** mostra os sete dias, estreitos: serve para ver a carga de cada
+  dia (só os pontos) e o % dos que passaram, e o toque no número de um dia
+  abre o Dia;
+- tocar num horário vazio ou na faixa "dia inteiro" cria uma tarefa, e tocar
+  numa tarefa abre os detalhes, numa folha que sobe pela base da tela; o
+  aviso de desfazer fica na base;
+- para mover uma tarefa, **segure-a** meio segundo e arraste; perto da borda
+  de cima ou de baixo, a grade rola sozinha. O dedo que só passa rola a
+  grade;
+- o que no PC aparece ao passar o mouse (o "8 de 10 pontos" do % do dia, o
+  que a carga soma) não aparece no celular.
 
 ### O que dá para fazer
 
@@ -186,7 +210,7 @@ protocolo da página.
   mantendo a duração (para a faixa "dia inteiro", tira a hora; da faixa para
   a grade, 1 h). Esc cancela. A tarefa que passa da
   meia-noite aparece nos dois dias, e se arrasta pela parte do dia em que
-  começa.
+  começa. No celular, segure a tarefa meio segundo antes de arrastar.
 - **Repetir:** na página da tarefa, os atalhos do Google ("Diariamente",
   "Semanal: cada terça-feira", "Todos os dias úteis (segunda a sexta-feira)"…)
   ou **Personalizar…**. Mudar, mover ou excluir uma tarefa repetida pergunta:
@@ -195,8 +219,8 @@ protocolo da página.
   concluiu. A categoria e o término seguem os escopos como o peso e a hora:
   dá para pôr um dia da série em outra categoria com "Esta tarefa".
 - **Desfazer:** depois de excluir, mover, concluir ou desmarcar, o aviso no
-  canto inferior esquerdo oferece **Desfazer** por 8 segundos. Só a última
-  alteração pode ser desfeita.
+  canto inferior esquerdo (no celular, na base da tela) oferece **Desfazer**
+  por 8 segundos. Só a última alteração pode ser desfeita.
 
 ## As categorias
 
@@ -237,14 +261,14 @@ Semana). No cabeçalho, **Semana**, **Mês**, **Ano** ou
   conta (a regra está em "A produtividade", abaixo).
 
 As categorias somam exatamente o painel da agenda: a linha **Total** é o "N
-de M pontos" do mesmo período. Duas pizzas lado a lado (o planejado e o
-concluído) mostram para onde o esforço foi, e as barras empilhadas mostram o
+de M pontos" do mesmo período. Duas pizzas lado a lado (no celular, uma
+abaixo da outra), o planejado e o concluído, mostram para onde o esforço foi, e as barras empilhadas mostram o
 concluído por dia (na Semana), por semana (no Mês) ou por mês (no Ano).
 Clicar numa fatia, numa barra ou numa linha abre as subcategorias daquela
 categoria ("‹ Todas as categorias" volta). O alternador **Pontos | Horas**
 troca tudo para a duração das tarefas com horário; as de dia inteiro ficam
 fora das horas, e a tarefa que passa da meia-noite conta inteira no dia em
-que começa. Passe o mouse num número para ver o que ele calcula.
+que começa. No PC, passe o mouse num número para ver o que ele calcula.
 
 ## A produtividade
 
@@ -284,15 +308,16 @@ Concluídas 5 + 8 + 5 = 18 pontos; contam 5 + 3 + 8 + 2 + 5 = 23 pontos;
 ## O que fica de fora
 
 De propósito: vários calendários, eventos, feriados, pesquisa, atalhos de
-teclado, tela de configurações (a semana começa no domingo, o relógio é de
-24 h, o idioma é pt-BR) e celular (a tela pede pelo menos 1280 px de largura).
+teclado e tela de configurações (a semana começa no domingo, o relógio é de
+24 h, o idioma é pt-BR).
 Sem marca do Google: o ícone e o nome são "Agenda", e a fonte é Roboto.
 
 **Backlog** (sem data; cada item vira uma fase nova): eventos com duração;
 pesquisa; atalhos de teclado; tela de configurações (primeiro dia da semana,
-ocultar concluídas, tema manual); celular e layout responsivo; lembretes e
-notificações; importar as tarefas do Google Tasks; subtarefas; build de produção e subir sozinha no logon; visões
-Ano, Programação e N dias.
+ocultar concluídas, tema manual); no celular, o detalhe que no PC fica ao
+passar o mouse e uma visão de lista (a "Programação" do Google); lembretes e
+notificações; importar as tarefas do Google Tasks; subtarefas; build de
+produção e subir sozinha no logon; visões Ano e N dias.
 
 **Limites conhecidos** (registrados no plano, sem conserto por enquanto):
 fechar a aba ou recarregar a página de edição com mudança não salva não
@@ -488,7 +513,7 @@ Consulte os detalhes em [api/CLAUDE.md](api/CLAUDE.md) e [app/CLAUDE.md](app/CLA
 
 | Comando | Descrição |
 |---|---|
-| `pnpm dev` / `pnpm dev:rede` | Servidor Vite (local / exposto na rede). |
+| `pnpm dev` / `pnpm dev:rede` | Servidor Vite (local / exposto na rede local; não é o caminho do celular, que é a tailnet, em "No celular"). |
 | `pnpm build` | `tsc -b && vite build`. |
 | `pnpm typecheck` / `pnpm lint` | Checagem de tipos / ESLint. |
 | `pnpm test` / `pnpm test:e2e` | Prepara o banco compartilhado e roda os E2E no Chromium. |

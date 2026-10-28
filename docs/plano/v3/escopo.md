@@ -1,12 +1,16 @@
 # Agenda v3 — a Agenda no celular
 
-> **Montada em 27/10/2026, ainda não construída.** O pedido do usuário foi
-> curto: tornar o sistema responsivo para usá-lo no celular, possivelmente
-> pelo Tailscale, e, se couber, tirar a visão Mês. Tudo o mais aqui foi
-> decidido na montagem, sem pergunta, para o plano poder andar (§12). Cada
-> decisão pode ser mudada editando este arquivo e os contratos **antes** de
-> dizer "continue com o plano". O [design.md](../../design.md) continua
-> descrevendo o sistema como está, e cada fase reescreve as seções que muda.
+> **Construída** (fases 38 a 45, de 27 a 28/10/2026). O
+> [design.md](../../design.md) é a referência do sistema como ele ficou: o
+> conteúdo daqui entrou nele, nas seções que o §11 lista, e as decisões do
+> §12, no registro de decisões dele (§11). Este arquivo fica como o registro
+> do que a v3 pediu e por quê, e não é mais atualizado. O pedido do usuário
+> foi curto: tornar o sistema responsivo para usá-lo no celular,
+> possivelmente pelo Tailscale, e, se coubesse, tirar a visão Mês; o resto
+> foi decidido na montagem, sem pergunta (§12).
+>
+> *(A conferência de cada item, no [handoff da fase 45](handoffs/45-entrega.md).
+> As decisões tomadas ao construir, no [decisoes.md](decisoes.md).)*
 
 Hoje a Agenda é só para o PC: a casca exige 1280 px, a gaveta empurra o
 conteúdo, os popovers ancoram no bloco, o arraste é do mouse, e API e app

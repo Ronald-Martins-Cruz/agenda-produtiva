@@ -52,8 +52,10 @@ expande repetição nem decide regra, e não calcula término para gravar.
   tarefa (`_TarefaDoGrupo.tsx`, o botão "título, hora" com o ícone). O ícone
   alterna a situação com o popover aberto; o clique abre os detalhes, com
   `ancora` = o retângulo do bloco agrupado (o popover do grupo fecha quando
-  eles abrem); e o arraste move a tarefa, fechando o popover quando começa
-  (`aoComecar`). No compacto, a janela é uma folha pela base: quem escolhe é
+  eles abrem); e, com o mouse, o arraste move a tarefa, fechando o popover
+  quando começa (`aoComecar`). Com o dedo, a linha não se arrasta (fase 44):
+  o `_TarefaDoGrupo.tsx` manda o `pointerdown` de toque ao
+  `aoPressionarSemArrastar`, como a manhã. No compacto, a janela é uma folha pela base: quem escolhe é
   o `PopoverOuFolha` de `shared/ui` (fase 42), com o botão do bloco como
   `gatilho`.
 
@@ -93,8 +95,13 @@ e o `pointerdown` sobe (arrastar pelo ícone move a tarefa).
   `TarefaDiaInteiro` e a `TarefaDoGrupo` a cortam com
   `pointer-coarse:overflow-hidden` (o bloco já cortava), para ela não cobrir a
   tarefa vizinha.
-- O toque não arrasta: quem decide é a feature de mover (`pointerType`
-  "touch"); a grade continua mandando todo `pointerdown` ao `arraste`.
+- O toque arrasta pelo toque longo (fase 44), e quem decide é a feature de
+  mover (`pointerType` "touch"): a grade manda o `pointerdown` dos blocos e
+  das tarefas da faixa ao `aoPressionar`, e o da manhã e do bloco agrupado ao
+  `aoPressionarSemArrastar`, com o mouse e com o dedo. A exceção é a linha da
+  janela do grupo: com o dedo, ela vai ao `aoPressionarSemArrastar` (não se
+  arrasta no toque). A grade pergunta `pointerType === "touch"` direto ali,
+  porque uma feature não importa o `ehToque` da outra.
 
 ## Interface pública
 

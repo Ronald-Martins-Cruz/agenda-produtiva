@@ -433,3 +433,58 @@ longo quebrando na tabela, alvo de toque do ⋮); saiu tudo o que o `CLAUDE.md`
 deixa fora (teclado, foco, leitor de tela), o que é global
 (`touch-action`, `safe-area`, `theme-color`, fora desta fase) e o que mudaria
 textos que os specs afirmam. A lista está no handoff.
+
+---
+
+## Fase 44 — Arrastar no toque
+
+**O item 0 fechou**: o `Input.dispatchTouchEvent` do CDP chega ao app como
+`pointerdown` com `pointerType` `touch`; o `setTimeout` da página anda com o
+`page.clock.runFor`; e um `touchmove` não passivo com `preventDefault`
+impede a rolagem sob o mesmo dedo, também quando é ligado depois de o dedo
+pousar. Os números estão no handoff.
+
+**O `touchmove` só é ligado quando o arraste começa** (o temporizador vence),
+e sai com os outros ouvintes no fim. O dedo que rola a grade nunca passa por
+um ouvinte não passivo, e a rolagem do celular não espera o JavaScript.
+
+**Um motor só para o mouse e o dedo.** A pressão saiu do `useArraste` para
+`mover-tarefa/ui/_pressao.ts` (`acompanharPressao`): a pega, o fantasma, o
+fim e o "engolir" são os mesmos, e muda só o começar (o limiar no mouse, o
+temporizador no dedo). Com o temporizador, o `touchmove` e a rolagem, a
+função do hook passaria do limite de tamanho do lint. O revisor conferiu o
+caminho do mouse linha a linha, e o `arrastar-tarefa.spec.ts` não mudou.
+
+**A rolagem automática acha o contêiner pelo ponto**: percorre a pilha de
+elementos sob o ponteiro (`elementsFromPoint`) e rola o primeiro ancestral
+que rola na vertical. Assim não precisou de marca nas grades. Na primeira
+entrega era só o elemento do topo (`elementFromPoint`), e o aviso de desfazer
+na base do celular cobria quase toda a faixa de baixo da grade por 8 s:
+achado do revisor, conserto decidido pelo subcoordenador. Como é código do
+arraste, vale também para o mouse (o contrato pedia), e rola qualquer
+contêiner com rolagem sob o ponteiro (a gaveta larga, por exemplo, onde
+soltar cancela de todo jeito).
+
+**Um dedo de cada vez.** Na primeira entrega, um segundo dedo na tela movia
+o fantasma, soltava a tarefa onde levantava e cancelava o arraste do
+primeiro, porque os ouvintes da `window` não olhavam o `pointerId`. Achado do
+revisor, decisão do subcoordenador: com o dedo, a pressão só ouve o
+`pointerId` do seu `pointerdown`, e enquanto uma pressão de dedo está viva
+(armada ou arrastando) o `pressionar` de outro dedo é ignorado. O mouse não
+é filtrado. O design §5.8 diz isso.
+
+**As linhas da janela do grupo não se arrastam no toque pelo tipo do
+ponteiro**, em qualquer largura (a decisão da montagem "Toque é pelo tipo do
+ponteiro"): num tablet largo com o dedo, elas também não se arrastam. A
+`_TarefaDoGrupo` pergunta `pointerType === "touch"` direto, porque o FSD
+impede a grade de importar o `ehToque` interno do `mover-tarefa`.
+
+**O `contextmenu` do toque longo não foi tratado.** No Chromium emulado,
+segurar 1 s não dispara `contextmenu` nem `pointercancel`, e um tratamento
+sem teste que o veja seria código sem etapa vermelha. Fica para a conferência
+no aparelho, com o limiar de 5 px (contra a folga de 8 dp do Android).
+
+**Dois cenários além da lista do contrato**: o `pointercancel` antes do toque
+longo (a regra o cita, e sem ele nenhuma mutação do ouvinte falharia) e a
+rolagem automática com o mouse, a 1440 × 900, no `arrastar-celular.spec.ts`,
+para o `arrastar-tarefa.spec.ts` não mudar.

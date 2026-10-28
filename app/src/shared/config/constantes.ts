@@ -30,6 +30,18 @@ export const PRIMEIRO_DIA_SEMANA = 0;
 export const PASSO_ARRASTE_MINUTOS = 15;
 /** Design §5.8: distância do ponteiro, em px, que separa clique de arraste (só no app). */
 export const LIMIAR_ARRASTE_PX = 5;
+/**
+ * Design §5.8 (só no app; fase 44): quanto tempo, em ms, o dedo fica parado
+ * numa tarefa para o arraste começar (o toque longo).
+ */
+export const TOQUE_LONGO_MS = 500;
+/**
+ * Design §5.8 (só no app; fase 44): a que distância, em px, da borda de cima
+ * ou de baixo da grade o ponteiro do arraste a faz rolar sozinha.
+ */
+export const BORDA_ROLAGEM_ARRASTE_PX = 48;
+/** Design §5.8 (só no app; fase 44): a velocidade da rolagem automática do arraste, em px por segundo. */
+export const ROLAGEM_ARRASTE_PX_POR_S = 480;
 /** Design §5.9: quanto tempo o aviso de desfazer fica na tela. */
 export const DURACAO_AVISO_DESFAZER_MS = 8000;
 

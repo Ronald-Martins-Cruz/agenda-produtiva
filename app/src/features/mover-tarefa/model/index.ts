@@ -7,3 +7,5 @@ export type {
 } from "./destino";
 export { alturaNaColuna, comMovimento } from "./movimento";
 export type { Movimento } from "./movimento";
+export { pxDaRolagem, sentidoDaRolagem } from "./rolagem";
+export type { FaixaVertical, SentidoDaRolagem } from "./rolagem";

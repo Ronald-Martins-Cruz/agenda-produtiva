@@ -39,12 +39,24 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 
 ## Como funciona
 
-1. `pointerdown` (botão principal; o de toque não começa nada, fase 41:
-   o dedo rola a grade e o toque simples vira clique) numa tarefa guarda a pega (o ponto da
+1. `pointerdown` (botão principal) numa tarefa guarda a pega (o ponto da
    tarefa sob o ponteiro) e liga `pointermove`, `pointerup`,
-   `pointercancel`, `keydown` e `scroll` na janela.
-2. O arraste só começa depois de `LIMIAR_ARRASTE_PX` (5 px): antes disso,
-   soltar é um clique e abre os detalhes. Começado, um fantasma
+   `pointercancel`, `keydown` e `scroll` na janela (`acompanharPressao`, em
+   `ui/_pressao.ts`).
+2. Com o mouse, o arraste só começa depois de `LIMIAR_ARRASTE_PX` (5 px):
+   antes disso, soltar é um clique e abre os detalhes. Com o dedo
+   (`pointerType` "touch", fase 44), começa no **toque longo**: um
+   temporizador de `TOQUE_LONGO_MS` (500 ms, o `setTimeout` da página, que o
+   `page.clock` do E2E anda) armado no `pointerdown`; se o dedo andar o
+   limiar antes, ou vier `pointercancel` (o navegador começou a rolar) ou
+   `pointerup`, ele é desarmado e nada acontece (o toque simples vira clique,
+   o dedo que anda rola a grade). Começado com o dedo, um `touchmove` não
+   passivo com `preventDefault` impede a página de rolar até o fim do
+   arraste. Um dedo de cada vez: a pressão do dedo só ouve o `pointerId`
+   dele (outro dedo não a move, solta nem cancela), e, enquanto ela está
+   viva, outro dedo numa tarefa não começa outra. Não se arrastam com o dedo: a manhã da que atravessa a
+   meia-noite e o bloco agrupado (nem com o mouse) e as linhas da janela do
+   grupo (`TarefaDoGrupo` chama `aoPressionarSemArrastar` no toque). Começado, um fantasma
    `position: fixed` num portal segue o ponteiro, com `pointer-events: none`
    e o nome "Movendo: título[, hora de destino]", na cor da tarefa
    (`useCorDaTarefa` de `@/entities/categoria`, esmaecida e riscada na
@@ -62,6 +74,13 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
    - vinda da faixa: `floor((clientY − topoDaColuna) / pxPorPasso) ×
      PASSO_ARRASTE_MINUTOS`, o passo sob o ponteiro;
    - sempre entre 00:00 e 23:45.
+   Com o ponteiro (o mouse ou o dedo) a menos de `BORDA_ROLAGEM_ARRASTE_PX`
+   (48 px) da borda de cima ou de baixo do contêiner que rola sob ele (o das
+   horas), a grade **rola sozinha** naquela direção a
+   `ROLAGEM_ARRASTE_PX_POR_S` (480 px/s), quadro a quadro
+   (`requestAnimationFrame`, em `ui/_rolagemAutomatica.ts`; a decisão pura é
+   `sentidoDaRolagem` e `pxDaRolagem`, em `model/rolagem.ts`), enquanto ele
+   fica ali; cada rolagem refaz o fantasma e o destino.
 4. Esc e `pointercancel` cancelam sem soltar. Para o fantasma não ficar preso
    se o `pointerup` se perder (Alt+Tab, uma notificação do sistema), a
    janela perder o foco (`blur`) ou um `pointermove` sem o botão principal
@@ -82,8 +101,11 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
 ## Segmentos
 
 - `model/`: puro. `destinoDoArraste`, `mesmoLugar`, `mudancasDoMovimento`,
-  `comMovimento` e `alturaNaColuna`.
-- `ui/`: `ArrastarTarefas`, o motor do ponteiro (`_useArraste`), o fluxo
+  `comMovimento`, `alturaNaColuna` e a rolagem automática
+  (`sentidoDaRolagem`, `pxDaRolagem`).
+- `ui/`: `ArrastarTarefas`, o motor do ponteiro (`_useArraste`, que liga cada
+  pressão ao `acompanharPressao` de `_pressao`, com o toque longo, e à
+  `RolagemAutomatica` de `_rolagemAutomatica`), o fluxo
   depois de soltar (`_useMover`), o fantasma (`_FantasmaArraste`, que lê uma
   loja própria para andar o ponteiro não redesenhar as grades, e
   `_CaixaDoFantasma`, o bloco na cor da tarefa), o alvo sob o

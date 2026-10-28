@@ -29,8 +29,9 @@ export type AoClicarHorario = (inicio: InicioTarefa, ancora: DOMRect) => void;
  */
 export type EncaixeArraste = {
   /**
-   * O `pointerdown` de uma tarefa: o arraste começa se o ponteiro andar o
-   * limiar. `aoComecar` roda quando ele começa.
+   * O `pointerdown` de uma tarefa: o arraste começa se o mouse andar o
+   * limiar, ou se o dedo ficar parado o toque longo (fase 44). `aoComecar`
+   * roda quando ele começa.
    */
   aoPressionar: (
     ocorrencia: Ocorrencia,
@@ -38,9 +39,10 @@ export type EncaixeArraste = {
     aoComecar?: () => void,
   ) => void;
   /**
-   * O `pointerdown` da manhã de uma tarefa que atravessa a meia-noite, que
-   * não se arrasta: andar e soltar não move nada nem abre a criação; o
-   * clique sem andar abre os detalhes.
+   * O `pointerdown` de uma tarefa que não se arrasta (a manhã da que
+   * atravessa a meia-noite, o bloco agrupado e, com o dedo, a linha da janela
+   * dele): andar e soltar não move nada nem abre a criação; o clique sem
+   * andar abre os detalhes.
    */
   aoPressionarSemArrastar: (evento: PointerEvent<HTMLElement>) => void;
   /** A chave da ocorrência sendo arrastada (o original fica esmaecido), ou `null`. */

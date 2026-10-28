@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 42 (vaga 2) · **Vagas:** montadas em 27/10/2026
-**Última atualização:** 28/10/2026 (fases 43 e 41 integradas) · **Último commit integrado:** `f1c9490` (fase 41)
+**Em andamento:** 44 (vaga 1) · **Vagas:** montadas em 27/10/2026
+**Última atualização:** 28/10/2026 (fases 43, 41 e 42 integradas) · **Último commit integrado:** `b19e51a` (fase 42)
 
 ---
 
@@ -78,9 +78,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 39  | [A casca compacta](fases/39-casca-compacta.md)                                   | —          | ✅ concluída | —    | `37a7f2f` | [39](handoffs/39-casca-compacta.md) |
 | 40  | [A Agenda alcançável pelo celular](fases/40-acesso-celular.md)                   | —          | ✅ concluída | —    | `0df4632` | [40](handoffs/40-acesso-celular.md) |
 | 41  | [A grade compacta: Dia e Semana](fases/41-grade-compacta.md)                     | 38, 39     | ✅ concluída | —    | `f1c9490` | [41](handoffs/41-grade-compacta.md) |
-| 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | 🔄 em andamento | 2    | —      | —       |
+| 42  | [As janelas da tarefa no compacto](fases/42-janelas-compactas.md)                | 39         | ✅ concluída | —    | `b19e51a` | [42](handoffs/42-janelas-compactas.md) |
 | 43  | [Análise e Categorias no compacto](fases/43-analise-categorias-compactas.md)     | 39         | ✅ concluída | —    | `04df9b2` | [43](handoffs/43-analise-categorias-compactas.md) |
-| 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | ⬜ a fazer | —    | —      | —       |
+| 44  | [Arrastar no toque](fases/44-arrastar-toque.md)                                  | 41, 42     | 🔄 em andamento | 1    | —      | —       |
 | 45  | [Jornada no celular e entrega](fases/45-entrega.md)                              | 40, 43, 44 | ⬜ a fazer | —    | —      | —       |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -115,8 +115,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 42   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 44   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
@@ -227,7 +227,31 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - **E2E na bateria** (28/10/2026): com o notebook na bateria (de 98 % a 65 % em
   ~40 min) e duas vagas rodando, as suítes da 41 e da 42 levaram ~50 min, e
   algumas caíram por tempo esgotado no `page.goto` e no login, sem nenhuma
-  suspensão. Na tomada, a da 41 passou inteira em 17,6 min.
+  suspensão. Na tomada, a da 41 passou inteira em 17,6 min, e a da 42 em
+  13,2 min (356). Com duas suítes juntas, `repeticao.spec.ts` e
+  `repeticao-gravada.spec.ts` (muitos `page.goto` por cenário) são os primeiros
+  a esgotar os 30 s; pior na bateria ou com E2E de outro projeto rodando.
+- **A folha pula quando o aviso entra ou sai** (fase 42, revisor): com uma
+  folha aberta, o conteúdo sobe 68 px quando o aviso de desfazer aparece e
+  desce 8 s depois. Na folha do grupo, um toque rápido na posição antiga pode
+  cair noutra linha. Se incomodar no aparelho: reservar o espaço sem deslocar,
+  ou animar.
+- **A edição a 360 px com "(dia seguinte)"** (fase 42): a página rola na
+  horizontal, porque a linha das horas de `entities/tarefa/ui/CamposHorario.tsx`
+  não quebra (um `flex-wrap` resolveria). A 412 px cabe.
+- **Teclado do celular na criação** (fase 42, revisor): a folha foca o título
+  e abre o teclado, e o Salvar provavelmente fica atrás dele até a pessoa
+  fechá-lo. *Conferir no teste manual da 45.*
+- **Guarda sem etapa vermelha** (fase 42): o `!porCimaDasFolhas` do
+  `onFocusOutside` do `PopoverOuFolha` é defesa sem caminho alcançável hoje;
+  nenhum teste a prova.
+- **Comentários que só falam em popover** (fase 42): `_BlocoDoGrupo.tsx:35-37`
+  e `_TarefaDoGrupo.tsx:24-28`; o README de `grade-horarios` já fala na folha.
+- **A folha do grupo é modal** (fase 42; para a 44): com ela aberta, o `body`
+  fica sem eventos de ponteiro e a grade sai da árvore de acessibilidade. Em
+  E2E no compacto, com uma folha aberta, um `toHaveCount(0)` do que está atrás
+  passa no vazio (use `includeHidden`); confira "aberta" pelo `data-state`.
+  Detalhe no handoff da 42.
 
 **Da v2.1:**
 
@@ -304,8 +328,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
 - ~~**Specs do app fora do typecheck**~~ (fase 32, revisor): *fechada por um
   ajuste depois da v2.1*: o `typecheck` do app confere `spec/**`.
 - **"Mais opções" sem page object** (fase 32, revisor): quatro specs acham o
-  botão direto. É candidato a um localizador no `PopoverCriacao`. *A fase 42
-  mexe nesse page object se ele precisar valer na folha; aproveite.*
+  botão direto. *A 42 criou `PopoverCriacao.maisOpcoes`, e o spec novo o usa;
+  os quatro specs antigos continuam achando o botão direto.*
 - **`react-is` emprestado** (fase 31, revisor): o peer do Recharts é
   satisfeito pelo `react-is@16.13.1` que vem do `eslint-plugin-react`. Com
   React 19, um `<Cell>` dentro de fragmento é descartado sem erro.
@@ -408,8 +432,8 @@ ajustes depois da v2.1 fecharam estão riscadas.
   pendente, excluir de novo dá 404 e uma mensagem de erro.
 - **Decisão de produto em aberto** (fase 12): com a criação ou os detalhes
   abertos, um clique num horário vazio fecha o popover e abre a criação ali; o
-  Google só fecha. *No compacto, a folha é modal e o toque fora só fecha
-  (fase 42): no celular o comportamento passa a ser o do Google.*
+  Google só fecha. *No compacto ficou decidida pela 42 (§5.5): a folha é
+  modal e o toque fora só fecha, como no Google. No largo, continua.*
 - **Arraste durante um movimento pendente, ordem otimista no Mês e na faixa,
   recarga atropelada, arraste sem limpeza na desmontagem, toque e rolagem
   automática** (fase 14, revisor): janelas curtas e uso com mouse; nenhuma

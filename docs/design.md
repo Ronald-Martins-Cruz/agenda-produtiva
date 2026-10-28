@@ -526,8 +526,8 @@ faixa ficam sem o ícone, com o texto que couber (a largura corta). Ela serve
 para ver a carga dos dias e abrir um deles; a alternância da situação é no
 Dia ou nos detalhes.
 
-O dedo não arrasta (o toque longo é da fase 44): o `pointerdown` de toque
-não começa o arraste nem a vigia da manhã e do bloco agrupado. O toque
+O dedo só arrasta pelo toque longo (§5.8): o `pointerdown` de toque não
+começa o arraste na hora nem a vigia da manhã e do bloco agrupado. O toque
 simples faz o que o clique faz: numa tarefa, abre os detalhes (no bloco
 agrupado, a janela dele, que no compacto é a folha); num horário vazio ou no espaço livre da faixa, a
 criação; no número do dia, o Dia; no "+N mais", expande a faixa. O dedo que
@@ -682,6 +682,25 @@ repetida pergunta o escopo (§3.1).
   de o ponteiro andar `LIMIAR_ARRASTE_PX`.
 - Tarefa repetida: ao soltar, pergunta o escopo. Cancelar devolve a tarefa
   para onde estava.
+- **A rolagem automática:** com o ponteiro do arraste (o mouse ou o dedo) a
+  menos de `BORDA_ROLAGEM_ARRASTE_PX` da borda de cima ou de baixo da grade
+  que rola, ela rola sozinha naquela direção, a `ROLAGEM_ARRASTE_PX_POR_S`,
+  enquanto o ponteiro fica ali; o bloco que anda e a hora de destino
+  acompanham. Fora dessas faixas (e sobre a faixa "dia inteiro" ou o
+  cabeçalho), não rola.
+- **No toque** (o ponteiro é o dedo, em qualquer largura): pressionar e
+  segurar uma tarefa por `TOQUE_LONGO_MS` começa o arraste, com o bloco que
+  anda sob o dedo; dali em diante, a página não rola com o dedo, e andar e
+  soltar fazem o que fazem com o mouse (o destino em passos de 15 min, a
+  faixa, o escopo, soltar fora cancela; o navegador cancelar o toque também).
+  Um dedo de cada vez: um segundo dedo na tela não move, solta nem cancela o
+  arraste do primeiro, e segurar outra tarefa com ele não começa outro.
+  Se o dedo andar `LIMIAR_ARRASTE_PX` antes do tempo, ou o navegador
+  começar a rolar, nada se arrasta: o dedo rola a grade. O toque simples
+  continua abrindo os detalhes, e segurar sem andar e soltar não faz nada.
+  Não se arrastam no toque a manhã da que atravessa a meia-noite e o bloco
+  agrupado (que já não se arrastam no mouse) e as linhas da janela do bloco
+  agrupado (no largo, pelo mouse, elas continuam se arrastando).
 
 ### 5.9 Desfazer
 
@@ -1216,7 +1235,10 @@ iguais, e a API é a autoridade.
 | `FATIA_DIARIA_MAXIMA_DIAS` | 14 | §4.4, as barras da Análise fatiam por dia o período de até 14 dias, contando as pontas (a Semana); só na API (fase 29) |
 | `FATIA_SEMANAL_MAXIMA_DIAS` | 92 | §4.4, acima da fatia diária e até 92 dias, por semana de domingo a sábado (o Mês); acima, por mês (o Ano); só na API (fase 29) |
 | `PASSO_ARRASTE_MINUTOS` | 15 | §5.8 |
-| `LIMIAR_ARRASTE_PX` | 5 | §5.8, clique × arraste (só no app; medido na fase 01) |
+| `LIMIAR_ARRASTE_PX` | 5 | §5.8, clique × arraste (só no app; medido na fase 01); no toque, o dedo que anda isto antes do toque longo não arrasta |
+| `TOQUE_LONGO_MS` | 500 | §5.8, quanto tempo o dedo fica parado numa tarefa para o arraste começar no toque (só no app; fase 44) |
+| `BORDA_ROLAGEM_ARRASTE_PX` | 48 | §5.8, a que distância da borda de cima ou de baixo da grade o ponteiro do arraste a faz rolar sozinha (só no app; fase 44) |
+| `ROLAGEM_ARRASTE_PX_POR_S` | 480 | §5.8, a velocidade da rolagem automática do arraste, em px por segundo (dez horas da grade por segundo; só no app; fase 44) |
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_LAYOUT_LARGO_PX` | 1024 | §5, de onde a janela usa o layout largo; abaixo, o compacto. O `--breakpoint-largo` do `index.css` repete o valor, como a paleta repete as cores (só no app; fase 39, no lugar da largura mínima de 1280) |

@@ -18,9 +18,10 @@ type OpcoesArraste = {
 /**
  * O ponto da janela onde o mouse vai, conferido: tem de estar dentro da
  * janela e cair no próprio elemento (nada por cima dele). Sem isso, a pega
- * cairia em outro bloco e arrastaria a tarefa errada em silêncio.
+ * cairia em outro bloco e arrastaria a tarefa errada em silêncio. O dedo do
+ * `toque.ts` (fase 44) confere os pontos dele aqui também.
  */
-async function resolver(
+export async function resolver(
   page: Page,
   ponto: PontoDeArraste,
 ): Promise<{ x: number; y: number }> {

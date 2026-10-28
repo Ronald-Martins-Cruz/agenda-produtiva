@@ -3,11 +3,13 @@ import { useCallback, type PointerEvent as EventoPonteiro } from "react";
 import { LIMIAR_ARRASTE_PX } from "@/shared/config/constantes";
 
 /**
- * O dedo (fase 41): o `pointerdown` de toque não começa o arraste nem a
- * vigia, para o dedo rolar a grade mesmo começando sobre uma tarefa (o
- * navegador rola e manda `pointercancel`); o toque simples segue para o
- * `click`, que abre os detalhes, como o clique. A fase 44 põe o toque longo
- * no lugar.
+ * O dedo (`pointerType` "touch"; fases 41 e 44): o ponto único da pergunta
+ * dentro desta feature (a grade pergunta direto na linha da janela do grupo,
+ * porque uma feature não importa a outra). Numa tarefa que se arrasta, o arraste do dedo começa no toque longo
+ * (`acompanharPressao`); nas que não se arrastam, o toque não arma a vigia.
+ * Nos dois casos o dedo que anda antes rola a grade (o navegador rola e manda
+ * `pointercancel`), e o toque simples segue para o `click`, que abre os
+ * detalhes, como o clique.
  */
 export function ehToque(evento: EventoPonteiro<HTMLElement>): boolean {
   return evento.pointerType === "touch";

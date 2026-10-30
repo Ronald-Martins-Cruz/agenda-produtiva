@@ -104,7 +104,7 @@ a `main`, uma fase por vez:
 1. põe o branch em cima da `main` atual (`git rebase main`), porque outra
    fase pode ter sido integrada nesse meio-tempo;
 2. se o rebase mudou o código (a `main` andou depois que a fase começou),
-   roda a verificação inteira na vaga, sobre o resultado; se não mudou, vale
+   roda a verificação da fase na vaga, sobre o resultado; se não mudou, vale
    a que o construtor rodou no fim da fase;
 3. avança a `main` até o commit da fase (`git merge --ff-only`), dá push e
    aplica as migrações novas no banco de desenvolvimento;
@@ -113,15 +113,23 @@ a `main`, uma fase por vez:
 Assim a `main` só recebe código que passou na verificação já em cima dela,
 e o histórico continua com um commit por fase, em fila.
 
-A suíte completa de E2E roda uma vez por fase, depois da revisão, sobre o
-código final: pelo construtor, se ele voltou para corrigir o que o revisor
-apontou, ou pelo subcoordenador, se não voltou. Antes da revisão, o
-construtor roda só os quatro comandos baratos e os specs que a fase tocou,
-porque a revisão quase sempre pede mudança, e cada rodada completa custa
-uns 20 minutos. Quem vem depois confia no relatório; o coordenador só roda
-a verificação de novo quando o rebase trouxe código novo. O `test:e2e`
-repete uma vez o teste que falhou (`flaky` no relatório), e isso se
-registra em vez de virar rodada nova.
+A verificação de cada fase são os quatro comandos baratos (`check:static`,
+os testes da API, `typecheck` e `lint`) e os specs de E2E da mudança: os que
+a fase criou ou alterou, os que usam um page object que ela mudou e os da
+tela ou do fluxo que ela mexeu (`CLAUDE.md`, "Verificação"). Roda quem mexeu
+no código por último. Quem vem depois confia no relatório, e o coordenador
+só roda de novo quando o rebase trouxe código novo.
+
+A suíte completa de E2E roda uma vez por versão, na fase de entrega, e nas
+fases que mudam a massa compartilhada que outros specs veem ou o setup do
+E2E. Nesses casos, roda depois da revisão, sobre o código final: pelo
+construtor, se ele voltou para corrigir o que o revisor apontou, ou pelo
+subcoordenador, se não voltou. Até a v3 ela rodava em toda fase. Da fase 00
+à 45, isso somou mais de 16 horas de suíte, e nenhuma rodada pegou
+regressão. As falhas foram de infraestrutura, e os bugs foram achados pelo
+revisor (avaliação de 30/10/2026). O `test:e2e` repete uma vez o teste que
+falhou (`flaky` no relatório), e isso se registra em vez de virar rodada
+nova.
 
 Conflito no rebase volta para o subcoordenador da fase, que tem o contexto
 para resolvê-lo. Os arquivos que mais colidem são os que várias fases tocam:

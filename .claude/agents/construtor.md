@@ -39,8 +39,13 @@ testes e as suas portas.
 - **TDD, sempre, no fluxo do `CLAUDE.md`:** definir o comportamento →
   escrever o teste → **confirmar a falha esperada** → implementar o mínimo →
   confirmar o sucesso → refatorar. Falha de compilação, de configuração ou de
-  infraestrutura não é etapa vermelha válida. Registre no handoff, por
-  comportamento, a falha vermelha que você viu (uma linha cada).
+  infraestrutura não é etapa vermelha válida. O registro muda com o pacote:
+  - **API (Vitest):** registre no handoff, por comportamento, a falha
+    vermelha que você viu (uma linha cada).
+  - **App (E2E):** os cenários continuam escritos antes do código e rodados
+    para ver o vermelho, mas o handoff resume o spec em uma linha (*"vermelho
+    em 7 de 9 cenários, pelo comportamento; 2 passaram de primeira"*), sem
+    tabela por comportamento.
 - **Escreva só os arquivos que o contrato te dá.** Se precisar mexer em
   outro, faça a mudança mínima possível e registre no handoff. Mudança
   silenciosa em arquivo de outra fase é como este projeto quebraria.
@@ -51,35 +56,47 @@ testes e as suas portas.
   pnpm -C app exec playwright test spec/e2e/<nome>.spec.ts --project=chromium
   ```
 
-  E, antes de entregar para a revisão, os quatro comandos baratos:
+  E, antes de entregar para a revisão, a **verificação da fase**: os quatro
+  comandos baratos e os specs da mudança (quais são, no `CLAUDE.md`,
+  "Verificação"), com a lista dos specs no handoff:
 
   ```powershell
   pnpm -C api check:static
   pnpm -C api test
   pnpm -C app typecheck
   pnpm -C app lint
+  pnpm -C app test:e2e <specs da mudança>
   ```
 
   **Nunca rode `pnpm -C api test` e um E2E ao mesmo tempo na raiz:** os dois
   restauram o banco de testes dela. As suítes de outras vagas não te afetam,
   porque o banco e as portas são outros.
-- **A suíte completa de E2E (`pnpm -C app test:e2e`) roda uma vez por fase,
-  depois da revisão**, sobre o estado final do código: por você, se voltou
-  para corrigir o que o revisor apontou (aí rode os cinco comandos, os
-  quatro de cima e o `test:e2e`, depois da última mudança), ou pelo
-  subcoordenador, se o revisor não te devolveu nada. Não a rode antes da
-  revisão: são uns 20 minutos, e a revisão quase sempre pede mudança. Dê o
-  resultado de cada comando no handoff e no relatório (*"E2E: 171 passaram
-  em 9,1 min"*). Ninguém repete a verificação depois de quem a rodou por
-  último.
+- **Se voltou para corrigir o que o revisor apontou**, rode a verificação da
+  fase de novo, depois da última mudança. Dê o resultado de cada comando no
+  handoff e no relatório (*"E2E: 38 passaram em 2,4 min, em 4 specs"*).
+  Ninguém repete a verificação depois de quem a rodou por último.
+- **A suíte completa de E2E (`pnpm -C app test:e2e`, sem filtro) não roda em
+  toda fase**, só nos casos do `CLAUDE.md`: a fase de entrega da versão, ou
+  a que mudou a massa que outros specs veem ou o setup do E2E. Nesses casos
+  ela roda uma vez, depois da revisão, sobre o código final: por você, se
+  voltou para corrigir o que o revisor apontou, ou pelo subcoordenador, se o
+  revisor não te devolveu nada. Não a rode antes da revisão: são de 15 a 30
+  minutos, e a revisão quase sempre pede mudança. Se ela achar regressão de
+  uma fase anterior, conserte o código (nunca o teste), com a mudança
+  mínima, e registre no handoff.
 - **Teste instável não pede rodada nova.** O `test:e2e` repete uma vez o
   teste que falhou; o que passa na repetição aparece como `flaky`. Registre
   quais foram no handoff e siga. Só investigue se o mesmo teste cair de novo
   em outra rodada.
 - **Nunca conserte um teste mudando o teste, e nunca exclua um teste.** Se um
   teste deixou de fazer sentido, diga no handoff.
-- **Todo teste precisa falhar pelo motivo certo.** Antes de dar um teste por
-  bom, quebre de propósito o que ele protege e veja-o falhar; depois desfaça.
+- **Todo teste precisa falhar pelo motivo certo.** Na API, antes de dar um
+  teste por bom, quebre de propósito o que ele protege e veja-o falhar;
+  depois desfaça. No app, o vermelho visto antes do código já prova o
+  cenário. A quebra proposital fica só para o cenário que não se viu
+  vermelho (passou de primeira, foi escrito depois do código ou veio de um
+  construtor que caiu): uma quebra simples por cenário, sem montar bateria
+  de mutações, e uma linha no handoff dizendo quais foram.
 - Número de comportamento vai para as constantes (design §9). Número solto
   em lógica está no lugar errado.
 - Não implemente nada da seção "Fora de escopo". A tentação de "já que estou
@@ -133,13 +150,15 @@ contrato) com:
   públicas, page objects, pontos únicos (recarregar, `alteracaoId`). É a
   parte mais importante, porque substitui a conversa que não existe entre
   você e o próximo construtor.
-- **TDD:** a etapa vermelha de cada comportamento, em uma linha.
+- **TDD:** na API, a etapa vermelha de cada comportamento, em uma linha; no
+  app, uma linha por spec, mais os cenários que passaram de primeira e a
+  quebra que os conferiu.
 - **Decisões que você tomou** e que o contrato não determinava, com o porquê.
 - **O que ficou pendente**, se algo ficou.
 - **Números medidos** que o contrato pediu.
 - **Verificação:** o resultado de cada comando que você rodou depois da
-  última mudança no código: os quatro baratos e os specs, antes da revisão;
-  os cinco, se foi você quem rodou a suíte completa, com os `flaky`.
+  última mudança no código, com a lista dos specs da mudança e os `flaky`; e
+  a suíte completa, se a fase a pede e foi você quem a rodou.
 - **Surpresas:** tudo o que te pegou desprevenido, inclusive erro no próprio
   contrato ou no design.
 

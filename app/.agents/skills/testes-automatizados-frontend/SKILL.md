@@ -1,6 +1,6 @@
 ---
 name: testes-automatizados-frontend
-description: Use ao criar ou alterar qualquer funcionalidade do front-end (`app/`), mesmo que a solicitacao nao mencione testes; use tambem ao escrever ou revisar cenarios E2E, Page Objects ou a massa compartilhada exigida por um fluxo do usuario. Orienta TDD obrigatorio exclusivamente com o Playwright ja configurado no projeto, com comportamento observavel, seletores semanticos e validacao direcionada antes da suite completa.
+description: Use ao criar ou alterar qualquer funcionalidade do front-end (`app/`), mesmo que a solicitacao nao mencione testes; use tambem ao escrever ou revisar cenarios E2E, Page Objects ou a massa compartilhada exigida por um fluxo do usuario. Orienta TDD obrigatorio exclusivamente com o Playwright ja configurado no projeto, com comportamento observavel, seletores semanticos e validacao direcionada nos specs da mudanca.
 ---
 
 # Testes Automatizados do Front-end
@@ -47,13 +47,19 @@ cobertura.
    passar.
 7. Executar novamente o spec afetado e confirmar que esta verde.
 8. Refatorar, se necessario, mantendo o spec verde.
-9. Executar `pnpm test:e2e` sem filtro e confirmar que a suite completa permanece
-   verde.
+9. Executar `pnpm test:e2e <specs da mudanca>` e confirmar que permanecem
+   verdes. Quais sao os specs da mudanca, e quando a suite completa (sem
+   filtro) roda, esta no `CLAUDE.md` da raiz, secao "Verificacao".
 
 Repita o ciclo cenario vermelho -> implementacao minima -> cenario verde para
 cada comportamento. Se nao for possivel executar o Playwright, ainda assim
 escreva o cenario e informe claramente o impedimento; nao trate a impossibilidade
 de execucao como confirmacao da etapa vermelha ou verde.
+
+O cenario que ficou vermelho antes do codigo ja esta provado. O que passou de
+primeira, ou foi escrito depois do codigo, ainda nao: quebre de proposito o
+comportamento que ele protege, veja-o falhar e desfaca. Uma quebra simples por
+cenario basta; nao monte bateria de mutacoes.
 
 ## Comportamento observavel
 
@@ -88,7 +94,7 @@ A partir do diretorio `app/`:
 
 ```sh
 pnpm test:e2e spec/e2e/<cenario>.spec.ts
-pnpm test:e2e
+pnpm test:e2e spec/e2e/<a>.spec.ts spec/e2e/<b>.spec.ts
 ```
 
 A funcionalidade so esta concluida quando:
@@ -96,17 +102,20 @@ A funcionalidade so esta concluida quando:
 - o spec afetado falha primeiro pelo comportamento ausente;
 - o mesmo spec passa depois da implementacao minima;
 - a refatoracao preserva o comportamento;
-- a suite completa passa com `pnpm test:e2e` sem filtro.
+- os specs da mudanca passam juntos com `pnpm test:e2e <specs>`; a suite
+  completa, sem filtro, so nos casos do `CLAUDE.md` da raiz.
 
 ## Checklist
 
 - [ ] Criterios de aceitacao definidos pelo ponto de vista do usuario.
 - [ ] Caminho feliz e erros ou bordas relevantes derivados desses criterios.
 - [ ] Page Object e spec escritos antes do codigo de producao.
-- [ ] Falha vermelha causada pelo comportamento ainda ausente.
+- [ ] Falha vermelha causada pelo comportamento ainda ausente, ou, no cenario
+      que passou de primeira, uma quebra proposital que o fez falhar.
 - [ ] Interacoes encapsuladas em Page Objects com responsabilidade unica.
 - [ ] Seletores semanticos; sem CSS, XPath ou snapshots.
 - [ ] Assercoes sobre resultados observaveis, sem detalhes internos do React.
 - [ ] Massa SQL alterada somente se exigida pelo cenario.
 - [ ] Spec afetado verde na execucao direcionada.
-- [ ] Suite completa verde com `pnpm test:e2e` sem filtro.
+- [ ] Specs da mudanca verdes com `pnpm test:e2e <specs>` (a suite completa so
+      nos casos do `CLAUDE.md` da raiz).

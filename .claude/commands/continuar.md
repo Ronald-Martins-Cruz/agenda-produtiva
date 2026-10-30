@@ -115,19 +115,22 @@ vaga com ela, para nada se perder. Siga para o passo 5.
    passo. Se o rebase mudou o hash, na vaga: `pnpm install
    --frozen-lockfile` em `api/` e em `app/`, e
    `pnpm -C <vaga>/api db:recriar:teste`.
-4. **Verificação na vaga**, só se o rebase mudou o hash. A verificação
-   completa roda uma vez para cada estado do código. **Hash igual** → a fase
-   chega à `main` exatamente como foi verificada, e o relatório do
-   subcoordenador diz que os cinco comandos passaram: não repita, siga para
-   o passo 5. **Hash diferente** (a `main` andou depois que a fase começou)
-   → o código é novo e ninguém o verificou; rode você, uma suíte por vez:
+4. **Verificação na vaga**, só se o rebase mudou o hash. A verificação roda
+   uma vez para cada estado do código. **Hash igual** → a fase chega à
+   `main` exatamente como foi verificada, e o relatório do subcoordenador diz
+   que a verificação passou: não repita, siga para o passo 5. **Hash
+   diferente** (a `main` andou depois que a fase começou) → o código é novo
+   e ninguém o verificou; rode você a verificação da fase, uma suíte por
+   vez: os quatro comandos e os specs da mudança que o handoff lista, ou a
+   suíte completa, sem filtro, se a fase a pedia (a de entrega, ou a que
+   mudou a massa ou o setup do E2E):
 
    ```powershell
    pnpm -C <vaga>/api check:static
    pnpm -C <vaga>/api test
    pnpm -C <vaga>/app typecheck
    pnpm -C <vaga>/app lint
-   pnpm -C <vaga>/app test:e2e
+   pnpm -C <vaga>/app test:e2e <specs da mudança, do handoff>
    ```
 
    O `test:e2e` repete uma vez o teste que falhou: o que passa na repetição

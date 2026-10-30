@@ -95,24 +95,23 @@ desvios do contrato que o construtor declarou, para que o revisor os julgue.
 
 ### 4. Verificar
 
-A suíte completa de E2E roda **uma vez por fase**, depois da revisão, sobre
-o estado final do código. Antes da revisão, o construtor roda só os quatro
-comandos baratos e os specs que a fase tocou (o handoff diz o resultado).
-Quem roda a verificação completa:
+A **verificação da fase** são os quatro comandos baratos e os specs de E2E
+da mudança (`CLAUDE.md`, "Verificação"). Quem a roda é o construtor, antes
+da revisão e de novo depois da última mudança, se voltou para corrigir o que
+o revisor apontou. Confira que o relatório dele traz o resultado de cada
+comando e a lista dos specs, e que ninguém mexeu no código desde então (o
+revisor não escreve). Se faltar o resultado de algum comando, rode você esse
+comando, na raiz.
 
-- **o construtor**, quando voltou para corrigir o que o revisor apontou: ele
-  roda os cinco comandos depois da última mudança e dá o resultado de cada
-  um no relatório. Confira que o relatório diz isso e que ninguém mexeu no
-  código desde então (o revisor não escreve);
-- **você**, quando o revisor não devolveu nada ao construtor, ou quando o
-  relatório não traz o resultado de algum comando. Na raiz, e nunca as duas
-  suítes ao mesmo tempo (as duas usam o banco de testes da raiz):
+A **suíte completa de E2E** só roda nas fases que o `CLAUDE.md` pede: a de
+entrega da versão, ou a que mudou a massa que outros specs veem ou o setup
+do E2E. Nelas, roda uma vez, depois da revisão, sobre o código final: pelo
+construtor, se ele voltou para corrigir, ou por você, se o revisor não
+devolveu nada. Os quatro comandos baratos o construtor já rodou sobre o
+mesmo código; você roda só a suíte, na raiz, e nunca junto com o
+`pnpm -C <raiz>/api test` (os dois usam o banco de testes da raiz):
 
 ```powershell
-pnpm -C <raiz>/api check:static
-pnpm -C <raiz>/api test
-pnpm -C <raiz>/app typecheck
-pnpm -C <raiz>/app lint
 pnpm -C <raiz>/app test:e2e
 ```
 
@@ -122,8 +121,8 @@ portas são outros.
 O `test:e2e` repete uma vez o teste que falhou: o que passa na repetição sai
 como `flaky` e **não** pede rodada nova. Registre quais foram no relatório.
 Algum comando falhou → volte ao passo 3 (o construtor corrige, o revisor revê
-a correção, e os cinco comandos rodam de novo depois dela). Nunca commite
-código quebrado.
+a correção, e a verificação roda de novo depois dela). Nunca commite código
+quebrado.
 
 ### 5. Documentos do plano
 
@@ -177,7 +176,7 @@ fase:
   `pnpm-lock.yaml`, fique com o da `main` e rode `pnpm install` no pacote,
   sem editar o lockfile à mão. No código, devolva ao construtor. Se duas
   migrações ficaram com o mesmo número, renumere a sua: ela ainda não chegou
-  à `main`. O rebase mudou o código, então a verificação completa roda de
+  à `main`. O rebase mudou o código, então a verificação da fase roda de
   novo: pelo construtor, se ele resolveu algo, ou por você (passo 4).
   Devolva com o resultado.
 - **Verificação falhou na integração.** Volte ao passo 3 com a falha, corrija
@@ -192,8 +191,9 @@ linhas:
   motivo) · o que entregou, em linguagem de uso (*"já dá para criar tarefa
   clicando na grade"*, não *"implementei `PopoverCriacao.tsx`"*).
 - **Migração nova:** qual, ou nenhuma.
-- **Verificação:** os cinco comandos passaram depois da última mudança no
-  código, quem os rodou, o número de testes do E2E e os `flaky`, se houve.
+- **Verificação:** a da fase passou depois da última mudança no código (os
+  quatro comandos e quantos specs de E2E), quem a rodou e os `flaky`, se
+  houve; e a suíte completa, se a fase a pedia.
 - **Pendências novas:** o texto pronto para o `ESTADO.md`.
 - **O que mudou fora da fase:** design, contratos de outras fases e
   decisões que outras fases precisam conhecer, principalmente as que já

@@ -29,10 +29,11 @@ vagas: não olhe para elas.
    ele realmente fez.
 4. Não repita a verificação. O construtor rodou, depois da última mudança,
    `check:static`, `test` da API, `typecheck` e `lint`, mais os specs de E2E
-   que a fase tocou, e dá no handoff o resultado de cada um. Handoff que não
-   diz isso bloqueia a revisão: devolva. A suíte completa de E2E roda uma
-   vez por fase, depois da sua revisão, sobre o código final; não é você
-   quem a roda nem quem a confere. Para provar um achado, rode só o spec ou
+   da mudança, e dá no handoff a lista deles e o resultado de cada comando.
+   Handoff que não diz isso bloqueia a revisão: devolva. A suíte completa de
+   E2E só roda nas fases que o `CLAUDE.md` pede (a de entrega, ou a que mudou
+   a massa ou o setup do E2E), depois da sua revisão; não é você quem a roda
+   nem quem a confere. Para provar um achado, rode só o spec ou
    o teste que o mostra (nunca as duas suítes ao mesmo tempo na raiz).
 
 ## O que procurar, nesta ordem

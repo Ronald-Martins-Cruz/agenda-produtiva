@@ -217,8 +217,9 @@ features/jogos/helpers.ts
 5. Repetir o ciclo cenario vermelho -> incremento minimo -> cenario verde para
    cada comportamento, mantendo a direcao de dependencias e o isolamento da
    slice.
-6. Refatorar com o spec direcionado verde e, ao final, executar
-   `pnpm test:e2e` sem filtro para validar a suite completa.
+6. Refatorar com o spec direcionado verde e, ao final, executar os specs da
+   mudanca com `pnpm test:e2e <specs>` (a suite completa, sem filtro, so nos
+   casos do `CLAUDE.md` da raiz).
 
 ## Checklist ao criar/revisar uma feature
 

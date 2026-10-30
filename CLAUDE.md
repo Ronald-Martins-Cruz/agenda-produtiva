@@ -130,15 +130,26 @@ pnpm -C api check:static
 pnpm -C api test
 pnpm -C app typecheck
 pnpm -C app lint
-pnpm -C app test:e2e
+pnpm -C app test:e2e <specs da mudanca>
 ```
 
+Os **specs da mudanca** sao os que ela criou ou alterou, os que importam um
+arquivo de `app/spec/e2e/suporte/` que ela alterou e os que exercitam a tela,
+o fluxo ou a rota da API que ela alterou. Na duvida, o spec entra. Mudanca so
+em documento nao tem spec.
+
+A **suite completa** (`pnpm -C app test:e2e`, sem filtro) roda so:
+
+- na fase de entrega de cada versao (a ultima do plano), sobre o codigo final;
+- quando a mudanca alterou a massa compartilhada de um jeito que outros specs
+  veem (linha nova ou mudada numa tabela que ja existia, em `api/sql/teste/`)
+  ou o setup do E2E (`app/spec/setup/`, `playwright.config.ts`).
+
 O `test:e2e` repete uma vez o teste que falhou (`--retries=1`): o que passa
-na repeticao sai como `flaky` e se registra; nao e motivo para rodar a suite
-de novo. Um spec so, sem repeticao:
+na repeticao sai como `flaky` e se registra; nao e motivo para rodar de novo.
+Um spec so, sem repeticao:
 `pnpm -C app exec playwright test spec/e2e/<nome>.spec.ts --project=chromium`.
-No plano, a suite completa de E2E roda uma vez por fase, depois da revisao
-(protocolos em `.claude/agents/`).
+No plano, quem roda o que esta nos protocolos de `.claude/agents/`.
 
 ## Git
 

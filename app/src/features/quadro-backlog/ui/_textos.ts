@@ -2,6 +2,7 @@ export const TEXTOS = {
   quadro: "Quadro do backlog",
   falhaCarga: "Não foi possível carregar o backlog.",
   falhaCriacao: "Não foi possível criar o item.",
+  falhaAoMover: "Não foi possível mover o item.",
   adicionarUmItem: "Adicionar um item",
   tituloDoItem: "Título do item",
   placeholderDoTitulo: "Insira um título para o item",
@@ -38,4 +39,9 @@ export function rotuloDaSecao(nome: string, total: number): string {
 /** "Concluídos de Saúde", o nome da lista da seção. */
 export function nomeDaSecao(nome: string, categoria: string): string {
   return `${nome} de ${categoria}`;
+}
+
+/** "Movendo: Marcar o dentista", o nome do cartão que segue o ponteiro. */
+export function nomeDoFantasma(titulo: string): string {
+  return `Movendo: ${titulo}`;
 }

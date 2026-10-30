@@ -17,6 +17,8 @@ item com peso 5 (`PESO_PADRAO`), e a API também usa 5 quando o peso falta.
   atualizadoEm }` (instantes ISO; `criadoEm` é a entrada). `SubcategoriaDoItem`: `{ id, nome }`, a etiqueta.
 - `backlogService`:
   - `listar(signal?)`: `GET /backlog?incluirConcluidos=true&incluirDescartados=true` → `ColunaBacklog[]`;
+  - `reordenar(itens: ItemReordenacao[])` (fase 50): `POST /backlog/reordenar` com `{ itens: [{ id,
+    categoriaId, ordem }] }`, sem corpo na resposta ("Não foi possível mover o item." no não-ok);
   - `criar({ titulo, categoriaId, peso?, descricao? })`: `POST /backlog/itens` → `ItemBacklog`.
   Toda resposta não-ok vira `Error` ("Não foi possível carregar o backlog.", "Não foi possível criar o item.").
 - `ProvedorBacklog({ children })`: na rota do Backlog, em volta do que ela desenha. Carrega o quadro ao montar

@@ -1,9 +1,15 @@
 import { requisicaoService } from "@/shared/api";
 
-import { ColunaBacklog, ItemBacklog, type DadosNovoItem } from "../model";
+import {
+  ColunaBacklog,
+  ItemBacklog,
+  type DadosNovoItem,
+  type ItemReordenacao,
+} from "../model";
 
 const FALHA_NA_CARGA = "Não foi possível carregar o backlog.";
 const FALHA_NA_CRIACAO = "Não foi possível criar o item.";
+const FALHA_NA_REORDENACAO = "Não foi possível mover o item.";
 
 /**
  * As rotas do backlog (fase 46). A regra (a ordem, as listas por categoria
@@ -29,6 +35,20 @@ export class BacklogService {
       throw new Error(FALHA_NA_CARGA);
     }
     return corpo.map((dado) => ColunaBacklog.deObjeto(dado));
+  }
+
+  /**
+   * `POST /backlog/reordenar` (fase 50): grava a ordem e a lista de cada
+   * item enviado, todos ou nenhum. Sem corpo na resposta e sem desfazer.
+   */
+  async reordenar(itens: readonly ItemReordenacao[]): Promise<void> {
+    const res = await requisicaoService.fetch("/backlog/reordenar", {
+      method: "POST",
+      body: JSON.stringify({ itens }),
+    });
+    if (!res.ok) {
+      throw new Error(FALHA_NA_REORDENACAO);
+    }
   }
 
   /** `POST /backlog/itens`: cria o item no fim da lista da categoria. */

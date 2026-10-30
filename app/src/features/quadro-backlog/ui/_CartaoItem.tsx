@@ -1,7 +1,11 @@
+import type { PointerEvent as EventoPonteiro } from "react";
+
 import { esperaDesde, textoDaEspera, type ItemBacklog } from "@/entities/backlog";
 import { useHoje } from "@/shared/hooks";
 import { cn } from "@/shared/lib/tailwind";
 
+import type { LadoDaQueda } from "../model";
+import { PontoDeQueda } from "./_PontoDeQueda";
 import { textoDoPeso } from "./_textos";
 
 type PropsCartaoItem = {
@@ -11,23 +15,53 @@ type PropsCartaoItem = {
    * com o título riscado, e sem o tempo de espera, que é de quem ainda espera.
    */
   fora?: boolean;
+  /**
+   * O `pointerdown` do arraste (fase 50): só o cartão do quadro o tem, e só
+   * ele leva a marca `data-cartao-backlog`, que o arraste mede.
+   */
+  aoPressionar?: (evento: EventoPonteiro<HTMLElement>) => void;
+  /** O cartão está sendo arrastado: o original fica esmaecido no lugar. */
+  arrastado?: boolean;
+  /** A linha do ponto de inserção, no vão antes ou depois deste cartão. */
+  queda?: LadoDaQueda | null;
 };
+
+/**
+ * O cartão: no quadro, com fundo e sombra; fora dele, esmaecido pela cor do
+ * texto. O que se arrasta não seleciona texto, e o original de um arraste fica
+ * esmaecido no lugar.
+ */
+function classesDoCartao(fora: boolean, arrastavel: boolean, arrastado: boolean): string {
+  return cn(
+    "relative flex flex-col gap-1.5 rounded-lg border border-linha px-3 py-2",
+    fora ? "bg-transparent text-muted-foreground" : "bg-card shadow-sm",
+    arrastavel && "select-none",
+    arrastado && "opacity-40",
+  );
+}
 
 /**
  * Um cartão do quadro, como os do Trello: o título e, embaixo, a
  * subcategoria como etiqueta (quando o item é de uma), o peso e há quanto
  * tempo o item espera, desde a entrada, contra o "hoje" do navegador.
  */
-export function CartaoItem({ item, fora = false }: PropsCartaoItem) {
+export function CartaoItem({
+  item,
+  fora = false,
+  aoPressionar,
+  arrastado = false,
+  queda = null,
+}: PropsCartaoItem) {
   const hoje = useHoje();
+  const arrastavel = aoPressionar !== undefined;
 
   return (
     <li
-      className={cn(
-        "flex flex-col gap-1.5 rounded-lg border border-linha px-3 py-2",
-        fora ? "bg-transparent text-muted-foreground" : "bg-card shadow-sm",
-      )}
+      data-cartao-backlog={arrastavel ? "" : undefined}
+      onPointerDown={aoPressionar}
+      className={classesDoCartao(fora, arrastavel, arrastado)}
     >
+      {queda === null ? null : <PontoDeQueda lugar={queda} />}
       <h3
         className={cn(
           "text-sm leading-5 font-normal break-words",

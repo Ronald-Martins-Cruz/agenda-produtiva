@@ -1,8 +1,16 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  type Request,
+  type Response,
+} from "@playwright/test";
 
+import type { PontoDeArraste } from "./arrastar";
 import { Casca } from "./Casca";
 import type { CorDaPaleta } from "./PaginaCategorias";
 import { lerTokenDaCategoria } from "./cor";
+import { segurarResposta, type RespostaSegura } from "./rede";
 
 /**
  * O usuário da massa do quadro (`api/sql/teste/070-backlog.sql`): o usuário
@@ -13,6 +21,11 @@ export const USUARIO_BACKLOG = {
   email: "usuario.backlog@example.com",
   senha: "senha-correta",
 } as const;
+
+/** O endereço do reordenar (fase 50): o `POST` que o quadro manda ao soltar um cartão. */
+function ehReordenar(url: string): boolean {
+  return new URL(url).pathname === "/backlog/reordenar";
+}
 
 /**
  * Um cartão do quadro (um `listitem`): o título (`h3`), a subcategoria como
@@ -44,6 +57,43 @@ export class CartaoBacklog {
   async corDoTitulo(): Promise<string> {
     return this.titulo.evaluate((titulo) => getComputedStyle(titulo).color);
   }
+
+  /**
+   * Um ponto perto do topo do cartão, acima do meio dele: soltar ali põe o
+   * cartão arrastado logo antes deste.
+   */
+  topo(): PontoDeArraste {
+    return { locator: this.raiz, posicao: { x: 20, y: 4 } };
+  }
+
+  /** A opacidade computada do cartão (o original esmaece durante o arraste). */
+  async opacidade(): Promise<number> {
+    return this.raiz.evaluate((cartao) => Number(getComputedStyle(cartao).opacity));
+  }
+
+  /** O cursor computado sobre o cartão. */
+  async cursor(): Promise<string> {
+    return this.raiz.evaluate((cartao) => getComputedStyle(cartao).cursor);
+  }
+
+  /**
+   * Passa a contar os `click` que chegam ao cartão. Enquanto os detalhes do
+   * item (fase 49) não existem, é o jeito de ver que o clique passa e que o
+   * do fim de um arraste é engolido.
+   */
+  async contarCliques(): Promise<void> {
+    await this.raiz.evaluate((cartao) => {
+      cartao.dataset.cliques = "0";
+      cartao.addEventListener("click", () => {
+        cartao.dataset.cliques = String(Number(cartao.dataset.cliques) + 1);
+      });
+    });
+  }
+
+  /** Quantos `click` chegaram ao cartão desde o `contarCliques`. */
+  async cliques(): Promise<number> {
+    return Number(await this.raiz.getAttribute("data-cliques"));
+  }
 }
 
 /**
@@ -69,6 +119,8 @@ export class ColunaBacklog {
   readonly descartados: Locator;
   readonly listaConcluidos: Locator;
   readonly listaDescartados: Locator;
+  /** A linha que marca, durante o arraste, onde o cartão vai entrar nesta lista. */
+  readonly pontoDeQueda: Locator;
 
   constructor(
     quadro: Locator,
@@ -111,6 +163,7 @@ export class ColunaBacklog {
       exact: true,
       includeHidden: true,
     });
+    this.pontoDeQueda = this.regiao.getByTestId("ponto-de-queda");
   }
 
   /** O cartão de um item, pelo título, na lista dada (padrão: a do quadro). */
@@ -168,6 +221,12 @@ export class PaginaBacklog {
    * dessa recusa fica na lista, em `ColunaBacklog.erro`).
    */
   readonly erroDaCarga: Locator;
+  /** O cartão que segue o ponteiro durante o arraste ("Movendo: título"). */
+  readonly fantasma: Locator;
+  /** As linhas de ponto de inserção no quadro inteiro (no máximo uma). */
+  readonly pontosDeQueda: Locator;
+  /** O aviso de que o reordenar falhou, acima das listas. */
+  readonly erroDoArraste: Locator;
 
   constructor(readonly page: Page) {
     this.casca = new Casca(page);
@@ -177,6 +236,89 @@ export class PaginaBacklog {
     });
     this.colunas = this.quadro.getByRole("region");
     this.erroDaCarga = page.getByRole("main").getByRole("alert");
+    this.fantasma = page.getByRole("img", { name: /^Movendo: / });
+    this.pontosDeQueda = this.quadro.getByTestId("ponto-de-queda");
+    this.erroDoArraste = page
+      .getByRole("main")
+      .getByRole("alert")
+      .filter({ hasText: "Não foi possível mover o item." });
+  }
+
+  /** Os endereços de todo `POST /backlog/reordenar` que a página mandar daqui em diante. */
+  pedidosDeReordenar(): string[] {
+    const pedidos: string[] = [];
+    this.page.on("request", (pedido) => {
+      if (pedido.method() === "POST" && ehReordenar(pedido.url())) {
+        pedidos.push(pedido.url());
+      }
+    });
+    return pedidos;
+  }
+
+  /**
+   * A resposta do próximo reordenar (crie a promessa antes de soltar): para
+   * recarregar a página só depois de a API gravar.
+   */
+  proximaReordenacao(): Promise<Response> {
+    return this.page.waitForResponse(
+      (resposta) =>
+        resposta.request().method() === "POST" && ehReordenar(resposta.url()),
+    );
+  }
+
+  /** Segura o reordenar até `liberar()`, para ver a tela antes de a API responder. */
+  segurarReordenacao(): Promise<RespostaSegura> {
+    return segurarResposta(this.page, "**/backlog/reordenar", "POST");
+  }
+
+  /**
+   * Segura o `GET /backlog` (a carga do quadro) até `liberar()`, para uma
+   * carga chegar no meio de um arraste. As cargas depois de `liberar()`
+   * passam direto.
+   */
+  async segurarACarga(): Promise<RespostaSegura> {
+    let liberar: () => void = () => undefined;
+    const liberado = new Promise<void>((resolver) => {
+      liberar = resolver;
+    });
+    let avisar: (pedido: Request) => void = () => undefined;
+    const pedido = new Promise<Request>((resolver) => {
+      avisar = resolver;
+    });
+    await this.page.route(
+      (url) => url.pathname === "/backlog",
+      async (rota) => {
+        avisar(rota.request());
+        await liberado;
+        await rota.continue();
+      },
+    );
+    return { pedido, liberar };
+  }
+
+  /**
+   * Um ponto no vazio do quadro, abaixo da lista, no meio dela na horizontal
+   * (a 24 px do fim do quadro): soltar ali põe o cartão no fim da lista, quantos
+   * cartões ela tiver quando o mouse subir. Medido agora.
+   */
+  async abaixoDa(coluna: ColunaBacklog): Promise<PontoDeArraste> {
+    const quadro = await this.quadro.boundingBox();
+    const lista = await coluna.regiao.boundingBox();
+    if (quadro === null || lista === null) {
+      throw new Error(`abaixoDa: sem caixa para o quadro ou a lista ${coluna.nome}`);
+    }
+    return {
+      locator: this.quadro,
+      posicao: { x: lista.x - quadro.x + lista.width / 2, y: quadro.height - 24 },
+    };
+  }
+
+  /** Faz o reordenar responder 500 de agora em diante; `voltarACarregar` desfaz. */
+  async recusarReordenacao(): Promise<void> {
+    await this.page.route(
+      (url) => ehReordenar(url.href),
+      (rota) => rota.fulfill({ status: 500, body: "{}" }),
+    );
   }
 
   /**

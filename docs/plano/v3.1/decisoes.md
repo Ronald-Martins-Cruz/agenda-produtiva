@@ -282,3 +282,56 @@ usuários. Quem acrescentar itens à massa usa outro usuário ou o 6.
 "Backlog", no fim de §5, sem renumerar nada, e a §9 (as constantes da
 espera). O contrato da 52 foi emendado: a §5.13 já existe, e ela recebe os
 lugares que ainda dizem "três telas".
+
+---
+
+## Fase 50 — Arrastar cartões no desktop
+
+**Ao soltar, o quadro muda na hora e a API confirma** (subcoordenador). O
+cartão vai para o lugar novo e os números do topo das duas listas mudam
+pelo peso dele, a partir dos da API (decisão 14 do escopo). Depois do
+`POST /backlog/reordenar` que deu certo, o `recarregar()` traz os números da
+API. Se o `POST` falha, o quadro volta às listas da API e mostra "Não foi
+possível mover o item." acima das listas, até o próximo arraste que vai à
+API. Soltar no mesmo lugar, fora de uma lista ou do quadro, Esc e
+`pointercancel` não chamam a rede. Enquanto um reordenar espera, outro
+arraste não começa. O pedido leva `{ id, categoriaId: coluna.id, ordem }` de
+todos os cartões das listas que mudaram, como a 46 previu.
+
+**O gesto é só do mouse, sem olhar a largura** (subcoordenador). O
+`pointerType === "mouse"` e o botão principal separam o computador do
+celular; o toque continua sem arraste até a 51.
+
+**O clique sem arraste chega ao cartão, e o do fim de um arraste não**
+(subcoordenador). O `click` que o navegador manda ao soltar é engolido na
+captura da janela, e o próximo `pointerdown` desarma a supressão. A 49 liga
+os detalhes no `onClick` do cartão, e não no `pointerdown` nem no
+`pointerup` (handoff da 50, "Para a 49"). O cenário 4 do contrato (o clique
+abre os detalhes) virou dois, que contam os `click` que chegam ao cartão,
+porque o diálogo ainda não existe.
+
+**A lista de destino é a da faixa horizontal sob o ponteiro**, também
+abaixo dos cartões, como no Trello. O vão entre listas e o que fica fora do
+quadro não são destino: soltar ali cancela. O ponto de inserção é uma linha
+no vão entre os cartões, que não ocupa lugar, e a lacuna conta o próprio
+cartão arrastado, esmaecido no lugar.
+
+**As listas da soltura são as do momento da soltura** (revisão). Antes,
+eram as de quando o mouse desceu: uma carga que chegasse no meio do arraste
+(criar um item e logo arrastar outro) fazia o rearranjo sair das listas
+velhas.
+
+**O cenário 2 leva o cartão a Lazer, e não a Saúde.** A 1440 px, com a
+gaveta aberta, Saúde fica quase toda fora da vista, e a roda vertical comum
+não rola o quadro (só Shift+roda). O contrato da 51 foi emendado: a rolagem
+horizontal das bordas que ela faz para o toque vale também para o arraste do
+mouse, nas bordas do quadro (regra 4 e cenário 6).
+
+**A cópia otimista espalha o item e a coluna** (`{ ...item }`), em vez de
+`new ItemBacklog(...)`, para os campos que a 47 acrescentou irem juntos.
+`ItemBacklog` e `ColunaBacklog` só têm campos públicos do construtor; se
+ganharem um método, um getter ou um campo privado, o TypeScript reprova o
+espalhamento, e aí vale uma fábrica na entidade.
+
+**O `design.md` foi atualizado:** a §5.13 ganhou o item "Arrastar um
+cartão", e a frase do que ainda falta passou a citar só o toque (fase 51).

@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** fase 50 (vaga 2) · **Vagas:** 2 em uso, 1 e 3 livres
-**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 47
+**Em andamento:** fase 49 (vaga 1) · **Vagas:** 1 em uso, 2 e 3 livres
+**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 50
 
 ---
 
@@ -37,10 +37,10 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
 | 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | `6e23c08` | [46](handoffs/46-api-backlog.md) |
-| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ✅ concluída | —    | —      | [47](handoffs/47-api-agendamento.md) |
+| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ✅ concluída | —    | `1f9502e` | [47](handoffs/47-api-agendamento.md) |
 | 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | `a299350` | [48](handoffs/48-casca-e-quadro.md) |
-| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ⬜ a fazer | —    | —      | —       |
-| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | 🔄 em andamento | 2    | —      | —       |
+| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | 🔄 em andamento | 1    | —      | —       |
+| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ✅ concluída | —    | —      | [50](handoffs/50-arrastar-desktop.md) |
 | 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ⬜ a fazer | —    | —      | —       |
 | 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ⬜ a fazer | —    | —      | —       |
 
@@ -76,8 +76,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 50   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 49   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
@@ -140,6 +140,26 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **Menores do revisor** (fase 47): a descrição do desfazer no `openapi.yaml`
   não cita o `atualizadoEm`, que também volta; falta um teste do "Concluir"
   com tarefa pendente em categoria arquivada (responde 200).
+- **O `segurarACarga()` do `Backlog.ts` segura também o documento HTML**
+  (fase 50, revisor): o filtro olha só o caminho `/backlog`. Um spec que o
+  chame e faça `goto` ou `reload` antes de liberar fica pendurado. O
+  conserto é filtrar por `resourceType() === "fetch"`.
+- **O `erroDaCarga` do `Backlog.ts` casa com qualquer `alert`** do painel
+  (fase 50), também com "Não foi possível mover o item.". Com os dois avisos
+  na tela, o modo estrito do Playwright reclama.
+- **A linha de inserção fica no lugar velho** quando uma carga chega no meio
+  do arraste, até o próximo movimento do mouse; a soltura usa o lugar certo
+  (fase 50, revisor). E criar um item enquanto o quadro recarrega depois de
+  um reordenar faz o cartão voltar ao lugar antigo por um instante.
+- **Sem cenário** (fase 50): o filtro do mouse (`pointerType`) e o
+  cancelamento por `blur` ou por `pointermove` sem botão.
+- **Conflito esperado no rebase da 49** (fase 50): `_CartaoItem.tsx` (no
+  limite de complexidade), `QuadroBacklog.tsx`, `_ColunaDoQuadro.tsx`,
+  `BacklogService.ts` e `Backlog.ts`. Os dois lados só acrescentam. A 50
+  pediu à 49 que os detalhes abram no `onClick` do cartão, com um spec do
+  clique que abre e do arraste que não abre (repassado à 49).
+- **Contrato da 51 emendado pela 50**: a rolagem nas bordas do quadro vale
+  também para o arraste com o mouse.
 - **A carga do quadro cresce com o uso** (fase 48, revisor): o quadro sempre
   pede todos os concluídos e descartados. Se a tela ficar lenta, as seções
   passam a buscar só ao abrir.

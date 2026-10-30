@@ -1010,13 +1010,30 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
   ação), "Não foi possível carregar o backlog." aparece acima das listas,
   que continuam com o último estado carregado. A carga seguinte que dá certo
   tira o aviso.
+- **Arrastar um cartão,** com o mouse (no computador; o toque, no celular,
+  é da fase 51): pressionar e andar `LIMIAR_ARRASTE_PX` começa o arraste;
+  antes disso, soltar é um clique. Enquanto anda, uma cópia do cartão,
+  um pouco inclinada, segue o ponteiro, o original fica esmaecido no lugar,
+  o cursor é o de arrastar, e uma linha no vão entre os cartões marca onde
+  ele vai entrar, na lista sob o ponteiro (pela faixa dela na horizontal,
+  também abaixo dos cartões). Soltar na mesma lista muda a ordem; soltar
+  noutra põe o item na categoria dela, sem subcategoria. O cartão vai na
+  hora para o lugar novo, e os números do topo das duas listas mudam pelo
+  peso dele; a API grava a ordem e a lista (`POST /backlog/reordenar`, com
+  todos os cartões das listas que mudaram) e o quadro recarrega. Se ela
+  recusa, o quadro volta ao que estava e avisa, acima das listas: "Não foi
+  possível mover o item.", até o próximo arraste que vai à API. Soltar no
+  mesmo lugar, fora de uma lista ou do quadro, Esc e o navegador cancelar o
+  ponteiro não mudam nada nem chamam a API. Enquanto a API não responde,
+  outro arraste não começa. O clique do fim de um arraste não abre nada. Sem
+  desfazer (decisão 15 da v3.1): arrasta-se de volta.
 
 O quadro é carregado ao abrir a tela, com os concluídos e os descartados, e
 de novo depois de cada ação. A regra (as listas, a ordem, os números do
 topo) é da API (§8.1); o app mostra e pede. O item novo sai do app com peso
 5, e a API também usa 5 quando o peso falta. Ainda não estão
 na tela: os detalhes do item, agendar, concluir, descartar e excluir, e a
-marca da agenda no cartão (fase 49); o arraste dos cartões (fases 50 e 51).
+marca da agenda no cartão (fase 49); o arraste pelo toque (fase 51).
 
 **Abaixo de `LARGURA_LAYOUT_LARGO_PX`** (§5.2), o quadro é o mesmo do largo,
 rolando na horizontal por dentro do painel, e a página não rola na

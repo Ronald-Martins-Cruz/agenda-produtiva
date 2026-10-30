@@ -19,6 +19,7 @@ Tornar a tela de Backlog completamente utilizável em celulares e dispositivos c
   `41-grade-compacta.md` (rolagem horizontal e medidas compactas);
   `42-janelas-compactas.md` (as folhas pela base e popovers);
   `44-arrastar-toque.md` (a mecânica do toque longo e rolagem automática nas bordas)
+- `docs/plano/v3.1/handoffs/50-arrastar-desktop.md` ("Para a 51 (toque)": onde o toque entra no motor do arraste do mouse) *(Emenda depois da fase 50.)*
 - `docs/design.md` §5 (abertura), §5.5, §5.8 e §9
 - O código: `app/src/features/quadro-backlog/**`, `app/src/features/detalhes-item-backlog/**`,
   `app/src/features/mover-tarefa/ui/_pressao.ts`, `app/spec/e2e/suporte/celular.ts`,
@@ -54,6 +55,7 @@ Tornar a tela de Backlog completamente utilizável em celulares e dispositivos c
    - Ao mover o cartão arrastado para a proximidade das bordas laterais da tela (faixa de ~40 px das margens esquerda ou direita), o contêiner do quadro rola suavemente na horizontal, trazendo a coluna vizinha para o campo de visão.
    - Ao mover para próximo do topo ou base da tela, a coluna rola verticalmente.
    - Soltar o dedo na nova posição ou nova coluna conclui o arraste com a reordenação / troca de categoria (idêntico ao desktop).
+   - **A rolagem horizontal das bordas vale também para o arraste do mouse da fase 50**, no largo, perto das bordas laterais do quadro (o `section` "Quadro do backlog", e não da tela, porque a gaveta ocupa a esquerda). Sem ela, a 1440 px com a gaveta aberta, a lista fora da vista fica quase inalcançável no arraste: a roda vertical comum não rola o quadro, só Shift+roda. O arraste do mouse fica como a 50 o deixou; só a rolagem das bordas passa a acompanhá-lo. *(Emenda depois da fase 50.)*
 
 ## Cenários mínimos de teste (Playwright E2E emulado no Pixel 7)
 
@@ -62,9 +64,10 @@ Tornar a tela de Backlog completamente utilizável em celulares e dispositivos c
 3. Toque simples em um cartão abre os detalhes como folha pela base (`Sheet`), permitindo salvar alterações e fechar deslizando ou tocando fora.
 4. Tocar e segurar por 500 ms arma o arraste; deslizar para baixo e soltar reordena o cartão na coluna.
 5. Tocar e segurar, mover para a borda lateral direita até a coluna vizinha aparecer, e soltar nela, conferindo a troca de categoria no dispositivo móvel.
+6. No largo (1440 px, gaveta aberta), arrastar com o mouse um cartão de Carreira até a borda direita do quadro, esperar a lista Saúde entrar na vista e soltar nela, conferindo a troca de categoria. *(Emenda depois da fase 50.)*
 
 ## Não faça
 
 - Não adicione gestos adicionais complexos além do toque longo (mantendo a decisão 9 da v3 e 18 da v2).
-- Não modifique as regras do mouse ou desktop que foram implementadas na fase 50.
+- Não modifique as regras do mouse ou desktop que foram implementadas na fase 50, além de ligar a elas a rolagem das bordas (regra 4).
 

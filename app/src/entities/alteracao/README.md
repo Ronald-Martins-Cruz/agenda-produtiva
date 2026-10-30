@@ -14,9 +14,11 @@ o aviso do canto inferior esquerdo, para o desfazer (fase 15).
   - `registrar(id, acao)`: chame logo depois que a API aceitar uma alteração,
     com o `alteracaoId` da resposta e a `AcaoAlteracao` (`"criar"`,
     `"editar"`, `"concluir"`, `"desmarcar"`, `"marcarNaoFeita"`,
-    `"desmarcarNaoFeita"`, `"mover"`, `"excluir"`). Estável. Abre o aviso de
-    desfazer para `concluir`, `desmarcar`, o "Não fiz" (fase 34), `mover` e
-    `excluir`, e fecha o aviso aberto para `criar` e `editar`;
+    `"desmarcarNaoFeita"`, `"mover"`, `"excluir"`, e os do item do backlog,
+    `"concluirItem"` e `"excluirItem"`, fase 49). Estável. Abre o aviso de
+    desfazer para `concluir`, `desmarcar`, o "Não fiz" (fase 34), `mover`,
+    `excluir`, `concluirItem` e `excluirItem`, e fecha o aviso aberto para
+    `criar` e `editar` (agendar um item do backlog registra `criar`);
   - `ultima`: `{ id, acao }` da última registrada, ou `null`. Cada
     `registrar` cria um objeto novo, mesmo com o mesmo id;
   - `aviso`: `AvisoDoCanto | null`, `{ chave, tipo: "desfazer", alteracao }`

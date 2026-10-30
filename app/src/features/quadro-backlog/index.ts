@@ -1,1 +1,1 @@
-export { QuadroBacklog } from "./ui";
+export { ProvedorAbrirItem, QuadroBacklog } from "./ui";

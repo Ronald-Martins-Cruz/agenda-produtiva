@@ -1,1 +1,1 @@
-export { AvisoDoCanto } from "./ui";
+export { AvisoDoCanto, AvisoDoCantoDaTela } from "./ui";

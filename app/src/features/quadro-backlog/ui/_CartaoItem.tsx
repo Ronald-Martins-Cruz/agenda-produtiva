@@ -5,8 +5,10 @@ import { useHoje } from "@/shared/hooks";
 import { cn } from "@/shared/lib/tailwind";
 
 import type { LadoDaQueda } from "../model";
+import { MarcaDaAgenda } from "./_MarcaDaAgenda";
 import { PontoDeQueda } from "./_PontoDeQueda";
 import { textoDoPeso } from "./_textos";
+import { useAbrirItem } from "./_useAbrirItem";
 
 type PropsCartaoItem = {
   item: ItemBacklog;
@@ -29,21 +31,28 @@ type PropsCartaoItem = {
 /**
  * O cartão: no quadro, com fundo e sombra; fora dele, esmaecido pela cor do
  * texto. O que se arrasta não seleciona texto, e o original de um arraste fica
- * esmaecido no lugar.
+ * esmaecido no lugar. O que abre os detalhes no clique tem o ponteiro de clique.
  */
-function classesDoCartao(fora: boolean, arrastavel: boolean, arrastado: boolean): string {
+function classesDoCartao(
+  fora: boolean,
+  arrastavel: boolean,
+  arrastado: boolean,
+  clicavel: boolean,
+): string {
   return cn(
     "relative flex flex-col gap-1.5 rounded-lg border border-linha px-3 py-2",
     fora ? "bg-transparent text-muted-foreground" : "bg-card shadow-sm",
     arrastavel && "select-none",
     arrastado && "opacity-40",
+    clicavel && "cursor-pointer hover:shadow-md",
   );
 }
 
 /**
  * Um cartão do quadro, como os do Trello: o título e, embaixo, a
  * subcategoria como etiqueta (quando o item é de uma), o peso e há quanto
- * tempo o item espera, desde a entrada, contra o "hoje" do navegador.
+ * tempo o item espera, desde a entrada, contra o "hoje" do navegador; no do
+ * quadro, a marca da agenda (fase 49). O clique abre os detalhes do item.
  */
 export function CartaoItem({
   item,
@@ -54,12 +63,14 @@ export function CartaoItem({
 }: PropsCartaoItem) {
   const hoje = useHoje();
   const arrastavel = aoPressionar !== undefined;
+  const aoClicar = useAbrirItem(item);
 
   return (
     <li
       data-cartao-backlog={arrastavel ? "" : undefined}
       onPointerDown={aoPressionar}
-      className={classesDoCartao(fora, arrastavel, arrastado)}
+      onClick={aoClicar}
+      className={classesDoCartao(fora, arrastavel, arrastado, aoClicar !== undefined)}
     >
       {queda === null ? null : <PontoDeQueda lugar={queda} />}
       <h3
@@ -91,6 +102,7 @@ export function CartaoItem({
           </span>
         )}
       </div>
+      <MarcaDaAgenda item={item} />
     </li>
   );
 }

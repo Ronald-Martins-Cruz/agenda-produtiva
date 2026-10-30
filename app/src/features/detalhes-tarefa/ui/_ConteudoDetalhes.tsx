@@ -6,6 +6,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 import { cn } from "@/shared/lib/tailwind";
 
 import { AcoesDaSituacao } from "./_AcoesDaSituacao";
+import { OrigemNoBacklog } from "./_OrigemNoBacklog";
 import { QuadradinhoDaTarefa } from "./_QuadradinhoDaTarefa";
 import { textoDaData } from "./_textos";
 import { useTextoDaRepeticao } from "./_useTextoDaRepeticao";
@@ -23,7 +24,8 @@ type PropsConteudoDetalhes = {
  * O corpo dos detalhes: o título (com o quadradinho na cor da tarefa, vazado
  * na "Não fiz"), a data e a hora, a repetição em texto, "Não fiz" com o ✕
  * (na "Não fiz"), a categoria pelo caminho ("Saúde › Sono", com a cor dela;
- * a arquivada também, sem marca), o peso, a descrição e, embaixo, os botões
+ * a arquivada também, sem marca), de que item do backlog ela veio (fase 49),
+ * o peso, a descrição e, embaixo, os botões
  * do "Não fiz" e da conclusão (`AcoesDaSituacao`).
  */
 export function ConteudoDetalhes({
@@ -65,6 +67,7 @@ export function ConteudoDetalhes({
           <p className="min-w-0 text-sm break-words">{categoria.caminho}</p>
         </div>
       )}
+      <OrigemNoBacklog ocorrencia={ocorrencia} />
       <div className="flex items-center gap-4">
         <Weight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <p className="text-sm">Peso {ocorrencia.peso}</p>

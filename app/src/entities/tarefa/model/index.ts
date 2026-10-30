@@ -1,3 +1,4 @@
+export { OrigemBacklog } from "./OrigemBacklog";
 export { Repeticao } from "./Repeticao";
 export type {
   FrequenciaRepeticao,

@@ -13,6 +13,7 @@ import {
 import { CabecalhoEdicao } from "./_CabecalhoEdicao";
 import { CampoPeso } from "./_CampoPeso";
 import { CamposQuando } from "./_CamposQuando";
+import { SemRepeticao } from "./_SemRepeticao";
 import { SeletorRepeticao } from "./_SeletorRepeticao";
 import { ERRO_AO_SALVAR } from "./_textos";
 
@@ -22,6 +23,8 @@ type PropsFormularioEdicao = {
   escolhaInicial: EscolhaRepeticao;
   podeSalvar: boolean;
   falhou: boolean;
+  /** A tarefa veio de um item do backlog (fase 49): não se repete. */
+  doBacklog: boolean;
   alterar: (campos: Partial<FormularioEdicao>) => void;
   aoMudarData: (data: string) => void;
   aoMudarRepeticao: (escolha: EscolhaRepeticao) => void;
@@ -33,13 +36,16 @@ type PropsFormularioEdicao = {
 /**
  * Os campos da página, no molde da página "Mais opções" do Google: o topo
  * (fechar, título, salvar), a data e a hora ou "Dia inteiro", a repetição e,
- * abaixo de uma linha, a categoria, o peso e a descrição.
+ * abaixo de uma linha, a categoria, o peso e a descrição. Na tarefa do
+ * backlog, o seletor de repetição dá lugar a "Tarefas do backlog não se
+ * repetem.".
  */
 export function FormularioEdicao({
   formulario,
   escolhaInicial,
   podeSalvar,
   falhou,
+  doBacklog,
   alterar,
   aoMudarData,
   aoMudarRepeticao,
@@ -70,13 +76,17 @@ export function FormularioEdicao({
       ) : null}
       <div className="ml-3 flex flex-col gap-4">
         <CamposQuando formulario={formulario} aoMudarData={aoMudarData} alterar={alterar} />
-        <SeletorRepeticao
-          escolha={formulario.escolha}
-          inicial={escolhaInicial}
-          data={dataDosAtalhos(formulario)}
-          aoMudar={aoMudarRepeticao}
-          aoPersonalizar={aoPersonalizar}
-        />
+        {doBacklog ? (
+          <SemRepeticao />
+        ) : (
+          <SeletorRepeticao
+            escolha={formulario.escolha}
+            inicial={escolhaInicial}
+            data={dataDosAtalhos(formulario)}
+            aoMudar={aoMudarRepeticao}
+            aoPersonalizar={aoPersonalizar}
+          />
+        )}
         <Separator />
         <CampoCategoria
           categoriaId={formulario.categoriaId}

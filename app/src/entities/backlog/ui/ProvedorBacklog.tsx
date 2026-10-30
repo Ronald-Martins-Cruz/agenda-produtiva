@@ -1,11 +1,14 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
+
+import { useHoje } from "@/shared/hooks";
 
 import { backlogService } from "../api";
 import type { ColunaBacklog } from "../model";
@@ -23,17 +26,27 @@ const NENHUMA: readonly ColunaBacklog[] = [];
  * que ela desenha: abrir a tela busca o quadro de novo. Uma carga nova
  * cancela a anterior; num `recarregar`, as listas antigas ficam até as novas
  * chegarem e, se a carga falha, também ficam, com `falhou`.
+ *
+ * Cada carga leva o `hoje` do navegador (fase 49), com que a API dá a marca
+ * da agenda de cada item; quando o dia vira, o quadro carrega de novo.
  */
 export function ProvedorBacklog({ children }: { children: ReactNode }) {
   const [carga, setCarga] = useState<Carga | null>(null);
   const pedido = useRef<AbortController | null>(null);
+  const hoje = useHoje();
+  const hojeDaCarga = useRef(hoje);
+
+  // Antes dos efeitos comuns: a carga da virada do dia já lê o hoje novo.
+  useLayoutEffect(() => {
+    hojeDaCarga.current = hoje;
+  }, [hoje]);
 
   const recarregar = useCallback((): Promise<void> => {
     pedido.current?.abort();
     const controle = new AbortController();
     pedido.current = controle;
 
-    return backlogService.listar(controle.signal).then(
+    return backlogService.listar(hojeDaCarga.current, controle.signal).then(
       (colunas) => {
         if (!controle.signal.aborted) {
           setCarga({ colunas, falhou: false });
@@ -56,7 +69,7 @@ export function ProvedorBacklog({ children }: { children: ReactNode }) {
     return () => {
       pedidos.current?.abort();
     };
-  }, [recarregar]);
+  }, [recarregar, hoje]);
 
   const valor = useMemo<ValorBacklog>(
     () => ({

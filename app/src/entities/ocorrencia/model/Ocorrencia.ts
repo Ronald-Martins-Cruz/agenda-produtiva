@@ -1,3 +1,4 @@
+import { OrigemBacklog } from "@/entities/tarefa";
 import { dataCivil, type DataCivil } from "@/shared/lib/data-civil";
 import { minutosDaHora } from "@/shared/lib/hora";
 
@@ -17,6 +18,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * (fase 28): a da edição "Esta tarefa", se houver; senão, a da tarefa. Toda
  * tarefa tem uma (fase 27). `naoFeita` é o "Não fiz" (fase 33): a tarefa
  * fechada sem ser feita, que nunca vem junto com `concluida` (a API garante).
+ * `origemBacklog` é o item do backlog de onde a tarefa veio (fase 47), ou
+ * `null`.
  *
  * `GET /ocorrencias` traz também, antes das outras, as da véspera de `de` que
  * atravessam a meia-noite (handoff 21): só a grade do Dia e da Semana as usa,
@@ -36,6 +39,7 @@ export class Ocorrencia {
     public readonly concluida: boolean,
     public readonly naoFeita: boolean,
     public readonly repetida: boolean,
+    public readonly origemBacklog: OrigemBacklog | null,
   ) {}
 
   /** Identidade estável na lista: a tarefa e, numa série, a data original. */
@@ -87,6 +91,7 @@ export class Ocorrencia {
     concluida,
     naoFeita,
     repetida,
+    origemBacklog,
   }: any): Ocorrencia {
     const original: unknown = dataOriginal ?? null;
     const horario: unknown = hora ?? null;
@@ -104,6 +109,7 @@ export class Ocorrencia {
       Boolean(concluida),
       Boolean(naoFeita),
       Boolean(repetida),
+      OrigemBacklog.ouNulo(origemBacklog),
     );
   }
   /* eslint-enable @typescript-eslint/no-explicit-any */

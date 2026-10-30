@@ -8,7 +8,9 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
 - `Tarefa` e `Repeticao` (classes com `deObjeto`): a resposta de
   `GET /tarefas/:id`. Numa série, `data` é o início e `concluida` é sempre
   `false`. `horaFim` (fase 25) é o término, `null` sem hora. `categoriaId`
-  (fase 27) é a categoria, sempre presente. `Repeticao` achata a união da API: `frequencia`, `intervalo`,
+  (fase 27) é a categoria, sempre presente. `origemBacklog` (fase 49;
+  `OrigemBacklog` `{ id, criadoEm }`, também na `Ocorrencia`) é o item do
+  backlog de onde a tarefa veio, com a entrada dele, ou `null`. `Repeticao` achata a união da API: `frequencia`, `intervalo`,
   `diasSemana` (só na semanal), `mensal` (só na mensal) e `termino`.
 - Tipos: `Escopo` (`"esta" | "seguintes" | "todas"`) e `ESCOPOS`,
   `RespostaEscopo` (`Escopo | "cancelado"`), `InicioTarefa` (`{ data, hora }`,

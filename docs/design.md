@@ -635,7 +635,9 @@ título tem a cor da tarefa (§5.3), e fica vazado (só a borda, na cor) na
 categoria, e o título não é riscado. A categoria vem numa linha com o
 quadradinho da cor e o caminho, "Saúde › Sono", ou só "Saúde" na tarefa
 direto na categoria; a categoria arquivada aparece com o nome dela, sem
-marca. O horário é o intervalo,
+marca. A tarefa agendada de um item do backlog (§5.13) tem, depois da
+categoria, a linha "Do backlog · entrou em 06/09/2026", com o dia em que o
+item entrou. O horário é o intervalo,
 "terça-feira, 6 de outubro · 14:00 – 16:30", com "(dia seguinte)" quando
 atravessa a meia-noite ("quarta-feira, 24 de junho · 23:00 – 07:00 (dia
 seguinte)"); sem hora, só a data. Aberta pela parte da manhã (§5.3), é a
@@ -653,7 +655,8 @@ compacto, os detalhes são uma folha pela base, como a criação (§5.5).
 ### 5.7 Página de edição
 
 Todos os campos, inclusive a repetição (atalhos e Personalizar). Salvar numa
-repetida pergunta o escopo (§3.1).
+repetida pergunta o escopo (§3.1). A tarefa agendada de um item do backlog
+não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
 
 - O início e o término são o mesmo par do popover rápido (§5.5), com o mesmo
   comportamento. A página abre com o término da ocorrência (o da edição "Esta
@@ -748,7 +751,9 @@ Depois de **excluir**, **mover**, **concluir ou desmarcar** e **marcar ou
 desmarcar o "Não fiz"**, um aviso no canto inferior esquerdo ("Tarefa
 excluída · Desfazer") fica 8 s na tela. Marcar o "Não fiz" avisa "Tarefa
 marcada como não feita", e desmarcá-lo, "Tarefa marcada como pendente";
-concluir uma "Não fiz" é concluir, com "Tarefa concluída".
+concluir uma "Não fiz" é concluir, com "Tarefa concluída". No Backlog
+(§5.13), concluir e excluir um item avisam "Item concluído" e "Item
+excluído", no mesmo canto, e o "Desfazer" recarrega o quadro.
 "Desfazer" volta exatamente ao estado anterior, inclusive nos escopos de
 repetida. Uma ação nova substitui o aviso. Só a última alteração pode ser
 desfeita.
@@ -993,6 +998,55 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
   dias divididos por 30, para baixo), "há 1 ano", "há 2 anos" (de 365,
   `DIAS_POR_ANO_DA_ESPERA`, em diante, por 365, para baixo). Os cartões vêm
   na ordem manual da lista, que a API guarda.
+- **A marca da agenda,** embaixo, no cartão do quadro, pela situação que a
+  API dá contra o hoje do navegador (o `GET /backlog` leva o `hoje`):
+  agendado, a data da tarefa ligada pendente, em azul ("qui, 08/10", ou
+  "qui, 08/10 · 14:00" com hora); atrasado, "Atrasado desde seg, 05/10", em
+  vermelho e mais forte; sem agenda, nada, ou a última tentativa, "Não fiz em
+  seg, 05/10", em cinza. O cartão concluído ou descartado não tem marca.
+- **O clique no cartão** (do quadro, dos concluídos ou dos descartados) abre
+  os **detalhes do item**, num diálogo ("Detalhes do item"):
+  - o título, a descrição, o peso (1 a 10) e a categoria ou subcategoria (o
+    campo da tarefa, §5.5, com as ativas da árvore), editáveis. "Salvar" só
+    se habilita com mudança e com o título válido (como o da criação), manda
+    só o que mudou e fecha; trocar para outra categoria raiz leva o item ao
+    fim da lista nova (a API). Com mudança não salva, as ações esperam o
+    "Salvar" ("Salve as mudanças antes das ações."), e fechar descarta;
+  - "Entrou em 24/09/2026 (há 12 dias)", a entrada pelo dia civil local,
+    com a espera do cartão;
+  - com uma tarefa ligada pendente, a marca dela e "Ver na agenda", que
+    leva à visão inicial (§5.12) no dia da tarefa;
+  - o **histórico**, o agendamento mais recente primeiro, cada um com o dia,
+    o horário e como ficou: "qui, 08/10 · 14:00 às 15:30 · agendado", "seg,
+    05/10 · atrasado", "seg, 05/10 · Não fiz", "sex, 02/10 · concluído"; sem
+    nenhum, "Ainda não foi agendado.". A tarefa ligada excluída sai dele;
+  - as ações, pela situação. No quadro: "Excluir", "Descartar", "Concluir"
+    e "Agendar"; com a tarefa ligada atrasada, também "Não fiz e agendar de
+    novo". Com uma tarefa ligada pendente, "Agendar" e "Descartar" ficam
+    desabilitados, e embaixo: "Com uma tarefa agendada, o item não se
+    descarta.". O descartado tem "Restaurar" e "Excluir"; o concluído,
+    "Excluir". Esc, o clique fora e "Fechar" fecham. Se a API recusa uma
+    ação, o aviso ("Não foi possível agendar o item.") fica na janela.
+- **"Agendar"** troca os detalhes pelo formulário ("Agendar"): a data (hoje,
+  ao abrir), "Dia inteiro" (marcado) e, sem ele, o Início e o Término do
+  popover rápido (§5.5), com as mesmas validações; "Cancelar" volta aos
+  detalhes. "Salvar" cria a tarefa ligada (o título, a descrição, o peso e a
+  categoria do item), fecha, e o cartão ganha a marca. Não tem aviso de
+  desfazer, como criar uma tarefa (§5.9), e fecha o aviso aberto.
+- **"Não fiz e agendar de novo"** abre o mesmo formulário, com esse nome;
+  "Salvar" marca "Não fiz" na atrasada, que fica no dia dela, e agenda a
+  nova, numa alteração só, sem aviso de desfazer.
+- **"Concluir"** leva o item aos concluídos (sem tarefa pendente, a API cria
+  a tarefa concluída hoje, que conta; com ela, conclui essa tarefa), com o
+  aviso "Item concluído · Desfazer" (§5.9). "Desfazer" o devolve ao quadro,
+  no lugar dele.
+- **"Descartar"** leva o item aos descartados, sem aviso de desfazer:
+  "Restaurar", nos detalhes do descartado, o devolve ao fim da lista (ou aos
+  concluídos, se uma tarefa ligada foi concluída enquanto ele estava
+  descartado; a API decide).
+- **"Excluir"** pede confirmação ("Excluir item?": o item e o histórico dele
+  saem do backlog, e as tarefas que ele teve na agenda ficam) e tira o item,
+  com o aviso "Item excluído · Desfazer"; "Desfazer" o devolve no lugar.
 - **"+ Adicionar um item",** no fim de cada lista, abre ali um campo de
   título. Enter ou "Adicionar" cria o item na categoria da lista, com peso 5
   (`PESO_PADRAO`); o item aparece no fim dela e o topo, com os números novos.
@@ -1029,11 +1083,13 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
   desfazer (decisão 15 da v3.1): arrasta-se de volta.
 
 O quadro é carregado ao abrir a tela, com os concluídos e os descartados, e
-de novo depois de cada ação. A regra (as listas, a ordem, os números do
-topo) é da API (§8.1); o app mostra e pede. O item novo sai do app com peso
-5, e a API também usa 5 quando o peso falta. Ainda não estão
-na tela: os detalhes do item, agendar, concluir, descartar e excluir, e a
-marca da agenda no cartão (fase 49); o arraste pelo toque (fase 51).
+de novo depois de cada ação e do "Desfazer" do aviso. A regra (as listas, a
+ordem, os números do topo, a situação do item e a da agenda, o que cada ação
+aceita) é da API (§8.1); o app mostra e pede. Concluir, desmarcar, o "Não
+fiz", excluir e desfazer uma tarefa ligada na Agenda também mudam o item
+(§2), e o quadro mostra isso ao abrir. O item novo sai do app com peso 5, e
+a API também usa 5 quando o peso falta. Ainda não está na tela o arraste
+pelo toque (fase 51).
 
 **Abaixo de `LARGURA_LAYOUT_LARGO_PX`** (§5.2), o quadro é o mesmo do largo,
 rolando na horizontal por dentro do painel, e a página não rola na

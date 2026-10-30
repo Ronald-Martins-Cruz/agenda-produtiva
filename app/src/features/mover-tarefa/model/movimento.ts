@@ -72,6 +72,7 @@ export function comMovimento(
           atual.concluida,
           atual.naoFeita,
           atual.repetida,
+          atual.origemBacklog,
         )
       : atual,
   );

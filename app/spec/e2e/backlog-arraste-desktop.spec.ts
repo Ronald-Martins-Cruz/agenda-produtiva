@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { arrastar, pressionarEAndar } from "./suporte/arrastar";
-import { PaginaBacklog, USUARIO_BACKLOG } from "./suporte/Backlog";
+import {
+  DialogoItemBacklog,
+  PaginaBacklog,
+  USUARIO_BACKLOG,
+} from "./suporte/Backlog";
 import { restaurarMassa } from "./suporte/massa";
 import { fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
@@ -303,6 +307,12 @@ test.describe("o clique no cartão", () => {
     await serie.contarCliques();
 
     await pressionarEAndar(page, serie.raiz, 4);
+    // O clique abre os detalhes do item (fase 49), modais: fechados, o
+    // cartão volta à vista.
+    const detalhes = new DialogoItemBacklog(page);
+    await expect(detalhes.dialogo).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(detalhes.dialogo).toHaveCount(0);
 
     expect(await serie.cliques()).toBe(1);
     await expect(pagina.fantasma).toHaveCount(0);
@@ -326,6 +336,12 @@ test.describe("o clique no cartão", () => {
     expect(pedidos).toEqual([]);
 
     await serie.raiz.click();
+    // O clique abre os detalhes do item (fase 49), modais: fechados, o
+    // cartão volta à vista.
+    const detalhes = new DialogoItemBacklog(page);
+    await expect(detalhes.dialogo).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(detalhes.dialogo).toHaveCount(0);
     expect(await serie.cliques()).toBe(1);
   });
 });

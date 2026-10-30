@@ -2,6 +2,7 @@ export {
   duracaoDoHorario,
   ESCOPOS,
   horarioValido,
+  OrigemBacklog,
   Repeticao,
   Tarefa,
   terminoPadrao,

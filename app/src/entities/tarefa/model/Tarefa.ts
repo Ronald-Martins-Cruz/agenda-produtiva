@@ -1,5 +1,6 @@
 import { dataCivil, type DataCivil } from "@/shared/lib/data-civil";
 
+import { OrigemBacklog } from "./OrigemBacklog";
 import { Repeticao } from "./Repeticao";
 
 /**
@@ -22,6 +23,8 @@ export class Tarefa {
     public readonly categoriaId: number,
     public readonly concluida: boolean,
     public readonly repeticao: Repeticao | null,
+    /** O item do backlog de onde a tarefa veio (fase 47), ou `null`. */
+    public readonly origemBacklog: OrigemBacklog | null,
   ) {}
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -36,6 +39,7 @@ export class Tarefa {
     categoriaId,
     concluida,
     repeticao,
+    origemBacklog,
   }: any): Tarefa {
     const horario: unknown = hora ?? null;
     const termino: unknown = horaFim ?? null;
@@ -51,6 +55,7 @@ export class Tarefa {
       Number(categoriaId),
       Boolean(concluida),
       regra === null ? null : Repeticao.deObjeto(regra),
+      OrigemBacklog.ouNulo(origemBacklog),
     );
   }
   /* eslint-enable @typescript-eslint/no-explicit-any */

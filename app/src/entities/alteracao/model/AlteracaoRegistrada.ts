@@ -3,6 +3,8 @@
  * texto por ela: "Tarefa excluída", "Tarefa concluída"...). Criar e editar
  * também gravam alteração na API, mas não mostram desfazer (design §5.9).
  * `marcarNaoFeita` e `desmarcarNaoFeita` são o "Não fiz" (fase 34).
+ * `concluirItem` e `excluirItem` são o "Concluir" e o "Excluir" de um item
+ * do backlog (fase 49); agendar um item cria uma tarefa (`criar`).
  */
 export type AcaoAlteracao =
   | "criar"
@@ -12,7 +14,9 @@ export type AcaoAlteracao =
   | "marcarNaoFeita"
   | "desmarcarNaoFeita"
   | "mover"
-  | "excluir";
+  | "excluir"
+  | "concluirItem"
+  | "excluirItem";
 
 /** A última alteração feita nesta tela: o `alteracaoId` da API e a ação. */
 export type AlteracaoRegistrada = {

@@ -22,7 +22,8 @@ type PropsPaginaEditarTarefa = {
 /**
  * A página de edição de uma tarefa que existe (`/tarefas/:id/editar`):
  * carrega a tarefa (e a ocorrência, numa série) e abre o formulário com os
- * campos dela. Salvar numa ocorrência de série pergunta o escopo.
+ * campos dela. Salvar numa ocorrência de série pergunta o escopo. A tarefa
+ * agendada de um item do backlog não oferece a repetição (fase 49).
  */
 export function PaginaEditarTarefa({
   tarefaId,
@@ -62,6 +63,7 @@ export function PaginaEditarTarefa({
         horaSugerida,
       )}
       voltar={voltar}
+      doBacklog={carga.tarefa.origemBacklog !== null}
     />
   );
 }

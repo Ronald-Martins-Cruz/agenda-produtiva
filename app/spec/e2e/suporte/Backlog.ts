@@ -7,9 +7,11 @@ import {
 } from "@playwright/test";
 
 import type { PontoDeArraste } from "./arrastar";
+import { CampoCategoria } from "./CampoCategoria";
 import { Casca } from "./Casca";
 import type { CorDaPaleta } from "./PaginaCategorias";
 import { lerTokenDaCategoria } from "./cor";
+import { lerPortas } from "./portas";
 import { segurarResposta, type RespostaSegura } from "./rede";
 
 /**
@@ -38,12 +40,23 @@ export class CartaoBacklog {
   readonly etiqueta: Locator;
   readonly peso: Locator;
   readonly espera: Locator;
+  /**
+   * A marca da agenda (fase 49): "qui, 08/10 · 14:00" (agendado), "Atrasado
+   * desde seg, 05/10" ou "Não fiz em seg, 05/10"; sem agenda, não há.
+   */
+  readonly marca: Locator;
 
   constructor(readonly raiz: Locator) {
     this.titulo = raiz.getByRole("heading", { level: 3 });
     this.etiqueta = raiz.getByTestId("etiqueta-subcategoria");
     this.peso = raiz.getByTestId("peso-do-item");
     this.espera = raiz.getByTestId("espera-do-item");
+    this.marca = raiz.getByTestId("marca-da-agenda");
+  }
+
+  /** O clique no cartão abre os detalhes do item (fase 49). */
+  async abrir(): Promise<void> {
+    await this.titulo.click();
   }
 
   /** O título está riscado (`text-decoration-line: line-through`). */
@@ -77,9 +90,9 @@ export class CartaoBacklog {
   }
 
   /**
-   * Passa a contar os `click` que chegam ao cartão. Enquanto os detalhes do
-   * item (fase 49) não existem, é o jeito de ver que o clique passa e que o
-   * do fim de um arraste é engolido.
+   * Passa a contar os `click` que chegam ao cartão: o jeito de ver que o
+   * clique passa e que o do fim de um arraste é engolido. O clique também abre
+   * os detalhes do item (fase 49), que são modais: feche-os antes de ler.
    */
   async contarCliques(): Promise<void> {
     await this.raiz.evaluate((cartao) => {
@@ -373,5 +386,203 @@ export class PaginaBacklog {
   /** Quanto o quadro rolou para o lado, em px. */
   async rolagemDoQuadro(): Promise<number> {
     return this.quadro.evaluate((quadro) => quadro.scrollLeft);
+  }
+}
+
+/** Os nomes da janela dos detalhes em cada etapa (fase 49). */
+const NOME_DOS_DETALHES = "Detalhes do item";
+const NOME_DO_AGENDAMENTO = /^(Agendar|Não fiz e agendar de novo)$/;
+const NOME_DA_EXCLUSAO = "Excluir item?";
+
+/**
+ * Os detalhes de um item (fase 49), abertos pelo clique no cartão: o `dialog`
+ * "Detalhes do item", com o título, a descrição, o peso e a categoria
+ * editáveis e "Salvar"; "Entrou em 24/09/2026 (há 12 dias)"; o histórico de
+ * agendamentos; e as ações. "Agendar" e "Não fiz e agendar de novo" trocam o
+ * conteúdo pelo formulário (o `dialog` passa a se chamar como a ação), e
+ * "Excluir" pela confirmação ("Excluir item?").
+ */
+export class DialogoItemBacklog {
+  readonly dialogo: Locator;
+  readonly titulo: Locator;
+  readonly descricao: Locator;
+  readonly peso: Locator;
+  readonly categoria: CampoCategoria;
+  readonly salvar: Locator;
+  readonly fechar: Locator;
+  /** "Entrou em 24/09/2026 (há 12 dias)". */
+  readonly entrada: Locator;
+  /** A lista do histórico, o agendamento mais recente primeiro. */
+  readonly historico: Locator;
+  readonly agendar: Locator;
+  readonly naoFizEAgendar: Locator;
+  readonly concluir: Locator;
+  readonly descartar: Locator;
+  readonly restaurar: Locator;
+  readonly excluir: Locator;
+  readonly verNaAgenda: Locator;
+  /** Por que "Descartar" está desabilitado (com uma tarefa agendada). */
+  readonly motivoDoDescarte: Locator;
+  /** A recusa de uma ação, em qualquer etapa da janela. */
+  readonly erro: Locator;
+  /** O formulário do agendamento ("Agendar" ou "Não fiz e agendar de novo"). */
+  readonly formulario: Locator;
+  readonly data: Locator;
+  readonly diaInteiro: Locator;
+  readonly inicio: Locator;
+  readonly termino: Locator;
+  readonly salvarAgendamento: Locator;
+  readonly cancelarAgendamento: Locator;
+  /** A confirmação de "Excluir". */
+  readonly confirmacao: Locator;
+  readonly confirmarExclusao: Locator;
+
+  constructor(readonly page: Page) {
+    const botao = (onde: Locator, nome: string): Locator =>
+      onde.getByRole("button", { name: nome, exact: true });
+    this.dialogo = page.getByRole("dialog", { name: NOME_DOS_DETALHES, exact: true });
+    this.titulo = this.dialogo.getByRole("textbox", { name: "Título", exact: true });
+    this.descricao = this.dialogo.getByRole("textbox", { name: "Descrição", exact: true });
+    this.peso = this.dialogo.getByRole("combobox", { name: "Peso", exact: true });
+    this.categoria = new CampoCategoria(page, this.dialogo);
+    this.salvar = botao(this.dialogo, "Salvar");
+    this.fechar = botao(this.dialogo, "Fechar");
+    this.entrada = this.dialogo.getByText(/^Entrou em /);
+    this.historico = this.dialogo.getByRole("list", {
+      name: "Histórico de agendamentos",
+      exact: true,
+    });
+    this.agendar = botao(this.dialogo, "Agendar");
+    this.naoFizEAgendar = botao(this.dialogo, "Não fiz e agendar de novo");
+    this.concluir = botao(this.dialogo, "Concluir");
+    this.descartar = botao(this.dialogo, "Descartar");
+    this.restaurar = botao(this.dialogo, "Restaurar");
+    this.excluir = botao(this.dialogo, "Excluir");
+    this.verNaAgenda = botao(this.dialogo, "Ver na agenda");
+    this.motivoDoDescarte = this.dialogo.getByText(
+      "Com uma tarefa agendada, o item não se descarta.",
+      { exact: true },
+    );
+    this.erro = page.getByRole("dialog").getByRole("alert");
+    this.formulario = page.getByRole("dialog", { name: NOME_DO_AGENDAMENTO });
+    this.data = this.formulario.getByLabel("Data", { exact: true });
+    this.diaInteiro = this.formulario.getByRole("checkbox", {
+      name: "Dia inteiro",
+      exact: true,
+    });
+    this.inicio = this.formulario.getByLabel("Início", { exact: true });
+    this.termino = this.formulario.getByLabel("Término", { exact: true });
+    this.salvarAgendamento = botao(this.formulario, "Salvar");
+    this.cancelarAgendamento = botao(this.formulario, "Cancelar");
+    this.confirmacao = page.getByRole("dialog", { name: NOME_DA_EXCLUSAO, exact: true });
+    this.confirmarExclusao = botao(this.confirmacao, "Excluir");
+  }
+
+  /**
+   * Os textos das linhas do histórico, na ordem da tela, depois que ele
+   * chega (os detalhes o pedem ao abrir).
+   */
+  async linhasDoHistorico(): Promise<string[]> {
+    await expect(this.historico).toBeVisible();
+    return this.historico.getByRole("listitem").allTextContents();
+  }
+
+  /**
+   * Preenche o formulário aberto (a data e, com `horario`, o início e o
+   * término, sem "Dia inteiro"), salva e espera a janela fechar.
+   */
+  async agendarPara(
+    data: string,
+    horario?: { inicio: string; termino: string },
+  ): Promise<void> {
+    await expect(this.formulario).toBeVisible();
+    await this.data.fill(data);
+    if (horario !== undefined) {
+      await this.diaInteiro.uncheck();
+      await this.inicio.fill(horario.inicio);
+      await this.termino.fill(horario.termino);
+    }
+    await this.salvarAgendamento.click();
+    await expect(this.page.getByRole("dialog")).toHaveCount(0);
+  }
+}
+
+/** Um item como o `GET /backlog` o dá, só com o que os specs usam. */
+type ItemCru = { id: number; titulo: string };
+type ColunaCrua = { itens: ItemCru[]; concluidos?: ItemCru[]; descartados?: ItemCru[] };
+type Resposta = { ok: boolean; status: number; corpo: unknown };
+
+/**
+ * A API chamada de dentro da página, com a sessão de quem entrou (o `fetch`
+ * do app), para montar o que um cenário pede e a tela não monta sozinha: a
+ * tarefa ligada atrasada (agendada antes de hoje) e a "Não fiz". Chame depois
+ * de `entrar`, e recarregue a tela depois.
+ */
+export class ApiDoBacklog {
+  private readonly base = `http://localhost:${String(lerPortas().api)}`;
+
+  constructor(private readonly page: Page) {}
+
+  private async pedir(caminho: string, metodo = "GET", corpo?: unknown): Promise<unknown> {
+    const resposta: Resposta = await this.page.evaluate(
+      async ({ url, metodo, corpo }) => {
+        const res = await fetch(url, {
+          method: metodo,
+          credentials: "include",
+          headers: corpo === undefined ? {} : { "Content-Type": "application/json" },
+          body: corpo === undefined ? null : JSON.stringify(corpo),
+        });
+        const texto = await res.text();
+        return {
+          ok: res.ok,
+          status: res.status,
+          corpo: texto === "" ? null : (JSON.parse(texto) as unknown),
+        };
+      },
+      { url: `${this.base}${caminho}`, metodo, corpo },
+    );
+    if (!resposta.ok) {
+      throw new Error(`${metodo} ${caminho} respondeu ${String(resposta.status)}`);
+    }
+    return resposta.corpo;
+  }
+
+  /** O id do item com o título, em qualquer situação. */
+  async idDoItem(titulo: string): Promise<number> {
+    const colunas = (await this.pedir(
+      "/backlog?incluirConcluidos=true&incluirDescartados=true",
+    )) as ColunaCrua[];
+    const item = colunas
+      .flatMap((coluna) => [
+        ...coluna.itens,
+        ...(coluna.concluidos ?? []),
+        ...(coluna.descartados ?? []),
+      ])
+      .find((cru) => cru.titulo === titulo);
+    if (item === undefined) {
+      throw new Error(`Item não encontrado: ${titulo}`);
+    }
+    return item.id;
+  }
+
+  /** Agenda o item (`POST /backlog/itens/:id/agendar`); devolve o id da tarefa. */
+  async agendar(
+    titulo: string,
+    horario: { data: string; hora?: string; horaFim?: string },
+  ): Promise<number> {
+    const id = await this.idDoItem(titulo);
+    const corpo = (await this.pedir(
+      `/backlog/itens/${String(id)}/agendar`,
+      "POST",
+      horario,
+    )) as { tarefa: { id: number } };
+    return corpo.tarefa.id;
+  }
+
+  /** Marca "Não fiz" na tarefa (`PUT /tarefas/:id/nao-feita`). */
+  async marcarNaoFeita(tarefaId: number): Promise<void> {
+    await this.pedir(`/tarefas/${String(tarefaId)}/nao-feita`, "PUT", {
+      naoFeita: true,
+    });
   }
 }

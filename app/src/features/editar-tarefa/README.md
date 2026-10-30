@@ -8,7 +8,9 @@ do popover rápido; fase 27), peso e descrição, com o "×" de fechar e
 "Salvar". A mesma
 página cria uma tarefa nova com todos os campos (o "Mais opções" do popover
 rápido). O app só mostra e pede: a regra da repetição e dos escopos é da
-API.
+API. A tarefa agendada de um item do backlog (`tarefa.origemBacklog`, fase
+49) não se repete: no lugar do seletor, "Tarefas do backlog não se
+repetem." (`_SemRepeticao`), e o `PATCH` nunca leva a `repeticao`.
 
 ## Interface pública
 

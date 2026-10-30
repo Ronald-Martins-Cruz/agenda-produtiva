@@ -285,6 +285,71 @@ lugares que ainda dizem "três telas".
 
 ---
 
+## Fase 49 — Detalhes do item, agendamento e ciclo de vida na tela
+
+**Os detalhes são um diálogo só, com etapas.** "Agendar", "Não fiz e
+agendar de novo" e "Excluir item?" trocam o conteúdo do mesmo `Dialog`, e o
+nome da janela muda junto. Esc e o clique fora fecham tudo; "Cancelar" volta
+aos detalhes. Para a 51, a folha do compacto é trocar o `Dialog` por `Sheet`
+no `_DialogoAberto`.
+
+**"Salvar" fecha a janela, e com mudança não salva as ações ficam
+desabilitadas** ("Salve as mudanças antes das ações."). Um Agendar com a
+edição pendente levaria o título antigo para a tarefa.
+
+**As ações seguem a situação do item.** O do quadro tem Agendar, Concluir,
+Descartar e Excluir. Com a ligada pendente, Agendar fica desabilitado, e
+com a ligada atrasada aparece também "Não fiz e agendar de novo". O
+concluído só tem Excluir: volta ao quadro pelo desmarcar ou pelo desfazer
+da tarefa, como a 46 diz. O descartado tem Restaurar e Excluir. Os campos
+se editam em qualquer situação, porque o `PATCH` aceita.
+
+**O Agendar não troca o peso nem a subcategoria** (subcoordenador, depois
+da revisão). O escopo §4 previa isso no formulário, e a API da 47 aceita
+`peso` e `categoriaId` no agendar, mas o contrato da 49 (item 2) só pedia a
+data e o horário. A tarefa leva o peso e a categoria do item, que se trocam
+antes, nos detalhes; na Agenda, depois, a tarefa se edita como qualquer
+outra. Fica como pendência, se o uso pedir.
+
+**Agendar e reagendar registram a alteração como `"criar"`.** Não têm
+desfazer na tela e fecham o aviso aberto, como criar uma tarefa (decisão da
+47). Concluir e Excluir ganharam as ações `"concluirItem"` e
+`"excluirItem"`, com "Item concluído · Desfazer" e "Item excluído ·
+Desfazer". O aviso de desfazer passou a funcionar fora da Agenda
+(`AvisoDoCantoDaTela({ recarregar })`), e no Backlog o "Desfazer" recarrega
+o quadro.
+
+**O formulário do Agendar abre em hoje, com "Dia inteiro" marcado**, porque
+o item não tem hora. Desmarcar põe a próxima hora cheia e 1 h, como a
+criação. "Ver na agenda" abre a visão inicial das Preferências no dia da
+tarefa.
+
+**A tarefa e a ocorrência só ganharam `origemBacklog`** (`{ id, criadoEm }`),
+sem o `itemBacklogId` que o contrato citava: o `origemBacklog.id` é o mesmo
+número, e nada no app usa o outro.
+
+**A marca do cartão vem da API.** O app manda o `hoje` do navegador em todo
+`GET /backlog` e mostra a `situacaoAgendamento`: o agendado na cor primária,
+o atrasado em vermelho e mais forte, o "Não fiz em" esmaecido. O cartão fora
+do quadro não tem marca, como não tem espera.
+
+**O clique no cartão chega por contexto** (`ProvedorAbrirItem`, na rota), e
+não por uma prop que desce pelo quadro, para não mexer no `QuadroBacklog` e
+nas listas que a 50 mudava ao mesmo tempo. O clique fica no `li`, e não num
+`button` em volta do cartão, que tiraria o papel de `heading` do título.
+
+**Caminhos do contrato que não existiam:** o handoff da v1
+`09-detalhes-tarefa.md` (é o `12-criar-detalhes.md`), a feature
+`aviso-desfazer` (é `desfazer-tarefa`) e o page object `DetalhesTarefa.ts` (é
+`PopoverDetalhes.ts`). O exemplo "qui, 31/10" cai num sábado em 2026; os
+cenários usam outras datas.
+
+**O `design.md` foi atualizado:** a §5.13 (o clique no cartão, a marca, os
+detalhes e as ações), e uma ou duas frases na §5.6 (o "Do backlog · entrou
+em…"), na §5.7 (a tarefa do backlog não se repete) e na §5.9.
+
+---
+
 ## Fase 50 — Arrastar cartões no desktop
 
 **Ao soltar, o quadro muda na hora e a API confirma** (subcoordenador). O

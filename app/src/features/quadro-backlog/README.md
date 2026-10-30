@@ -7,6 +7,8 @@ rota monta acima.
 
 ## Interface pública (`@/features/quadro-backlog`)
 
+- `<ProvedorAbrirItem aoAbrirItem>` (fase 49): em volta do `QuadroBacklog`, diz o que o clique num cartão faz
+  (a rota abre os detalhes do item). Sem ele, o cartão não abre nada.
 - `<QuadroBacklog />`: o quadro, no painel principal (`section` "Quadro do backlog", `min-h-0 flex-1`). Quando as
   listas não cabem, rola na horizontal por dentro (`overflow-x-auto`), e a página não. Se a última carga falhou
   (`useBacklog().falhou`), o aviso "Não foi possível carregar o backlog." (`alert`) fica acima dele, com as
@@ -24,8 +26,10 @@ rota monta acima.
   `espera-do-item`, pelo `esperaDesde` com o `useHoje()`). Com `fora` (concluído ou descartado), esmaecido
   (sem fundo, o texto em `text-muted-foreground`), com o título riscado e sem a espera. Com `aoPressionar` (só
   os do quadro), leva `data-cartao-backlog` e `select-none`; `arrastado` o esmaece (`opacity-40`) e `queda`
-  põe a linha do ponto de inserção antes ou depois dele. A fase 49 põe o clique que abre os detalhes (no
-  `onClick`, ver "O arraste"), e a marca da agenda.
+  põe a linha do ponto de inserção antes ou depois dele. O clique (fase 49, no `onClick`, ver "O arraste")
+  chama o `aoAbrirItem` do `ProvedorAbrirItem` (lido por contexto, `_contextoAbrirItem`, pelo `_useAbrirItem`),
+  e o do quadro tem, embaixo, a marca da agenda (`_MarcaDaAgenda`, `data-testid="marca-da-agenda"`, pelo
+  `marcaDaAgenda` de `@/entities/backlog`).
 - `_AdicionarItem`: o botão "Adicionar um item", que vira o `_FormularioNovoItem` (o campo "Título do item" e o
   botão "Adicionar"). Enter ou "Adicionar" chama `backlogService.criar({ titulo, categoriaId: coluna.id, peso:
   PESO_PADRAO })` e o `recarregar()`; o campo fica aberto e vazio. Esc e o clique fora (`_useCliqueFora`, um
@@ -63,9 +67,9 @@ importa outra): o motor, a loja do fantasma e o clique engolido são cópias enx
    reordenar espera, outro arraste não começa. Sem desfazer: arrasta-se de volta.
 6. Esc, `pointercancel`, a janela perder o foco e o ponteiro andar sem o botão principal cancelam, sem
    rede. O `click` que o navegador manda ao soltar (ou cancelar) um arraste é engolido na captura da janela
-   (`_useEngolirClique`); o próximo `pointerdown` desarma. **Para a 49:** ligue a abertura dos detalhes no
-   `onClick` do cartão (o `click` do React), e não no `pointerdown` nem no `pointerup`, e não chame
-   `preventDefault` no `pointerdown`: assim o clique sem arraste abre, e o do fim de um arraste não.
+   (`_useEngolirClique`); o próximo `pointerdown` desarma. A abertura dos detalhes (fase 49) está no
+   `onClick` do cartão (o `click` do React, `_useAbrirItem`), e não no `pointerdown` nem no `pointerup`, e
+   nada chama `preventDefault` no `pointerdown`: o clique sem arraste abre, e o do fim de um arraste não.
 
 ## Segmentos
 

@@ -32,7 +32,10 @@ clique fora e Fechar fecham.
     depois do título, a linha "Não fiz" com o ✕ (`MarcaNaoFiz` de
     `@/entities/ocorrencia`). A categoria sai de
     `useCategoriaDaTarefa` de `@/entities/categoria`; sem ela (as categorias
-    ainda não chegaram), a linha não aparece;
+    ainda não chegaram), a linha não aparece. Na tarefa agendada de um item
+    do backlog (`ocorrencia.origemBacklog`, fase 49), depois da categoria,
+    "Do backlog · entrou em 06/09/2026" (`_OrigemNoBacklog`, com o
+    `dataDaEntrada` de `@/entities/backlog`);
   - "Não fiz" (ou "Desmarcar 'Não fiz'", na "Não fiz") ao lado de "Marcar
     como concluída" / "Marcar como não concluída" (`_AcoesDaSituacao`),
     "Editar tarefa", "Excluir tarefa" e "Fechar". O "Não fiz" vai a

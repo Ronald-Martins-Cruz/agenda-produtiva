@@ -9,6 +9,8 @@ export const NAO_SE_REPETE = "Não se repete";
 export const PERSONALIZAR = "Personalizar…";
 export const ERRO_AO_SALVAR = "Não foi possível salvar a tarefa.";
 export const ERRO_AO_CARREGAR = "Não foi possível carregar a tarefa.";
+/** No lugar da repetição, na tarefa agendada de um item do backlog (fase 49). */
+export const SEM_REPETICAO_NO_BACKLOG = "Tarefas do backlog não se repetem.";
 
 /** A unidade do "Repetir a cada", no singular e no plural. */
 export const UNIDADES: Record<FrequenciaRepeticao, readonly [string, string]> = {

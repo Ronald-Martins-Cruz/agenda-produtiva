@@ -30,6 +30,8 @@ type PropsEdicaoTarefa = {
   inicial: Formulario;
   /** O caminho da agenda de onde a página foi aberta, ou `null`. */
   voltar: string | null;
+  /** A tarefa veio de um item do backlog (fase 49): sem a repetição. */
+  doBacklog?: boolean;
 };
 
 /**
@@ -38,7 +40,7 @@ type PropsEdicaoTarefa = {
  * com mudança não salva (na tarefa nova, também com o título que veio
  * digitado do popover rápido).
  */
-export function EdicaoTarefa({ nome, alvo, inicial, voltar }: PropsEdicaoTarefa) {
+export function EdicaoTarefa({ nome, alvo, inicial, voltar, doBacklog = false }: PropsEdicaoTarefa) {
   const [base] = useState(inicial);
   const [formulario, setFormulario] = useState(inicial);
   const [personalizando, setPersonalizando] = useState(false);
@@ -68,6 +70,7 @@ export function EdicaoTarefa({ nome, alvo, inicial, voltar }: PropsEdicaoTarefa)
         escolhaInicial={base.escolha}
         podeSalvar={dados !== null && etapa.tipo === "parado"}
         falhou={salvamento.falhou}
+        doBacklog={doBacklog}
         alterar={alterar}
         aoMudarData={(data) => {
           setFormulario((atual) => comData(atual, data));

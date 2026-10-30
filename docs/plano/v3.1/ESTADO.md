@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** fase 49 (vaga 1) · **Vagas:** 1 em uso, 2 e 3 livres
-**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 50
+**Em andamento:** nenhuma (49 integrada; 51 pronta) · **Vagas:** 1, 2 e 3 livres
+**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 49
 
 ---
 
@@ -39,8 +39,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | `6e23c08` | [46](handoffs/46-api-backlog.md) |
 | 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ✅ concluída | —    | `1f9502e` | [47](handoffs/47-api-agendamento.md) |
 | 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | `a299350` | [48](handoffs/48-casca-e-quadro.md) |
-| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | 🔄 em andamento | 1    | —      | —       |
-| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ✅ concluída | —    | —      | [50](handoffs/50-arrastar-desktop.md) |
+| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ✅ concluída | —    | —      | [49](handoffs/49-detalhes-e-agendamento.md) |
+| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ✅ concluída | —    | `2cd3c3d` | [50](handoffs/50-arrastar-desktop.md) |
 | 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ⬜ a fazer | —    | —      | —       |
 | 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ⬜ a fazer | —    | —      | —       |
 
@@ -76,7 +76,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 49   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -122,12 +122,8 @@ foi resolvido, a partir do relatório do subcoordenador)*
   do protocolo, que mexe só em `.md`. Como o código era o mesmo verificado, o
   coordenador não repetiu a verificação, de acordo com o aviso da sessão que
   fez o ajuste.
-- **A marca da agenda no cartão** (fase 48, para a 49): o cartão da 48 ainda
-  não mostra se o item está agendado, atrasado ou com "Não fiz em". A 47 põe
-  `tarefaAgendada` e `ultimaNaoFeita` em todo item, e `situacaoAgendamento`
-  quando o `GET /backlog` recebe `hoje`. O contrato da 49 (itens 7 e 8),
-  conciliado pela 47 no rebase, diz que o app desenha a marca e manda o
-  `hoje`.
+- **A marca da agenda no cartão** (fase 48): resolvida na 49, que desenha a
+  marca e manda o `hoje` do navegador no `GET /backlog`.
 - **O desfazer numa tarefa ligada desfaz junto um descartar ou restaurar
   feito no meio** (fase 47, revisor): esses dois não gravam no diário, e o
   desfazer devolve a situação do item que está na imagem. Só acontece se o
@@ -153,13 +149,27 @@ foi resolvido, a partir do relatório do subcoordenador)*
   um reordenar faz o cartão voltar ao lugar antigo por um instante.
 - **Sem cenário** (fase 50): o filtro do mouse (`pointerType`) e o
   cancelamento por `blur` ou por `pointermove` sem botão.
-- **Conflito esperado no rebase da 49** (fase 50): `_CartaoItem.tsx` (no
-  limite de complexidade), `QuadroBacklog.tsx`, `_ColunaDoQuadro.tsx`,
-  `BacklogService.ts` e `Backlog.ts`. Os dois lados só acrescentam. A 50
-  pediu à 49 que os detalhes abram no `onClick` do cartão, com um spec do
-  clique que abre e do arraste que não abre (repassado à 49).
+- **A conciliação da 49 com a 50** (fase 49): a 49 fez o rebase sobre a 50 e
+  ficou com os dois lados. O clique do cartão saiu para o hook
+  `_useAbrirItem` (`onClick`), e o `_CartaoItem` segue no limite de
+  complexidade (10). Um cenário confere que o clique abre os detalhes e o
+  arraste não abre. Dois cenários da 50 em `backlog-arraste-desktop.spec.ts`
+  passaram a fechar o diálogo depois do clique, sem mudar o que afirmam.
 - **Contrato da 51 emendado pela 50**: a rolagem nas bordas do quadro vale
   também para o arraste com o mouse.
+- **Para a 51** (fase 49): o diálogo de detalhes no compacto é o mesmo
+  `Dialog` centralizado. Trocá-lo por `Sheet` no `_DialogoAberto.tsx`,
+  mantendo os nomes das etapas. O toque longo também precisa engolir o
+  clique, senão soltar o cartão abre os detalhes.
+- **O Agendar não troca o peso nem a subcategoria** (fase 49): o escopo §4
+  previa, e a API da 47 aceita `peso` e `categoriaId` no agendar, mas o
+  contrato só pedia data e horário (`decisoes.md`). Fazer só se o uso pedir.
+- **A saída do item não aparece nos detalhes** (fase 49, revisor): o
+  concluído e o descartado não mostram o `concluidoEm` nem o `descartadoEm`,
+  que já vêm no item. A decisão 2 do escopo fala da saída no histórico; o
+  contrato não pedia.
+- **A etapa "Detalhes do item" não tem `DialogTitle`** (fase 49): o nome vem
+  do `aria-label`, e o Radix avisa no console, como nas folhas da v3.
 - **A carga do quadro cresce com o uso** (fase 48, revisor): o quadro sempre
   pede todos os concluídos e descartados. Se a tela ficar lenta, as seções
   passam a buscar só ao abrir.

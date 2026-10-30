@@ -31,14 +31,16 @@ function ehReordenar(url: string): boolean {
 
 /**
  * Um cartão do quadro (um `listitem`): o título (`h3`), a subcategoria como
- * etiqueta, o peso ("5 pts") e há quanto tempo o item espera ("há 12 dias").
- * Nos concluídos e nos descartados, o título vem riscado.
+ * etiqueta, o peso ("5 pts"), a data da entrada ("24/09/2026") e há quanto
+ * tempo o item espera ("há 12 dias"). Nos concluídos e nos descartados, o
+ * título vem riscado.
  */
 export class CartaoBacklog {
   readonly titulo: Locator;
   /** A subcategoria do item; o item da própria categoria não tem. */
   readonly etiqueta: Locator;
   readonly peso: Locator;
+  readonly entrada: Locator;
   readonly espera: Locator;
   /**
    * A marca da agenda (fase 49): "qui, 08/10 · 14:00" (agendado), "Atrasado
@@ -50,6 +52,7 @@ export class CartaoBacklog {
     this.titulo = raiz.getByRole("heading", { level: 3 });
     this.etiqueta = raiz.getByTestId("etiqueta-subcategoria");
     this.peso = raiz.getByTestId("peso-do-item");
+    this.entrada = raiz.getByTestId("entrada-do-item");
     this.espera = raiz.getByTestId("espera-do-item");
     this.marca = raiz.getByTestId("marca-da-agenda");
   }

@@ -1010,8 +1010,9 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
   quadro e, daí, rola por dentro.
 - **O cartão** traz o título e, embaixo, a subcategoria como etiqueta
   ("Sono"; o item da própria categoria não tem), o peso ("5 pts", "1 pt") e
-  há quanto tempo o item espera, desde a entrada, pelo dia civil local dela
-  contra o hoje do navegador: "hoje" (também se a entrada é depois de hoje,
+  a entrada, pelo dia civil local dela ("24/09/2026"), seguida de há quanto
+  tempo o item espera, contra o hoje do navegador ("24/09/2026 · há 12
+  dias"): "hoje" (também se a entrada é depois de hoje,
   com o relógio do navegador atrasado), "há 1 dia", "há 12 dias" (até 29),
   "há 1 mês", "há 3 meses" (de 30 dias, `DIAS_POR_MES_DA_ESPERA`, a 364, os
   dias divididos por 30, para baixo), "há 1 ano", "há 2 anos" (de 365,
@@ -1079,7 +1080,7 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
 - **No fim de cada lista,** abaixo do "+ Adicionar um item", "Concluídos (N)"
   e "Descartados (N)", recolhidos. Cada um mostra e esconde os cartões dos
   que saíram do quadro (o mais recente primeiro), esmaecidos, com o título
-  riscado e sem o tempo de espera. Com N = 0, o botão fica desabilitado, e
+  riscado e sem a entrada e o tempo de espera. Com N = 0, o botão fica desabilitado, e
   a seção, recolhida.
 - **Se a carga falha** (ao abrir a tela, ou ao recarregar depois de uma
   ação), "Não foi possível carregar o backlog." aparece acima das listas,

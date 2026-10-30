@@ -1,6 +1,11 @@
 import type { PointerEvent as EventoPonteiro } from "react";
 
-import { esperaDesde, textoDaEspera, type ItemBacklog } from "@/entities/backlog";
+import {
+  dataDaEntrada,
+  esperaDesde,
+  textoDaEspera,
+  type ItemBacklog,
+} from "@/entities/backlog";
 import { useHoje } from "@/shared/hooks";
 import { cn } from "@/shared/lib/tailwind";
 
@@ -14,7 +19,8 @@ type PropsCartaoItem = {
   item: ItemBacklog;
   /**
    * O item saiu do quadro (concluído ou descartado): o cartão vem esmaecido,
-   * com o título riscado, e sem o tempo de espera, que é de quem ainda espera.
+   * com o título riscado, e sem a entrada e o tempo de espera, que são de
+   * quem ainda espera.
    */
   fora?: boolean;
   /**
@@ -50,8 +56,8 @@ function classesDoCartao(
 
 /**
  * Um cartão do quadro, como os do Trello: o título e, embaixo, a
- * subcategoria como etiqueta (quando o item é de uma), o peso e há quanto
- * tempo o item espera, desde a entrada, contra o "hoje" do navegador; no do
+ * subcategoria como etiqueta (quando o item é de uma), o peso, a data da
+ * entrada e há quanto tempo o item espera, contra o "hoje" do navegador; no do
  * quadro, a marca da agenda (fase 49). O clique abre os detalhes do item.
  */
 export function CartaoItem({
@@ -97,8 +103,12 @@ export function CartaoItem({
           {textoDoPeso(item.peso)}
         </span>
         {fora ? null : (
-          <span data-testid="espera-do-item" className="ml-auto">
-            {textoDaEspera(esperaDesde(item.criadoEm, hoje))}
+          <span className="ml-auto whitespace-nowrap">
+            <span data-testid="entrada-do-item">{dataDaEntrada(item.criadoEm)}</span>
+            {" · "}
+            <span data-testid="espera-do-item">
+              {textoDaEspera(esperaDesde(item.criadoEm, hoje))}
+            </span>
           </span>
         )}
       </div>

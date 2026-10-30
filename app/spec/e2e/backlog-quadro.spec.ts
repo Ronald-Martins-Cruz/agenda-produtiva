@@ -105,7 +105,7 @@ test.describe("as listas", () => {
     }
   });
 
-  test("os cartões vêm na ordem da lista, com o título, a subcategoria como etiqueta, o peso e há quanto tempo o item espera", async ({
+  test("os cartões vêm na ordem da lista, com o título, a subcategoria como etiqueta, o peso, a data da entrada e há quanto tempo o item espera", async ({
     page,
   }) => {
     const pagina = await abrirBacklog(page);
@@ -117,22 +117,23 @@ test.describe("as listas", () => {
       "Montar a dieta da semana",
     ]);
 
-    // [lista, título, etiqueta (ou null), peso, espera]
-    for (const [lista, titulo, etiqueta, peso, espera] of [
-      ["Saúde", "Marcar o dentista", null, "8 pts", "há 12 dias"],
+    // [lista, título, etiqueta (ou null), peso, entrada, espera]
+    for (const [lista, titulo, etiqueta, peso, entrada, espera] of [
+      ["Saúde", "Marcar o dentista", null, "8 pts", "24/09/2026", "há 12 dias"],
       // Entrou às 23:00 de 05/10 em São Paulo (já 06/10 em UTC): conta o dia local.
-      ["Saúde", "Trocar o travesseiro", "Sono", "3 pts", "há 1 dia"],
-      ["Saúde", "Montar a dieta da semana", "Alimentação", "5 pts", "hoje"],
-      ["Carreira", "Estudar direito administrativo", "Concursos", "7 pts", "há 3 meses"],
-      ["Carreira", "Atualizar o currículo", null, "4 pts", "há 2 anos"],
-      ["FAR", "Puxar assunto no café", "Habilidades sociais", "1 pt", "há 1 ano"],
-      ["Lazer", "Ver a série nova", null, "2 pts", "há 29 dias"],
-      ["Lazer", "Visitar o museu", null, "3 pts", "há 1 mês"],
-      ["Lazer", "Aprender violão", null, "6 pts", "há 12 meses"],
+      ["Saúde", "Trocar o travesseiro", "Sono", "3 pts", "05/10/2026", "há 1 dia"],
+      ["Saúde", "Montar a dieta da semana", "Alimentação", "5 pts", "06/10/2026", "hoje"],
+      ["Carreira", "Estudar direito administrativo", "Concursos", "7 pts", "06/07/2026", "há 3 meses"],
+      ["Carreira", "Atualizar o currículo", null, "4 pts", "01/08/2024", "há 2 anos"],
+      ["FAR", "Puxar assunto no café", "Habilidades sociais", "1 pt", "06/10/2025", "há 1 ano"],
+      ["Lazer", "Ver a série nova", null, "2 pts", "07/09/2026", "há 29 dias"],
+      ["Lazer", "Visitar o museu", null, "3 pts", "06/09/2026", "há 1 mês"],
+      ["Lazer", "Aprender violão", null, "6 pts", "07/10/2025", "há 12 meses"],
     ] as const) {
       const cartao = pagina.coluna(lista).cartao(titulo);
       await expect(cartao.titulo).toHaveText(titulo);
       await expect(cartao.peso).toHaveText(peso);
+      await expect(cartao.entrada).toHaveText(entrada);
       await expect(cartao.espera).toHaveText(espera);
       if (etiqueta === null) {
         await expect(cartao.etiqueta).toHaveCount(0);

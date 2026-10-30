@@ -463,3 +463,46 @@ rolagem das bordas e a regra da direção, o quadro e a folha do compacto) e
 as linhas de `TOQUE_LONGO_MS`, `BORDA_ROLAGEM_ARRASTE_PX` e
 `ROLAGEM_ARRASTE_PX_POR_S` na §9. A frase do que ainda faltava (o toque, fase
 51) saiu.
+
+## Fase 52 — Jornada de ponta a ponta e entrega
+
+**Os itens que se agendam na jornada são da massa** (construtor; o revisor
+aceitou). A API carimba a entrada do item criado no spec com o instante real,
+e o "Do backlog · entrou em…" dele mudaria com o dia em que a suíte roda. Os
+agendados são os do usuário 6 da `070` ("Visitar o museu", de 06/09/2026, e
+"Atualizar o currículo", de 01/08/2024). Os itens que a jornada cria cobrem a
+criação, o peso, o arraste e o "Concluir" direto.
+
+**A tarefa atrasada sai do relógio do navegador**, que anda para o dia
+seguinte com a tela aberta de novo, e não de dado da API: o "hoje" vem do
+navegador.
+
+**O aviso de desfazer segue entre a Agenda e o Backlog** (construtor; o
+revisor conferiu no código). O `ProvedorAlteracoes` fica acima do roteador e
+as duas rotas montam o aviso: a jornada conclui na Agenda e desfaz no
+Backlog, e conclui direto no Backlog e desfaz na Agenda. A §5.9 do design
+ganhou uma frase dizendo isso. O tempo do aviso recomeça a cada troca de
+tela, e na Análise e em Categorias ele não aparece; já era assim antes desta
+fase.
+
+**O trecho do celular roda num `describe` do projeto `chromium`**, com o
+`isMobile` e o `hasTouch` do Pixel 7, como os specs do celular da v3 e da 51.
+A config não ganhou projeto.
+
+**A §12 do design passou de "Backlog" a "Para depois"** (subcoordenador). Com
+a tela Backlog, o título antigo confundia. A numeração ficou, e os links
+`#12-backlog` em `docs/mudancas-sem-plano/04`, `06` e `08` viraram
+`#12-para-depois`. A §12 ganhou uma linha "No backlog", com o fora da v3.1 e
+duas pendências da 49 (a saída do item nos detalhes, o Agendar com peso e
+subcategoria). Não entraram "mandar uma tarefa para o backlog" nem "a
+entrada à mão": contrariam as decisões 4 e 12 do escopo.
+
+**O `design.md` fecha a v3.1.** A §11 ganhou a tabela da v3.1 (as decisões
+do escopo §10, sem as marcas de proposta), e as decisões 8 e 23 da v2, a
+marca *(v3.1)*. A §1, a §2, a §5.9, a §5.13, a §8.1 e a §10 foram
+completadas. A §5.2, a §5.6, a §8.3, a §8.4 e a §9 já batiam com o código e
+não mudaram. O `README.md` e o `CLAUDE.md` passam a descrever as quatro
+telas, e o `README.md` ganhou a seção "O Backlog", com os fluxos.
+
+**O `Backlog.ts` não mudou:** a jornada não usa o `segurarACarga()` nem o
+`erroDaCarga`, e as duas pendências da 50 continuam.

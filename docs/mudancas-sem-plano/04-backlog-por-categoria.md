@@ -72,7 +72,7 @@ execução, e se escolhe ao agendar.
   junto e o esconde; excluir só sem tarefas já cobre.
 - **Desfazer:** agendar e desagendar são "mover" para o diário, com o aviso
   de desfazer ([design §5.9](../design.md#59-desfazer)).
-- **Pesquisa** ([design §12](../design.md#12-backlog)) passa a fazer
+- **Pesquisa** ([design §12](../design.md#12-para-depois)) passa a fazer
   mais falta: o backlog cresce sem data para achar.
 
 ## Custo

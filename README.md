@@ -17,6 +17,12 @@ grade vai de um ao outro, inclusive passando da meia-noite. A tela de
 planejado, o concluído e o cumprimento da semana, do mês, do ano ou de um
 período seu, em pontos ou em horas.
 
+O que você quer fazer, mas ainda não sabe quando, espera no **Backlog**: um
+quadro como o do Trello, com uma lista por categoria, onde cada item guarda
+o dia em que entrou. Quando chega a hora, **Agendar** põe na agenda uma
+tarefa ligada ao item, e concluir essa tarefa conclui o item. O item nunca
+conta na produtividade; a tarefa ligada conta, como qualquer outra.
+
 Roda nesta máquina, para um usuário só, em português e no tema claro ou
 escuro do sistema, e abre também no celular, pela sua tailnet do Tailscale
 (abaixo, em "No celular").
@@ -114,7 +120,7 @@ Abra **http://localhost:4710** e entre com o e-mail e a senha do seu usuário.
 A agenda abre na semana de hoje. O endereço acompanha a tela, a visão e a
 data (`/semana/2026/10/6`, `/dia/2026/10/6`,
 `/analise/mes/2026/10/6`, `/analise/personalizado/2026-10-01/2026-10-06`,
-`/categorias`), então dá para guardar nos favoritos e usar o voltar do
+`/backlog`, `/categorias`), então dá para guardar nos favoritos e usar o voltar do
 navegador. A agenda tem o Dia e a Semana; um favorito antigo do Mês
 (`/mes/2026/10/6`) abre a semana da mesma data.
 
@@ -172,8 +178,8 @@ estreita e para o dedo, sem nada rolar para o lado:
 
 - o cabeçalho tem duas linhas: em cima, ≡, o período, o % e o avatar;
   embaixo, Hoje, ‹ › e Dia / Semana. O ≡ abre a gaveta por cima da tela, com
-  as três telas, o painel Produtividade e a pizza; tocar num link ou fora dela
-  a fecha;
+  as quatro telas, o painel Produtividade e a pizza; tocar num link ou fora
+  dela a fecha;
 - o **Dia** é a visão do celular: a grade inteira, com o % ou a carga do dia
   no canto e o ícone de cada tarefa (toque nele para concluir, marcar "Não
   fiz" ou voltar a pendente);
@@ -186,13 +192,18 @@ estreita e para o dedo, sem nada rolar para o lado:
 - para mover uma tarefa, **segure-a** meio segundo e arraste; perto da borda
   de cima ou de baixo, a grade rola sozinha. O dedo que só passa rola a
   grade;
+- no **Backlog**, cada lista tem quase a largura da tela, e o quadro rola
+  para o lado, parando no começo de cada uma; os detalhes do item abrem numa
+  folha pela base, e segurar um cartão meio segundo o arrasta (perto da
+  borda, o quadro rola sozinho até a lista vizinha);
 - o que no PC aparece ao passar o mouse (o "8 de 10 pontos" do % do dia, o
   que a carga soma) não aparece no celular.
 
 ### O que dá para fazer
 
 - **Navegar:** o ≡ do cabeçalho mostra e esconde a gaveta da esquerda, com
-  as três telas: **Agenda**, **Análise** e **Categorias**. Na Agenda, a gaveta
+  as quatro telas: **Agenda**, **Backlog**, **Análise** e **Categorias**. Na
+  Agenda, a gaveta
   tem também o painel Produtividade e a pizza do planejado do período na
   tela, por categoria.
 - **Criar:** clique num horário vazio ou na faixa "dia inteiro" (Dia e
@@ -222,6 +233,46 @@ estreita e para o dedo, sem nada rolar para o lado:
   canto inferior esquerdo (no celular, na base da tela) oferece **Desfazer**
   por 8 segundos. Só a última alteração pode ser desfeita.
 
+## O Backlog
+
+Na gaveta, **Backlog** abre o quadro: uma lista por categoria ativa, lado a
+lado, com o número de itens e a soma dos pesos no topo ("3 itens · 16 pts").
+O item fica na categoria da lista ou numa subcategoria dela, que aparece como
+etiqueta no cartão. O cartão diz também o peso, há quanto tempo o item espera
+("há 12 dias") e, se ele está na agenda, para quando ("qui, 08/10 · 14:00"),
+"Atrasado desde seg, 05/10" ou "Não fiz em seg, 05/10".
+
+- **Criar:** "+ Adicionar um item", no fim da lista, pede só o título; o
+  item entra no fim dela, com peso 5. O resto se ajusta nos detalhes.
+- **Arrastar** um cartão muda a ordem da lista; para outra lista, troca a
+  categoria (sem subcategoria). Não tem desfazer: arraste de volta.
+- **Detalhes:** clique no cartão. Dá para editar o título, a descrição, o
+  peso e a categoria, e ver quando o item entrou e o histórico de cada vez
+  que ele foi agendado ("seg, 05/10 · Não fiz").
+- **Agendar** pede o dia e, se quiser, o início e o término, e cria a tarefa
+  na agenda, com o título, a descrição, o peso e a categoria do item. Ela é
+  uma tarefa como as outras (só não se repete), e os detalhes dela dizem "Do
+  backlog · entrou em…". Um agendamento por vez: com a tarefa pendente, o
+  item não se agenda de novo.
+- **Concluir a tarefa** na agenda leva o item para "Concluídos", no fim da
+  lista; desmarcar ou desfazer o devolve. "Não fiz" na tarefa deixa o item
+  no quadro, sem agenda, com a tentativa no histórico.
+- **Atrasado:** a tarefa que passou do dia fica no dia dela. Nos detalhes do
+  item, **Não fiz e agendar de novo** fecha a atrasada como "Não fiz" e
+  agenda outra.
+- **Concluir**, nos detalhes, é para o que você fez sem agendar: cria a
+  tarefa já concluída hoje, que conta, e tem o aviso de desfazer. Se o item
+  já tem uma tarefa pendente na agenda, ele conclui essa tarefa, no dia dela,
+  em vez de criar outra.
+- **Descartar** é desistir: o item vai para "Descartados", de onde
+  **Restaurar** o devolve. Com uma tarefa pendente na agenda, o item não se
+  descarta (o botão fica desabilitado, e os detalhes dizem por quê). **Excluir** apaga o item e o histórico dele, com
+  o aviso de desfazer; as tarefas que ele teve ficam na agenda.
+
+Arquivar uma categoria tira a lista dela do quadro, com os itens, até
+desarquivar. Uma categoria com itens no backlog (mesmo concluídos ou
+descartados) não se exclui.
+
 ## As categorias
 
 Toda tarefa fica numa categoria ou numa subcategoria dela, e a categoria soma
@@ -242,8 +293,9 @@ subcategoria para outra categoria, arquivar, desarquivar e excluir.
   criação. As tarefas que já estão nela continuam nela, com a cor dela, e
   contam na Análise com o nome dela. As arquivadas ficam numa seção
   recolhida, de onde se desarquivam.
-- **Excluir** só vale para a categoria sem nenhuma tarefa (as subcategorias
-  saem junto), e pede confirmação. A tela Categorias não tem desfazer.
+- **Excluir** só vale para a categoria sem nenhuma tarefa e sem nenhum item
+  no Backlog, mesmo concluído ou descartado (as subcategorias saem junto), e
+  pede confirmação. A tela Categorias não tem desfazer.
 - **Mover** uma subcategoria leva o histórico junto: a Análise usa sempre a
   árvore de agora.
 
@@ -312,12 +364,14 @@ teclado e tela de configurações (a semana começa no domingo, o relógio é de
 24 h, o idioma é pt-BR).
 Sem marca do Google: o ícone e o nome são "Agenda", e a fonte é Roboto.
 
-**Backlog** (sem data; cada item vira uma fase nova): eventos com duração;
+**Para depois** (sem data; cada item vira uma fase nova): eventos com duração;
 pesquisa; atalhos de teclado; tela de configurações (primeiro dia da semana,
 ocultar concluídas, tema manual); no celular, o detalhe que no PC fica ao
 passar o mouse e uma visão de lista (a "Programação" do Google); lembretes e
 notificações; importar as tarefas do Google Tasks; subtarefas; build de
-produção e subir sozinha no logon; visões Ano e N dias.
+produção e subir sozinha no logon; visões Ano e N dias; no Backlog, arrastar
+para a grade, o backlog na Análise, pesquisa no quadro e itens que se
+repetem.
 
 **Limites conhecidos** (registrados no plano, sem conserto por enquanto):
 fechar a aba ou recarregar a página de edição com mudança não salva não

@@ -21,9 +21,10 @@ values
 select setval(pg_get_serial_sequence('usuario', 'id'), 5, true);
 
 -- A lista inicial (escopo v2 1), pela mesma funcao das outras massas: 12 ids
--- seguidos depois do 49 da 010 (Saude = 50 ... Trabalho = 61). Por isso a
--- primeira categoria criada pela API recebe o id 62. A massa acha as
--- categorias pelo usuario e pelo nome, nunca pelo id.
+-- seguidos depois do 49 da 010 (Saude = 50 ... Trabalho = 61). Os seguintes,
+-- 62 a 76, sao os do usuario 6 da 070, e por isso a primeira categoria criada
+-- pela API recebe o id 77. A massa acha as categorias pelo usuario e pelo
+-- nome, nunca pelo id.
 select criar_categorias_iniciais(5);
 
 -- Arquivadas com tarefa no periodo (a Analise as mostra normalmente):

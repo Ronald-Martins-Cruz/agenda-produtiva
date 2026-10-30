@@ -9,7 +9,7 @@ A metade do Esc já existe: ele fecha o popover de detalhes
 ([design §5.6](../design.md#56-detalhes)), os outros popovers e diálogos, e
 cancela o arraste (§5.8). O que falta é o **Del**: com uma tarefa aberta,
 excluir sem levar o mouse ao botão. É a menor fatia dos "Atalhos de teclado"
-do backlog ([design §12](../design.md#12-backlog)).
+de "Para depois" ([design §12](../design.md#12-para-depois)).
 
 ## Como seria
 
@@ -31,7 +31,8 @@ do backlog ([design §12](../design.md#12-backlog)).
   os dois ficam iguais e o desfazer basta.
 - **Mostrar o atalho** no botão ("Excluir · Del") ou na dica dele.
 - **Outros atalhos junto:** o Google tem "c" para criar, "t" para hoje, "d"
-  e "w" para as visões. Entram nesta mudança ou ficam no backlog.
+  e "w" para as visões. Entram nesta mudança ou ficam para depois
+  ([design §12](../design.md#12-para-depois)).
 - **O `CLAUDE.md`** tira a navegação por teclado do escopo (foco, Tab,
   Enter). O atalho não é navegação, mas convém dizer isso lá, para o agente
   não recusar.

@@ -5,7 +5,8 @@
 
 Documento gerado a partir da sessão de grill de 06/10/2026, reescrito ao fim
 da v2 (categorias, término e Análise, grill de 12/10/2026) e conferido ao fim
-da v3 (o celular, montagem de 27/10/2026). É a fonte da
+da v3 (o celular, montagem de 27/10/2026) e ao fim da v3.1 (o backlog,
+montagem de 29/10/2026). É a fonte da
 verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
 ficam no `decisoes.md` de cada versão do plano (`docs/plano/vN/`, como
 [plano/v1/decisoes.md](plano/v1/decisoes.md)); se uma delas mudar este
@@ -31,7 +32,11 @@ As categorias começam com uma lista inicial e se ajustam numa tela própria
 grade e pode atravessar a meia-noite (§2). A tela de **Análise** (§5.11) mostra
 no que você tem se empenhado mais: por categoria e por subcategoria, o
 planejado, o concluído e o cumprimento de um período, em pontos (o peso) ou
-em horas (a duração), em pizzas, barras empilhadas e numa tabela.
+em horas (a duração), em pizzas, barras empilhadas e numa tabela. O
+**Backlog** (§5.13) é um quadro com uma lista por categoria, onde espera o
+que se quer fazer sem saber quando: agendar um item cria na agenda uma
+tarefa ligada a ele, e concluí-la conclui o item. O item nunca conta na
+produtividade; a tarefa ligada conta, como qualquer outra.
 
 São quatro telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia
 e Semana), **Backlog** (§5.13), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
@@ -49,7 +54,7 @@ longo).
 Fica de fora, de propósito: vários calendários (a lista "Os meus
 calendários"), eventos, feriados, pesquisa, atalhos de teclado e uma tela de
 configurações (as preferências são só o diálogo, §5.12). O que pode voltar um
-dia está no backlog (§12).
+dia está em "Para depois" (§12).
 
 ## 2. A tarefa
 
@@ -63,6 +68,7 @@ dia está no backlog (§12).
 | peso | inteiro de **1 a 10**, padrão **5** |
 | categoria | **obrigatória**, sem padrão: uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
+| item do backlog | opcional: o item do backlog de que a tarefa veio (§5.13). Só na avulsa: a tarefa ligada não se repete |
 | concluída | sim ou não; guarda o instante da conclusão |
 | "Não fiz" | sim ou não, **nunca junto com concluída**; guarda o instante da marca (v2.1, fase 33) |
 
@@ -87,7 +93,9 @@ dia está no backlog (§12).
   guarda o item de que veio e **não se repete** (pôr repetição nela é
   recusado). Fora isso, é uma tarefa como as outras: conta na
   produtividade, se conclui, se marca "Não fiz", se move, se edita e se
-  exclui, e editá-la não muda o item. A **situação do item segue as
+  exclui, e editá-la não muda o item, nem editar o item muda a tarefa já
+  agendada. Excluir o item deixa as tarefas dele na agenda, sem a ligação.
+  A **situação do item segue as
   tarefas ligadas**, na mesma alteração: com alguma ligada concluída, o
   item fica concluído; sem nenhuma, volta ao quadro, no lugar em que
   estava; o descartado não muda, e restaurá-lo aplica a mesma regra.
@@ -754,7 +762,10 @@ excluída · Desfazer") fica 8 s na tela. Marcar o "Não fiz" avisa "Tarefa
 marcada como não feita", e desmarcá-lo, "Tarefa marcada como pendente";
 concluir uma "Não fiz" é concluir, com "Tarefa concluída". No Backlog
 (§5.13), concluir e excluir um item avisam "Item concluído" e "Item
-excluído", no mesmo canto, e o "Desfazer" recarrega o quadro.
+excluído", no mesmo canto, e o "Desfazer" recarrega o quadro. Trocar entre a
+Agenda e o Backlog pela gaveta não tira o aviso: o da conclusão de uma
+tarefa ligada, feito na Agenda, se desfaz no Backlog, e o "Concluir" de um
+item se desfaz na Agenda; o "Desfazer" recarrega a tela aberta.
 "Desfazer" volta exatamente ao estado anterior, inclusive nos escopos de
 repetida. Uma ação nova substitui o aviso. Só a última alteração pode ser
 desfeita.
@@ -980,6 +991,13 @@ largura da tela, com 1 rem de folga de cada lado, e funciona no toque.
 de produtividade: o item do backlog nunca conta (escopo v3.1 §1). É um
 quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
 
+- **O item do backlog** é uma coisa separada da tarefa: título, descrição,
+  peso (1 a 10, padrão 5) e categoria ou subcategoria, com as regras da
+  tarefa (§2), sem data, hora, término nem repetição. Ele nasce no quadro e
+  guarda o instante em que entrou, carimbado pela API, que não se edita. A
+  situação dele é uma de três, no quadro, concluído ou descartado, e, fora
+  do descartado, segue as tarefas ligadas (§2). Nenhuma tarefa da agenda vai para o
+  backlog: a que não foi feita fica no dia dela, atrasada ou "Não fiz".
 - **Uma lista por categoria ativa,** lado a lado, na ordem da árvore
   (§5.10), como a API as dá: uma por categoria raiz, e o item de uma
   subcategoria fica na lista da categoria dela. No topo de cada lista, o
@@ -1018,7 +1036,8 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
     com a espera do cartão;
   - com uma tarefa ligada pendente, a marca dela e "Ver na agenda", que
     leva à visão inicial (§5.12) no dia da tarefa;
-  - o **histórico**, o agendamento mais recente primeiro, cada um com o dia,
+  - o **histórico**, que são as tarefas ligadas ao item (a API o monta a
+    partir delas), o agendamento mais recente primeiro, cada um com o dia,
     o horário e como ficou: "qui, 08/10 · 14:00 às 15:30 · agendado", "seg,
     05/10 · atrasado", "seg, 05/10 · Não fiz", "sex, 02/10 · concluído"; sem
     nenhum, "Ainda não foi agendado.". A tarefa ligada excluída sai dele;
@@ -1227,15 +1246,19 @@ de deslizar para fechar a folha (decisão 9 da v3).
 
 - **API:** validação, repetição (expansão e escopos), produtividade, a
   árvore das categorias (dois níveis, arquivar, excluir), a Análise (as somas
-  por categoria e as fatias) e desfazer. É o único lugar com teste de unidade (Vitest), por regra do
+  por categoria e as fatias), o backlog (as listas, a ordem, os números do
+  topo, a situação do item, a marca da agenda e o histórico) e desfazer. É o único lugar com teste de unidade (Vitest), por regra do
   `CLAUDE.md`, e por isso toda regra com borda difícil mora aqui.
 - **App:** mostra e pede. Não expande repetição, não calcula produtividade e
   não decide escopo, nem soma a Análise. Faz só cálculo de apresentação:
   montar a grade de datas, posicionar blocos, formatar textos, listar os
   atalhos de repetição de uma data, filtrar a lista de categorias do campo e,
-  nos gráficos, a parte de cada fatia e os tons das subcategorias (§5.11).
+  nos gráficos, a parte de cada fatia e os tons das subcategorias (§5.11);
+  no Backlog, o tempo de espera do cartão e o quadro rearranjado enquanto o
+  reordenar não volta (§5.13).
 - **"Hoje" vem do navegador.** O app manda `hoje` (data civil local) nas
-  consultas de produtividade. A API não lê o relógio para decidir regra. Ela
+  consultas de produtividade e nas do backlog (a marca da agenda, os
+  detalhes e o "Concluir", §5.13). A API não lê o relógio para decidir regra. Ela
   só o lê para carimbar instantes (`concluida_em`, `criado_em`). Nos testes
   E2E, o Playwright fixa o relógio do navegador.
 
@@ -1514,15 +1537,19 @@ iguais, e a API é a autoridade.
   dados aleatórios com semente fixa.
 - **App:** Playwright E2E, com relógio fixo (`page.clock`), fuso
   `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
-  ancorada em outubro de 2026. Três jornadas usam o sistema de ponta a ponta,
-  a da v1 (`jornada.spec.ts`), a da v2 (`jornada-v2.spec.ts`) e a da v3, no
-  celular (`jornada-celular.spec.ts`), com o usuário da massa que não tem
-  tarefa nenhuma.
+  ancorada em outubro de 2026. Quatro jornadas usam o sistema de ponta a
+  ponta: a da v1 (`jornada.spec.ts`), a da v2 (`jornada-v2.spec.ts`) e a da
+  v3, no celular (`jornada-celular.spec.ts`), com o usuário da massa que não
+  tem tarefa nenhuma; e a da v3.1 (`jornada-backlog.spec.ts`), o backlog do
+  quadro à agenda e de volta, no computador e no celular, com o usuário do
+  backlog.
 - **O celular:** os cenários do compacto rodam no Pixel 7 emulado do
   Playwright (412 × 839, `isMobile`, com toque), em specs próprios
   (`*-celular.spec.ts`: a casca, a grade, as janelas da tarefa, a Análise,
-  Categorias, o arraste e a jornada), que começam com `test.use(CELULAR)` (de
-  `spec/e2e/suporte/celular.ts`), na mesma suíte e no mesmo projeto. Os
+  Categorias, o arraste, o Backlog e a jornada), que começam com
+  `test.use(CELULAR)` (de `spec/e2e/suporte/celular.ts`), na mesma suíte e no
+  mesmo projeto; a jornada do backlog põe o mesmo aparelho num `describe`,
+  sem o `defaultBrowserType`, que lá não vale. Os
   specs de sempre continuam a 1440 × 900 e são a prova de que o largo não
   mudou. As conferências padrão do compacto são `semRolagemHorizontal(page)`
   (a página não passa da largura da janela) e
@@ -1539,7 +1566,10 @@ iguais, e a API é a autoridade.
   de Sono, que o E2E da tela Categorias exclui esperando sucesso. A duração na
   grade, com a meia-noite, tem a sua (`040-grade-duracao.sql`, junho de
   2026), e a Análise tem um usuário só dela (`050-analise.sql`, o usuário 5,
-  com Trabalho e FAR arquivadas), onde o exemplo do §4.4 é literal.
+  com Trabalho e FAR arquivadas), onde o exemplo do §4.4 é literal. O
+  Backlog também (`070-backlog.sql`, o usuário 6, com Casa, Lazer e Antigos,
+  arquivada, além da lista inicial), com a entrada dos itens fixa contra o
+  hoje dos specs; por ela, a primeira categoria criada pela API é a 77.
 - **Prints:** o projeto Playwright `prints`, fora da suíte padrão, gera PNG das
   telas nos dois temas em `app/prints/`, que o git ignora: a página inicial e,
   no Pixel 7, o Dia, a Semana, a Análise e Categorias
@@ -1583,7 +1613,7 @@ em [plano/v1/decisoes.md](plano/v1/decisoes.md).
 As 20 primeiras são as do [escopo da v2](plano/v2/escopo.md) (§9); as 21 a 24,
 as perguntas de produto que o usuário respondeu na montagem do plano
 ([plano/v2/decisoes.md](plano/v2/decisoes.md)). As marcadas com *(v3)* foram
-revistas pela v3.
+revistas pela v3, e as com *(v3.1)*, pela v3.1.
 
 | # | Decisão |
 |---|---|
@@ -1594,7 +1624,7 @@ revistas pela v3.
 | 5 | A lista inicial entra como o usuário escreveu e se ajusta pelo uso. |
 | 6 | As categorias se mantêm numa tela própria, com arquivar. Excluir só sem tarefas. |
 | 7 | Cor só na categoria, de uma paleta fixa. Ela pinta os blocos da agenda. |
-| 8 | O ≡ vira a gaveta de navegação (Agenda, Análise, Categorias). |
+| 8 | O ≡ vira a gaveta de navegação (Agenda, Análise, Categorias). *(v3.1: e o Backlog, entre a Agenda e a Análise; v3.1 13)* |
 | 9 | Saem da lateral da agenda o botão de criar, o calendário pequeno e a calculadora. Entra a pizza do planejado. |
 | 10 | Todo número diz o que calcula e de que período, com o detalhe no hover. |
 | 11 | Análise com Semana, Mês, Ano e Personalizado. Abre no período da agenda. |
@@ -1609,7 +1639,7 @@ revistas pela v3.
 | 20 | Antes desta versão, as correções da meia-noite e da repetição com "Todas" (a v1.1). O desfazer fora de ordem fica para depois. |
 | 21 | Excluir uma categoria leva as subcategorias junto, desde que nenhuma tenha tarefa; senão, a recusa diz quais têm. |
 | 22 | A tela Categorias não tem desfazer. Excluir pede confirmação; arquivar se reverte desarquivando. |
-| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. *(v3: no compacto, é uma folha sobreposta, fechada por padrão; v3 4)* |
+| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. *(v3: no compacto, é uma folha sobreposta, fechada por padrão; v3 4)* *(v3.1: são quatro telas, e no Backlog também só a lista; v3.1 13)* |
 | 24 | A categoria "Família, amigos e relacionamentos" da lista inicial se chama "FAR". |
 
 As decisões técnicas da montagem e da construção da v2 estão em
@@ -1660,7 +1690,44 @@ celular, possivelmente pelo Tailscale, e, se coubesse, tirar a visão Mês.
 As decisões técnicas da montagem e da construção da v3 estão em
 [plano/v3/decisoes.md](plano/v3/decisoes.md).
 
-## 12. Backlog
+### v3.1 (montagem de 29/10/2026)
+
+As do [escopo da v3.1](plano/v3.1/escopo.md) (§10): as 12 primeiras foram
+perguntadas ou pedidas pelo usuário, e as 13 a 21 são as propostas do
+escopo, tomadas sem pergunta e mantidas na construção.
+
+| # | Decisão |
+|---|---|
+| 1 | O backlog é uma tela própria: um quadro como o do Trello, com uma lista por categoria. |
+| 2 | Guardar quando o item entrou é essencial. Guarda-se o histórico completo: a entrada, cada agendamento e a saída. *(Os detalhes mostram a entrada e os agendamentos; a saída, `concluido_em` e `descartado_em`, fica guardada sem aparecer neles, §5.13.)* |
+| 3 | Agendar não tira o item do backlog: cria uma tarefa ligada na agenda, e o cartão mostra se ele está agendado. |
+| 4 | Nenhuma tarefa da agenda vai para o backlog. A que não foi feita fica no dia dela, atrasada ou "Não fiz". |
+| 5 | Agendar é pelos detalhes do item. Nada de arrastar para a grade. |
+| 6 | Concluir a tarefa ligada conclui o item. Um agendamento pendente por vez; "Não fiz" devolve o item a sem agenda. |
+| 7 | "Concluir" direto no quadro cria a tarefa concluída hoje, e ela conta. |
+| 8 | Descartar guarda o registro, e o item pode voltar. Excluir apaga, com desfazer. |
+| 9 | A ordem é manual, como no Trello. Arrastar entre listas troca a categoria. |
+| 10 | O item pode ter uma subcategoria, opcional, mostrada como etiqueta no cartão. |
+| 11 | No celular, as listas ficam lado a lado, e o quadro rola para o lado. |
+| 12 | A entrada é sempre o instante da criação, sem edição. A v3.1 é só o backlog. |
+| 13 | O link "Backlog" fica na gaveta entre Agenda e Análise, e o cabeçalho tem só o título. |
+| 14 | O topo da lista mostra a contagem e a soma dos pesos, calculadas pela API. |
+| 15 | Reordenar, trocar de lista, editar e descartar não têm desfazer. Excluir e concluir têm. |
+| 16 | O item se cria pelo título, no fim da lista, com peso 5. |
+| 17 | "Concluídos" e "Descartados" ficam recolhidos no fim de cada lista. |
+| 18 | A tarefa ligada não se repete, e item e tarefa se editam independentes depois do Agendar. |
+| 19 | Nos detalhes do item atrasado, "Não fiz e agendar de novo". |
+| 20 | Com tarefa ligada pendente, "Concluir" conclui essa tarefa, e "Descartar" é recusado. |
+| 21 | A categoria arquivada leva a lista junto, e excluir uma categoria exige que ela não tenha itens. |
+
+Duas coisas do texto do escopo ficaram de fora na construção: o Agendar não
+troca o peso nem a subcategoria (a tarefa leva os do item, que se trocam
+antes, nos detalhes, ou na agenda, depois; a API aceita os dois, e a tela
+não os pede), e a folha dos detalhes no celular não fecha deslizando
+(decisão 9 da v3). As decisões técnicas da montagem e da construção da v3.1
+estão em [plano/v3.1/decisoes.md](plano/v3.1/decisoes.md).
+
+## 12. Para depois
 
 Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
 
@@ -1678,5 +1745,11 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
 - Subtarefas.
 - Build de produção e subir sozinha no logon.
 - Visões Ano e N dias.
+- No backlog (escopo v3.1 §8 e o que a construção deixou): arrastar do
+  quadro para a grade e um painel dele na gaveta da Agenda; o backlog na
+  Análise (a fila por categoria, o tempo de espera e o tempo até concluir);
+  pesquisa no quadro, itens que se repetem e listas de verificação no
+  cartão; um item com várias tarefas ligadas pendentes (sessões); a saída do
+  item nos detalhes; e o Agendar trocar o peso e a subcategoria.
 
 Fora de vez: vários calendários e feriados.

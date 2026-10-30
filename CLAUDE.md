@@ -24,7 +24,10 @@ trocar a cor, mover, arquivar, excluir so sem tarefas). A tarefa com hora tem
 meia-noite (a tarefa conta inteira no dia do inicio). A tela de **Analise**
 mostra, por categoria e subcategoria, o planejado, o concluido e o
 cumprimento do periodo, em pontos (o peso) ou em horas (a duracao), com
-pizzas, barras empilhadas e uma tabela. As tres telas (Agenda, Analise e
+pizzas, barras empilhadas e uma tabela. O **Backlog** e um quadro com uma
+lista por categoria, onde espera, sem data, o que se quer fazer: agendar um
+item cria na agenda uma tarefa ligada a ele, e conclui-la conclui o item, que
+nunca conta na produtividade. As quatro telas (Agenda, Backlog, Analise e
 Categorias) dividem a casca, com a gaveta de navegacao.
 
 Fica fora de escopo: varios calendarios, eventos (talvez no futuro) e
@@ -88,7 +91,8 @@ seu plano em `docs/plano/vN/` (`ESTADO.md`, `decisoes.md`, `fases/`,
 `handoffs/`), e a numeracao das fases continua de uma versao para a outra.
 
 **Versao atual: v3.1**, em [docs/plano/v3.1/](docs/plano/v3.1/), com o escopo em
-[escopo.md](docs/plano/v3.1/escopo.md): o backlog por categoria (fases 46 a 52).
+[escopo.md](docs/plano/v3.1/escopo.md): o backlog por categoria (fases 46 a 52),
+que termina com a tag `v3.1`.
 Ate ela terminar, o [docs/design.md](docs/design.md) descreve o sistema como
 esta, e cada fase reescreve as secoes que muda. A v1 esta concluida em
 [docs/plano/v1/](docs/plano/v1/), tag `v1.0`; a v1.1 em

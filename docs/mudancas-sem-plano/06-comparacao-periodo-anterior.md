@@ -4,8 +4,8 @@
 > plano de fases.
 
 Um 78% sozinho diz pouco; a tendência diz mais. É uma versão leve do
-"Histórico da produtividade em gráfico" do backlog
-([design §12](../design.md#12-backlog)).
+"Histórico da produtividade em gráfico" de "Para depois"
+([design §12](../design.md#12-para-depois)).
 
 ## Como seria
 

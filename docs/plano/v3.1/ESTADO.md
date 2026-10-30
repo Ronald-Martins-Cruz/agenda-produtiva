@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** nenhuma (51 integrada; 52 pronta) · **Vagas:** 1, 2 e 3 livres
-**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 51
+**Em andamento:** nenhuma — a v3.1 está concluída (tag `v3.1`) · **Vagas:** removidas
+**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 52
 
 ---
 
@@ -41,8 +41,8 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | `a299350` | [48](handoffs/48-casca-e-quadro.md) |
 | 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ✅ concluída | —    | `d1cdef3` | [49](handoffs/49-detalhes-e-agendamento.md) |
 | 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ✅ concluída | —    | `2cd3c3d` | [50](handoffs/50-arrastar-desktop.md) |
-| 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ✅ concluída | —    | —      | [51](handoffs/51-celular-toque.md) |
-| 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ⬜ a fazer | —    | —      | —       |
+| 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ✅ concluída | —    | `aa3d89e` | [51](handoffs/51-celular-toque.md) |
+| 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ✅ concluída | —    | —      | [52](handoffs/52-entrega.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -171,6 +171,19 @@ foi resolvido, a partir do relatório do subcoordenador)*
   aquele lado sem soltar e pegar de novo. Aceito por ser raro.
 - **A regra da direção na borda** (fase 51) só tem cenário "não rola" na
   borda esquerda.
+- **O aviso de desfazer entre telas** (fase 52, revisor): o aviso segue
+  entre a Agenda e o Backlog, mas os 8 s recomeçam a cada troca de tela,
+  porque o timer mora no `AvisoAberto`. Na Análise e em Categorias o aviso
+  não aparece e o tempo não corre; ele volta inteiro ao reabrir a Agenda ou o
+  Backlog. Já era assim antes.
+- **O desfazer na ligada, com passo a passo** (fase 52, revisor, sobre a
+  pendência da 47): marcar "Não fiz" na ligada na Agenda, ir ao Backlog,
+  descartar o item e clicar em Desfazer. O item volta ao quadro sem aviso.
+- **O Pixel 7 da `jornada-backlog` não leva o `screen`** (fase 52, revisor):
+  hoje não pesa, porque o app não lê `window.screen`. O conserto é copiar o
+  aparelho sem o `defaultBrowserType`.
+- **O nome do teste `gaveta.spec.ts:33`** (fase 52) ainda diz "nas três
+  telas"; o revisor o acha certo, porque o teste percorre só três delas.
 - **O Agendar não troca o peso nem a subcategoria** (fase 49): o escopo §4
   previa, e a API da 47 aceita `peso` e `categoriaId` no agendar, mas o
   contrato só pedia data e horário (`decisoes.md`). Fazer só se o uso pedir.

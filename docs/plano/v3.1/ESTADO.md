@@ -42,7 +42,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ✅ concluída | —    | `d1cdef3` | [49](handoffs/49-detalhes-e-agendamento.md) |
 | 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ✅ concluída | —    | `2cd3c3d` | [50](handoffs/50-arrastar-desktop.md) |
 | 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ✅ concluída | —    | `aa3d89e` | [51](handoffs/51-celular-toque.md) |
-| 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ✅ concluída | —    | —      | [52](handoffs/52-entrega.md) |
+| 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ✅ concluída | —    | `eb97965` | [52](handoffs/52-entrega.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -76,9 +76,9 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | removida |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | removida |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | removida |
 
 ---
 

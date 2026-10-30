@@ -10,11 +10,16 @@ export type SituacaoAlteracao = {
  * categoria que foi excluida depois dela (fase 22), e nada pode voltar; a
  * transacao, ja recusada pelo banco, tem de ser desfeita por quem chamou.
  * `categoriaDoItemExcluida`: o mesmo, num item do backlog da imagem (v3.1).
+ * `itemDaTarefaExcluido`: uma tarefa da imagem aponta para um item do backlog
+ * que saiu depois dela. `itemJaAgendado`: uma tarefa pendente da imagem volta
+ * ligada a um item que ja tem outra pendente (fase 47).
  */
 export type ResultadoRestauracao =
   | "restaurada"
   | "categoriaExcluida"
-  | "categoriaDoItemExcluida";
+  | "categoriaDoItemExcluida"
+  | "itemDaTarefaExcluido"
+  | "itemJaAgendado";
 
 /**
  * O diario do desfazer, do lado de quem desfaz. Toda operacao recebe o

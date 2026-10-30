@@ -33,15 +33,25 @@ const CHAVES_DA_CATEGORIA_DA_TAREFA: readonly string[] = [
   "ocorrencia_categoria_fk",
 ];
 const CHAVE_DA_CATEGORIA_DO_ITEM = "item_backlog_categoria_fk";
+// A tarefa da imagem que aponta para um item do backlog que saiu depois dela
+// (migracao 011, `on delete set null` so vale para as tarefas que existem).
+const CHAVE_DO_ITEM_DA_TAREFA = "tarefa_item_backlog_fk";
+// O indice unico parcial da migracao 011: uma tarefa pendente por item.
+export const INDICE_DO_AGENDAMENTO_PENDENTE = "tarefa_item_backlog_pendente";
 const VIOLACAO_DE_CHAVE = "23503";
+const VIOLACAO_DE_UNICIDADE = "23505";
 
-/** A restricao de chave estrangeira que o erro do banco violou, se for isso. */
-function chaveVioladaPor(erro: unknown): string | null {
+/**
+ * A restricao que o erro do banco violou, se for uma chave estrangeira ou um
+ * indice unico: os nomes das restricoes nao se repetem.
+ */
+export function chaveVioladaPor(erro: unknown): string | null {
   if (typeof erro !== "object" || erro === null) {
     return null;
   }
   const { code, constraint } = erro as { code?: unknown; constraint?: unknown };
-  return code === VIOLACAO_DE_CHAVE && typeof constraint === "string"
+  return (code === VIOLACAO_DE_CHAVE || code === VIOLACAO_DE_UNICIDADE) &&
+    typeof constraint === "string"
     ? constraint
     : null;
 }
@@ -359,6 +369,9 @@ export class RepositorioAlteracaoEmBDR
       // Os itens do backlog voltam primeiro, por cima da linha que ainda
       // existe: apagar o item desligaria as tarefas dele (`on delete set
       // null`), e as tarefas da imagem, logo abaixo, podem apontar para ele.
+      // O item excluido volta inteiro; o que ainda existe volta so na
+      // situacao (fase 47): o `PATCH` do item nao grava no diario, e a edicao
+      // feita depois da imagem fica.
       await this.consultar(
         `
           insert into item_backlog
@@ -366,16 +379,9 @@ export class RepositorioAlteracaoEmBDR
           from ${ITENS_DA_IMAGEM} r
           where r.usuario_id = $2
           on conflict (id) do update set
-            usuario_id = excluded.usuario_id,
-            titulo = excluded.titulo,
-            descricao = excluded.descricao,
-            peso = excluded.peso,
-            categoria_id = excluded.categoria_id,
-            ordem = excluded.ordem,
             situacao = excluded.situacao,
             descartado_em = excluded.descartado_em,
             concluido_em = excluded.concluido_em,
-            criado_em = excluded.criado_em,
             atualizado_em = excluded.atualizado_em
           where item_backlog.usuario_id = $2
         `,
@@ -459,6 +465,12 @@ export class RepositorioAlteracaoEmBDR
       const chave = chaveVioladaPor(error);
       if (chave === CHAVE_DA_CATEGORIA_DO_ITEM) {
         return "categoriaDoItemExcluida";
+      }
+      if (chave === CHAVE_DO_ITEM_DA_TAREFA) {
+        return "itemDaTarefaExcluido";
+      }
+      if (chave === INDICE_DO_AGENDAMENTO_PENDENTE) {
+        return "itemJaAgendado";
       }
       if (chave !== null && CHAVES_DA_CATEGORIA_DA_TAREFA.includes(chave)) {
         return "categoriaExcluida";

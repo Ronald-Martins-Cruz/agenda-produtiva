@@ -1,5 +1,6 @@
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
 import { RegraNegocioException } from "../../excecoes/RegraNegocioException.js";
+import { MENSAGEM_JA_AGENDADO } from "../backlog/AgendamentoItemBacklog.js";
 import { type Relogio } from "../relogio/Relogio.js";
 import { AlteracaoDesfeita } from "./AlteracaoDesfeita.js";
 import { type RepositorioAlteracao } from "./RepositorioAlteracao.js";
@@ -11,6 +12,7 @@ const MENSAGEM_NAO_E_A_ULTIMA = "So a ultima alteracao pode ser desfeita";
 const MENSAGEM_CATEGORIA_EXCLUIDA = "A categoria da tarefa foi excluida";
 const MENSAGEM_CATEGORIA_DO_ITEM_EXCLUIDA =
   "A categoria do item do backlog foi excluida";
+const MENSAGEM_ITEM_DA_TAREFA_EXCLUIDO = "O item do backlog da tarefa foi excluido";
 
 /**
  * O "Desfazer" do aviso (design 5.9). Toda operacao que altera tarefas grava,
@@ -60,6 +62,12 @@ export class GestorAlteracao {
       }
       if (resultado === "categoriaDoItemExcluida") {
         throw new RegraNegocioException(MENSAGEM_CATEGORIA_DO_ITEM_EXCLUIDA);
+      }
+      if (resultado === "itemDaTarefaExcluido") {
+        throw new RegraNegocioException(MENSAGEM_ITEM_DA_TAREFA_EXCLUIDO);
+      }
+      if (resultado === "itemJaAgendado") {
+        throw new RegraNegocioException(MENSAGEM_JA_AGENDADO);
       }
       await repositorio.marcarDesfeita(usuarioId, id, agora);
     });

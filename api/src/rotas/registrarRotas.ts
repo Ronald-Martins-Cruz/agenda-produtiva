@@ -282,6 +282,40 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     },
   );
 
+  // O agendamento (fase 47): os detalhes com o historico, e as acoes que
+  // mexem em tarefas e respondem o `alteracaoId`.
+  app.get(
+    "/backlog/itens/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.detalhar(req, res);
+    },
+  );
+
+  app.post(
+    "/backlog/itens/:id/agendar",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.agendar(req, res);
+    },
+  );
+
+  app.post(
+    "/backlog/itens/:id/concluir",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.concluir(req, res);
+    },
+  );
+
+  app.post(
+    "/backlog/itens/:id/reagendar-atrasada",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.reagendarAtrasada(req, res);
+    },
+  );
+
   // Registre aqui as rotas dos demais dominios da aplicacao. As protegidas
   // recebem `autenticador` como middleware, entre o caminho e a callback.
 }

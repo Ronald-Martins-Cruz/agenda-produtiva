@@ -1,6 +1,17 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
-import { type Tarefa } from "./Tarefa.js";
+import { type OrigemBacklog, type Tarefa } from "./Tarefa.js";
+
+/** O item do backlog de que a tarefa veio, na fronteira HTTP (fase 47). */
+export type OrigemBacklogDto = {
+  id: number;
+  /** A entrada do item, em ISO. */
+  criadoEm: string;
+};
+
+export function origemBacklogDto(origem: OrigemBacklog | null): OrigemBacklogDto | null {
+  return origem ? { id: origem.id, criadoEm: origem.criadoEm.toISOString() } : null;
+}
 
 /**
  * Representacao HTTP da tarefa: sem `usuarioId`, com `concluida` e `naoFeita`
@@ -25,6 +36,9 @@ export class TarefaDto {
   readonly naoFeita: boolean;
   /** Estruturada (design 8.3); nula numa avulsa. */
   readonly repeticao: Repeticao | null;
+  /** O item do backlog de que a avulsa veio (fase 47); nulo = nenhum. */
+  readonly itemBacklogId: number | null;
+  readonly origemBacklog: OrigemBacklogDto | null;
 
   constructor(tarefa: Tarefa) {
     this.id = tarefa.id;
@@ -39,6 +53,8 @@ export class TarefaDto {
     this.concluidaEm = tarefa.concluidaEm?.toISOString() ?? null;
     this.naoFeita = tarefa.naoFeitaEm !== null;
     this.repeticao = tarefa.repeticao;
+    this.itemBacklogId = tarefa.origemBacklog?.id ?? null;
+    this.origemBacklog = origemBacklogDto(tarefa.origemBacklog);
   }
 }
 

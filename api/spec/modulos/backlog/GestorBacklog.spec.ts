@@ -17,6 +17,8 @@ import { RepositorioItemBacklogEmBDR } from "../../../src/modulos/backlog/Reposi
 import { ValidadorBacklog } from "../../../src/modulos/backlog/ValidadorBacklog.js";
 import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
+import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
+import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -77,7 +79,9 @@ describe("GestorBacklog", () => {
     return new GestorBacklog(
       new RepositorioItemBacklogEmBDR(p),
       new RepositorioCategoriaEmBDR(p),
+      new RepositorioTarefaEmBDR(p),
       new ValidadorBacklog(),
+      new ValidadorTarefa(),
       relogio,
     );
   }
@@ -804,6 +808,50 @@ describe("GestorBacklog", () => {
         );
       }
     });
+
+    // Fase 47: a situacao do item segue as tarefas ligadas, tambem ao
+    // restaurar (a ligada pode ter sido concluida com o item descartado).
+    it("com uma tarefa ligada concluida, o item restaurado vai para Concluidos, com o instante do restaurar", async () => {
+      const saude = await obterCategoriaId(usuario3, "Saúde");
+      const item = await criarGestor().criar(usuario3, {
+        titulo: "Concluido enquanto descartado",
+        categoriaId: saude,
+      });
+      await ligarTarefa(usuario3, item.id, saude, "2028-09-01", "naoFeita");
+      await criarGestor().descartar(usuario3, { id: String(item.id) });
+      await ligarTarefa(usuario3, item.id, saude, "2028-09-02", "concluida");
+      const agoraDoRestaurar = "2026-10-30T08:00:00.000Z";
+
+      const restaurado = await criarGestor(agoraDoRestaurar).restaurar(usuario3, {
+        id: String(item.id),
+      });
+
+      expect(restaurado).toEqual(
+        expect.objectContaining({
+          situacao: "concluido",
+          concluidoEm: agoraDoRestaurar,
+          descartadoEm: null,
+          atualizadoEm: agoraDoRestaurar,
+        }),
+      );
+      expect(await criarGestor().buscarPorId(usuario3, item.id)).toEqual(restaurado);
+    });
+
+    it("so com tentativas Nao fiz, o item restaurado fica no quadro", async () => {
+      const saude = await obterCategoriaId(usuario3, "Saúde");
+      const item = await criarGestor().criar(usuario3, {
+        titulo: "Descartado sem conclusao",
+        categoriaId: saude,
+      });
+      await ligarTarefa(usuario3, item.id, saude, "2028-09-03", "naoFeita");
+      await criarGestor().descartar(usuario3, { id: String(item.id) });
+
+      const restaurado = await criarGestor().restaurar(usuario3, { id: String(item.id) });
+
+      expect(restaurado).toEqual(
+        expect.objectContaining({ situacao: "quadro", concluidoEm: null, descartadoEm: null }),
+      );
+    });
   });
 
   describe("excluir", () => {
@@ -879,7 +927,11 @@ describe("GestorBacklog", () => {
 
       await criarGestorAlteracao().desfazer(usuario3, { id: String(alteracaoId) });
 
-      expect(await gestor.buscarPorId(usuario3, item.id)).toEqual(item);
+      // Fase 47: o item volta com a marca da agenda da tentativa religada.
+      expect(await gestor.buscarPorId(usuario3, item.id)).toEqual({
+        ...item,
+        ultimaNaoFeita: { data: "2028-07-02" },
+      });
       expect(await ligacoes(todas)).toEqual({
         [concluida]: item.id,
         [naoFeita]: item.id,

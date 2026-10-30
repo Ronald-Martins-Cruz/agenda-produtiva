@@ -367,7 +367,9 @@ export class Instanciador {
       this.gestorBacklog = new GestorBacklog(
         this.getRepositorioItemBacklog(),
         this.getRepositorioCategoria(),
+        this.getRepositorioTarefa(),
         this.getValidadorBacklog(),
+        this.getValidadorTarefa(),
         this.getRelogio(),
       );
     }

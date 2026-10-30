@@ -7,6 +7,7 @@ import {
   TITULO_MAXIMO,
 } from "../../config/constantes.js";
 import { parsearEntrada } from "../../validacao/entrada.js";
+import { type DataCivil, ehDataCivil } from "../data-civil/DataCivil.js";
 
 const STATUS_ENTRADA_INVALIDA = 422;
 
@@ -101,11 +102,26 @@ const booleanoOpcional = z.preprocess((val) => {
   return val;
 }, z.boolean({ error: "deve ser verdadeiro ou falso" }).optional());
 
+// "Hoje" vem do navegador (restricao 3 do CLAUDE.md), com as mensagens da
+// produtividade.
+const hoje: z.ZodType<DataCivil> = z
+  .string({ error: "hoje deve ser uma data no formato AAAA-MM-DD" })
+  .refine(ehDataCivil, {
+    error: "hoje deve ser uma data valida no formato AAAA-MM-DD",
+  });
+
 const listarBacklogSchema = z.object(
   {
     incluirConcluidos: booleanoOpcional,
     incluirDescartados: booleanoOpcional,
+    // Com ele, cada item traz a situacao do agendamento (fase 47).
+    hoje: hoje.optional(),
   },
+  { error: "Parametros de consulta devem formar um objeto" },
+);
+
+const consultaComHojeSchema = z.object(
+  { hoje },
   { error: "Parametros de consulta devem formar um objeto" },
 );
 
@@ -114,6 +130,7 @@ type DadosEditarItemBacklogEntrada = z.infer<typeof editarItemBacklogSchema>;
 type ParametrosItemBacklog = z.infer<typeof parametrosItemBacklogSchema>;
 type DadosReordenarBacklog = z.infer<typeof reordenarBacklogSchema>;
 type ConsultaListarBacklog = z.infer<typeof listarBacklogSchema>;
+type ConsultaComHoje = z.infer<typeof consultaComHojeSchema>;
 
 export class ValidadorBacklog {
   criar(brutos: unknown): DadosCriarItemBacklogEntrada {
@@ -134,5 +151,10 @@ export class ValidadorBacklog {
 
   listar(brutos: unknown): ConsultaListarBacklog {
     return parsearEntrada(listarBacklogSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  /** O `hoje` obrigatorio dos detalhes, do "Concluir" e do reagendar. */
+  comHoje(brutos: unknown): ConsultaComHoje {
+    return parsearEntrada(consultaComHojeSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 }

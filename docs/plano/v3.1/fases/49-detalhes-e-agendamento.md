@@ -75,18 +75,26 @@ Integrar a tela do Backlog com as regras de agendamento e ciclo de vida implemen
    - Na página de edição completa (`RotaEditarTarefa`): se a tarefa tiver origem no backlog, a seção de repetição é escondida ou bloqueada com aviso ("Tarefas do backlog não se repetem").
    - Ao concluir uma tarefa na grade da Agenda ou no alternador de situação, o item vinculado no Backlog passa automaticamente para concluído.
 
-7. **A marca da agenda no cartão** *(Emenda depois da fase 48.)* A 48 entregou o cartão com título, etiqueta,
+7. **A marca da agenda no cartão** *(Emenda depois da fase 48; ajustada depois da fase 47.)* A 48 entregou o cartão com título, etiqueta,
    peso e tempo de espera, e deixou a marca da agenda para esta fase: o `GET /backlog` da 46 não trazia nada
    da tarefa ligada, e a 47 rodava em paralelo. Esta fase a desenha no cartão do quadro (escopo §4):
    - **agendado:** a data da tarefa ligada pendente ("qui, 31/10", ou "qui, 31/10 · 14:00" com hora);
    - **atrasado:** "Atrasado desde seg, 26/10", em destaque;
    - **sem agenda:** nada, ou "Não fiz em seg, 26/10" quando a última tentativa foi "Não fiz".
 
-   Os dados vêm de cada item do `GET /backlog`, pelo contrato do handoff da 47. Se a 47 só os expôs no
-   `GET /backlog/itens/:id`, não busque os detalhes cartão a cartão: diga isso no relatório, e o coordenador
-   decide onde o resumo entra na API. "Atrasado" se calcula contra o "hoje" do navegador (restrição 3 do
-   `CLAUDE.md`). O quadro já recarrega por `useBacklog().recarregar()` (handoff da 48), e a marca muda depois
-   de agendar, concluir, "Não fiz" e desfazer.
+   Os dados vêm de cada item do `GET /backlog`, que a 47 entregou (handoff da 47): `tarefaAgendada`
+   (`{ id, data, hora, horaFim }` da ligada pendente, ou `null`), `ultimaNaoFeita` (`{ data }`, ou `null`) e
+   `situacaoAgendamento` (`sem_agenda`, `agendado` ou `atrasado`). A situação só vem quando a consulta traz
+   `hoje`, e é a API que decide o atrasado contra esse `hoje`, o do navegador (restrição 3 do `CLAUDE.md`).
+   Por isso o app passa a mandar `hoje` no `GET /backlog`. Não busque os detalhes cartão a cartão. O quadro já
+   recarrega por `useBacklog().recarregar()` (handoff da 48), e a marca muda depois de agendar, concluir,
+   "Não fiz" e desfazer.
+
+8. **O que a fase 47 deixou** *(Emenda depois da fase 47.)* As formas e as recusas estão no handoff da 47. O que muda nesta fase:
+   - **`hoje`** é o parâmetro de consulta de sempre, do navegador. Ele é obrigatório em `GET /backlog/itens/:id`, em `POST /backlog/itens/:id/concluir` e em `POST /backlog/itens/:id/reagendar-atrasada`. No `GET /backlog` ele é opcional, e o app passa a mandá-lo, pela marca do cartão (item 7).
+   - **Agendar e reagendar respondem `{ tarefa, alteracaoId }`.** Nenhum dos dois tem aviso de desfazer na tela, como a criação de tarefa. O reagendar recebe no corpo a data e o horário novos, o mesmo corpo do agendar: o formulário se preenche antes, e uma chamada só marca "Não fiz" na atrasada e cria a nova. O "Concluir" responde só `{ alteracaoId }`.
+   - **A situação do item segue as tarefas ligadas.** Concluir, desmarcar, "Não fiz", excluir e desfazer, na Agenda ou no Backlog, podem mudar a situação e a marca do item. Depois de cada um, recarregue o quadro junto com o que já se recarrega depois de uma conclusão. Restaurar um descartado que tem uma ligada concluída o põe em Concluídos, e não no quadro.
+   - **O cliente da API das rotas novas** fica onde a 48 pôs o do backlog, mesmo que seja fora de "Você possui". Os campos `itemBacklogId` e `origemBacklog` da tarefa e da ocorrência ficam no tipo da tarefa. Liste no handoff o que mudar fora de "Você possui".
 
 ## Cenários mínimos de teste (Playwright E2E)
 

@@ -82,6 +82,21 @@ dia está no backlog (§12).
   Na repetida, vale por ocorrência, como a conclusão, sem perguntar o
   escopo. O desfazer cobre a ação (§5.9).
 - **Excluir** apaga, com desfazer (§5.9).
+- **Ligada ao backlog** (v3.1, fase 47): a avulsa que o Agendar, o
+  "Concluir" ou o "Não fiz e agendar de novo" de um item do backlog cria
+  guarda o item de que veio e **não se repete** (pôr repetição nela é
+  recusado). Fora isso, é uma tarefa como as outras: conta na
+  produtividade, se conclui, se marca "Não fiz", se move, se edita e se
+  exclui, e editá-la não muda o item. A **situação do item segue as
+  tarefas ligadas**, na mesma alteração: com alguma ligada concluída, o
+  item fica concluído; sem nenhuma, volta ao quadro, no lugar em que
+  estava; o descartado não muda, e restaurá-lo aplica a mesma regra.
+  Concluir a ligada conclui o item;
+  desmarcá-la, marcar "Não fiz" nela concluída ou excluí-la o devolve. O
+  "Não fiz" na pendente deixa o item sem agenda, com a tentativa no
+  histórico; excluir a tentativa a tira dele. Um agendamento pendente por
+  item: desmarcar uma ligada quando o item já tem outra pendente é
+  recusado.
 
 ## 3. Repetição
 
@@ -1139,7 +1154,7 @@ horizontal (o quadro do celular é da fase 51).
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38 e 46)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38, 46 e 47)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -1260,7 +1275,13 @@ Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
 ids. Os itens do backlog voltam primeiro, por cima da linha que ainda existe
 (`on conflict` em vez de apagar e inserir, para não desligar as tarefas), e
 depois das tarefas as `ligacoesBacklog` religam as que ainda existem, são
-avulsas e não se ligaram a outro item. Só a última alteração do usuário,
+avulsas e não se ligaram a outro item. O item excluído volta inteiro; o que
+ainda existe volta só na situação (`situacao`, `concluido_em`,
+`descartado_em` e `atualizado_em`), porque editar o item não grava no
+diário e a edição feita depois fica (fase 47). Toda alteração que toca uma
+tarefa ligada guarda também o item dela, e o desfazer devolve o par. A
+tarefa da imagem ligada a um item que saiu depois, ou que voltaria pendente
+num item que já tem outra pendente, é recusada, sem mudar nada. Só a última alteração do usuário,
 ainda não desfeita, pode ser desfeita, e a API guarda as
 `ALTERACOES_GUARDADAS` mais recentes.
 
@@ -1301,18 +1322,25 @@ repeticao: {
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
 | `PATCH /categorias/:id` | renomeia, troca a cor, move a subcategoria (`paiId`), arquiva e desarquiva (`arquivada`) |
 | `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa nem item no backlog |
-| `GET /backlog[?incluirConcluidos&incluirDescartados]` | uma coluna por categoria raiz ativa, na ordem da árvore (o item da subcategoria vai na coluna da raiz, com a etiqueta): o cabeçalho, os itens do quadro em ordem, `totalItens` e `somaPesos`, as contagens de concluídos e descartados e, se pedidas, as listas deles (o mais recente primeiro) |
+| `GET /backlog[?incluirConcluidos&incluirDescartados&hoje]` | uma coluna por categoria raiz ativa, na ordem da árvore (o item da subcategoria vai na coluna da raiz, com a etiqueta): o cabeçalho, os itens do quadro em ordem, `totalItens` e `somaPesos`, as contagens de concluídos e descartados e, se pedidas, as listas deles (o mais recente primeiro). Todo item traz a marca da agenda (`tarefaAgendada`, a ligada pendente, e `ultimaNaoFeita`); com `hoje`, a `situacaoAgendamento` (`sem_agenda`, `agendado` ou `atrasado`) |
+| `GET /backlog/itens/:id?hoje` | o item, a `situacaoAgendamento` e o histórico: as tarefas ligadas, da data mais recente para a mais antiga, cada uma `agendada`, `atrasada`, `concluida` ou `nao_feita` |
 | `POST /backlog/itens` | cria um item (`{ titulo, descricao?, peso?, categoriaId }`) no fim da lista da raiz |
 | `PATCH /backlog/itens/:id` | edita título, descrição, peso e categoria; trocar de raiz leva o item ao fim da lista nova; a categoria atual vale mesmo arquivada |
 | `POST /backlog/reordenar` | grava `{ itens: [{ id, categoriaId, ordem }] }` numa transação; `categoriaId` é a lista de destino, e a raiz da categoria atual mantém a subcategoria; só itens do quadro |
 | `POST /backlog/itens/:id/descartar` | do quadro para Descartados, sem tarefa ligada pendente |
-| `POST /backlog/itens/:id/restaurar` | de Descartados para o fim da lista |
+| `POST /backlog/itens/:id/restaurar` | de Descartados para o fim da lista; com alguma tarefa ligada concluída (concluída com o item descartado), para Concluídos |
 | `DELETE /backlog/itens/:id` | exclui o item, com desfazer, que religa as tarefas dele |
+| `POST /backlog/itens/:id/agendar` | cria a avulsa ligada ao item (`{ data, hora?, horaFim?, peso?, categoriaId? }`, com o título, a descrição, o peso e a categoria dele no que não vier); só no quadro e sem outra ligada pendente |
+| `POST /backlog/itens/:id/concluir?hoje` | conclui a ligada pendente, no dia dela, ou cria a ligada já concluída em `hoje`, sem hora; o item fica concluído |
+| `POST /backlog/itens/:id/reagendar-atrasada?hoje` | marca "Não fiz" na ligada atrasada e cria a nova, como o agendar, numa alteração só |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
 | `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista (também `mes`, desde a v3) ou campo desconhecido é 422 |
 
 Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria e
-as de preferências não têm desfazer. No backlog, só excluir tem.
+as de preferências não têm desfazer. No backlog, excluir, agendar, concluir
+e reagendar têm. A tarefa (`GET /tarefas/:id` e as respostas que a trazem) e
+a ocorrência trazem `itemBacklogId` e `origemBacklog` (`{ id, criadoEm }`,
+a entrada do item), nulos sem ligação.
 
 ### 8.5 Bancos e migrações
 

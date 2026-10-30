@@ -1,4 +1,5 @@
 import { type RegistradorAlteracao } from "../alteracao/RegistradorAlteracao.js";
+import { type AgendamentoItemBacklog } from "./AgendamentoItemBacklog.js";
 import { type ItemBacklog } from "./ItemBacklog.js";
 
 export type DadosCriarItemBacklog = {
@@ -70,4 +71,24 @@ export interface RepositorioItemBacklog {
   excluir(usuarioId: number, id: number): Promise<void>;
 
   possuiTarefaPendente(id: number): Promise<boolean>;
+
+  /** Como `buscarPorId`, travando a linha ate o fim da transacao. */
+  buscarParaAlterar(usuarioId: number, id: number): Promise<ItemBacklog | null>;
+
+  /**
+   * As tarefas ligadas aos itens `itensIds` (sem eles, a todos os itens do
+   * usuario), na ordem do historico: `data desc, hora desc nulls last, id desc`.
+   */
+  listarAgendamentos(
+    usuarioId: number,
+    itensIds?: readonly number[],
+  ): Promise<AgendamentoItemBacklog[]>;
+
+  /**
+   * A situacao do item segue as tarefas ligadas (fase 47): o descartado nao
+   * muda; com alguma ligada concluida, fica concluido (o que ja estava, com o
+   * mesmo instante; o do quadro, com `agora`); sem nenhuma, volta ao quadro.
+   * So escreve quando a situacao muda.
+   */
+  sincronizarSituacao(usuarioId: number, id: number, agora: Date): Promise<void>;
 }

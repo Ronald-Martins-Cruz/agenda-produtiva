@@ -156,6 +156,8 @@ describe("TarefaControlador", () => {
         concluidaEm: null,
         naoFeita: false,
         repeticao: null,
+        itemBacklogId: null,
+        origemBacklog: null,
       });
       const caminho = `/tarefas/${String(tarefa.id)}`;
 
@@ -297,6 +299,8 @@ describe("TarefaControlador", () => {
           concluida: false,
           naoFeita: false,
           repetida: false,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
       ]);
     });

@@ -158,6 +158,72 @@ contrato escreveu `/alteracoes/desfazer`. O da 47 foi emendado.
 
 ---
 
+## Fase 47 — API do Agendamento e Ligação Tarefa-Item
+
+As escolhas que o contrato deixava abertas foram fechadas pelo
+subcoordenador antes da construção. O handoff da 47 tem as formas e as
+recusas.
+
+**As rotas novas que mexem em tarefas respondem com o `alteracaoId`.**
+O design §8.4 diz que toda rota que altera tarefas responde com ele, e o
+contrato só o punha no "Concluir". O agendar e o reagendar respondem 201
+`{ tarefa, alteracaoId }`, como o `POST /tarefas`, e o "Concluir" responde
+`{ alteracaoId }`. Cada uma grava uma alteração só: desfazer o reagendar
+apaga a nova e devolve a atrasada à pendente. Com isso, agendar fecha o
+aviso de desfazer aberto, como criar uma tarefa.
+
+**Do item que ainda existe, o desfazer só devolve a situação.** O contrato
+pedia escolher. O `do update set` do upsert de `item_backlog` passou a pôr só
+`situacao`, `concluido_em`, `descartado_em` e `atualizado_em`. O `insert`,
+que é o caminho do item excluído, continua com todas as colunas. O `PATCH`
+do item não grava no diário, e sem isso uma edição feita entre o "Concluir"
+e o desfazer voltaria ao valor antigo. Coluna nova em `item_backlog` entra no
+`insert`; no `do update set`, só se for de situação. O design §8.3 diz isso.
+
+**Toda alteração numa tarefa ligada guarda também o item.** Concluir,
+desmarcar, marcar ou desmarcar o "Não fiz", mover, editar e excluir põem o
+item na imagem, além do "Concluir" direto e do reagendar. O desfazer devolve
+o par: a tarefa e a situação do item.
+
+**A situação do item segue as tarefas ligadas por uma regra só**
+(`sincronizarSituacao`), na transação de cada operação numa tarefa ligada:
+o item descartado não muda. Os outros ficam `concluido` se têm alguma ligada
+concluída, e o que vem do quadro recebe o instante da operação. Sem nenhuma
+ligada concluída, voltam ao `quadro`. Por isso, excluir a tarefa concluída
+que concluía o item o devolve ao quadro, o que o contrato não dizia, e o
+"Não fiz" na pendente não muda nada. Restaurar um descartado aplica a mesma
+regra, e o item que tem uma ligada concluída vai direto para Concluídos.
+
+**`hoje` é parâmetro de consulta.** O contrato dizia "no header ou na query".
+É o `hoje` de sempre (o da produtividade), obrigatório nos detalhes, no
+"Concluir" e no reagendar. A tarefa atrasada é a pendente com `data < hoje`.
+
+**A marca do cartão vem em todo `ItemBacklog`.** O contrato só a punha nos
+detalhes, mas o cartão do quadro (fases 48 e 49) precisa dela. Todo item
+traz `tarefaAgendada` (a ligada pendente, ou `null`) e `ultimaNaoFeita` (a
+data da tentativa "Não fiz" mais recente, ou `null`). O `GET /backlog`
+aceita `hoje` **opcional**, porque a 48 rodava ao mesmo tempo sem ele: com
+`hoje`, cada item traz também `situacaoAgendamento`; sem ele, a chave não
+vem, como as listas de concluídos e descartados. O contrato da 49 foi
+emendado.
+
+**Agendar segue as regras da tarefa.** Só o item do quadro se agenda. A
+categoria do corpo, ou a do item, segue a regra da tarefa, e a arquivada é
+recusada com 409, mesmo quando vem de um item numa subcategoria arquivada. A
+categoria inexistente é 404, como no resto do backlog, e não 422, como no
+`POST /tarefas`. O horário segue as validações do `POST /tarefas`,
+reaproveitadas.
+
+**O 409 do índice `tarefa_item_backlog_pendente`.** Desmarcar a conclusão ou
+o "Não fiz" de uma ligada quando o item já tem outra pendente cai no índice.
+O mesmo vale para a corrida do agendar. Os dois respondem 409 com a mensagem
+do contrato, e não 500. O 409 vem do repositório, que só lança
+`RepositorioException`, e por isso o `codigo` é `RepositorioException`. No
+desfazer, a violação do índice (23505) e a da chave do item (23503) também
+viram 409.
+
+---
+
 ## Fase 48 — A casca e o quadro do Backlog no desktop
 
 **A marca da agenda no cartão foi para a 49** (subcoordenador). O contrato
@@ -165,9 +231,8 @@ pedia no cartão a data da tarefa ligada, "Atrasado desde…" e "Não fiz em…"
 O `GET /backlog` da 46 não traz nada da tarefa ligada, e a 47, que faz a
 ligação, rodava em paralelo. O cartão da 48 tem título, etiqueta da
 subcategoria, peso e tempo de espera, sem campo nem lugar reservado para a
-marca. O contrato da 49 foi emendado (item 7 da regra e cenário 9). Se a 47
-só expôs a situação de agendamento no `GET /backlog/itens/:id`, o resumo por
-item precisa entrar no `GET /backlog`, e quem decide onde é o coordenador.
+marca. O contrato da 49 foi emendado (item 7 da regra e cenário 9). A 47 pôs o
+resumo em cada item do `GET /backlog` (a seção dela, acima).
 
 **As listas são das categorias raiz**, como o `GET /backlog` da 46 as dá.
 "+ Adicionar um item" cria com o `categoriaId` da raiz, e a subcategoria só

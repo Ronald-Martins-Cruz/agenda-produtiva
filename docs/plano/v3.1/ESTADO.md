@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** fase 47 (vaga 1) · **Vagas:** 1 em uso, 2 e 3 livres
-**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 48
+**Em andamento:** fase 50 (vaga 2) · **Vagas:** 2 em uso, 1 e 3 livres
+**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 47
 
 ---
 
@@ -37,10 +37,10 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
 | 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | `6e23c08` | [46](handoffs/46-api-backlog.md) |
-| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | 🔄 em andamento | 1    | —      | —       |
-| 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | —      | [48](handoffs/48-casca-e-quadro.md) |
+| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ✅ concluída | —    | —      | [47](handoffs/47-api-agendamento.md) |
+| 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | `a299350` | [48](handoffs/48-casca-e-quadro.md) |
 | 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ⬜ a fazer | —    | —      | —       |
-| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ⬜ a fazer | —    | —      | —       |
+| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | 🔄 em andamento | 2    | —      | —       |
 | 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ⬜ a fazer | —    | —      | —       |
 | 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ⬜ a fazer | —    | —      | —       |
 
@@ -76,8 +76,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 47   |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 50   |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
@@ -111,10 +111,10 @@ foi resolvido, a partir do relatório do subcoordenador)*
   com a montagem só no disco. O coordenador a commitou em `3a2f7b5`
   ("plano: monta a v3.1…") antes de integrar a 46. Resolvido; fica como
   registro.
-- **O desfazer do item lista as colunas uma a uma** (fase 46): o upsert de
-  `item_backlog` no desfazer (`RepositorioAlteracaoEmBDR`) nomeia cada
-  coluna. Migração futura que acrescentar coluna a `item_backlog` tem de
-  pô-la também no `do update set`, senão o desfazer não devolve o valor dela.
+- **O desfazer do item** (fase 46, revisto na 47): o `do update set` do
+  upsert de `item_backlog` no desfazer (`RepositorioAlteracaoEmBDR`) só põe
+  `situacao`, `concluido_em`, `descartado_em` e `atualizado_em`. Coluna nova
+  de `item_backlog` entra no `insert`, e no `update` só se for de situação.
 - **A emenda da 46 ao contrato da 47** já está no contrato (item 7 de "A
   regra"), e as decisões da 46 estão no `decisoes.md`.
 - **A verificação no rebase só de documentação** (30/10/2026): a 48 mudou de
@@ -122,13 +122,24 @@ foi resolvido, a partir do relatório do subcoordenador)*
   do protocolo, que mexe só em `.md`. Como o código era o mesmo verificado, o
   coordenador não repetiu a verificação, de acordo com o aviso da sessão que
   fez o ajuste.
-- **A marca da agenda no cartão** (fase 48, para a 47 e a 49): o cartão da
-  48 não mostra se o item está agendado, atrasado ou com "Não fiz em", porque
-  o `GET /backlog` da 46 não trazia a tarefa ligada. A 47, em andamento,
-  põe `tarefaAgendada` e `ultimaNaoFeita` em todo item, e `situacaoAgendamento`
-  quando o `GET /backlog` recebe `hoje`. A 48 emendou o contrato da 49 (item
-  7 e cenário 9) para desenhar a marca. Conferir na integração da 47 que as
-  duas emendas ao contrato da 49 ficaram de acordo.
+- **A marca da agenda no cartão** (fase 48, para a 49): o cartão da 48 ainda
+  não mostra se o item está agendado, atrasado ou com "Não fiz em". A 47 põe
+  `tarefaAgendada` e `ultimaNaoFeita` em todo item, e `situacaoAgendamento`
+  quando o `GET /backlog` recebe `hoje`. O contrato da 49 (itens 7 e 8),
+  conciliado pela 47 no rebase, diz que o app desenha a marca e manda o
+  `hoje`.
+- **O desfazer numa tarefa ligada desfaz junto um descartar ou restaurar
+  feito no meio** (fase 47, revisor): esses dois não gravam no diário, e o
+  desfazer devolve a situação do item que está na imagem. Só acontece se o
+  aviso seguir na tela de uma tela para a outra.
+- **A ordem das travas** (fase 47): o `GestorTarefa` trava a tarefa e depois
+  o item, as rotas do backlog travam o item e depois a tarefa, e o
+  `restaurar` não trava. Duas abas no mesmo item ao mesmo tempo podem dar 500
+  (deadlock) ou deixar o item no quadro com uma ligada concluída. Aceito, por
+  ser usuário único.
+- **Menores do revisor** (fase 47): a descrição do desfazer no `openapi.yaml`
+  não cita o `atualizadoEm`, que também volta; falta um teste do "Concluir"
+  com tarefa pendente em categoria arquivada (responde 200).
 - **A carga do quadro cresce com o uso** (fase 48, revisor): o quadro sempre
   pede todos os concluídos e descartados. Se a tela ficar lenta, as seções
   passam a buscar só ao abrir.

@@ -7,6 +7,8 @@ import {
 import { RepositorioException } from "../../excecoes/RepositorioException.js";
 import { type RegistradorAlteracao } from "../alteracao/RegistradorAlteracao.js";
 import { RepositorioAlteracaoEmBDR } from "../alteracao/RepositorioAlteracaoEmBDR.js";
+import { dataCivil } from "../data-civil/DataCivil.js";
+import { AgendamentoItemBacklog } from "./AgendamentoItemBacklog.js";
 import { ItemBacklog, type SituacaoItemBacklog } from "./ItemBacklog.js";
 import {
   type DadosAtualizarItemBacklog,
@@ -28,6 +30,17 @@ type LinhaItemBacklog = {
   concluido_em: Date | null;
   criado_em: Date;
   atualizado_em: Date;
+};
+
+type LinhaAgendamento = {
+  item_backlog_id: string | number;
+  id: string | number;
+  data: string;
+  hora: string | null;
+  hora_fim: string | null;
+  peso: number;
+  concluida_em: Date | null;
+  nao_feita_em: Date | null;
 };
 
 const COLUNAS_ITEM_BACKLOG = `
@@ -331,6 +344,106 @@ export class RepositorioItemBacklogEmBDR implements RepositorioItemBacklog {
         "Erro ao verificar tarefa pendente do item",
         error,
       );
+    }
+  }
+
+  async buscarParaAlterar(
+    usuarioId: number,
+    id: number,
+  ): Promise<ItemBacklog | null> {
+    try {
+      const { rows } = await this.consultar<LinhaItemBacklog>(
+        `
+          select ${COLUNAS_ITEM_BACKLOG}
+          from item_backlog
+          where id = $1 and usuario_id = $2
+          for update
+        `,
+        [id, usuarioId],
+      );
+
+      const linha = rows[0];
+      return linha ? this.mapearLinha(linha) : null;
+    } catch (error) {
+      throw new RepositorioException("Erro ao buscar item do backlog", error);
+    }
+  }
+
+  async listarAgendamentos(
+    usuarioId: number,
+    itensIds?: readonly number[],
+  ): Promise<AgendamentoItemBacklog[]> {
+    try {
+      const { rows } = await this.consultar<LinhaAgendamento>(
+        `
+          select
+            t.item_backlog_id,
+            t.id,
+            t.data,
+            to_char(t.hora, 'HH24:MI') as hora,
+            to_char(t.hora_fim, 'HH24:MI') as hora_fim,
+            t.peso,
+            t.concluida_em,
+            t.nao_feita_em
+          from tarefa t
+          where t.usuario_id = $1
+            and t.item_backlog_id is not null
+            and ($2::bigint[] is null or t.item_backlog_id = any($2::bigint[]))
+          order by t.data desc, t.hora desc nulls last, t.id desc
+        `,
+        [usuarioId, itensIds === undefined ? null : [...itensIds]],
+      );
+
+      return rows.map(
+        (linha) =>
+          new AgendamentoItemBacklog({
+            itemBacklogId: Number(linha.item_backlog_id),
+            tarefaId: Number(linha.id),
+            data: dataCivil(linha.data),
+            hora: linha.hora,
+            horaFim: linha.hora_fim,
+            peso: Number(linha.peso),
+            concluidaEm: linha.concluida_em,
+            naoFeitaEm: linha.nao_feita_em,
+          }),
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao listar os agendamentos do backlog", error);
+    }
+  }
+
+  async sincronizarSituacao(
+    usuarioId: number,
+    id: number,
+    agora: Date,
+  ): Promise<void> {
+    try {
+      await this.consultar(
+        `
+          update item_backlog ib
+          set situacao = alvo.situacao,
+              concluido_em = case when alvo.situacao = 'concluido' then $3::timestamptz end,
+              atualizado_em = $3
+          from (
+            select case
+              when exists (
+                select 1 from tarefa t
+                where t.item_backlog_id = $1
+                  and t.usuario_id = $2
+                  and t.concluida_em is not null
+              ) then 'concluido'
+              else 'quadro'
+            end as situacao
+          ) alvo
+          where ib.id = $1
+            and ib.usuario_id = $2
+            and ib.situacao <> 'descartado'
+            and ib.situacao <> alvo.situacao
+        `,
+        [id, usuarioId, agora],
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao atualizar a situacao do item", error);
     }
   }
 

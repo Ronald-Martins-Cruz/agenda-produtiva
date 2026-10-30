@@ -1231,6 +1231,8 @@ describe("GestorTarefa", () => {
           diasSemana: [1, 3, 5],
           termino: { tipo: "em", data: "2026-10-30" },
         },
+        itemBacklogId: null,
+        origemBacklog: null,
       });
     });
 
@@ -4001,6 +4003,8 @@ describe("GestorTarefa", () => {
           concluida: true,
           naoFeita: false,
           repetida: false,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
         {
           tarefaId: 4,
@@ -4015,6 +4019,8 @@ describe("GestorTarefa", () => {
           concluida: false,
           naoFeita: false,
           repetida: false,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
       ]);
     });
@@ -4114,6 +4120,8 @@ describe("GestorTarefa", () => {
           concluida: true,
           naoFeita: false,
           repetida: false,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
         {
           tarefaId: idCaminhada,
@@ -4128,6 +4136,8 @@ describe("GestorTarefa", () => {
           concluida: false,
           naoFeita: false,
           repetida: true,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
         {
           tarefaId: idCaminhada,
@@ -4142,6 +4152,8 @@ describe("GestorTarefa", () => {
           concluida: true,
           naoFeita: false,
           repetida: true,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
         {
           tarefaId: 8,
@@ -4156,6 +4168,8 @@ describe("GestorTarefa", () => {
           concluida: false,
           naoFeita: false,
           repetida: false,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
         {
           tarefaId: idCaminhada,
@@ -4170,6 +4184,8 @@ describe("GestorTarefa", () => {
           concluida: false,
           naoFeita: false,
           repetida: true,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
       ]);
       expect(ocorrencias[1]).toBeInstanceOf(Ocorrencia);
@@ -4232,6 +4248,8 @@ describe("GestorTarefa", () => {
           concluida: false,
           naoFeita: false,
           repetida: true,
+          itemBacklogId: null,
+          origemBacklog: null,
         },
       ]);
       expect(
@@ -4337,6 +4355,8 @@ describe("GestorTarefa", () => {
         concluida: false,
         naoFeita: false,
         repetida: false,
+        itemBacklogId: null,
+        origemBacklog: null,
       });
     });
 

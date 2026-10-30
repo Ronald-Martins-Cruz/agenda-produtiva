@@ -1,4 +1,5 @@
 import { type RegistradorAlteracao } from "../alteracao/RegistradorAlteracao.js";
+import { type RepositorioItemBacklog } from "../backlog/RepositorioItemBacklog.js";
 import { type DataCivil } from "../data-civil/DataCivil.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import {
@@ -65,7 +66,23 @@ export interface RepositorioTarefa {
    * alteracao junto com o que ela muda. So existe dentro de `emTransacao`.
    */
   registrador(): RegistradorAlteracao;
-  criar(usuarioId: number, dados: DadosTarefa, agora: Date): Promise<Tarefa>;
+  /**
+   * Os itens do backlog (v3.1, fase 47) ligados a esta transacao: a situacao
+   * do item segue as tarefas ligadas, na transacao da operacao. So existe
+   * dentro de `emTransacao`.
+   */
+  itensBacklog(): RepositorioItemBacklog;
+  /**
+   * Com `itemBacklogId`, a avulsa nasce ligada ao item (o agendar da fase 47).
+   * O segundo agendamento pendente do mesmo item e recusado com 409, pelo
+   * indice `tarefa_item_backlog_pendente`, como no desmarcar.
+   */
+  criar(
+    usuarioId: number,
+    dados: DadosTarefa,
+    agora: Date,
+    itemBacklogId?: number,
+  ): Promise<Tarefa>;
   buscarPorId(usuarioId: number, id: number): Promise<Tarefa | null>;
   /** Como `buscarPorId`, travando a linha ate o fim da transacao. */
   buscarParaAlterar(usuarioId: number, id: number): Promise<Tarefa | null>;

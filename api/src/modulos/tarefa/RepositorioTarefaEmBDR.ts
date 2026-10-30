@@ -6,7 +6,14 @@ import {
 } from "pg";
 import { RepositorioException } from "../../excecoes/RepositorioException.js";
 import { type RegistradorAlteracao } from "../alteracao/RegistradorAlteracao.js";
-import { RepositorioAlteracaoEmBDR } from "../alteracao/RepositorioAlteracaoEmBDR.js";
+import {
+  chaveVioladaPor,
+  INDICE_DO_AGENDAMENTO_PENDENTE,
+  RepositorioAlteracaoEmBDR,
+} from "../alteracao/RepositorioAlteracaoEmBDR.js";
+import { MENSAGEM_JA_AGENDADO } from "../backlog/AgendamentoItemBacklog.js";
+import { type RepositorioItemBacklog } from "../backlog/RepositorioItemBacklog.js";
+import { RepositorioItemBacklogEmBDR } from "../backlog/RepositorioItemBacklogEmBDR.js";
 import { type DataCivil, dataCivil } from "../data-civil/DataCivil.js";
 import { deRrule, paraRrule } from "../repeticao/Rrule.js";
 import {
@@ -34,6 +41,8 @@ type LinhaTarefa = {
   regra: string | null;
   concluidaEm: Date | null;
   naoFeitaEm: Date | null;
+  itemBacklogId: string | number | null;
+  itemBacklogCriadoEm: Date | null;
 };
 
 type LinhaExcecao = {
@@ -52,7 +61,9 @@ type LinhaExcecao = {
   categoriaId: string | number | null;
 };
 
-// `hora` e `hora_fim` voltam como HH:mm (o `time` do pg traria HH:mm:ss).
+// `hora` e `hora_fim` voltam como HH:mm (o `time` do pg traria HH:mm:ss). A
+// entrada do item do backlog (fase 47) vem por subconsulta, que tambem vale
+// no `returning`; o `item_backlog_id` dela e o da tarefa.
 const COLUNAS_TAREFA = `
   id,
   usuario_id as "usuarioId",
@@ -65,7 +76,11 @@ const COLUNAS_TAREFA = `
   categoria_id as "categoriaId",
   regra,
   concluida_em as "concluidaEm",
-  nao_feita_em as "naoFeitaEm"
+  nao_feita_em as "naoFeitaEm",
+  item_backlog_id as "itemBacklogId",
+  (
+    select ib.criado_em from item_backlog ib where ib.id = item_backlog_id
+  ) as "itemBacklogCriadoEm"
 `;
 
 const COLUNAS_EXCECAO = `
@@ -138,18 +153,29 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     return new RepositorioAlteracaoEmBDR(this.pool, this.cliente);
   }
 
+  itensBacklog(): RepositorioItemBacklog {
+    if (!this.cliente) {
+      throw new RepositorioException(
+        "Os itens do backlog so mudam com a tarefa dentro de uma transacao",
+      );
+    }
+
+    return new RepositorioItemBacklogEmBDR(this.pool, this.cliente);
+  }
+
   async criar(
     usuarioId: number,
     dados: DadosTarefa,
     agora: Date,
+    itemBacklogId?: number,
   ): Promise<Tarefa> {
     try {
       const { rows } = await this.consultar<LinhaTarefa>(
         `
           insert into tarefa
             (usuario_id, titulo, descricao, data, hora, hora_fim, peso, categoria_id, regra,
-             criado_em, atualizado_em)
-          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
+             criado_em, atualizado_em, item_backlog_id)
+          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11)
           returning ${COLUNAS_TAREFA}
         `,
         [
@@ -163,6 +189,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.categoriaId,
           this.regraDe(dados),
           agora,
+          itemBacklogId ?? null,
         ],
       );
 
@@ -177,7 +204,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
         throw error;
       }
 
-      throw new RepositorioException("Erro ao criar tarefa", error);
+      throw this.falha("Erro ao criar tarefa", error);
     }
   }
 
@@ -264,7 +291,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
 
       return this.mapearPrimeiraLinha(rows);
     } catch (error) {
-      throw new RepositorioException("Erro ao concluir tarefa", error);
+      throw this.falha("Erro ao concluir tarefa", error);
     }
   }
 
@@ -297,7 +324,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
 
       return this.mapearPrimeiraLinha(rows);
     } catch (error) {
-      throw new RepositorioException("Erro ao marcar tarefa como nao feita", error);
+      throw this.falha("Erro ao marcar tarefa como nao feita", error);
     }
   }
 
@@ -674,6 +701,19 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     );
   }
 
+  /**
+   * A falha de uma escrita. A tarefa ligada que voltaria a pendente quando o
+   * item ja tem outra (o indice `tarefa_item_backlog_pendente`) e 409, e nao
+   * 500: no desmarcar, no "Nao fiz" desmarcado e no agendar numa corrida.
+   */
+  private falha(mensagem: string, error: unknown): RepositorioException {
+    if (chaveVioladaPor(error) === INDICE_DO_AGENDAMENTO_PENDENTE) {
+      return new RepositorioException(MENSAGEM_JA_AGENDADO, error, 409);
+    }
+
+    return new RepositorioException(mensagem, error);
+  }
+
   private consultar<L extends QueryResultRow>(
     texto: string,
     valores: unknown[],
@@ -718,6 +758,13 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       concluidaEm: linha.concluidaEm,
       naoFeitaEm: linha.naoFeitaEm,
       repeticao: linha.regra === null ? null : deRrule(linha.regra),
+      origemBacklog:
+        linha.itemBacklogId === null || linha.itemBacklogCriadoEm === null
+          ? null
+          : {
+              id: Number(linha.itemBacklogId),
+              criadoEm: new Date(linha.itemBacklogCriadoEm),
+            },
     });
   }
 

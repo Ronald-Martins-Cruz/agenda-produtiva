@@ -1,6 +1,7 @@
 import { EntradaInvalidaException } from "../../excecoes/EntradaInvalidaException.js";
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
 import { RegraNegocioException } from "../../excecoes/RegraNegocioException.js";
+import { comDiario } from "../alteracao/DiarioDaOperacao.js";
 import { type AlvosAlteracao } from "../alteracao/RegistradorAlteracao.js";
 import { type RepositorioCategoria } from "../categoria/RepositorioCategoria.js";
 import {
@@ -42,6 +43,7 @@ import {
 const MENSAGEM_NAO_ENCONTRADA = "Tarefa nao encontrada";
 const MENSAGEM_OCORRENCIA_NAO_ENCONTRADA = "Ocorrencia nao encontrada";
 const MENSAGEM_CATEGORIA_NAO_ENCONTRADA = "categoriaId: categoria nao encontrada";
+const MENSAGEM_LIGADA_SEM_REPETICAO = "repeticao: a tarefa do backlog nao se repete";
 
 // O 409 vai para a tela como veio, em pt-BR, como os das categorias (fase 20).
 const categoriaArquivada = (nome: string): string =>
@@ -171,8 +173,12 @@ export class GestorTarefa {
 
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
+          // A tarefa ligada ao backlog nao se repete (escopo v3.1 4).
+          if (repeticao && atual.origemBacklog !== null) {
+            throw this.entradaInvalida(MENSAGEM_LIGADA_SEM_REPETICAO);
+          }
           await this.exigirCategoria(usuarioId, mudancas.categoriaId, [atual.categoriaId]);
-          return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, () =>
+          return this.comDiario(repositorio, usuarioId, this.alvosDaAvulsa(atual), agora, () =>
             this.editarAvulsa(
               repositorio,
               usuarioId,
@@ -324,9 +330,11 @@ export class GestorTarefa {
 
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ dataOriginal }, "tarefa avulsa");
-          return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, async () =>
-            this.exigirTarefa(await gravar.naAvulsa(repositorio)),
-          );
+          return this.comDiario(repositorio, usuarioId, this.alvosDaAvulsa(atual), agora, async () => {
+            const marcada = this.exigirTarefa(await gravar.naAvulsa(repositorio));
+            await this.sincronizarItem(repositorio, usuarioId, atual, agora);
+            return marcada;
+          });
         }
 
         if (dataOriginal === undefined) {
@@ -374,9 +382,10 @@ export class GestorTarefa {
 
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ escopo, dataOriginal }, "tarefa avulsa");
-          return this.comDiario(repositorio, usuarioId, { tarefas: [id] }, agora, () =>
-            repositorio.excluir(usuarioId, id),
-          );
+          return this.comDiario(repositorio, usuarioId, this.alvosDaAvulsa(atual), agora, async () => {
+            await repositorio.excluir(usuarioId, id);
+            await this.sincronizarItem(repositorio, usuarioId, atual, agora);
+          });
         }
 
         if (escopo === undefined || dataOriginal === undefined) {
@@ -455,17 +464,36 @@ export class GestorTarefa {
     aplicar: () => Promise<T>,
     criadas: (resultado: T) => number[] = () => [],
   ): Promise<{ resultado: T; alteracaoId: number }> {
-    const registrador = repositorio.registrador();
-    const antes = await registrador.capturar(usuarioId, alvos);
-    const resultado = await aplicar();
-    const alteracaoId = await registrador.registrar(
-      usuarioId,
-      antes,
-      criadas(resultado),
-      agora,
-    );
+    return comDiario(repositorio.registrador(), usuarioId, alvos, agora, aplicar, criadas);
+  }
 
-    return { resultado, alteracaoId };
+  /**
+   * O que a operacao numa avulsa toca: a tarefa e, na ligada ao backlog (fase
+   * 47), o item dela, para o desfazer devolver o par (a tarefa e a situacao
+   * do item).
+   */
+  private alvosDaAvulsa(avulsa: Tarefa): AlvosAlteracao {
+    return avulsa.origemBacklog === null
+      ? { tarefas: [avulsa.id] }
+      : { tarefas: [avulsa.id], itensBacklog: [avulsa.origemBacklog.id] };
+  }
+
+  /**
+   * A situacao do item segue as tarefas ligadas a ele (fase 47), na mesma
+   * transacao: concluir conclui o item, e desmarcar, o "Nao fiz" sobre a
+   * concluida e excluir a concluida o devolvem ao quadro.
+   */
+  private async sincronizarItem(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    avulsa: Tarefa,
+    agora: Date,
+  ): Promise<void> {
+    if (avulsa.origemBacklog !== null) {
+      await repositorio
+        .itensBacklog()
+        .sincronizarSituacao(usuarioId, avulsa.origemBacklog.id, agora);
+    }
   }
 
   /**

@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.13.0
+  version: 0.14.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
     produtividade, a Analise por categoria,
-    o desfazer da ultima alteracao, as categorias e o backlog por categoria. Datas civis viajam como
+    o desfazer da ultima alteracao, as categorias e o backlog por categoria,
+    com o agendamento dos itens em tarefas ligadas. Datas civis viajam como
     AAAA-MM-DD, horas como HH:mm e duracoes em minutos inteiros.
 
 servers:
@@ -358,6 +359,11 @@ paths:
         que ficaria sem nenhuma ocorrencia visivel e um deslocamento que leva a
         serie para fora de 0001-01-01 a 9999-12-31 respondem 422, sem alterar
         nada. Tudo numa transacao so.
+
+
+        **Tarefa ligada ao backlog** (`itemBacklogId`): editar e mover nao
+        mudam o item, mas a `repeticao` e recusada com 422 (`repeticao: a
+        tarefa do backlog nao se repete`).
       security:
         - SessaoCookie: []
       parameters:
@@ -437,6 +443,14 @@ paths:
         visivel (todas as que restam estao excluidas), ela e apagada tambem.
         Responde o `alteracaoId`, que desfaz a exclusao inteira: a serie, as
         conclusoes, as exclusoes e as edicoes voltam com os mesmos ids.
+
+
+        **Tarefa ligada ao backlog:** o item segue as tarefas ligadas a ele,
+        na mesma alteracao. Excluir a ligada concluida que concluia o item o
+        devolve ao quadro, se nenhuma outra ligada esta concluida; excluir a
+        pendente deixa o item sem agenda. A tentativa excluida sai do
+        historico do item. O desfazer devolve o par: a tarefa, com a
+        ligacao, e a situacao do item.
       security:
         - SessaoCookie: []
       parameters:
@@ -495,6 +509,13 @@ paths:
         sai em `GET /ocorrencias`. Concluir uma tarefa ou ocorrencia marcada
         "Nao fiz" tira a marca, na mesma alteracao; desmarcar
         (`concluida: false`) nao mexe nela.
+
+
+        **Tarefa ligada ao backlog:** o item segue as tarefas ligadas a ele,
+        na mesma alteracao (o desfazer devolve os dois). Com alguma ligada
+        concluida, o item fica concluido; sem nenhuma, volta ao quadro. O
+        item descartado nao muda. Desmarcar a tarefa ligada quando o item ja
+        tem outra pendente responde 409.
       security:
         - SessaoCookie: []
       parameters:
@@ -537,6 +558,8 @@ paths:
           $ref: "#/components/responses/SessaoInvalida"
         "404":
           $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
+        "409":
+          $ref: "#/components/responses/ItemJaAgendado"
         "422":
           $ref: "#/components/responses/EntradaInvalidaTarefa"
         "500":
@@ -561,6 +584,13 @@ paths:
         resposta traz a serie, cuja `naoFeita` e sempre falsa: o estado de
         cada ocorrencia sai em `GET /ocorrencias`. Responde o `alteracaoId`,
         que desfaz a marca (e a conclusao que ela tirou).
+
+
+        **Tarefa ligada ao backlog:** o "Nao fiz" na pendente deixa o item sem
+        agenda, com a tentativa no historico; na concluida, tira a conclusao e
+        devolve o item ao quadro, se nenhuma outra ligada esta concluida.
+        Desmarcar o "Nao fiz" quando o item ja tem outra pendente responde
+        409.
       security:
         - SessaoCookie: []
       parameters:
@@ -622,6 +652,8 @@ paths:
           $ref: "#/components/responses/SessaoInvalida"
         "404":
           $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
+        "409":
+          $ref: "#/components/responses/ItemJaAgendado"
         "422":
           $ref: "#/components/responses/EntradaInvalidaTarefa"
         "500":
@@ -991,21 +1023,29 @@ paths:
       operationId: desfazerAlteracao
       summary: Desfaz a ultima alteracao do usuario
       description: >
-        Volta exatamente ao estado de antes da alteracao `id` (o
-        `alteracaoId` devolvido por `POST /tarefas`, `PATCH /tarefas/{id}`,
+        Volta ao estado de antes da alteracao `id` (o `alteracaoId`
+        devolvido por `POST /tarefas`, `PATCH /tarefas/{id}`,
         `PUT /tarefas/{id}/conclusao`, `PUT /tarefas/{id}/nao-feita`,
-        `DELETE /tarefas/{id}` e `DELETE /backlog/itens/{id}`): as linhas que
-        ela tocou voltam com os mesmos ids, e as tarefas que ela criou (a serie
-        nova de "esta e as seguintes", por exemplo) somem. O item do backlog
-        excluido volta com as tarefas que ainda podem voltar a ele (as que
-        existem, sao avulsas e nao se ligaram a outro item). So a ultima
+        `DELETE /tarefas/{id}`, `DELETE /backlog/itens/{id}`,
+        `POST /backlog/itens/{id}/agendar`, `POST /backlog/itens/{id}/concluir`
+        e `POST /backlog/itens/{id}/reagendar-atrasada`): as tarefas que ela
+        tocou voltam exatamente como estavam, com os mesmos ids, e as que ela
+        criou (a serie nova de "esta e as seguintes", ou a tarefa do agendar,
+        por exemplo) somem. O item do backlog excluido volta inteiro, com as
+        tarefas que ainda podem voltar a ele (as que existem, sao avulsas e
+        nao se ligaram a outro item). Do item do backlog que ainda existe
+        volta so a situacao (com `concluidoEm` e `descartadoEm`): uma edicao
+        feita no item entre a operacao e o desfazer fica. So a ultima
         alteracao do usuario, ainda nao desfeita, pode ser desfeita (409
         senao). Desfazer nao gera alteracao nova: nao ha "refazer", e a
         alteracao anterior continua sem poder ser desfeita. O diario guarda as
         50 alteracoes mais recentes de cada usuario; as mais antigas respondem
-        404, como as de outro usuario. A alteracao que traria de volta uma
-        tarefa, uma ocorrencia ou um item do backlog numa categoria excluida
-        depois dela responde 409, sem mudar nada. Sem corpo.
+        404, como as de outro usuario. Respondem 409, sem mudar nada, a
+        alteracao que traria de volta uma tarefa, uma ocorrencia ou um item
+        do backlog numa categoria excluida depois dela; a que traria de volta
+        uma tarefa ligada a um item do backlog que saiu depois dela; e a que
+        devolveria uma tarefa pendente ligada a um item que ja tem outra
+        pendente. Sem corpo.
       security:
         - SessaoCookie: []
       parameters:
@@ -1286,7 +1326,8 @@ paths:
         `concluidos` (o mais recente primeiro, por `concluidoEm`) e
         `descartados` (o mais recente primeiro, por `descartadoEm`) so vem
         quando pedidas. A categoria arquivada nao tem coluna, e os itens dela
-        nao aparecem.
+        nao aparecem. Todo item traz a marca da agenda (`tarefaAgendada` e
+        `ultimaNaoFeita`); com `hoje`, tambem a `situacaoAgendamento`.
       security:
         - SessaoCookie: []
       parameters:
@@ -1308,6 +1349,16 @@ paths:
           schema:
             type: boolean
           example: false
+        - name: hoje
+          in: query
+          required: false
+          description: >
+            O dia de hoje no cliente. Com ele, cada item traz a
+            `situacaoAgendamento`; sem ele, a chave nao vem.
+          schema:
+            type: string
+            format: date
+          example: "2026-10-29"
       responses:
         "200":
           description: As colunas do quadro.
@@ -1366,6 +1417,38 @@ paths:
           $ref: "#/components/responses/ErroInterno"
 
   /backlog/itens/{id}:
+    get:
+      tags:
+        - Backlog
+      operationId: detalharItemBacklog
+      summary: Os detalhes do item, com o historico de agendamentos
+      description: >
+        O item (em qualquer situacao), a situacao do agendamento em `hoje`
+        (`sem_agenda`, `agendado` ou `atrasado`, pela tarefa ligada
+        pendente) e o historico: todas as tarefas ligadas a ele, da data mais
+        recente para a mais antiga (`data desc`, `hora desc` com a de dia
+        inteiro por ultimo, e o id maior antes no empate). A tarefa ligada
+        excluida sai do historico.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: Os detalhes do item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DetalhesItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
     patch:
       tags:
         - Backlog
@@ -1530,8 +1613,11 @@ paths:
       summary: Restaura um item descartado
       description: >
         De "Descartados" de volta ao quadro, no fim da lista da categoria
-        raiz, com `descartadoEm` nulo. So o item descartado: o do quadro e o
-        concluido respondem 409. Sem corpo.
+        raiz, com `descartadoEm` nulo. A situacao segue as tarefas ligadas:
+        se alguma ligada foi concluida enquanto o item estava descartado, ele
+        vai para os concluidos, com `concluidoEm` no instante do restaurar.
+        So o item descartado: o do quadro e o concluido respondem 409. Sem
+        corpo.
       security:
         - SessaoCookie: []
       parameters:
@@ -1543,6 +1629,138 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens/{id}/agendar:
+    post:
+      tags:
+        - Backlog
+      operationId: agendarItemBacklog
+      summary: Agenda o item numa tarefa avulsa ligada a ele
+      description: >
+        Cria uma tarefa avulsa na agenda, ligada ao item (`itemBacklogId`),
+        com o titulo e a descricao dele e, sem `peso` e `categoriaId` no
+        corpo, o peso e a categoria dele. A data, a hora, o termino e o peso
+        seguem as regras de `POST /tarefas` (sem `horaFim`, a hora mais 1 h).
+        O item continua no quadro. So o item do quadro (o concluido e o
+        descartado respondem 409), e um agendamento pendente por vez: com uma
+        tarefa ligada pendente, inclusive atrasada, 409. A categoria precisa
+        ser do usuario e estar ativa, tambem quando vem do item. A tarefa
+        ligada conta na produtividade como qualquer outra e nao se repete.
+        Responde o `alteracaoId`, cujo desfazer apaga a tarefa criada.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgendarItemBacklog"
+            example:
+              data: "2026-10-31"
+              hora: "14:00"
+              horaFim: "15:30"
+      responses:
+        "201":
+          description: A tarefa criada, ligada ao item, e o `alteracaoId`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens/{id}/concluir:
+    post:
+      tags:
+        - Backlog
+      operationId: concluirItemBacklog
+      summary: Conclui o item ("Concluir" nos detalhes)
+      description: >
+        Com uma tarefa ligada pendente, conclui essa tarefa, no dia dela. Sem
+        ela, cria a tarefa ligada ja concluida em `hoje`, sem hora, com o
+        titulo, a descricao, o peso e a categoria do item; ela conta no
+        planejado e no concluido de hoje. Nos dois casos o item fica
+        concluido, e o `alteracaoId` desfaz tudo: apaga a tarefa criada (ou
+        devolve a pendente) e devolve o item ao quadro, no lugar em que
+        estava. So o item do quadro (409 senao). Quando o "Concluir" cria a
+        tarefa, a categoria do item precisa estar ativa (409 senao); com a
+        tarefa pendente, a categoria nao e conferida. Sem corpo.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: O `alteracaoId` da conclusao.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoConclusaoItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens/{id}/reagendar-atrasada:
+    post:
+      tags:
+        - Backlog
+      operationId: reagendarAtrasadaItemBacklog
+      summary: Marca "Nao fiz" na tarefa atrasada do item e agenda de novo
+      description: >
+        "Nao fiz e agendar de novo": marca "Nao fiz" na tarefa ligada
+        atrasada (pendente, com a data antes de `hoje`), que fica no dia dela
+        e no historico, e cria a tarefa nova ligada ao item, com o corpo e as
+        regras de `POST /backlog/itens/{id}/agendar`. Numa transacao e numa
+        alteracao so: o desfazer apaga a nova e devolve a atrasada a
+        pendente. Sem tarefa atrasada, ou com o item fora do quadro, 409.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+        - $ref: "#/components/parameters/Hoje"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgendarItemBacklog"
+            example:
+              data: "2026-11-02"
+      responses:
+        "201":
+          description: A tarefa nova, ligada ao item, e o `alteracaoId`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "404":
@@ -1715,9 +1933,10 @@ components:
         `repeticao.intervalo`) ou sem ocorrencia, `escopo` ou `dataOriginal`
         ausentes numa repetida ou presentes numa avulsa, `repeticao` mudada
         com `escopo: esta`, serie que ficaria sem ocorrencia visivel,
-        deslocamento para fora de 0001-01-01 a 9999-12-31, e `categoriaId`
+        deslocamento para fora de 0001-01-01 a 9999-12-31, `categoriaId`
         que nao e um inteiro positivo, nulo no PATCH, inexistente ou de outro
-        usuario (`categoriaId: categoria nao encontrada`).
+        usuario (`categoriaId: categoria nao encontrada`), e `repeticao` numa
+        tarefa ligada ao backlog.
       content:
         application/json:
           schema:
@@ -1726,6 +1945,19 @@ components:
             codigo: EntradaInvalidaException
             errors:
               - "peso: peso deve ser no maximo 10"
+    ItemJaAgendado:
+      description: >
+        A tarefa ligada voltaria a pendente, ou o agendamento criaria uma,
+        quando o item do backlog ja tem outra tarefa pendente (um agendamento
+        pendente por item). Nada muda.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: RepositorioException
+            errors:
+              - "O item já possui uma tarefa agendada pendente."
     CategoriaArquivada:
       description: >
         A categoria pedida para a tarefa esta arquivada (a subcategoria de uma
@@ -1856,7 +2088,8 @@ components:
       description: >
         A alteracao ja foi desfeita, nao e a ultima do usuario, ou traria de
         volta uma tarefa, ou um item do backlog, numa categoria que foi
-        excluida. Nada muda.
+        excluida, uma tarefa ligada a um item do backlog que foi excluido, ou
+        uma segunda tarefa pendente ligada ao mesmo item. Nada muda.
       content:
         application/json:
           schema:
@@ -1882,6 +2115,16 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - "A categoria do item do backlog foi excluida"
+            itemDaTarefaExcluido:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "O item do backlog da tarefa foi excluido"
+            itemJaAgendado:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "O item já possui uma tarefa agendada pendente."
     IdAlteracaoInvalido:
       description: O `id` da rota nao e um inteiro positivo.
       content:
@@ -1987,9 +2230,11 @@ components:
         Entrada invalida nas rotas do backlog: titulo vazio ou acima de 200
         caracteres, descricao acima de 8000, peso fora de 1 a 10 ou nao
         inteiro, `categoriaId`, `id` ou `ordem` que nao e inteiro valido,
-        `itens` que nao e lista, corpo que nao e objeto, ou
+        `itens` que nao e lista, corpo que nao e objeto,
         `incluirConcluidos` e `incluirDescartados` que nao sao `true`,
-        `false`, `1` ou `0`.
+        `false`, `1` ou `0`, `hoje` ausente (onde e obrigatorio) ou fora de
+        AAAA-MM-DD, e, no agendar, `data`, `hora`, `horaFim` e `peso` com as
+        regras e as mensagens de `POST /tarefas`.
       content:
         application/json:
           schema:
@@ -2010,6 +2255,16 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "incluirConcluidos: deve ser verdadeiro ou falso"
+            semHoje:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "hoje: hoje deve ser uma data no formato AAAA-MM-DD"
+            horaFimSemHora:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "horaFim: horaFim so existe com hora"
     ItemBacklogNaoEncontrado:
       description: >
         O item, ou a categoria informada, nao existe ou pertence a outro
@@ -2032,9 +2287,11 @@ components:
     ConflitoBacklog:
       description: >
         A acao esbarra no estado atual do item ou da categoria: categoria
-        arquivada que nao e a atual do item, descartar ou reordenar o item
-        que nao esta no quadro, restaurar o que nao esta descartado, ou
-        descartar o item com tarefa ligada pendente na agenda.
+        arquivada que nao e a atual do item (no agendar e no "Concluir",
+        tambem a do proprio item), descartar, reordenar, agendar ou concluir
+        o item que nao esta no quadro, restaurar o que nao esta descartado,
+        descartar o item com tarefa ligada pendente na agenda, agendar o que
+        ja tem uma pendente, ou reagendar sem tarefa atrasada.
       content:
         application/json:
           schema:
@@ -2065,6 +2322,26 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - "So itens do quadro podem ser reordenados"
+            jaAgendado:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "O item já possui uma tarefa agendada pendente."
+            agendarForaDoQuadro:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "So um item do quadro pode ser agendado"
+            concluirForaDoQuadro:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "So um item do quadro pode ser concluido"
+            semAtrasada:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "O item nao possui tarefa atrasada"
     EntradaInvalidaPreferencias:
       description: >
         Um valor fora da lista (inclusive `mes`, a visao que saiu da agenda),
@@ -2359,6 +2636,8 @@ components:
         - concluidaEm
         - naoFeita
         - repeticao
+        - itemBacklogId
+        - origemBacklog
       properties:
         id:
           type: integer
@@ -2420,6 +2699,35 @@ components:
           oneOf:
             - $ref: "#/components/schemas/Repeticao"
             - type: "null"
+        itemBacklogId:
+          type:
+            - integer
+            - "null"
+          description: >
+            O item do backlog de que a avulsa veio (`POST
+            /backlog/itens/{id}/agendar`); nulo sem ligacao. A tarefa ligada
+            nao se repete.
+          example: null
+        origemBacklog:
+          description: O item do backlog de que a tarefa veio; nulo sem ligacao.
+          oneOf:
+            - $ref: "#/components/schemas/OrigemBacklog"
+            - type: "null"
+
+    OrigemBacklog:
+      type: object
+      required:
+        - id
+        - criadoEm
+      properties:
+        id:
+          type: integer
+          example: 12
+        criadoEm:
+          type: string
+          format: date-time
+          description: A entrada do item no backlog.
+          example: "2026-10-12T09:00:00.000Z"
 
     ResultadoTarefa:
       type: object
@@ -2587,6 +2895,8 @@ components:
         - concluida
         - naoFeita
         - repetida
+        - itemBacklogId
+        - origemBacklog
       properties:
         tarefaId:
           type: integer
@@ -2645,6 +2955,18 @@ components:
           type: boolean
           description: Verdadeira numa ocorrencia de serie.
           example: false
+        itemBacklogId:
+          type:
+            - integer
+            - "null"
+          description: >
+            O item do backlog da avulsa ligada; nulo na serie e na tarefa sem
+            ligacao.
+          example: null
+        origemBacklog:
+          oneOf:
+            - $ref: "#/components/schemas/OrigemBacklog"
+            - type: "null"
 
     Repeticao:
       description: >
@@ -3007,6 +3329,8 @@ components:
         - concluidoEm
         - criadoEm
         - atualizadoEm
+        - tarefaAgendada
+        - ultimaNaoFeita
       properties:
         id:
           type: integer
@@ -3082,6 +3406,181 @@ components:
           type: string
           format: date-time
           example: "2026-10-29T15:00:00.000Z"
+        tarefaAgendada:
+          description: >
+            A tarefa ligada pendente (inclusive atrasada), como o cartao a
+            mostra; nula sem ela.
+          oneOf:
+            - $ref: "#/components/schemas/TarefaAgendada"
+            - type: "null"
+        ultimaNaoFeita:
+          type:
+            - object
+            - "null"
+          description: >
+            A tentativa "Nao fiz" mais recente pela data; nula se nao houve.
+          required:
+            - data
+          properties:
+            data:
+              type: string
+              format: date
+              example: "2026-10-26"
+        situacaoAgendamento:
+          $ref: "#/components/schemas/SituacaoAgendamento"
+
+    SituacaoAgendamento:
+      type: string
+      description: >
+        A marca da agenda em `hoje`: sem tarefa ligada pendente, com ela de
+        hoje em diante, ou com ela antes de hoje. So vem quando a consulta
+        traz `hoje` (sempre em `GET /backlog/itens/{id}`).
+      enum:
+        - sem_agenda
+        - agendado
+        - atrasado
+      example: agendado
+
+    TarefaAgendada:
+      type: object
+      required:
+        - id
+        - data
+        - hora
+        - horaFim
+      properties:
+        id:
+          type: integer
+          description: O id da tarefa ligada.
+          example: 140
+        data:
+          type: string
+          format: date
+          example: "2026-10-31"
+        hora:
+          type:
+            - string
+            - "null"
+          example: "14:00"
+        horaFim:
+          type:
+            - string
+            - "null"
+          example: "15:30"
+
+    AgendamentoDoHistorico:
+      type: object
+      description: Uma tarefa ligada ao item, como ficou.
+      required:
+        - id
+        - data
+        - hora
+        - horaFim
+        - peso
+        - situacao
+        - concluidaEm
+        - naoFeitaEm
+      properties:
+        id:
+          type: integer
+          description: O id da tarefa.
+          example: 133
+        data:
+          type: string
+          format: date
+          example: "2026-10-26"
+        hora:
+          type:
+            - string
+            - "null"
+          example: null
+        horaFim:
+          type:
+            - string
+            - "null"
+          example: null
+        peso:
+          type: integer
+          example: 5
+        situacao:
+          type: string
+          description: >
+            `agendada` (pendente, de hoje em diante), `atrasada` (pendente,
+            antes de hoje), `concluida` ou `nao_feita`.
+          enum:
+            - agendada
+            - atrasada
+            - concluida
+            - nao_feita
+          example: nao_feita
+        concluidaEm:
+          type:
+            - string
+            - "null"
+          format: date-time
+          example: null
+        naoFeitaEm:
+          type:
+            - string
+            - "null"
+          format: date-time
+          example: "2026-10-27T08:00:00.000Z"
+
+    DetalhesItemBacklog:
+      allOf:
+        - $ref: "#/components/schemas/ItemBacklog"
+        - type: object
+          required:
+            - situacaoAgendamento
+            - historico
+          properties:
+            historico:
+              type: array
+              items:
+                $ref: "#/components/schemas/AgendamentoDoHistorico"
+
+    AgendarItemBacklog:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: string
+          format: date
+          example: "2026-10-31"
+        hora:
+          type:
+            - string
+            - "null"
+          description: "`HH:mm`; ausente ou nula = dia inteiro."
+          example: "14:00"
+        horaFim:
+          type:
+            - string
+            - "null"
+          description: O termino, com as regras de `POST /tarefas`.
+          example: "15:30"
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Ausente = o peso do item.
+          example: 5
+        categoriaId:
+          type: integer
+          minimum: 1
+          description: Ausente = a categoria do item.
+          example: 11
+
+    ResultadoConclusaoItemBacklog:
+      type: object
+      required:
+        - alteracaoId
+      properties:
+        alteracaoId:
+          type: integer
+          minimum: 1
+          example: 57
 
     ColunaBacklog:
       type: object

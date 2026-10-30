@@ -68,6 +68,50 @@ export class BacklogControlador {
     return res.json(resultado);
   }
 
+  async detalhar(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
+    const detalhes = await this.gestorBacklog.detalhar(
+      this.usuarioId(req),
+      req.params,
+      req.query,
+    );
+
+    return res.json(detalhes);
+  }
+
+  async agendar(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
+    const resultado = await this.gestorBacklog.agendar(
+      this.usuarioId(req),
+      req.params,
+      req.body,
+    );
+
+    return res.status(201).json(resultado);
+  }
+
+  async concluir(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
+    const resultado = await this.gestorBacklog.concluir(
+      this.usuarioId(req),
+      req.params,
+      req.query,
+    );
+
+    return res.json(resultado);
+  }
+
+  async reagendarAtrasada(
+    req: RequisicaoAutenticada,
+    res: Resposta,
+  ): Promise<Resposta> {
+    const resultado = await this.gestorBacklog.reagendarAtrasada(
+      this.usuarioId(req),
+      req.params,
+      req.query,
+      req.body,
+    );
+
+    return res.status(201).json(resultado);
+  }
+
   private usuarioId(req: RequisicaoAutenticada): number {
     if (req.usuarioIdAutenticado === undefined) {
       throw new SessaoInvalidaException();

@@ -407,7 +407,9 @@ describe("GestorAlteracao", () => {
     return new GestorBacklog(
       new RepositorioItemBacklogEmBDR(exigirPool()),
       new RepositorioCategoriaEmBDR(exigirPool()),
+      new RepositorioTarefaEmBDR(exigirPool()),
       new ValidadorBacklog(),
+      new ValidadorTarefa(),
       relogioEm(agoraDoPreparo),
     );
   }
@@ -1413,9 +1415,11 @@ describe("GestorAlteracao", () => {
       await expect(desfazer(ids[2] ?? 0)).rejects.toThrow(naoEaUltima);
     });
 
-    it("o item da imagem que ainda existe volta por cima dele, sem desligar a tarefa ligada a ele depois", async () => {
+    // Fase 47: o item que ainda existe volta so na situacao (e nos instantes
+    // dela); a edicao feita depois da imagem, que nao grava no diario, fica.
+    it("o item da imagem que ainda existe volta so na situacao, por cima dele, sem perder a edicao nem desligar a tarefa ligada a ele depois", async () => {
       const item = await criarItem("Item que continua existindo");
-      const antes = await linhaDoItem(item);
+      const antes = (await linhaDoItem(item)) as Record<string, unknown>;
       const alteracaoId = await registrarImagem({ itensBacklog: [item] });
       await exigirPool().query(
         `update item_backlog
@@ -1427,8 +1431,81 @@ describe("GestorAlteracao", () => {
 
       await desfazer(alteracaoId);
 
-      expect(await linhaDoItem(item)).toEqual(antes);
+      expect(await linhaDoItem(item)).toEqual({ ...antes, titulo: "Mudou depois da imagem" });
       expect(await ligacaoDe(tarefa)).toBe(item);
+    });
+
+    it("desfazer a conclusao de uma tarefa ligada devolve o item ao quadro e a tarefa a pendente", async () => {
+      const item = await criarItem("Item da conclusao desfeita");
+      const tarefa = await tarefaLigada(item, "2030-08-04");
+      const antesDoItem = await linhaDoItem(item);
+      const antesDaTarefa = (await linhasCruas(tarefa)).tarefa;
+      const resultado = await gestorTarefa(agoraDaOperacao).definirConclusao(
+        usuario,
+        { id: String(tarefa) },
+        { concluida: true },
+      );
+      expect(await linhaDoItem(item)).toEqual(
+        expect.objectContaining({ situacao: "concluido" }),
+      );
+
+      await desfazer(alteracaoIdDe(resultado));
+
+      expect(await linhaDoItem(item)).toEqual(antesDoItem);
+      expect((await linhasCruas(tarefa)).tarefa).toEqual(antesDaTarefa);
+    });
+
+    it("desfazer a exclusao da concluida ligada devolve a tarefa, a ligacao e o item concluido", async () => {
+      const item = await criarItem("Item da exclusao desfeita");
+      const tarefa = await tarefaLigada(item, "2030-08-05");
+      await concluir(tarefa);
+      const antesDoItem = await linhaDoItem(item);
+      const antesDaTarefa = (await linhasCruas(tarefa)).tarefa;
+      const resultado = await gestorTarefa(agoraDaOperacao).excluir(usuario, {
+        id: String(tarefa),
+      });
+      expect(await linhaDoItem(item)).toEqual(expect.objectContaining({ situacao: "quadro" }));
+
+      await desfazer(alteracaoIdDe(resultado));
+
+      expect(await linhaDoItem(item)).toEqual(antesDoItem);
+      expect((await linhasCruas(tarefa)).tarefa).toEqual(antesDaTarefa);
+      expect(await ligacaoDe(tarefa)).toBe(item);
+    });
+
+    it("responde 409 quando a tarefa da imagem aponta para um item do backlog que saiu depois, sem mexer em nada", async () => {
+      const item = await criarItem("Item que sai antes do desfazer");
+      const tarefa = await tarefaLigada(item, "2030-08-06");
+      const alteracaoId = await registrarImagem({ tarefas: [tarefa] });
+      await exigirPool().query("delete from item_backlog where id = $1", [item]);
+      const antes = await linhasCruas(tarefa);
+
+      const promessa = desfazer(alteracaoId);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow("O item do backlog da tarefa foi excluido");
+      expect(await linhasCruas(tarefa)).toEqual(antes);
+      const { rows } = await exigirPool().query<{ desfeita_em: Date | null }>(
+        "select desfeita_em from alteracao where id = $1",
+        [alteracaoId],
+      );
+      expect(rows[0]?.desfeita_em).toBeNull();
+    });
+
+    it("responde 409 quando a pendente da imagem voltaria ligada a um item que ja tem outra pendente, sem mexer em nada", async () => {
+      const item = await criarItem("Item com duas pendentes no desfazer");
+      const tarefa = await tarefaLigada(item, "2030-08-07");
+      const alteracaoId = await registrarImagem({ tarefas: [tarefa] });
+      await exigirPool().query("update tarefa set nao_feita_em = now() where id = $1", [tarefa]);
+      const outra = await tarefaLigada(item, "2030-08-08");
+      const antes = await linhasCruas(tarefa);
+
+      const promessa = desfazer(alteracaoId);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow("O item já possui uma tarefa agendada pendente.");
+      expect(await linhasCruas(tarefa)).toEqual(antes);
+      expect(await ligacaoDe(outra)).toBe(item);
     });
 
     it("a tarefa da imagem volta ligada ao item da mesma imagem", async () => {

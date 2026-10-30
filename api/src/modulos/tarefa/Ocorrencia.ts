@@ -1,4 +1,5 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
+import { type OrigemBacklogDto } from "./TarefaDto.js";
 
 type DadosOcorrencia = {
   tarefaId: number;
@@ -13,6 +14,8 @@ type DadosOcorrencia = {
   concluida: boolean;
   naoFeita: boolean;
   repetida: boolean;
+  itemBacklogId: number | null;
+  origemBacklog: OrigemBacklogDto | null;
 };
 
 /**
@@ -42,6 +45,9 @@ export class Ocorrencia {
    */
   readonly naoFeita: boolean;
   readonly repetida: boolean;
+  /** O item do backlog da avulsa ligada (fase 47); nulo na serie e na sem ligacao. */
+  readonly itemBacklogId: number | null;
+  readonly origemBacklog: OrigemBacklogDto | null;
 
   constructor(dados: DadosOcorrencia) {
     this.tarefaId = dados.tarefaId;
@@ -56,5 +62,7 @@ export class Ocorrencia {
     this.concluida = dados.concluida;
     this.naoFeita = dados.naoFeita;
     this.repetida = dados.repetida;
+    this.itemBacklogId = dados.itemBacklogId;
+    this.origemBacklog = dados.origemBacklog;
   }
 }

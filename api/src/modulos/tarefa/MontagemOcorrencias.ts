@@ -4,6 +4,7 @@ import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import { type EdicaoOcorrencia, type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
 import { Ocorrencia } from "./Ocorrencia.js";
 import { type DadosDoPeriodo } from "./RepositorioTarefa.js";
+import { origemBacklogDto } from "./TarefaDto.js";
 import { type Tarefa } from "./Tarefa.js";
 
 /**
@@ -230,6 +231,8 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     concluida: concluida(tarefa, undefined),
     naoFeita: naoFeita(tarefa, undefined),
     repetida: false,
+    itemBacklogId: tarefa.origemBacklog?.id ?? null,
+    origemBacklog: origemBacklogDto(tarefa.origemBacklog),
   });
 }
 
@@ -254,6 +257,8 @@ function ocorrenciaDaSerie(
     concluida: concluida(tarefa, excecao),
     naoFeita: naoFeita(tarefa, excecao),
     repetida: true,
+    itemBacklogId: null,
+    origemBacklog: null,
   });
 }
 

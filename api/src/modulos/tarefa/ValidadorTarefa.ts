@@ -156,6 +156,20 @@ const naoFeitaSchema = z.object(
   { error: "Dados do nao fiz devem formar um objeto" },
 );
 
+// O agendar de um item do backlog (v3.1, fase 47): os campos da tarefa nova
+// que o item nao da, com as regras do POST. Sem `peso` e `categoriaId`, valem
+// os do item; o horario segue `resolverHorario`, como na criacao.
+const agendamentoSchema = z.object(
+  {
+    data: dataValida("data"),
+    hora: hora.default(null),
+    horaFim: horaFim.optional(),
+    peso: peso.optional(),
+    categoriaId: categoriaId.optional(),
+  },
+  { error: "Dados do agendamento devem formar um objeto" },
+);
+
 // Query string do DELETE. Obrigatorios na repetida e proibidos na avulsa (o
 // gestor decide).
 const exclusaoSchema = z.object(
@@ -187,6 +201,7 @@ type ParametrosTarefa = z.infer<typeof parametrosTarefaSchema>;
 type DadosConclusao = z.infer<typeof conclusaoSchema>;
 type DadosNaoFeita = z.infer<typeof naoFeitaSchema>;
 type DadosExclusao = z.infer<typeof exclusaoSchema>;
+export type DadosAgendamento = z.infer<typeof agendamentoSchema>;
 type FiltroOcorrencias = z.infer<typeof ocorrenciasSchema>;
 
 export class ValidadorTarefa {
@@ -212,6 +227,10 @@ export class ValidadorTarefa {
 
   naoFeita(brutos: unknown): DadosNaoFeita {
     return parsearEntrada(naoFeitaSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  agendamento(brutos: unknown): DadosAgendamento {
+    return parsearEntrada(agendamentoSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 
   exclusao(brutos: unknown): DadosExclusao {

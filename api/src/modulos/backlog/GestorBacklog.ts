@@ -1,12 +1,26 @@
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
 import { RegraNegocioException } from "../../excecoes/RegraNegocioException.js";
+import { comDiario } from "../alteracao/DiarioDaOperacao.js";
+import { type AlvosAlteracao } from "../alteracao/RegistradorAlteracao.js";
 import { type Categoria, ordenarPorNome } from "../categoria/Categoria.js";
 import { type RepositorioCategoria } from "../categoria/RepositorioCategoria.js";
 import { type Relogio } from "../relogio/Relogio.js";
+import { resolverHorario } from "../tarefa/Horario.js";
+import { type DadosTarefa, type RepositorioTarefa } from "../tarefa/RepositorioTarefa.js";
+import { type Tarefa } from "../tarefa/Tarefa.js";
+import { ResultadoTarefa } from "../tarefa/TarefaDto.js";
+import { type DadosAgendamento, type ValidadorTarefa } from "../tarefa/ValidadorTarefa.js";
+import {
+  type AgendamentoItemBacklog,
+  MENSAGEM_JA_AGENDADO,
+  pendenteDe,
+} from "./AgendamentoItemBacklog.js";
 import { type ItemBacklog } from "./ItemBacklog.js";
 import {
   ColunaBacklogDto,
+  DetalhesItemBacklogDto,
   ItemBacklogDto,
+  ResultadoConclusaoItemBacklog,
   ResultadoExclusaoItemBacklog,
   type SubcategoriaItemBacklogDto,
 } from "./ItemBacklogDto.js";
@@ -22,6 +36,25 @@ const MENSAGEM_TAREFA_PENDENTE = "O item possui tarefa agendada pendente";
 const MENSAGEM_SO_DO_QUADRO_DESCARTA = "So um item do quadro pode ser descartado";
 const MENSAGEM_SO_DESCARTADO_RESTAURA = "So um item descartado pode ser restaurado";
 const MENSAGEM_SO_DO_QUADRO_REORDENA = "So itens do quadro podem ser reordenados";
+const MENSAGEM_SO_DO_QUADRO_AGENDA = "So um item do quadro pode ser agendado";
+const MENSAGEM_SO_DO_QUADRO_CONCLUI = "So um item do quadro pode ser concluido";
+const MENSAGEM_SEM_ATRASADA = "O item nao possui tarefa atrasada";
+
+/** O horario de quem ainda nao existe: a tarefa nova parte dele. */
+const SEM_HORARIO = { hora: null, horaFim: null };
+
+/** As tarefas ligadas, por item, na ordem do historico. */
+function agruparPorItem(
+  agendamentos: readonly AgendamentoItemBacklog[],
+): Map<number, AgendamentoItemBacklog[]> {
+  const porItem = new Map<number, AgendamentoItemBacklog[]>();
+  for (const agendamento of agendamentos) {
+    const doItem = porItem.get(agendamento.itemBacklogId) ?? [];
+    doItem.push(agendamento);
+    porItem.set(agendamento.itemBacklogId, doItem);
+  }
+  return porItem;
+}
 
 /** A categoria raiz: a propria, ou o pai da subcategoria. */
 function raizDe(categoria: Categoria): number {
@@ -48,15 +81,19 @@ function maisRecentePrimeiro(
 }
 
 /**
- * O backlog por categoria (escopo v3.1 1, 2, 3 e 5). Os itens nunca contam na
+ * O backlog por categoria (escopo v3.1 1 a 5). Os itens nunca contam na
  * produtividade nem na Analise. Reordenar, descartar e restaurar nao tem
- * desfazer; excluir tem (diario `alteracao`).
+ * desfazer; excluir, agendar, "Concluir" e reagendar tem (diario
+ * `alteracao`). As operacoes que mexem em tarefas (fase 47) rodam na
+ * transacao do repositorio de tarefas, com os itens ligados a ela.
  */
 export class GestorBacklog {
   constructor(
     private readonly repositorioItemBacklog: RepositorioItemBacklog,
     private readonly repositorioCategoria: RepositorioCategoria,
+    private readonly repositorioTarefa: RepositorioTarefa,
     private readonly validadorBacklog: ValidadorBacklog,
+    private readonly validadorTarefa: ValidadorTarefa,
     private readonly relogio: Relogio,
   ) {}
 
@@ -70,6 +107,7 @@ export class GestorBacklog {
     consultaBruta: unknown,
   ): Promise<ColunaBacklogDto[]> {
     const consulta = this.validadorBacklog.listar(consultaBruta);
+    const { hoje } = consulta;
     const incluirConcluidos = consulta.incluirConcluidos === true;
     const incluirDescartados = consulta.incluirDescartados === true;
 
@@ -83,6 +121,9 @@ export class GestorBacklog {
     );
 
     const todosItens = await this.repositorioItemBacklog.listarPorUsuario(usuarioId);
+    const agendamentosPorItem = agruparPorItem(
+      await this.repositorioItemBacklog.listarAgendamentos(usuarioId),
+    );
 
     // Agrupa itens pela categoria raiz da coluna
     const itensAtivosPorRaiz = new Map<number, ItemBacklogDto[]>();
@@ -105,7 +146,12 @@ export class GestorBacklog {
         continue; // raiz arquivada
       }
 
-      const dto = new ItemBacklogDto(item, subcategoriaDe(cat));
+      const dto = new ItemBacklogDto(
+        item,
+        subcategoriaDe(cat),
+        agendamentosPorItem.get(item.id),
+        hoje,
+      );
 
       if (item.situacao === "quadro") {
         itensAtivosPorRaiz.get(raizId)?.push(dto);
@@ -207,7 +253,11 @@ export class GestorBacklog {
       this.relogio.agora(),
     );
 
-    return new ItemBacklogDto(itemAtualizado, subcategoriaDe(categoria));
+    return new ItemBacklogDto(
+      itemAtualizado,
+      subcategoriaDe(categoria),
+      await this.repositorioItemBacklog.listarAgendamentos(usuarioId, [id]),
+    );
   }
 
   /**
@@ -268,7 +318,10 @@ export class GestorBacklog {
     return this.montarDto(usuarioId, itemDescartado);
   }
 
-  /** De "Descartados" de volta ao fim da lista da raiz. */
+  /**
+   * De "Descartados" de volta ao fim da lista da raiz; com alguma tarefa
+   * ligada concluida, o item vai para "Concluidos" (fase 47).
+   */
   async restaurar(
     usuarioId: number,
     parametrosBrutos: unknown,
@@ -288,14 +341,22 @@ export class GestorBacklog {
       categoria ? raizDe(categoria) : item.categoriaId,
     );
 
-    const itemRestaurado = await this.repositorioItemBacklog.restaurar(
-      usuarioId,
-      id,
-      novaOrdem,
-      this.relogio.agora(),
+    // A situacao segue as tarefas ligadas (fase 47): a ligada concluida com
+    // o item descartado o leva a Concluidos, com o instante do restaurar.
+    const agora = this.relogio.agora();
+    const itemRestaurado = await this.repositorioItemBacklog.emTransacao(
+      async (repositorio) => {
+        await repositorio.restaurar(usuarioId, id, novaOrdem, agora);
+        await repositorio.sincronizarSituacao(usuarioId, id, agora);
+        return this.buscarItemNo(repositorio, usuarioId, id);
+      },
     );
 
-    return new ItemBacklogDto(itemRestaurado, subcategoriaDe(categoria));
+    return new ItemBacklogDto(
+      itemRestaurado,
+      subcategoriaDe(categoria),
+      await this.repositorioItemBacklog.listarAgendamentos(usuarioId, [id]),
+    );
   }
 
   /**
@@ -335,6 +396,184 @@ export class GestorBacklog {
     return item ? this.montarDto(usuarioId, item) : null;
   }
 
+  /**
+   * `GET /backlog/itens/:id`: o item, a situacao do agendamento em `hoje` e o
+   * historico de agendamentos, derivado das tarefas ligadas.
+   */
+  async detalhar(
+    usuarioId: number,
+    parametrosBrutos: unknown,
+    consultaBruta: unknown,
+  ): Promise<DetalhesItemBacklogDto> {
+    const { id } = this.validadorBacklog.parametros(parametrosBrutos);
+    const { hoje } = this.validadorBacklog.comHoje(consultaBruta);
+    const item = await this.buscarItem(usuarioId, id);
+    const categoria = await this.repositorioCategoria.buscarPorId(
+      usuarioId,
+      item.categoriaId,
+    );
+
+    return new DetalhesItemBacklogDto(
+      item,
+      subcategoriaDe(categoria),
+      await this.repositorioItemBacklog.listarAgendamentos(usuarioId, [id]),
+      hoje,
+    );
+  }
+
+  /**
+   * "Agendar" (escopo v3.1 4): cria a tarefa avulsa ligada ao item, com o
+   * titulo, a descricao, o peso e a categoria dele, e o item continua no
+   * quadro. So o item do quadro, e um agendamento pendente por vez.
+   */
+  async agendar(
+    usuarioId: number,
+    parametrosBrutos: unknown,
+    corpoBruto: unknown,
+  ): Promise<ResultadoTarefa> {
+    const { id } = this.validadorBacklog.parametros(parametrosBrutos);
+    const pedido = this.validadorTarefa.agendamento(corpoBruto);
+    const agora = this.relogio.agora();
+
+    const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
+      async (repositorio) => {
+        const itens = repositorio.itensBacklog();
+        const item = await this.travarNoQuadro(
+          itens,
+          usuarioId,
+          id,
+          MENSAGEM_SO_DO_QUADRO_AGENDA,
+        );
+        if (pendenteDe(await itens.listarAgendamentos(usuarioId, [id]))) {
+          throw new RegraNegocioException(MENSAGEM_JA_AGENDADO);
+        }
+        const dados = await this.tarefaDoAgendamento(usuarioId, item, pedido);
+
+        // Desfazer apaga a tarefa criada; o item volta como estava.
+        return this.comDiarioDoItem(
+          repositorio,
+          usuarioId,
+          { itensBacklog: [id] },
+          agora,
+          () => repositorio.criar(usuarioId, dados, agora, id),
+        );
+      },
+    );
+
+    return new ResultadoTarefa(resultado, alteracaoId);
+  }
+
+  /**
+   * "Concluir" nos detalhes (escopo v3.1 5): com a tarefa ligada pendente,
+   * conclui essa tarefa, no dia dela; sem ela, cria a tarefa ligada ja
+   * concluida em `hoje`, sem hora, com os campos do item. O item fica
+   * concluido, e o desfazer devolve os dois.
+   */
+  async concluir(
+    usuarioId: number,
+    parametrosBrutos: unknown,
+    consultaBruta: unknown,
+  ): Promise<ResultadoConclusaoItemBacklog> {
+    const { id } = this.validadorBacklog.parametros(parametrosBrutos);
+    const { hoje } = this.validadorBacklog.comHoje(consultaBruta);
+    const agora = this.relogio.agora();
+
+    const { alteracaoId } = await this.repositorioTarefa.emTransacao(
+      async (repositorio) => {
+        const itens = repositorio.itensBacklog();
+        const item = await this.travarNoQuadro(
+          itens,
+          usuarioId,
+          id,
+          MENSAGEM_SO_DO_QUADRO_CONCLUI,
+        );
+        const pendente = pendenteDe(await itens.listarAgendamentos(usuarioId, [id]));
+
+        if (pendente) {
+          await repositorio.buscarParaAlterar(usuarioId, pendente.tarefaId);
+          return this.comDiarioDoItem(
+            repositorio,
+            usuarioId,
+            { tarefas: [pendente.tarefaId], itensBacklog: [id] },
+            agora,
+            async () => {
+              await repositorio.definirConclusao(usuarioId, pendente.tarefaId, agora, agora);
+              await itens.sincronizarSituacao(usuarioId, id, agora);
+              return undefined;
+            },
+          );
+        }
+
+        const dados = await this.tarefaDoAgendamento(usuarioId, item, {
+          data: hoje,
+          hora: null,
+        });
+        return this.comDiarioDoItem(
+          repositorio,
+          usuarioId,
+          { itensBacklog: [id] },
+          agora,
+          async () => {
+            const criada = await repositorio.criar(usuarioId, dados, agora, id);
+            await repositorio.definirConclusao(usuarioId, criada.id, agora, agora);
+            await itens.sincronizarSituacao(usuarioId, id, agora);
+            return criada;
+          },
+        );
+      },
+    );
+
+    return new ResultadoConclusaoItemBacklog(alteracaoId);
+  }
+
+  /**
+   * "Nao fiz e agendar de novo" (escopo v3.1 4): marca "Nao fiz" na tarefa
+   * ligada atrasada (pendente, com a data antes de `hoje`), que fica no dia
+   * dela, e cria a nova ligada, como o agendar, numa alteracao so.
+   */
+  async reagendarAtrasada(
+    usuarioId: number,
+    parametrosBrutos: unknown,
+    consultaBruta: unknown,
+    corpoBruto: unknown,
+  ): Promise<ResultadoTarefa> {
+    const { id } = this.validadorBacklog.parametros(parametrosBrutos);
+    const { hoje } = this.validadorBacklog.comHoje(consultaBruta);
+    const pedido = this.validadorTarefa.agendamento(corpoBruto);
+    const agora = this.relogio.agora();
+
+    const { resultado, alteracaoId } = await this.repositorioTarefa.emTransacao(
+      async (repositorio) => {
+        const itens = repositorio.itensBacklog();
+        const item = await this.travarNoQuadro(
+          itens,
+          usuarioId,
+          id,
+          MENSAGEM_SO_DO_QUADRO_AGENDA,
+        );
+        const pendente = pendenteDe(await itens.listarAgendamentos(usuarioId, [id]));
+        if (!pendente?.atrasada(hoje)) {
+          throw new RegraNegocioException(MENSAGEM_SEM_ATRASADA);
+        }
+        const dados = await this.tarefaDoAgendamento(usuarioId, item, pedido);
+        await repositorio.buscarParaAlterar(usuarioId, pendente.tarefaId);
+
+        return this.comDiarioDoItem(
+          repositorio,
+          usuarioId,
+          { tarefas: [pendente.tarefaId], itensBacklog: [id] },
+          agora,
+          async () => {
+            await repositorio.definirNaoFeita(usuarioId, pendente.tarefaId, agora, agora);
+            return repositorio.criar(usuarioId, dados, agora, id);
+          },
+        );
+      },
+    );
+
+    return new ResultadoTarefa(resultado, alteracaoId);
+  }
+
   private async montarDto(
     usuarioId: number,
     item: ItemBacklog,
@@ -343,7 +582,79 @@ export class GestorBacklog {
       usuarioId,
       item.categoriaId,
     );
-    return new ItemBacklogDto(item, subcategoriaDe(categoria));
+    return new ItemBacklogDto(
+      item,
+      subcategoriaDe(categoria),
+      await this.repositorioItemBacklog.listarAgendamentos(usuarioId, [item.id]),
+    );
+  }
+
+  /** O item do usuario, travado ate o fim da transacao, e no quadro (409 senao). */
+  private async travarNoQuadro(
+    itens: RepositorioItemBacklog,
+    usuarioId: number,
+    id: number,
+    mensagemForaDoQuadro: string,
+  ): Promise<ItemBacklog> {
+    const item = await itens.buscarParaAlterar(usuarioId, id);
+    if (!item) {
+      throw new NaoEncontradoException(MENSAGEM_ITEM_NAO_ENCONTRADO);
+    }
+    if (item.situacao !== "quadro") {
+      throw new RegraNegocioException(mensagemForaDoQuadro);
+    }
+    return item;
+  }
+
+  /**
+   * A tarefa avulsa que o agendamento cria: o titulo e a descricao do item; o
+   * peso e a categoria pedidos ou, sem eles, os do item; o horario pelas
+   * regras da criacao (`resolverHorario`). A categoria precisa ser do usuario
+   * e estar ativa, tambem quando vem do item.
+   */
+  private async tarefaDoAgendamento(
+    usuarioId: number,
+    item: ItemBacklog,
+    pedido: Pick<DadosAgendamento, "data" | "hora"> &
+      Partial<Pick<DadosAgendamento, "horaFim" | "peso" | "categoriaId">>,
+  ): Promise<DadosTarefa> {
+    const { hora, horaFim } = resolverHorario(SEM_HORARIO, SEM_HORARIO, pedido);
+    const categoria = await this.buscarCategoriaAtiva(
+      usuarioId,
+      pedido.categoriaId ?? item.categoriaId,
+    );
+
+    return {
+      titulo: item.titulo,
+      descricao: item.descricao,
+      data: pedido.data,
+      hora,
+      horaFim,
+      peso: pedido.peso ?? item.peso,
+      categoriaId: categoria.id,
+      repeticao: null,
+    };
+  }
+
+  /**
+   * O diario da operacao, na transacao de tarefas: a `Tarefa` que `aplicar`
+   * devolve e a que a operacao criou (`criadas`).
+   */
+  private comDiarioDoItem<T extends Tarefa | undefined>(
+    repositorio: RepositorioTarefa,
+    usuarioId: number,
+    alvos: AlvosAlteracao,
+    agora: Date,
+    aplicar: () => Promise<T>,
+  ): Promise<{ resultado: T; alteracaoId: number }> {
+    return comDiario(
+      repositorio.registrador(),
+      usuarioId,
+      alvos,
+      agora,
+      aplicar,
+      (criada) => (criada ? [criada.id] : []),
+    );
   }
 
   /**
@@ -372,7 +683,15 @@ export class GestorBacklog {
   }
 
   private async buscarItem(usuarioId: number, id: number): Promise<ItemBacklog> {
-    const item = await this.repositorioItemBacklog.buscarPorId(usuarioId, id);
+    return this.buscarItemNo(this.repositorioItemBacklog, usuarioId, id);
+  }
+
+  private async buscarItemNo(
+    repositorio: RepositorioItemBacklog,
+    usuarioId: number,
+    id: number,
+  ): Promise<ItemBacklog> {
+    const item = await repositorio.buscarPorId(usuarioId, id);
     if (!item) {
       throw new NaoEncontradoException(MENSAGEM_ITEM_NAO_ENCONTRADO);
     }

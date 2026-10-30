@@ -17,6 +17,14 @@ type DadosTarefa = {
   /** O "Nao fiz" (fase 33): so na avulsa, e nunca junto com `concluidaEm`. */
   naoFeitaEm: Date | null;
   repeticao: Repeticao | null;
+  /** O item do backlog de que a avulsa veio (v3.1, fase 47); nula = nenhum. */
+  origemBacklog: OrigemBacklog | null;
+};
+
+/** O item do backlog ligado a tarefa: o id e a entrada dele (`criado_em`). */
+export type OrigemBacklog = {
+  id: number;
+  criadoEm: Date;
 };
 
 /**
@@ -38,6 +46,7 @@ export class Tarefa {
   readonly concluidaEm: Date | null;
   readonly naoFeitaEm: Date | null;
   readonly repeticao: Repeticao | null;
+  readonly origemBacklog: OrigemBacklog | null;
 
   constructor(dados: DadosTarefa) {
     this.id = dados.id;
@@ -52,5 +61,6 @@ export class Tarefa {
     this.concluidaEm = dados.concluidaEm;
     this.naoFeitaEm = dados.naoFeitaEm;
     this.repeticao = dados.repeticao;
+    this.origemBacklog = dados.origemBacklog;
   }
 }

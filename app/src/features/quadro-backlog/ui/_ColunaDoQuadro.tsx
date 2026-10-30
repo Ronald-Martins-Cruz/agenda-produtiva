@@ -41,10 +41,12 @@ export function ColunaDoQuadro({
   const total = coluna.itens.length;
 
   return (
+    // No compacto, quase a largura da tela (com um pedaço da lista seguinte à
+    // vista), e a rolagem do quadro para no começo dela.
     <section
       aria-labelledby={idDoNome}
       data-lista-backlog={coluna.id}
-      className="flex max-h-full w-68 shrink-0 flex-col rounded-xl bg-muted"
+      className="flex max-h-full w-68 shrink-0 flex-col rounded-xl bg-muted max-largo:w-[calc(100vw-3rem)] max-largo:min-w-75 max-largo:snap-start"
     >
       <div className="flex flex-col gap-0.5 px-4 pt-3 pb-0.5">
         <h2

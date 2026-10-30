@@ -396,7 +396,8 @@ Categorias (§5.10).
 
 O que muda com o **toque** depende do tipo do ponteiro (o dedo), e não da
 largura. O toque simples faz o que o clique faz, e o único gesto do toque é o
-toque longo, que arrasta uma tarefa (§5.8): não há deslizar para trocar de
+toque longo, que arrasta uma tarefa (§5.8) ou um cartão do backlog (§5.13):
+não há deslizar para trocar de
 dia, pinça nem puxar para atualizar. O detalhe que mora no hover (o "8 de 10
 pontos" do % do dia, o que a carga soma, o detalhe das colunas da Análise)
 não tem equivalente no toque: no celular, ficam os números à vista (escopo
@@ -1005,7 +1006,8 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
   vermelho e mais forte; sem agenda, nada, ou a última tentativa, "Não fiz em
   seg, 05/10", em cinza. O cartão concluído ou descartado não tem marca.
 - **O clique no cartão** (do quadro, dos concluídos ou dos descartados) abre
-  os **detalhes do item**, num diálogo ("Detalhes do item"):
+  os **detalhes do item**, num diálogo ("Detalhes do item"; no compacto,
+  numa folha pela base, como as janelas da tarefa, §5.5):
   - o título, a descrição, o peso (1 a 10) e a categoria ou subcategoria (o
     campo da tarefa, §5.5, com as ativas da árvore), editáveis. "Salvar" só
     se habilita com mudança e com o título válido (como o da criação), manda
@@ -1064,13 +1066,30 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
   ação), "Não foi possível carregar o backlog." aparece acima das listas,
   que continuam com o último estado carregado. A carga seguinte que dá certo
   tira o aviso.
-- **Arrastar um cartão,** com o mouse (no computador; o toque, no celular,
-  é da fase 51): pressionar e andar `LIMIAR_ARRASTE_PX` começa o arraste;
-  antes disso, soltar é um clique. Enquanto anda, uma cópia do cartão,
+- **Arrastar um cartão,** com o mouse ou com o dedo (fase 51; quem decide é
+  o ponteiro, e não a largura). Com o mouse, pressionar e andar
+  `LIMIAR_ARRASTE_PX` começa o arraste; antes disso, soltar é um clique. Com
+  o dedo, segurar o cartão parado por `TOQUE_LONGO_MS` começa o arraste, e
+  dali em diante a página não rola com o dedo; se ele andar
+  `LIMIAR_ARRASTE_PX` antes do tempo, ou o navegador começar a rolar, nada se
+  arrasta, e o dedo rola a lista ou o quadro; o toque simples abre os
+  detalhes, e segurar sem andar e soltar não faz nada. Um dedo de cada vez,
+  como na grade (§5.8): um segundo dedo na tela não move nem solta o cartão
+  do primeiro, e segurar outro cartão com ele não começa outro arraste.
+  Enquanto anda, uma
+  cópia do cartão,
   um pouco inclinada, segue o ponteiro, o original fica esmaecido no lugar,
   o cursor é o de arrastar, e uma linha no vão entre os cartões marca onde
   ele vai entrar, na lista sob o ponteiro (pela faixa dela na horizontal,
-  também abaixo dos cartões). Soltar na mesma lista muda a ordem; soltar
+  também abaixo dos cartões). Com o ponteiro (o mouse ou o dedo) a menos de
+  `BORDA_ROLAGEM_ARRASTE_PX` da borda esquerda ou da direita do quadro (e não
+  da tela: no largo, a gaveta ocupa a esquerda), o quadro rola sozinho para
+  aquele lado, trazendo a lista vizinha; perto da borda de cima ou de baixo
+  da lista, ela rola sozinha; as duas a `ROLAGEM_ARRASTE_PX_POR_S`, como a
+  grade (§5.8). Uma borda só rola quando o ponteiro anda na direção dela: ele
+  tem de estar pelo menos `LIMIAR_ARRASTE_PX` mais perto dela do que no
+  começo da pressão, e por isso o cartão pego já dentro da faixa e levado
+  para baixo, ou para o outro lado, não rola nada. Soltar na mesma lista muda a ordem; soltar
   noutra põe o item na categoria dela, sem subcategoria. O cartão vai na
   hora para o lugar novo, e os números do topo das duas listas mudam pelo
   peso dele; a API grava a ordem e a lista (`POST /backlog/reordenar`, com
@@ -1088,12 +1107,17 @@ ordem, os números do topo, a situação do item e a da agenda, o que cada açã
 aceita) é da API (§8.1); o app mostra e pede. Concluir, desmarcar, o "Não
 fiz", excluir e desfazer uma tarefa ligada na Agenda também mudam o item
 (§2), e o quadro mostra isso ao abrir. O item novo sai do app com peso 5, e
-a API também usa 5 quando o peso falta. Ainda não está na tela o arraste
-pelo toque (fase 51).
+a API também usa 5 quando o peso falta.
 
-**Abaixo de `LARGURA_LAYOUT_LARGO_PX`** (§5.2), o quadro é o mesmo do largo,
-rolando na horizontal por dentro do painel, e a página não rola na
-horizontal (o quadro do celular é da fase 51).
+**Abaixo de `LARGURA_LAYOUT_LARGO_PX`** (§5.2), as listas continuam lado a
+lado, cada uma com quase a largura da tela (a janela menos 48 px, e no mínimo
+300 px), com um pedaço da seguinte à vista. O quadro rola na horizontal por
+dentro do painel, e a página não; a rolagem para no começo de cada lista, a
+16 px da borda (`scroll-snap`). Os detalhes, o Agendar e a confirmação de
+excluir abrem numa folha pela base, de lado a lado, até 90 % da altura e com
+rolagem própria; o toque fora, Esc e "Fechar" a fecham, e o aviso de desfazer
+fica por cima dela, como nas janelas da tarefa (§5.5 e §5.9). Não há gesto
+de deslizar para fechar a folha (decisão 9 da v3).
 
 ## 6. Visual
 
@@ -1465,9 +1489,9 @@ iguais, e a API é a autoridade.
 | `FATIA_SEMANAL_MAXIMA_DIAS` | 92 | §4.4, acima da fatia diária e até 92 dias, por semana de domingo a sábado (o Mês); acima, por mês (o Ano); só na API (fase 29) |
 | `PASSO_ARRASTE_MINUTOS` | 15 | §5.8 |
 | `LIMIAR_ARRASTE_PX` | 5 | §5.8, clique × arraste (só no app; medido na fase 01); no toque, o dedo que anda isto antes do toque longo não arrasta |
-| `TOQUE_LONGO_MS` | 500 | §5.8, quanto tempo o dedo fica parado numa tarefa para o arraste começar no toque (só no app; fase 44) |
-| `BORDA_ROLAGEM_ARRASTE_PX` | 48 | §5.8, a que distância da borda de cima ou de baixo da grade o ponteiro do arraste a faz rolar sozinha (só no app; fase 44) |
-| `ROLAGEM_ARRASTE_PX_POR_S` | 480 | §5.8, a velocidade da rolagem automática do arraste, em px por segundo (dez horas da grade por segundo; só no app; fase 44) |
+| `TOQUE_LONGO_MS` | 500 | §5.8, quanto tempo o dedo fica parado numa tarefa para o arraste começar no toque (só no app; fase 44); também num cartão do backlog (§5.13, fase 51) |
+| `BORDA_ROLAGEM_ARRASTE_PX` | 48 | §5.8, a que distância da borda de cima ou de baixo da grade o ponteiro do arraste a faz rolar sozinha (só no app; fase 44); no Backlog, da borda esquerda ou direita do quadro e da de cima ou de baixo da lista (§5.13, fase 51) |
+| `ROLAGEM_ARRASTE_PX_POR_S` | 480 | §5.8, a velocidade da rolagem automática do arraste, em px por segundo (dez horas da grade por segundo; só no app; fase 44); também a do quadro e da lista do Backlog (§5.13, fase 51) |
 | `DURACAO_AVISO_DESFAZER_MS` | 8000 | §5.9 |
 | `ALTERACOES_GUARDADAS` | 50 por usuário | §5.9, poda do diário |
 | `LARGURA_LAYOUT_LARGO_PX` | 1024 | §5, de onde a janela usa o layout largo; abaixo, o compacto. O `--breakpoint-largo` do `index.css` repete o valor, como a paleta repete as cores (só no app; fase 39, no lugar da largura mínima que a casca exigia até a v2.1) |

@@ -1,6 +1,7 @@
 # detalhes-item-backlog
 
-Os detalhes de um item do backlog (fase 49; design §5.13), num diálogo aberto pelo clique no cartão: os campos
+Os detalhes de um item do backlog (fase 49; design §5.13), num diálogo aberto pelo clique no cartão (no compacto,
+uma folha pela base, fase 51): os campos
 editáveis, a entrada, a agenda e o histórico do item, e as ações do ciclo de vida. Mostra e pede: o que cada
 ação aceita e o que ela muda é da API (fases 46 e 47).
 
@@ -32,5 +33,7 @@ ação aceita e o que ela muda é da API (fases 46 e 47).
 
 - `model/`: o formulário do item (`formularioDoItem`, `formularioMudou`, `mudancasDoItem`) e o do Agendar
   (`formularioAgendarInicial`, `proximaHoraCheia`, `dadosDoAgendamento`). Puro.
-- `ui/`: o hook, o diálogo, as etapas (`_EtapaDetalhes`, `_FormularioAgendar`, `_ConfirmarExclusao`), as ações
+- `ui/`: o hook, o diálogo, a janela (`_JanelaDoItem`: o `Dialog` no largo; no compacto, pelo
+  `useLayoutCompacto`, o `Sheet` pela base, de lado a lado, até 90 % da altura, com rolagem própria, que deixa
+  livre na base o espaço do aviso de desfazer e não fecha com o toque nele, como o `PopoverOuFolha`), as etapas (`_EtapaDetalhes`, `_FormularioAgendar`, `_ConfirmarExclusao`), as ações
   (`_useAcoesItem`), o histórico (`_useHistorico`) e os textos.

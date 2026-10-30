@@ -1,6 +1,7 @@
 import {
   useCallback,
   useMemo,
+  useRef,
   useState,
   type PointerEvent as EventoPonteiro,
   type RefObject,
@@ -26,14 +27,26 @@ export type EncaixeDoCartao = {
 type Arraste = { encaixe: EncaixeDoCartao; loja: LojaDoFantasma };
 
 /**
- * O arraste dos cartões com o mouse (fase 50), por Pointer Events, sem
- * biblioteca: o botão principal do mouse num cartão do quadro é acompanhado
+ * O ponteiro que arrasta um cartão: o botão principal do mouse ou o dedo
+ * (fase 51). A caneta e os outros botões do mouse, não.
+ */
+function arrasta(evento: EventoPonteiro<HTMLElement>): boolean {
+  return (
+    evento.button === 0 &&
+    (evento.pointerType === "mouse" || evento.pointerType === "touch")
+  );
+}
+
+/**
+ * O arraste dos cartões (fases 50 e 51), por Pointer Events, sem biblioteca:
+ * o botão principal do mouse ou o dedo num cartão do quadro é acompanhado
  * por `acompanharPressao`, e soltar numa lista chama `aoSoltar` com o lugar.
- * Só o mouse (`pointerType` "mouse"): o toque é da fase 51, e quem separa o
- * computador do celular é o ponteiro, e não a largura. O `pointerdown` não é
- * cancelado (`preventDefault`): o clique sem passar do limiar chega ao
- * cartão. Com `bloqueado` (um reordenar ainda esperando a API), um novo
- * arraste não começa.
+ * O mouse começa a arrastar andando o limiar; o dedo, pelo toque longo. Quem
+ * separa os dois é o ponteiro, e não a largura. O `pointerdown` não é
+ * cancelado (`preventDefault`): o clique (ou o toque simples) sem arraste
+ * chega ao cartão. Com `bloqueado` (um reordenar ainda esperando a API), um
+ * novo arraste não começa. Um dedo de cada vez: enquanto um dedo pressiona
+ * (armado ou arrastando), outro dedo num cartão não começa nada.
  */
 export function useArrasteCartao(
   quadro: RefObject<HTMLElement | null>,
@@ -44,16 +57,14 @@ export function useArrasteCartao(
   const [arrastado, setArrastado] = useState<number | null>(null);
   const [lugar, setLugar] = useState<LugarNoQuadro | null>(null);
   const engolirClique = useEngolirClique();
+  // Um dedo de cada vez: com uma pressão de dedo viva, outro dedo não começa outra.
+  const dedoPressionando = useRef(false);
 
   const aoPressionar = useCallback<EncaixeDoCartao["aoPressionar"]>(
     (item, evento) => {
       const elemento = quadro.current;
-      if (
-        evento.pointerType !== "mouse" ||
-        evento.button !== 0 ||
-        bloqueado ||
-        elemento === null
-      ) {
+      const outroDedo = evento.pointerType === "touch" && dedoPressionando.current;
+      if (!arrasta(evento) || outroDedo || bloqueado || elemento === null) {
         return;
       }
       acompanharPressao(
@@ -64,6 +75,7 @@ export function useArrasteCartao(
           mirar: setLugar,
           aoSoltar,
           engolirClique,
+          dedoPressionando,
         },
         item,
         evento,

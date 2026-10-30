@@ -18,8 +18,9 @@ import { useReordenar } from "./_useReordenar";
  * aviso fica acima das listas, que continuam com o último estado carregado;
  * a carga seguinte que dá certo o tira.
  *
- * Os cartões se arrastam com o mouse (fase 50): na mesma lista, mudam de
- * lugar; noutra, mudam de categoria. O cartão solto vai na hora para o lugar
+ * Os cartões se arrastam com o mouse (fase 50) e com o dedo, pelo toque
+ * longo (fase 51): na mesma lista, mudam de lugar; noutra, mudam de
+ * categoria; perto das bordas, o quadro e a lista rolam sozinhos. O cartão solto vai na hora para o lugar
  * novo (`useReordenar`), e o fantasma que segue o ponteiro fica num portal.
  * Se a API recusa, o quadro volta e o aviso de falha fica acima das listas.
  */
@@ -45,10 +46,11 @@ export function QuadroBacklog() {
           {TEXTOS.falhaAoMover}
         </p>
       ) : null}
+      {/* No compacto, a rolagem para no começo de cada lista, a 16 px da borda. */}
       <section
         ref={quadro}
         aria-label={TEXTOS.quadro}
-        className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto p-4"
+        className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto p-4 max-largo:snap-x max-largo:snap-mandatory max-largo:scroll-pl-4"
       >
         {reordenar.colunas.map((coluna) => (
           <ColunaDoQuadro key={coluna.id} coluna={coluna} arraste={encaixe} />

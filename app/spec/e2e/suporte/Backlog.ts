@@ -59,6 +59,11 @@ export class CartaoBacklog {
     await this.titulo.click();
   }
 
+  /** O toque simples no cartão (no celular, fase 51): também abre os detalhes. */
+  async tocar(): Promise<void> {
+    await this.titulo.tap();
+  }
+
   /** O título está riscado (`text-decoration-line: line-through`). */
   async riscado(): Promise<boolean> {
     return this.titulo.evaluate((titulo) =>
@@ -215,6 +220,40 @@ export class ColunaBacklog {
     return this.amostra.evaluate(
       (amostra) => getComputedStyle(amostra).backgroundColor,
     );
+  }
+
+  /**
+   * A parte da lista que rola na vertical (os cartões, "Adicionar um item" e
+   * as seções, abaixo do topo): a caixa na janela, em px.
+   */
+  async caixaDaRolagem(): Promise<{ x: number; y: number; width: number; height: number }> {
+    return this.itens.evaluate((lista) => {
+      const caixa = (lista.parentElement ?? lista).getBoundingClientRect();
+      return { x: caixa.x, y: caixa.y, width: caixa.width, height: caixa.height };
+    });
+  }
+
+  /** Quanto a lista rolou para baixo, em px (a parte que rola, `caixaDaRolagem`). */
+  async rolagemDaLista(): Promise<number> {
+    return this.itens.evaluate((lista) => (lista.parentElement ?? lista).scrollTop);
+  }
+
+  /**
+   * Rola o quadro até a lista ficar no começo da parte à vista (no compacto,
+   * onde a rolagem para no começo de cada lista, ela fica em foco).
+   */
+  async trazerParaAVista(): Promise<void> {
+    await this.regiao.evaluate((lista) => {
+      lista.scrollIntoView({ inline: "start", block: "nearest" });
+    });
+  }
+
+  /** Quanto a lista ainda pode rolar para baixo, desde o topo: 0 se ela cabe. */
+  async rolagemMaxima(): Promise<number> {
+    return this.itens.evaluate((lista) => {
+      const area = lista.parentElement ?? lista;
+      return area.scrollHeight - area.clientHeight;
+    });
   }
 }
 

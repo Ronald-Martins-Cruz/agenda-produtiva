@@ -400,3 +400,66 @@ espalhamento, e aí vale uma fábrica na entidade.
 
 **O `design.md` foi atualizado:** a §5.13 ganhou o item "Arrastar um
 cartão", e a frase do que ainda falta passou a citar só o toque (fase 51).
+
+---
+
+## Fase 51 — O Backlog no celular: compacto e toque longo
+
+**O dedo arrasta pelo mesmo motor do mouse** (construtor). O
+`_useArrasteToqueCartao.ts` do contrato não existe: o toque é o começo do
+`acompanharPressao` (`_pressaoDoCartao.ts`), como o `mover-tarefa` da 44. Um
+hook à parte repetiria a pega, o fantasma, o fim e o `engolirClique`. O
+`_CartaoItem` não mudou e segue no limite de complexidade.
+
+**Um dedo de cada vez, como na grade** (revisão; subcoordenador mandou
+consertar). Sem o filtro do `pointerId`, o `pointerup` de um segundo dedo
+soltava o cartão do primeiro no ponto do segundo, e um segundo toque longo
+abria outra pressão, cujo fim desmontava o arraste vivo. Ficou a cópia da 44
+(`soDoPonteiro` e `dedoPressionando`).
+
+**Uma borda só rola quando o ponteiro anda na direção dela**
+(subcoordenador, a partir da revisão). Num Pixel 7, a faixa da esquerda
+(`BORDA_ROLAGEM_ARRASTE_PX`, 48 px) cobre os 24 px iniciais de todo cartão:
+segurar o começo do título para descer o cartão fazia o quadro correr para
+a lista anterior. Em cada eixo, perto de uma borda, o quadro (ou a lista) só
+rola se o ponteiro estiver pelo menos `LIMIAR_ARRASTE_PX` mais perto dela do
+que no `pointerdown`, sem estado guardado, para o mouse e para o dedo. O
+arraste que começa fora da faixa não muda.
+
+**A rolagem das bordas mede o `section` do quadro, para os dois ponteiros, e
+a lista rola na vertical também com o mouse** (construtor; subcoordenador
+aceitou). A emenda da 50 pedia para o mouse só a horizontal; a vertical é a
+mesma rolagem das bordas, a grade (§5.8) já a tem com o mouse, e o código é
+o mesmo do dedo, que tem cenário. A faixa é a constante de 48 px, e não os
+"~40 px" do contrato (restrição 6). O `scroll-snap` fica desligado enquanto o
+cartão anda, senão desfaria cada passo da rolagem, e volta ao soltar.
+
+**O compacto do quadro é só CSS** (`max-largo:`): a lista com a janela
+menos 48 px (no mínimo 300), o `snap` só no compacto e a lista em foco a
+16 px da borda (`scroll-pl-4`, o recuo do quadro). No largo, o quadro rola
+livre, como na 48.
+
+**A folha pela base sem "fechar deslizando"** (construtor; o revisor e o
+subcoordenador aceitaram). O cenário 3 pedia o gesto, mas o escopo, a
+decisão 9 da v3 e o "Não faça" do próprio contrato proíbem gesto além do
+toque longo. A folha (`_JanelaDoItem`: `Dialog` no largo, `Sheet` no
+compacto, pelo `useLayoutCompacto`) fecha pelo toque fora, por Esc e por
+"Fechar". Os nomes das etapas da 49 ficaram, e o aviso de desfazer fica por
+cima da folha sem tapar as ações, como no `PopoverOuFolha` da 42.
+
+**O `snap` do cenário 2 é provado pela roda.** No Chromium emulado, a
+rolagem de dedo do CDP não para no começo da lista; a roda e o `scrollBy`,
+sim, com o mesmo CSS. Outro cenário prova que o dedo rola o quadro sem
+arrastar.
+
+**`semRolagemHorizontalNoPainel(page, exceto?)`** (`suporte/painel.ts`,
+fora do "Você possui"). O quadro rola para o lado de propósito e reprovaria
+a conferência; o `exceto` o deixa de fora, e sem ele a conferência é a de
+antes.
+
+**O `design.md` foi atualizado:** a abertura da §5 (o toque longo também
+arrasta o cartão), a §5.13 (o arraste com o dedo, um dedo de cada vez, a
+rolagem das bordas e a regra da direção, o quadro e a folha do compacto) e
+as linhas de `TOQUE_LONGO_MS`, `BORDA_ROLAGEM_ARRASTE_PX` e
+`ROLAGEM_ARRASTE_PX_POR_S` na §9. A frase do que ainda faltava (o toque, fase
+51) saiu.

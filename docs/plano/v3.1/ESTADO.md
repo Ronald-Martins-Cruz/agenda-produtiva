@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** nenhuma (49 integrada; 51 pronta) · **Vagas:** 1, 2 e 3 livres
-**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 49
+**Em andamento:** nenhuma (51 integrada; 52 pronta) · **Vagas:** 1, 2 e 3 livres
+**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 51
 
 ---
 
@@ -39,9 +39,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | `6e23c08` | [46](handoffs/46-api-backlog.md) |
 | 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ✅ concluída | —    | `1f9502e` | [47](handoffs/47-api-agendamento.md) |
 | 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | `a299350` | [48](handoffs/48-casca-e-quadro.md) |
-| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ✅ concluída | —    | —      | [49](handoffs/49-detalhes-e-agendamento.md) |
+| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ✅ concluída | —    | `d1cdef3` | [49](handoffs/49-detalhes-e-agendamento.md) |
 | 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ✅ concluída | —    | `2cd3c3d` | [50](handoffs/50-arrastar-desktop.md) |
-| 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ⬜ a fazer | —    | —      | —       |
+| 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ✅ concluída | —    | —      | [51](handoffs/51-celular-toque.md) |
 | 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ⬜ a fazer | —    | —      | —       |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -155,12 +155,22 @@ foi resolvido, a partir do relatório do subcoordenador)*
   complexidade (10). Um cenário confere que o clique abre os detalhes e o
   arraste não abre. Dois cenários da 50 em `backlog-arraste-desktop.spec.ts`
   passaram a fechar o diálogo depois do clique, sem mudar o que afirmam.
-- **Contrato da 51 emendado pela 50**: a rolagem nas bordas do quadro vale
-  também para o arraste com o mouse.
-- **Para a 51** (fase 49): o diálogo de detalhes no compacto é o mesmo
-  `Dialog` centralizado. Trocá-lo por `Sheet` no `_DialogoAberto.tsx`,
-  mantendo os nomes das etapas. O toque longo também precisa engolir o
-  clique, senão soltar o cartão abre os detalhes.
+- **A rolagem nas bordas com o mouse e a folha dos detalhes no compacto**
+  (fases 49 e 50, para a 51): resolvidas na 51.
+- **O `touchmove` `{ passive: false }` só depois do `touchstart`** (fase 51):
+  como na grade da 44. No Chrome do Android, o arraste pode cancelar porque
+  o navegador já decidiu rolar. Conferir no celular junto com o toque longo
+  da 44; se falhar, consertar a grade e o quadro juntos.
+- **Não visto num celular de verdade** (fase 51): o `snap` depois da rolagem
+  do dedo (o Chromium emulado não o aplica) e o `contextmenu` do toque longo.
+- **O Agendar na folha a 360 px com "(dia seguinte)"** (fase 51): não medido
+  (é a pendência da 42). A folha fica num portal, e o
+  `semRolagemHorizontalNoPainel` não a confere.
+- **Faixa vertical morta** (fase 51, revisor): quem pega um cartão cortado a
+  menos de 5 px da borda da parte que rola da lista não consegue rolá-la para
+  aquele lado sem soltar e pegar de novo. Aceito por ser raro.
+- **A regra da direção na borda** (fase 51) só tem cenário "não rola" na
+  borda esquerda.
 - **O Agendar não troca o peso nem a subcategoria** (fase 49): o escopo §4
   previa, e a API da 47 aceita `peso` e `categoriaId` no agendar, mas o
   contrato só pedia data e horário (`decisoes.md`). Fazer só se o uso pedir.

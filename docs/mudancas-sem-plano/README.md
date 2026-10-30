@@ -16,7 +16,7 @@ número, até ser posta na ordem.
 | 01 | [Backup do banco de desenvolvimento](01-backup-do-banco.md) | ideia |
 | 02 | [E2E: entrar uma vez e reaproveitar a sessão](02-e2e-sessao-reaproveitada.md) | intenção |
 | 03 | [Lista de atrasadas na gaveta](03-lista-de-atrasadas.md) | ideia |
-| 04 | [Backlog por categoria](04-backlog-por-categoria.md) | ideia |
+| 04 | [Backlog por categoria](04-backlog-por-categoria.md) | intenção, no [escopo da v3.1](../plano/v3.1/escopo.md) |
 | 05 | [Desempenho da série nos detalhes](05-desempenho-da-serie.md) | ideia |
 | 06 | [Comparação com o período anterior](06-comparacao-periodo-anterior.md) | ideia |
 | 07 | [Duplicar tarefa](07-duplicar-tarefa.md) | ideia |

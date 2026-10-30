@@ -1,0 +1,167 @@
+# Estado do plano — v3.1
+
+> Só o coordenador escreve aqui, na worktree principal; os subcoordenadores,
+> cada um na sua vaga, só leem. Protocolos em
+> [.claude/commands/continuar.md](../../../.claude/commands/continuar.md)
+> (coordenador) e [.claude/agents/subcoordenador.md](../../../.claude/agents/subcoordenador.md).
+> O que a versão pede está no [escopo.md](escopo.md); as decisões da
+> montagem, no [decisoes.md](decisoes.md).
+
+**Em andamento:** fase 46 (vaga 1) · **Vagas:** 1 em uso, 2 e 3 livres
+**Última atualização:** 29/10/2026 · **Último commit integrado:** `1c0cc03` (v3.0)
+
+---
+
+## Antes de começar — com você
+
+O coordenador confere esta lista antes da fase 46 e para se faltar algo.
+
+- [x] **Os bancos e os `.env` da v1** continuam valendo: o banco de
+  desenvolvimento, o de testes e os `api/.env.development` e `api/.env.test`
+  completos (`ESTADO.md` da v1). Para **construir**, a v3.1 não pede variável
+  nova. Os bancos de teste das vagas (`agenda_teste_1` a `_3`) podem ter ficado
+  da v3: o `db:recriar:teste` os refaz.
+
+O banco de desenvolvimento tem tarefas e dados reais. A migração desta
+versão, `011` (fase 46), cria a tabela `item_backlog` e acrescenta a coluna
+opcional `item_backlog_id` na tabela `tarefa`. Não tem guarda e não apaga nem
+reescreve dado existente (decisões da montagem).
+
+---
+
+## Fases
+
+Uma fase ⬜ fica **pronta** quando todas as fases da coluna "Depende de"
+estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
+
+| #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
+| --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
+| 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | 🔄 em andamento | 1    | —      | —       |
+| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ⬜ a fazer | —    | —      | —       |
+| 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ⬜ a fazer | —    | —      | —       |
+| 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ⬜ a fazer | —    | —      | —       |
+| 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ⬜ a fazer | —    | —      | —       |
+| 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ⬜ a fazer | —    | —      | —       |
+| 52  | [Jornada de ponta a ponta e entrega](fases/52-entrega.md)                        | 51         | ⬜ a fazer | —    | —      | —       |
+
+Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
+⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
+`main`)
+
+A 46 começa primeiro, na vaga 1. Quando ela chegar à `main`, a 47 e a 48
+ficam prontas e rodam juntas, uma em cada vaga (API e App sem conflito).
+Quando a 48 chega à `main`, a 50 pode rodar em paralelo com a 49 (assim que
+a 47 terminar). A 51 une o celular após a 49 e a 50, e a 52 fecha a versão.
+O caminho mais longo é 46 → 48 → 49 → 51 → 52: cinco fases em fila.
+
+**Migração:** `011` (fase 46).
+
+**Arquivos que mais colidem nesta versão:** `api/docs/openapi.yaml`,
+`api/src/rotas/registrarRotas.ts`, `api/src/instanciador/Instanciador.ts` (46 e
+47); `app/src/features/quadro-backlog/**` (48, 49, 50, 51);
+`app/src/routes/casca/_destinosDaGaveta.ts` e `router.tsx` (48);
+os page objects de `app/spec/e2e/suporte/` (48 a 52); `docs/design.md` (46, 47,
+48 e 52).
+
+---
+
+## Vagas
+
+Cada vaga é uma worktree do git fora do repositório, com o branch da fase,
+e com banco de testes e portas próprios no `api/.env.test` dela. Nenhuma tem
+`api/.env.development`. O coordenador as monta no começo da versão, pela
+receita do handoff da 01b (`docs/plano/v1/handoffs/01b-vagas.md`). São no
+máximo três fases ao mesmo tempo, uma por vaga.
+
+| Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
+| --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
+| principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 46   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
+
+---
+
+## Marcos
+
+- **API do Backlog pronta** (46): migração 011, entidade `ItemBacklog` e CRUD
+  completo com reordenação, descarte e exclusão reversível via `alteracao`.
+- **Ligação e Agendamento** (47): criação de tarefas ligadas na grade,
+  conclusão sincronizada e histórico completo de agendamentos.
+- **O Quadro no desktop** (48): rota `/backlog`, link na gaveta, listas por
+  categoria e adição rápida de itens.
+- **Ciclo completo na tela** (49): diálogo de detalhes, agendar, "Não fiz e
+  agendar de novo", descarte, exclusão com desfazer e marca da tarefa na Agenda.
+- **Arraste no desktop** (50): priorização e troca de categoria com mouse.
+- **O Backlog no celular** (51): compacto com rolagem lateral ancorada, folhas
+  pela base e toque longo com rolagem automática.
+- **Entrega** (52): jornada de ponta a ponta, documentação no `design.md`,
+  README e tag `v3.1`.
+
+---
+
+## Pendências abertas
+
+*(o coordenador registra aqui o que uma fase deixou para trás e ainda não
+foi resolvido, a partir do relatório do subcoordenador)*
+
+Vêm da v3 e das versões anteriores e continuam valendo, copiadas na montagem
+deste plano.
+
+**Da v3:**
+
+- **Conferir no celular, com você** (fase 45): o teclado na criação (42), o
+  toque longo e o tremor do dedo (44), e o `Host` do `tailscale serve` e o
+  `strictPort` (40). O que olhar, o esperado e o conserto de cada um estão no
+  [handoff da 45](../v3/handoffs/45-entrega.md), em "Conferência manual no celular".
+- **Prints do celular nunca gerados** (fase 45): o `celular.prints.ts` só
+  passou no `typecheck` e no `--list`. `pnpm prints` gera as 8 telas novas (o
+  Dia, a Semana, a Análise e Categorias, nos dois temas). A primeira rodada
+  fica com você.
+- **O veredito das pendências antigas** está na tabela do handoff da 45
+  (aceitas ou candidatas). A candidata mais provável de aparecer no uso é a
+  rede fora pela tailnet: "Falha de carga sem aviso", as das Preferências e
+  de Categorias, e o `pool.on("error")`.
+- **O cenário "sem porta" e o ambiente** (fase 40, revisor): o `acesso.spec.ts`
+  sobe um segundo Vite com `envDir: false`, que não isola do `process.env`.
+  Com `VITE_API_PORTA` exportado no shell que roda o E2E, esse cenário falha
+  sem o código estar errado.
+- **Não conferido sem o celular** (fase 40): se o `tailscale serve` repassa o
+  `Host` original e se o `strictPort` do Vite convive com a 4710 publicada.
+- **`largo:` e os breakpoints do Tailwind** (fase 39; para a 41, a 42 e a 43):
+  no Tailwind 4.3.3, o `largo:` (em px) vem no CSS antes de `sm:`, `md:` e
+  `lg:`, e o `max-largo:` antes de `max-xl:` e `max-2xl:`. Combinar `largo:`
+  com essas classes na mesma propriedade não funciona. Detalhe no handoff da
+  39.
+- **A tabela da Análise a 360 px** (fase 43, revisor): invade 4 px da margem
+  direita (o conteúdo termina em 344 px e a tabela em 348), sem rolar.
+- **Carga com três dígitos no largo estreito** (fase 41, revisor): entre 1024
+  e ~1110 px, com a gaveta aberta, "100 pts" aparece como "10…".
+- **A área de toque efetiva fica abaixo de 40 px** (fase 41): 32 × 24 px num
+  bloco de 30 min e 33 × 22 px na faixa, porque a tarefa corta a área.
+- **E2E na bateria** (28/10/2026): na tomada, a suíte passa em 13-17 min; na
+  bateria, pode esgotar tempo nos `page.goto`.
+- **A folha pula quando o aviso entra ou sai** (fase 42, revisor): com uma
+  folha aberta, o conteúdo sobe 68 px quando o aviso de desfazer aparece.
+- **A edição a 360 px com "(dia seguinte)"** (fase 42): a página rola na
+  horizontal se a linha não quebrar.
+- **Teclado do celular na criação** (fase 42, revisor): a folha foca o título
+  e abre o teclado, e o Salvar pode ficar atrás dele até a pessoa fechá-lo.
+- **O toque longo não foi visto num celular de verdade** (fase 44): no Chromium
+  emulado, segurar não dispara `contextmenu`.
+- **O tremor do dedo contra o limiar** (fase 44, revisor): se o dedo andar
+  mais de 5 px antes dos 500 ms, não arrasta.
+- **A formatação das tabelas do `design.md`** (27/10, 23:06): no `git stash`.
+
+**Das versões anteriores (seleção das mais relevantes):**
+
+- **API de teste cai com `ECONNRESET`** (fase 24): o pool do `pg` não tem
+  `on("error")`.
+- **Números da massa fixos** (fase 35): testes `dosDias` fixam massa do
+  usuário 1 em outubro.
+- **Diálogo de Preferências com a carga falhada** (fase 37).
+- **Recarga depois de salvar** (fase 37).
+- **A duração se perde quando o Início passa por vazio** (fase 25).
+- **Categoria conferida fora da transação** (fase 22).
+- **Falha de carga sem aviso** (fase 09).
+

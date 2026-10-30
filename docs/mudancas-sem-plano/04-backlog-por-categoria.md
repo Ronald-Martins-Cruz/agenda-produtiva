@@ -1,5 +1,10 @@
 # Backlog por categoria
 
+> **Decidida em 29/10/2026, com outro modelo:** um quadro com uma lista por
+> categoria, em que agendar cria uma tarefa ligada e o item só sai quando é
+> concluído. A referência é o [escopo da v3.1](../plano/v3.1/escopo.md). O
+> texto abaixo fica como o registro da ideia de partida.
+> 
 > **Ideia, ainda não decidida** (27/10/2026). Funcionalidade nova, fora do
 > plano de fases. Veio da comparação com outros apps: o backlog do Sunsama,
 > a caixa de entrada do Akiflow e do Structured, o "Algum dia" do Things e as

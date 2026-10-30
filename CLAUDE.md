@@ -87,16 +87,15 @@ protocolo em [docs/plano/README.md](docs/plano/README.md). Cada versao tem o
 seu plano em `docs/plano/vN/` (`ESTADO.md`, `decisoes.md`, `fases/`,
 `handoffs/`), e a numeracao das fases continua de uma versao para a outra.
 
-**Versao atual: v3**, em [docs/plano/v3/](docs/plano/v3/), com o escopo em
-[escopo.md](docs/plano/v3/escopo.md): a Agenda no celular, pela tailnet
-(Tailscale), com um layout compacto abaixo de 1024 px, o toque, e sem a
-visao Mes (fases 38 a 45). Ate ela terminar, o
-[docs/design.md](docs/design.md) descreve o sistema como esta, e cada fase
-reescreve as secoes que muda. A v1 esta concluida em
+**Versao atual: v3.1**, em [docs/plano/v3.1/](docs/plano/v3.1/), com o escopo em
+[escopo.md](docs/plano/v3.1/escopo.md): o backlog por categoria (fases 46 a 52).
+Ate ela terminar, o [docs/design.md](docs/design.md) descreve o sistema como
+esta, e cada fase reescreve as secoes que muda. A v1 esta concluida em
 [docs/plano/v1/](docs/plano/v1/), tag `v1.0`; a v1.1 em
 [docs/plano/v1.1/](docs/plano/v1.1/), tag `v1.1`; a v2 em
-[docs/plano/v2/](docs/plano/v2/), tag `v2.0`; e a v2.1 em
-[docs/plano/v2.1/](docs/plano/v2.1/), tag `v2.1`.
+[docs/plano/v2/](docs/plano/v2/), tag `v2.0`; a v2.1 em
+[docs/plano/v2.1/](docs/plano/v2.1/), tag `v2.1`; e a v3 em
+[docs/plano/v3/](docs/plano/v3/), tag `v3.0`.
 
 > Se o usuario disser **"continue com o plano"** (ou variacao), siga
 > [.claude/commands/continuar.md](.claude/commands/continuar.md).

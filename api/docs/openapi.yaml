@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.12.0
+  version: 0.13.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
     produtividade, a Analise por categoria,
-    o desfazer da ultima alteracao e as categorias. Datas civis viajam como
+    o desfazer da ultima alteracao, as categorias e o backlog por categoria. Datas civis viajam como
     AAAA-MM-DD, horas como HH:mm e duracoes em minutos inteiros.
 
 servers:
@@ -51,6 +51,13 @@ tags:
     description: >
       As preferencias do usuario da sessao, como a visao em que a agenda abre.
       Quem nunca salvou tem os padroes. Nao tem desfazer.
+  - name: Backlog
+    description: >
+      O backlog por categoria: itens fora da agenda, cada um com titulo,
+      descricao, peso e categoria ou subcategoria, numa lista por categoria
+      ativa, com ordem manual. O item esta no quadro, concluido ou
+      descartado. Os itens nunca contam na produtividade nem na Analise. So
+      excluir tem desfazer (`POST /alteracoes/{id}/desfazer`).
 
 paths:
   /login:
@@ -986,17 +993,19 @@ paths:
       description: >
         Volta exatamente ao estado de antes da alteracao `id` (o
         `alteracaoId` devolvido por `POST /tarefas`, `PATCH /tarefas/{id}`,
-        `PUT /tarefas/{id}/conclusao`, `PUT /tarefas/{id}/nao-feita` e
-        `DELETE /tarefas/{id}`): as linhas que
+        `PUT /tarefas/{id}/conclusao`, `PUT /tarefas/{id}/nao-feita`,
+        `DELETE /tarefas/{id}` e `DELETE /backlog/itens/{id}`): as linhas que
         ela tocou voltam com os mesmos ids, e as tarefas que ela criou (a serie
-        nova de "esta e as seguintes", por exemplo) somem. So a ultima
+        nova de "esta e as seguintes", por exemplo) somem. O item do backlog
+        excluido volta com as tarefas que ainda podem voltar a ele (as que
+        existem, sao avulsas e nao se ligaram a outro item). So a ultima
         alteracao do usuario, ainda nao desfeita, pode ser desfeita (409
         senao). Desfazer nao gera alteracao nova: nao ha "refazer", e a
         alteracao anterior continua sem poder ser desfeita. O diario guarda as
         50 alteracoes mais recentes de cada usuario; as mais antigas respondem
         404, como as de outro usuario. A alteracao que traria de volta uma
-        tarefa ou ocorrencia numa categoria excluida depois dela responde 409,
-        sem mudar nada. Sem corpo.
+        tarefa, uma ocorrencia ou um item do backlog numa categoria excluida
+        depois dela responde 409, sem mudar nada. Sem corpo.
       security:
         - SessaoCookie: []
       parameters:
@@ -1127,8 +1136,10 @@ paths:
         desarquiva a categoria e as subcategorias arquivadas junto com ela (uma
         subcategoria arquivada antes, sozinha, continua arquivada).
         Desarquivar uma subcategoria cuja categoria esta arquivada e recusado.
-        Responde a categoria como o GET a mostra (a categoria com as
-        subcategorias). Nao ha desfazer.
+        Mover a subcategoria leva os itens dela no quadro do backlog para o
+        fim da lista da categoria nova, na ordem que tinham. Responde a
+        categoria como o GET a mostra (a categoria com as subcategorias). Nao
+        ha desfazer.
       security:
         - SessaoCookie: []
       parameters:
@@ -1174,12 +1185,14 @@ paths:
       tags:
         - Categorias
       operationId: excluirCategoria
-      summary: Exclui uma categoria ou subcategoria sem tarefas
+      summary: Exclui uma categoria ou subcategoria sem tarefas e sem backlog
       description: >
         Exclui a subcategoria, ou a categoria junto com as subcategorias dela,
         desde que nenhuma tenha tarefa (uma tarefa ou uma ocorrencia editada
-        nela, de qualquer data). Se alguma tiver, responde 409 dizendo qual.
-        Vale tambem para a arquivada. Nao ha desfazer.
+        nela, de qualquer data) nem item no backlog (no quadro, concluido ou
+        descartado). Se alguma tiver tarefa, responde 409 dizendo qual; se
+        tiver item no backlog, 409. Vale tambem para a arquivada. Nao ha
+        desfazer.
       security:
         - SessaoCookie: []
       parameters:
@@ -1258,6 +1271,289 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /backlog:
+    get:
+      tags:
+        - Backlog
+      operationId: listarBacklog
+      summary: Lista o quadro do backlog, uma coluna por categoria ativa
+      description: >
+        Uma coluna por categoria ativa (nao subcategoria), na ordem da arvore
+        de `GET /categorias` (pt-BR). Cada coluna traz o cabecalho (`id`,
+        `nome`, `cor`), os itens do quadro dela e das subcategorias dela
+        (`itens`, em `ordem` crescente), `totalItens` e `somaPesos` desses
+        itens, e quantos itens estao concluidos e descartados. As listas
+        `concluidos` (o mais recente primeiro, por `concluidoEm`) e
+        `descartados` (o mais recente primeiro, por `descartadoEm`) so vem
+        quando pedidas. A categoria arquivada nao tem coluna, e os itens dela
+        nao aparecem.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - name: incluirConcluidos
+          in: query
+          required: false
+          description: >
+            `true` (ou `1`) traz a lista `concluidos` em cada coluna; `false`
+            (ou `0`), ou ausente, nao traz. Outro valor responde 422.
+          schema:
+            type: boolean
+          example: true
+        - name: incluirDescartados
+          in: query
+          required: false
+          description: >
+            `true` (ou `1`) traz a lista `descartados` em cada coluna; `false`
+            (ou `0`), ou ausente, nao traz. Outro valor responde 422.
+          schema:
+            type: boolean
+          example: false
+      responses:
+        "200":
+          description: As colunas do quadro.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ColunaBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens:
+    post:
+      tags:
+        - Backlog
+      operationId: criarItemBacklog
+      summary: Cria um item no fim da lista da categoria
+      description: >
+        Cria o item no quadro, no fim da lista da categoria raiz (`ordem` uma
+        acima da maior do quadro dela, ou 0 na lista vazia). `categoriaId` e
+        uma categoria ou uma subcategoria do usuario, ativa. Sem `peso`, vale
+        5; sem `descricao`, vazia. O instante de entrada (`criadoEm`) e
+        carimbado pela API. Nao ha desfazer.
+      security:
+        - SessaoCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CriarItemBacklog"
+            example:
+              titulo: Estudar para o concurso do TRT
+              categoriaId: 11
+      responses:
+        "201":
+          description: O item criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens/{id}:
+    patch:
+      tags:
+        - Backlog
+      operationId: editarItemBacklog
+      summary: Muda o titulo, a descricao, o peso ou a categoria do item
+      description: >
+        Qualquer combinacao dos campos; o ausente nao muda, e a situacao do
+        item tambem nao. A categoria nova precisa ser do usuario e estar
+        ativa; a categoria atual do item vale mesmo arquivada (o formulario
+        pode mandar todos os campos). Trocar para outra categoria raiz, ou
+        uma subcategoria dela, leva o item para o fim da lista nova; trocar
+        so a subcategoria, dentro da mesma raiz, mantem a `ordem`. Nao ha
+        desfazer.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditarItemBacklog"
+            example:
+              titulo: Estudar para o concurso do TRT 2
+              peso: 8
+      responses:
+        "200":
+          description: O item editado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+    delete:
+      tags:
+        - Backlog
+      operationId: excluirItemBacklog
+      summary: Exclui o item, com desfazer
+      description: >
+        Apaga o item, em qualquer situacao. As tarefas da agenda que ele teve
+        ficam, sem a ligacao com ele. Responde o `alteracaoId`: `POST
+        /alteracoes/{id}/desfazer` devolve o item como era (o mesmo id, a
+        mesma `ordem`, o mesmo `criadoEm`) e religa a ele as tarefas que
+        ainda existem, continuam avulsas e nao se ligaram a outro item.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+      responses:
+        "200":
+          description: Excluido; o `alteracaoId` desfaz a exclusao.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoExclusaoItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/reordenar:
+    post:
+      tags:
+        - Backlog
+      operationId: reordenarBacklog
+      summary: Grava a ordem dos itens e a lista em que cada um fica
+      description: >
+        Grava a `ordem` de cada item enviado, e a lista em que ele fica: ou
+        todos, ou nenhum. O `categoriaId` de cada item e a lista de destino.
+        Se ele for a categoria raiz da categoria atual do item (ou a propria
+        categoria atual), o item continua na categoria atual, com a
+        subcategoria, mesmo arquivada; senao, o item passa a `categoriaId`,
+        que precisa ser do usuario e estar ativa, e fica sem subcategoria se
+        ele for uma categoria raiz. Assim, o cliente pode mandar `{ id,
+        categoriaId: coluna.id, ordem }` para todos os cartoes das colunas
+        que mudaram. Os itens nao enviados ficam como estao. So itens do
+        quadro: o concluido e o descartado respondem 409. Nao ha desfazer:
+        arrasta-se de volta.
+      security:
+        - SessaoCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReordenarBacklog"
+            example:
+              itens:
+                - id: 12
+                  categoriaId: 9
+                  ordem: 0
+                - id: 15
+                  categoriaId: 9
+                  ordem: 1
+      responses:
+        "204":
+          description: Gravado, sem corpo.
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens/{id}/descartar:
+    post:
+      tags:
+        - Backlog
+      operationId: descartarItemBacklog
+      summary: Descarta um item do quadro
+      description: >
+        Do quadro para "Descartados", com o instante (`descartadoEm`),
+        carimbado pela API; a `ordem` fica como estava. So o item do quadro
+        (o concluido e o ja descartado respondem 409), e sem tarefa ligada
+        pendente na agenda (409). Nao ha desfazer: restaurar e o caminho de
+        volta. Sem corpo.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+      responses:
+        "200":
+          description: O item descartado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /backlog/itens/{id}/restaurar:
+    post:
+      tags:
+        - Backlog
+      operationId: restaurarItemBacklog
+      summary: Restaura um item descartado
+      description: >
+        De "Descartados" de volta ao quadro, no fim da lista da categoria
+        raiz, com `descartadoEm` nulo. So o item descartado: o do quadro e o
+        concluido respondem 409. Sem corpo.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdItemBacklog"
+      responses:
+        "200":
+          description: O item restaurado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemBacklog"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/ItemBacklogNaoEncontrado"
+        "409":
+          $ref: "#/components/responses/ConflitoBacklog"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaBacklog"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
 components:
   securitySchemes:
     SessaoCookie:
@@ -1271,6 +1567,15 @@ components:
         esperar o token expirar.
 
   parameters:
+    IdItemBacklog:
+      name: id
+      in: path
+      required: true
+      description: Identificador do item do backlog.
+      schema:
+        type: integer
+        minimum: 1
+      example: 12
     IdTarefa:
       name: id
       in: path
@@ -1550,7 +1855,8 @@ components:
     AlteracaoNaoDesfazivel:
       description: >
         A alteracao ja foi desfeita, nao e a ultima do usuario, ou traria de
-        volta uma tarefa numa categoria que foi excluida. Nada muda.
+        volta uma tarefa, ou um item do backlog, numa categoria que foi
+        excluida. Nada muda.
       content:
         application/json:
           schema:
@@ -1571,6 +1877,11 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - "A categoria da tarefa foi excluida"
+            categoriaDoItemExcluida:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "A categoria do item do backlog foi excluida"
     IdAlteracaoInvalido:
       description: O `id` da rota nao e um inteiro positivo.
       content:
@@ -1630,7 +1941,7 @@ components:
         A acao esbarra no estado atual. A mensagem, em pt-BR, e para mostrar
         como veio: nome repetido entre irmas, pai arquivado (criar ou mover
         para ele, ou desarquivar uma subcategoria dele), pai que e
-        subcategoria, ou excluir com tarefas.
+        subcategoria, ou excluir com tarefas ou com itens no backlog.
       content:
         application/json:
           schema:
@@ -1666,6 +1977,94 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - '"Saúde" não pode ser excluída: há tarefas em "Saúde", "Alimentação" e "Sono".'
+            excluirComItensNoBacklog:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "Não é possível excluir uma categoria com itens no backlog."
+    EntradaInvalidaBacklog:
+      description: >
+        Entrada invalida nas rotas do backlog: titulo vazio ou acima de 200
+        caracteres, descricao acima de 8000, peso fora de 1 a 10 ou nao
+        inteiro, `categoriaId`, `id` ou `ordem` que nao e inteiro valido,
+        `itens` que nao e lista, corpo que nao e objeto, ou
+        `incluirConcluidos` e `incluirDescartados` que nao sao `true`,
+        `false`, `1` ou `0`.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            tituloVazio:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "titulo: titulo nao pode ser vazio"
+            pesoForaDaFaixa:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "peso: peso deve ser entre 1 e 10"
+            consultaQueNaoEBooleana:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "incluirConcluidos: deve ser verdadeiro ou falso"
+    ItemBacklogNaoEncontrado:
+      description: >
+        O item, ou a categoria informada, nao existe ou pertence a outro
+        usuario (as duas situacoes respondem igual).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            item:
+              value:
+                codigo: NaoEncontradoException
+                errors:
+                  - "Item do backlog nao encontrado"
+            categoria:
+              value:
+                codigo: NaoEncontradoException
+                errors:
+                  - "Categoria nao encontrada"
+    ConflitoBacklog:
+      description: >
+        A acao esbarra no estado atual do item ou da categoria: categoria
+        arquivada que nao e a atual do item, descartar ou reordenar o item
+        que nao esta no quadro, restaurar o que nao esta descartado, ou
+        descartar o item com tarefa ligada pendente na agenda.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            categoriaArquivada:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - 'A categoria "Concursos" está arquivada.'
+            tarefaPendente:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "O item possui tarefa agendada pendente"
+            descartarForaDoQuadro:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "So um item do quadro pode ser descartado"
+            restaurarNaoDescartado:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "So um item descartado pode ser restaurado"
+            reordenarForaDoQuadro:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "So itens do quadro podem ser reordenados"
     EntradaInvalidaPreferencias:
       description: >
         Um valor fora da lista (inclusive `mes`, a visao que saiu da agenda),
@@ -2592,6 +2991,251 @@ components:
       properties:
         visaoInicial:
           $ref: "#/components/schemas/VisaoInicial"
+
+    ItemBacklog:
+      type: object
+      required:
+        - id
+        - titulo
+        - descricao
+        - peso
+        - categoriaId
+        - subcategoria
+        - ordem
+        - situacao
+        - descartadoEm
+        - concluidoEm
+        - criadoEm
+        - atualizadoEm
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 12
+        titulo:
+          type: string
+          example: "Estudar para o concurso do TRT"
+        descricao:
+          type: string
+          example: "Edital de 2026"
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 5
+        categoriaId:
+          type: integer
+          minimum: 1
+          description: A categoria ou a subcategoria do item.
+          example: 11
+        subcategoria:
+          type:
+            - object
+            - "null"
+          description: >
+            A subcategoria do item (o mesmo id de `categoriaId`); nula quando
+            o item esta direto na categoria raiz.
+          required:
+            - id
+            - nome
+          properties:
+            id:
+              type: integer
+              example: 11
+            nome:
+              type: string
+              example: "Concursos"
+        ordem:
+          type: integer
+          minimum: 0
+          description: >
+            A posicao manual na lista da categoria raiz (a coluna); pode ter
+            lacunas.
+          example: 3
+        situacao:
+          type: string
+          enum:
+            - quadro
+            - concluido
+            - descartado
+          example: quadro
+        descartadoEm:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: O instante do descarte; so no descartado.
+          example: null
+        concluidoEm:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: O instante da conclusao; so no concluido.
+          example: null
+        criadoEm:
+          type: string
+          format: date-time
+          description: O instante em que o item entrou, carimbado pela API.
+          example: "2026-10-29T15:00:00.000Z"
+        atualizadoEm:
+          type: string
+          format: date-time
+          example: "2026-10-29T15:00:00.000Z"
+
+    ColunaBacklog:
+      type: object
+      description: Uma categoria raiz ativa, com os itens dela e das subcategorias.
+      required:
+        - id
+        - nome
+        - cor
+        - totalItens
+        - somaPesos
+        - concluidosCount
+        - descartadosCount
+        - itens
+      properties:
+        id:
+          type: integer
+          example: 9
+        nome:
+          type: string
+          example: "Carreira"
+        cor:
+          $ref: "#/components/schemas/CorCategoria"
+        totalItens:
+          type: integer
+          minimum: 0
+          description: Quantos itens estao no quadro.
+          example: 3
+        somaPesos:
+          type: integer
+          minimum: 0
+          description: A soma dos pesos dos itens do quadro.
+          example: 14
+        concluidosCount:
+          type: integer
+          minimum: 0
+          example: 1
+        descartadosCount:
+          type: integer
+          minimum: 0
+          example: 0
+        itens:
+          type: array
+          description: Os itens do quadro, em `ordem` crescente.
+          items:
+            $ref: "#/components/schemas/ItemBacklog"
+        concluidos:
+          type: array
+          description: So com `incluirConcluidos`; o mais recente primeiro.
+          items:
+            $ref: "#/components/schemas/ItemBacklog"
+        descartados:
+          type: array
+          description: So com `incluirDescartados`; o mais recente primeiro.
+          items:
+            $ref: "#/components/schemas/ItemBacklog"
+
+    CriarItemBacklog:
+      type: object
+      required:
+        - titulo
+        - categoriaId
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Sem os espacos das pontas; so espacos e vazio.
+          example: "Estudar para o concurso do TRT"
+        descricao:
+          type: string
+          maxLength: 8000
+          default: ""
+          example: "Edital de 2026"
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 5
+          example: 5
+        categoriaId:
+          type: integer
+          minimum: 1
+          description: Uma categoria ou subcategoria do usuario, ativa.
+          example: 11
+
+    EditarItemBacklog:
+      type: object
+      description: Qualquer combinacao; o campo ausente nao muda.
+      properties:
+        titulo:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: "Estudar para o concurso do TRT 2"
+        descricao:
+          type: string
+          maxLength: 8000
+          example: "Edital de 2027"
+        peso:
+          type: integer
+          minimum: 1
+          maximum: 10
+          example: 8
+        categoriaId:
+          type: integer
+          minimum: 1
+          description: >
+            Uma categoria ou subcategoria do usuario, ativa; a atual do item
+            vale mesmo arquivada.
+          example: 10
+
+    ItemReordenacao:
+      type: object
+      required:
+        - id
+        - categoriaId
+        - ordem
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 12
+        categoriaId:
+          type: integer
+          minimum: 1
+          description: >
+            A lista de destino. Se for a raiz da categoria atual do item (ou a
+            propria), o item fica na categoria atual, com a subcategoria;
+            senao, passa a ela.
+          example: 9
+        ordem:
+          type: integer
+          minimum: 0
+          example: 0
+
+    ReordenarBacklog:
+      type: object
+      required:
+        - itens
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemReordenacao"
+
+    ResultadoExclusaoItemBacklog:
+      type: object
+      required:
+        - alteracaoId
+      properties:
+        alteracaoId:
+          type: integer
+          minimum: 1
+          example: 105
 
     Erro:
       type: object

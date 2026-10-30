@@ -9,8 +9,12 @@ export type SituacaoAlteracao = {
  * O que a restauracao fez. `categoriaExcluida`: a imagem aponta para uma
  * categoria que foi excluida depois dela (fase 22), e nada pode voltar; a
  * transacao, ja recusada pelo banco, tem de ser desfeita por quem chamou.
+ * `categoriaDoItemExcluida`: o mesmo, num item do backlog da imagem (v3.1).
  */
-export type ResultadoRestauracao = "restaurada" | "categoriaExcluida";
+export type ResultadoRestauracao =
+  | "restaurada"
+  | "categoriaExcluida"
+  | "categoriaDoItemExcluida";
 
 /**
  * O diario do desfazer, do lado de quem desfaz. Toda operacao recebe o

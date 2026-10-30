@@ -9,6 +9,8 @@ const MENSAGEM_NAO_ENCONTRADA = "Alteracao nao encontrada";
 const MENSAGEM_JA_DESFEITA = "A alteracao ja foi desfeita";
 const MENSAGEM_NAO_E_A_ULTIMA = "So a ultima alteracao pode ser desfeita";
 const MENSAGEM_CATEGORIA_EXCLUIDA = "A categoria da tarefa foi excluida";
+const MENSAGEM_CATEGORIA_DO_ITEM_EXCLUIDA =
+  "A categoria do item do backlog foi excluida";
 
 /**
  * O "Desfazer" do aviso (design 5.9). Toda operacao que altera tarefas grava,
@@ -52,8 +54,12 @@ export class GestorAlteracao {
 
       // A imagem que aponta para uma categoria excluida depois (fase 22) nao
       // volta: a recusa desfaz a transacao inteira, como as outras.
-      if ((await repositorio.restaurar(usuarioId, id)) === "categoriaExcluida") {
+      const resultado = await repositorio.restaurar(usuarioId, id);
+      if (resultado === "categoriaExcluida") {
         throw new RegraNegocioException(MENSAGEM_CATEGORIA_EXCLUIDA);
+      }
+      if (resultado === "categoriaDoItemExcluida") {
+        throw new RegraNegocioException(MENSAGEM_CATEGORIA_DO_ITEM_EXCLUIDA);
       }
       await repositorio.marcarDesfeita(usuarioId, id, agora);
     });

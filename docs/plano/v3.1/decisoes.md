@@ -94,3 +94,64 @@ excluir apaga).
 
 **A versão do `openapi.yaml` sobe para `0.13.0` na fase 46.**
 
+
+---
+
+## Fase 46 — API do Backlog
+
+**As listas são por categoria raiz.** O contrato dizia "para cada categoria
+ativa (na ordem da árvore)". O `GET /backlog` dá uma coluna por categoria raiz
+ativa, na ordem da árvore, e o item de uma subcategoria vai na coluna da raiz,
+com a etiqueta (`subcategoria: { id, nome }`), como pede o escopo §3. O item
+de uma subcategoria arquivada sob uma raiz ativa continua na lista, com a
+etiqueta, como a tarefa cuja categoria foi arquivada depois. Só a raiz
+arquivada tira a lista do quadro, com todos os itens.
+
+**Descartar só sai do quadro, e restaurar só vale para o descartado.** Nos
+outros casos, 409. Sem essa conferência, descartar ou restaurar um item
+concluído caía na restrição `item_backlog_concluido_coerente` e virava 500.
+O concluído volta ao quadro pelo desmarcar e pelo desfazer da fase 47, e não
+pelo restaurar. Nenhuma das duas mexe na `ordem` além do que o contrato pede:
+restaurar põe o item no fim da lista da raiz.
+
+**No reordenar, o `categoriaId` é a lista de destino.** Se ele for a
+categoria atual do item ou a raiz dela, o item mantém a categoria atual, com a
+subcategoria. Senão, o item passa ao `categoriaId` enviado. Assim o quadro
+(fase 50) manda `{ id, categoriaId: coluna.id, ordem }` para todos os
+cartões, e só quem trocou de lista perde a subcategoria. O item fora do
+quadro (concluído ou descartado) é recusado com 409.
+
+**O `PATCH` que troca a raiz põe o item no fim da lista nova.** Trocar só a
+subcategoria, na mesma raiz, mantém a `ordem`. Antes, o item chegava à lista
+nova com a `ordem` da antiga e caía no meio dela.
+
+**A categoria arquivada vale quando já é a do item,** no `PATCH` e no
+reordenar, como na tarefa (`GestorTarefa.exigirCategoria`). Escolher uma
+arquivada que não é a atual continua 409.
+
+**Mover uma subcategoria para outra categoria leva os itens dela ao fim da
+lista nova.** A regra estava no escopo §2 como *proposta* e em nenhum
+contrato. A 46 fez, porque já possuía `GestorCategoria` e
+`RepositorioCategoriaEmBDR`. Os itens do quadro vão para o fim da lista da
+raiz nova, na ordem relativa que tinham, na mesma transação do mover
+(`levarItensDoBacklogAoFim`). Concluídos e descartados ficam com a `ordem`
+que tinham.
+
+**O desfazer devolve o item por cima da linha e religa as tarefas.** O
+contrato pedia só restaurar a linha com o mesmo id, entrada e ordem. Apagar e
+reinserir disparava `tarefa_item_backlog_fk on delete set null`, e as
+tarefas perdiam a ligação. A restauração de `itensBacklog` é um upsert
+(`on conflict (id) do update`) e roda antes das tarefas. Toda captura com
+`itensBacklog` guarda também as `ligacoesBacklog`
+(`{ tarefaId, itemBacklogId }`), e o desfazer religa, depois das tarefas, as
+que ainda existem, são do usuário, são avulsas e não se ligaram a outro item.
+Com isso, desfazer a exclusão traz o histórico de volta (escopo §5). Quando a
+categoria do item saiu depois, o desfazer responde 409 com mensagem própria
+do item.
+
+**Os aliases `concluidos` e `descartados` saíram.** O `GET /backlog` aceita
+só `incluirConcluidos` e `incluirDescartados` (`true`, `false`, `1`, `0`;
+outro valor é 422). Sem o parâmetro, a chave não vem na resposta.
+
+**O desfazer é a rota de sempre, `POST /alteracoes/:id/desfazer`.** O
+contrato escreveu `/alteracoes/desfazer`. O da 47 foi emendado.

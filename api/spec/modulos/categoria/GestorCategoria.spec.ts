@@ -571,6 +571,67 @@ describe("GestorCategoria", () => {
       );
     });
 
+    it("mover a subcategoria leva os itens dela no quadro para o fim da lista nova, na ordem que tinham", async () => {
+      const origem = await criarCategoria(usuario3, "Origem do backlog");
+      const movida = await criarSubcategoria(usuario3, "Leva os itens", origem);
+      const destino = await criarCategoria(usuario3, "Destino do backlog");
+      const jaNoDestino = await criarSubcategoria(usuario3, "Ja no destino", destino);
+      const item = async (
+        categoriaId: number,
+        ordem: number,
+        descartado = false,
+      ): Promise<number> => {
+        const { rows } = await exigirPool().query<{ id: string }>(
+          `insert into item_backlog (usuario_id, titulo, categoria_id, ordem, situacao, descartado_em)
+           values ($1, 'Item da mudanca', $2, $3, $4, $5)
+           returning id`,
+          [
+            usuario3,
+            categoriaId,
+            ordem,
+            descartado ? "descartado" : "quadro",
+            descartado ? agoraAntes : null,
+          ],
+        );
+        return Number(rows[0]?.id);
+      };
+      const doDestino = await item(destino, 0);
+      const daSubDoDestino = await item(jaNoDestino, 4);
+      const descartadoNoDestino = await item(destino, 10, true);
+      const segundo = await item(movida, 7);
+      const primeiro = await item(movida, 2);
+      const descartadoNaMovida = await item(movida, 3, true);
+      const ficaNaOrigem = await item(origem, 1);
+
+      await criarGestor().editar(usuario3, { id: String(movida) }, { paiId: destino });
+
+      const { rows } = await exigirPool().query<{ id: string; ordem: number }>(
+        "select id, ordem from item_backlog where id = any($1::bigint[])",
+        [
+          [
+            doDestino,
+            daSubDoDestino,
+            descartadoNoDestino,
+            segundo,
+            primeiro,
+            descartadoNaMovida,
+            ficaNaOrigem,
+          ],
+        ],
+      );
+      expect(
+        Object.fromEntries(rows.map((linha) => [Number(linha.id), linha.ordem])),
+      ).toEqual({
+        [doDestino]: 0,
+        [daSubDoDestino]: 4,
+        [descartadoNoDestino]: 10,
+        [primeiro]: 5,
+        [segundo]: 6,
+        [descartadoNaMovida]: 3,
+        [ficaNaOrigem]: 1,
+      });
+    });
+
     it("recusa mover para uma categoria arquivada", async () => {
       const arquivo = await criarCategoria(usuario3, "Arquivo morto");
       await arquivar(usuario3, arquivo);
@@ -949,6 +1010,41 @@ describe("GestorCategoria", () => {
       await criarGestor().excluir(usuario4, { id: String(daOcorrencia) });
 
       expect(await existentes([daSerie, daOcorrencia])).toEqual([daSerie]);
+    });
+
+    it("recusa excluir uma categoria que tem itens no backlog", async () => {
+      const cat = await criarCategoria(usuario2, "Com Backlog");
+      await exigirPool().query(
+        `insert into item_backlog (usuario_id, titulo, categoria_id, ordem, situacao)
+         values ($1, 'Item teste', $2, 0, 'quadro')`,
+        [usuario2, cat],
+      );
+
+      const promessa = criarGestor().excluir(usuario2, { id: String(cat) });
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(
+        "Não é possível excluir uma categoria com itens no backlog.",
+      );
+      expect(await existentes([cat])).toEqual([cat]);
+    });
+
+    it("recusa excluir a categoria quando uma subcategoria tem item no backlog", async () => {
+      const pai = await criarCategoria(usuario2, "Pai com Backlog na Filha");
+      const subcat = await criarSubcategoria(usuario2, "Filha com Backlog", pai);
+      await exigirPool().query(
+        `insert into item_backlog (usuario_id, titulo, categoria_id, ordem, situacao, descartado_em)
+         values ($1, 'Item descartado', $2, 0, 'descartado', now())`,
+        [usuario2, subcat],
+      );
+
+      const promessa = criarGestor().excluir(usuario2, { id: String(pai) });
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(
+        "Não é possível excluir uma categoria com itens no backlog.",
+      );
+      expect(await existentes([pai, subcat])).toEqual([pai, subcat]);
     });
 
     it("a categoria de outro usuario responde nao encontrada e continua la", async () => {

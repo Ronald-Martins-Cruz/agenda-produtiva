@@ -12,11 +12,20 @@ type ChaveOcorrencia = {
  *   de `ocorrencia` dela. E o alvo de toda operacao que pode reescrever ou
  *   apagar a tarefa (editar, mover, excluir, concluir a avulsa);
  * - `ocorrencias`: linhas de `ocorrencia` uma a uma, existindo ou nao, quando
- *   a operacao so mexe nelas (concluir ou editar "esta" ocorrencia).
+ *   a operacao so mexe nelas (concluir ou editar "esta" ocorrencia);
+ * - `itensBacklog`: linhas de `item_backlog` (v3.1), com as ligacoes das
+ *   tarefas a elas.
  */
 export type AlvosAlteracao = {
   tarefas?: readonly number[];
   ocorrencias?: readonly ChaveOcorrencia[];
+  itensBacklog?: readonly number[];
+};
+
+/** Uma tarefa ligada a um item do backlog (`tarefa.item_backlog_id`). */
+type LigacaoBacklog = {
+  tarefaId: number;
+  itemBacklogId: number;
 };
 
 /**
@@ -33,6 +42,13 @@ export type ImagemAnterior = {
   ocorrencias: LinhaCrua[];
   /** As chaves tocadas uma a uma, inclusive as que nao tinham linha. */
   chaves: ChaveOcorrencia[];
+  /** As linhas de `item_backlog` dos alvos de backlog. */
+  itensBacklog?: LinhaCrua[];
+  /**
+   * As tarefas ligadas a esses itens: excluir o item as desliga (`on delete
+   * set null`), e desfazer as religa.
+   */
+  ligacoesBacklog?: LigacaoBacklog[];
 };
 
 /**

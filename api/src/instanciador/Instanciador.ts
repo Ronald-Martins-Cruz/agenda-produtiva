@@ -14,6 +14,10 @@ import { RepositorioAlteracaoEmBDR } from "../modulos/alteracao/RepositorioAlter
 import { ValidadorAlteracao } from "../modulos/alteracao/ValidadorAlteracao.js";
 import { GestorAnalise } from "../modulos/analise/GestorAnalise.js";
 import { ValidadorAnalise } from "../modulos/analise/ValidadorAnalise.js";
+import { GestorBacklog } from "../modulos/backlog/GestorBacklog.js";
+import { type RepositorioItemBacklog } from "../modulos/backlog/RepositorioItemBacklog.js";
+import { RepositorioItemBacklogEmBDR } from "../modulos/backlog/RepositorioItemBacklogEmBDR.js";
+import { ValidadorBacklog } from "../modulos/backlog/ValidadorBacklog.js";
 import { type EmissorTokenSessao } from "../modulos/autenticacao/EmissorTokenSessao.js";
 import { GestorAutenticacao } from "../modulos/autenticacao/GestorAutenticacao.js";
 import { ValidadorAutenticacao } from "../modulos/autenticacao/ValidadorAutenticacao.js";
@@ -45,6 +49,7 @@ export class Instanciador {
   private gestorAlteracao?: GestorAlteracao;
   private gestorAnalise?: GestorAnalise;
   private gestorAutenticacao?: GestorAutenticacao;
+  private gestorBacklog?: GestorBacklog;
   private gestorCategoria?: GestorCategoria;
   private gestorCookie?: GestorCookie;
   private gestorExcecaoHttp?: GestorExcecaoHttp;
@@ -54,10 +59,12 @@ export class Instanciador {
   private relogio?: Relogio;
   private repositorioAlteracao?: RepositorioAlteracao;
   private repositorioCategoria?: RepositorioCategoria;
+  private repositorioItemBacklog?: RepositorioItemBacklog;
   private repositorioTarefa?: RepositorioTarefa;
   private repositorioUsuario?: RepositorioUsuario;
   private validadorAlteracao?: ValidadorAlteracao;
   private validadorAnalise?: ValidadorAnalise;
+  private validadorBacklog?: ValidadorBacklog;
   private validadorCategoria?: ValidadorCategoria;
   private validadorProdutividade?: ValidadorProdutividade;
   private validadorTarefa?: ValidadorTarefa;
@@ -353,6 +360,35 @@ export class Instanciador {
     }
 
     return this.validadorPreferencia;
+  }
+
+  getGestorBacklog(): GestorBacklog {
+    if (!this.gestorBacklog) {
+      this.gestorBacklog = new GestorBacklog(
+        this.getRepositorioItemBacklog(),
+        this.getRepositorioCategoria(),
+        this.getValidadorBacklog(),
+        this.getRelogio(),
+      );
+    }
+
+    return this.gestorBacklog;
+  }
+
+  getRepositorioItemBacklog(): RepositorioItemBacklog {
+    if (!this.repositorioItemBacklog) {
+      this.repositorioItemBacklog = new RepositorioItemBacklogEmBDR(this.pool);
+    }
+
+    return this.repositorioItemBacklog;
+  }
+
+  getValidadorBacklog(): ValidadorBacklog {
+    if (!this.validadorBacklog) {
+      this.validadorBacklog = new ValidadorBacklog();
+    }
+
+    return this.validadorBacklog;
   }
 
   // Adicione aqui gestores, repositórios e outras dependências da aplicação.

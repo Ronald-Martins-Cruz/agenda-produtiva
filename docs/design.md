@@ -772,14 +772,19 @@ indicador de produtividade. É onde a lista inicial se ajusta pelo uso.
   `NOME_CATEGORIA_MAXIMO` caracteres não salva (Salvar fica desabilitado, e o
   longo avisa embaixo do campo). A recusa da API aparece como veio: junto do
   campo (nome repetido), no diálogo de excluir ("Sono" tem tarefas e não pode
-  ser excluída.) e na linha (desarquivar a subcategoria de uma categoria
+  ser excluída., ou "Não é possível excluir uma categoria com itens no
+  backlog.") e na linha (desarquivar a subcategoria de uma categoria
   arquivada). O diálogo recusado continua aberto.
 - **Sem desfazer** e sem aviso no canto (decisão 22 da v2): arquivar se
   reverte desarquivando, e o resto se refaz à mão.
 
 A árvore é carregada uma vez por sessão, acima das rotas, e de novo depois de
 cada ação; a regra (dois níveis, arquivar levando as subcategorias, nome
-repetido, excluir só sem tarefa) é da API (§8.1).
+repetido, excluir só sem tarefa) é da API (§8.1). Desde a v3.1, excluir
+também exige que nenhuma delas tenha item no backlog, contando os concluídos
+e os descartados, e mover a subcategoria leva os itens dela que estão no
+quadro do backlog para o fim da lista da categoria nova, na ordem que
+tinham, na mesma transação.
 
 **No compacto** (§5.2), a mesma tela, com 16 px de margem dos lados (24 no
 largo): a árvore, "Nova categoria", "Nova subcategoria" e os diálogos cabem
@@ -1073,7 +1078,7 @@ largura da tela, com 1 rem de folga de cada lado, e funciona no toque.
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37 e 38)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38 e 46)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -1088,6 +1093,8 @@ tarefa                      uma tarefa avulsa ou uma série
   concluida_em    timestamptz  só avulsa
   nao_feita_em    timestamptz  o "Não fiz"; só avulsa, nunca com concluida_em (008)
   categoria_id              a categoria ou subcategoria; obrigatória (007)
+  item_backlog_id           o item do backlog de que veio; nulo = nenhum; só
+                            avulsa (011)
   criado_em, atualizado_em
 
 ocorrencia                  o que difere da série, por ocorrência
@@ -1109,12 +1116,28 @@ categoria                   dois níveis: categoria e subcategoria (v2, fase 20)
   arquivada_em    timestamptz  nula = ativa
   criado_em, atualizado_em
 
+item_backlog                um item do backlog (v3.1, fase 46)
+  id, usuario_id
+  titulo          text      não vazio sem os espaços
+  descricao       text      '' por padrão
+  peso            smallint  1..10, 5 por padrão
+  categoria_id              a categoria ou subcategoria; obrigatória
+  ordem           integer   a posição manual na lista da categoria raiz
+  situacao        text      quadro, concluido ou descartado
+  descartado_em   timestamptz  só e sempre no descartado
+  concluido_em    timestamptz  só e sempre no concluído
+  criado_em       timestamptz  a entrada, carimbada pela API
+  atualizado_em   timestamptz
+
 alteracao                   diário do desfazer (fase 07)
   id, usuario_id, criada_em, desfeita_em
   antes           jsonb     imagem das linhas tocadas e ids criados:
                             tarefas, ocorrencias  linhas cruas, como estavam
                             chaves   ocorrências tocadas uma a uma
                             criadas  ids das tarefas que a operação criou
+                            itensBacklog  linhas cruas de item_backlog (v3.1)
+                            ligacoesBacklog  { tarefaId, itemBacklogId } das
+                                     tarefas ligadas a esses itens
 
 preferencia                 as preferências do usuário (v2.1, fase 37)
   usuario_id                a chave; apagar o usuário apaga a linha
@@ -1157,9 +1180,28 @@ linha de cada ocorrência, como a conclusão. O instante é carimbado pela API.
 Ela só acrescenta, e o diário fica: uma imagem gravada antes dela volta com
 `nao_feita_em` nulo, que era o estado da tarefa naquela época.
 
+A migração 011 (v3.1, fase 46) cria `item_backlog` e acrescenta
+`tarefa.item_backlog_id`, sem mexer em nada que existia. Em `item_backlog`,
+as restrições garantem o título não vazio (`item_backlog_titulo_nao_vazio`),
+o peso de 1 a 10, a situação numa das três e os instantes coerentes com ela
+(`item_backlog_descartado_coerente`, `item_backlog_concluido_coerente`); a
+categoria tem chave `on delete restrict` (`item_backlog_categoria_fk`), e
+apagar o usuário apaga os itens. Os índices são `(usuario_id,
+categoria_id)` e `(categoria_id)`. Em `tarefa`, a chave
+`tarefa_item_backlog_fk` é `on delete set null`: excluir o item deixa as
+tarefas dele sem a ligação. A restrição `tarefa_do_backlog_sem_repeticao`
+deixa a ligação só na avulsa, o índice único parcial
+`tarefa_item_backlog_pendente` admite uma tarefa pendente (sem
+`concluida_em` nem `nao_feita_em`) por item, e o índice
+`tarefa_item_backlog` serve à busca pelas tarefas do item.
+
 Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
-ids. Só a última alteração do usuário, ainda não desfeita, pode ser desfeita,
-e a API guarda as `ALTERACOES_GUARDADAS` mais recentes.
+ids. Os itens do backlog voltam primeiro, por cima da linha que ainda existe
+(`on conflict` em vez de apagar e inserir, para não desligar as tarefas), e
+depois das tarefas as `ligacoesBacklog` religam as que ainda existem, são
+avulsas e não se ligaram a outro item. Só a última alteração do usuário,
+ainda não desfeita, pode ser desfeita, e a API guarda as
+`ALTERACOES_GUARDADAS` mais recentes.
 
 A regra é gravada como RRULE (padrão, legível e útil para importar do Google
 um dia). Na fronteira HTTP ela viaja **estruturada**:
@@ -1197,12 +1239,19 @@ repeticao: {
 | `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
 | `PATCH /categorias/:id` | renomeia, troca a cor, move a subcategoria (`paiId`), arquiva e desarquiva (`arquivada`) |
-| `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa |
+| `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa nem item no backlog |
+| `GET /backlog[?incluirConcluidos&incluirDescartados]` | uma coluna por categoria raiz ativa, na ordem da árvore (o item da subcategoria vai na coluna da raiz, com a etiqueta): o cabeçalho, os itens do quadro em ordem, `totalItens` e `somaPesos`, as contagens de concluídos e descartados e, se pedidas, as listas deles (o mais recente primeiro) |
+| `POST /backlog/itens` | cria um item (`{ titulo, descricao?, peso?, categoriaId }`) no fim da lista da raiz |
+| `PATCH /backlog/itens/:id` | edita título, descrição, peso e categoria; trocar de raiz leva o item ao fim da lista nova; a categoria atual vale mesmo arquivada |
+| `POST /backlog/reordenar` | grava `{ itens: [{ id, categoriaId, ordem }] }` numa transação; `categoriaId` é a lista de destino, e a raiz da categoria atual mantém a subcategoria; só itens do quadro |
+| `POST /backlog/itens/:id/descartar` | do quadro para Descartados, sem tarefa ligada pendente |
+| `POST /backlog/itens/:id/restaurar` | de Descartados para o fim da lista |
+| `DELETE /backlog/itens/:id` | exclui o item, com desfazer, que religa as tarefas dele |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
 | `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista (também `mes`, desde a v3) ou campo desconhecido é 422 |
 
 Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria e
-as de preferências não têm desfazer.
+as de preferências não têm desfazer. No backlog, só excluir tem.
 
 ### 8.5 Bancos e migrações
 

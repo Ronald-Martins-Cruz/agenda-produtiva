@@ -6,6 +6,7 @@ import {
 import { type Instanciador } from "../instanciador/Instanciador.js";
 import { AlteracaoControlador } from "../modulos/alteracao/AlteracaoControlador.js";
 import { AnaliseControlador } from "../modulos/analise/AnaliseControlador.js";
+import { BacklogControlador } from "../modulos/backlog/BacklogControlador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
 import { CategoriaControlador } from "../modulos/categoria/CategoriaControlador.js";
 import { PreferenciaControlador } from "../modulos/preferencia/PreferenciaControlador.js";
@@ -221,6 +222,63 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await preferenciaControlador.editar(req, res);
+    },
+  );
+
+  // Backlog (escopo v3.1 2). Protegidas; o dono vem da sessao.
+  const backlogControlador = new BacklogControlador(
+    instanciador.getGestorBacklog(),
+  );
+
+  app.get("/backlog", autenticador, async (req: Requisicao, res: Resposta) => {
+    await backlogControlador.listar(req, res);
+  });
+
+  app.post(
+    "/backlog/itens",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.criar(req, res);
+    },
+  );
+
+  app.patch(
+    "/backlog/itens/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.editar(req, res);
+    },
+  );
+
+  app.post(
+    "/backlog/reordenar",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.reordenar(req, res);
+    },
+  );
+
+  app.post(
+    "/backlog/itens/:id/descartar",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.descartar(req, res);
+    },
+  );
+
+  app.post(
+    "/backlog/itens/:id/restaurar",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.restaurar(req, res);
+    },
+  );
+
+  app.delete(
+    "/backlog/itens/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await backlogControlador.excluir(req, res);
     },
   );
 

@@ -268,6 +268,69 @@ export class RepositorioCategoriaEmBDR implements RepositorioCategoria {
     }
   }
 
+  async idsComItemBacklog(ids: readonly number[]): Promise<number[]> {
+    try {
+      const { rows } = await this.consultar<LinhaId>(
+        `
+          select c.id
+          from categoria c
+          where c.id = any($1::bigint[])
+            and exists (select 1 from item_backlog ib where ib.categoria_id = c.id)
+        `,
+        [ids],
+      );
+
+      return rows.map((linha) => Number(linha.id));
+    } catch (error) {
+      throw new RepositorioException(
+        "Erro ao verificar os itens de backlog da categoria",
+        error,
+      );
+    }
+  }
+
+  async levarItensDoBacklogAoFim(
+    usuarioId: number,
+    id: number,
+    raizId: number,
+    agora: Date,
+  ): Promise<void> {
+    try {
+      // O fim da lista: depois do ultimo item do quadro da raiz e das
+      // subcategorias dela, sem contar os da propria categoria.
+      await this.consultar(
+        `
+          with inicio as (
+            select coalesce(max(ib.ordem) + 1, 0) as ordem
+            from item_backlog ib
+            join categoria c on c.id = ib.categoria_id
+            where ib.usuario_id = $1
+              and ib.situacao = 'quadro'
+              and ib.categoria_id <> $2
+              and (c.id = $3 or c.pai_id = $3)
+          ),
+          movidos as (
+            select ib.id, row_number() over (order by ib.ordem, ib.id) - 1 as posicao
+            from item_backlog ib
+            where ib.usuario_id = $1
+              and ib.categoria_id = $2
+              and ib.situacao = 'quadro'
+          )
+          update item_backlog ib
+          set ordem = inicio.ordem + movidos.posicao, atualizado_em = $4
+          from inicio, movidos
+          where ib.id = movidos.id
+        `,
+        [usuarioId, id, raizId, agora],
+      );
+    } catch (error) {
+      throw new RepositorioException(
+        "Erro ao levar os itens do backlog para a lista nova",
+        error,
+      );
+    }
+  }
+
   async excluir(usuarioId: number, id: number): Promise<void> {
     try {
       // As subcategorias saem pela chave do pai (`on delete cascade`).

@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** fase 46 (vaga 1) · **Vagas:** 1 em uso, 2 e 3 livres
-**Última atualização:** 29/10/2026 · **Último commit integrado:** `1c0cc03` (v3.0)
+**Em andamento:** nenhuma (46 integrada; 47 e 48 prontas) · **Vagas:** 1, 2 e 3 livres
+**Última atualização:** 29/10/2026 · **Último commit integrado:** fase 46
 
 ---
 
@@ -36,7 +36,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
-| 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | 🔄 em andamento | 1    | —      | —       |
+| 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | —      | [46](handoffs/46-api-backlog.md) |
 | 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ⬜ a fazer | —    | —      | —       |
 | 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ⬜ a fazer | —    | —      | —       |
 | 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ⬜ a fazer | —    | —      | —       |
@@ -76,7 +76,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 46   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -104,6 +104,19 @@ máximo três fases ao mesmo tempo, uma por vaga.
 
 *(o coordenador registra aqui o que uma fase deixou para trás e ainda não
 foi resolvido, a partir do relatório do subcoordenador)*
+
+**Da v3.1:**
+
+- **O plano da v3.1 não estava commitado** (29/10/2026): a fase 46 começou
+  com a montagem só no disco. O coordenador a commitou em `3a2f7b5`
+  ("plano: monta a v3.1…") antes de integrar a 46. Resolvido; fica como
+  registro.
+- **O desfazer do item lista as colunas uma a uma** (fase 46): o upsert de
+  `item_backlog` no desfazer (`RepositorioAlteracaoEmBDR`) nomeia cada
+  coluna. Migração futura que acrescentar coluna a `item_backlog` tem de
+  pô-la também no `do update set`, senão o desfazer não devolve o valor dela.
+- **A emenda da 46 ao contrato da 47** já está no contrato (item 7 de "A
+  regra"), e as decisões da 46 estão no `decisoes.md`.
 
 Vêm da v3 e das versões anteriores e continuam valendo, copiadas na montagem
 deste plano.

@@ -11,9 +11,15 @@ import { NaoEncontradoException } from "../../../src/excecoes/NaoEncontradoExcep
 import { RegraNegocioException } from "../../../src/excecoes/RegraNegocioException.js";
 import { AlteracaoDesfeita } from "../../../src/modulos/alteracao/AlteracaoDesfeita.js";
 import { GestorAlteracao } from "../../../src/modulos/alteracao/GestorAlteracao.js";
-import { type RegistradorAlteracao } from "../../../src/modulos/alteracao/RegistradorAlteracao.js";
+import {
+  type AlvosAlteracao,
+  type RegistradorAlteracao,
+} from "../../../src/modulos/alteracao/RegistradorAlteracao.js";
 import { RepositorioAlteracaoEmBDR } from "../../../src/modulos/alteracao/RepositorioAlteracaoEmBDR.js";
 import { ValidadorAlteracao } from "../../../src/modulos/alteracao/ValidadorAlteracao.js";
+import { GestorBacklog } from "../../../src/modulos/backlog/GestorBacklog.js";
+import { RepositorioItemBacklogEmBDR } from "../../../src/modulos/backlog/RepositorioItemBacklogEmBDR.js";
+import { ValidadorBacklog } from "../../../src/modulos/backlog/ValidadorBacklog.js";
 import { GestorCategoria } from "../../../src/modulos/categoria/GestorCategoria.js";
 import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { ValidadorCategoria } from "../../../src/modulos/categoria/ValidadorCategoria.js";
@@ -58,6 +64,7 @@ const alteracaoNaoEncontrada = "Alteracao nao encontrada";
 const naoEaUltima = "So a ultima alteracao pode ser desfeita";
 const jaDesfeita = "A alteracao ja foi desfeita";
 const categoriaExcluida = "A categoria da tarefa foi excluida";
+const categoriaDoItemExcluida = "A categoria do item do backlog foi excluida";
 
 /** O estado observavel de um usuario: o que desfazer tem de devolver igual. */
 type Retrato = {
@@ -393,6 +400,60 @@ describe("GestorAlteracao", () => {
       new ValidadorCategoria(),
       relogioEm(agoraDoPreparo),
     );
+  }
+
+  /** Fase 46: o backlog, para os itens que o diario guarda. */
+  function gestorBacklog(): GestorBacklog {
+    return new GestorBacklog(
+      new RepositorioItemBacklogEmBDR(exigirPool()),
+      new RepositorioCategoriaEmBDR(exigirPool()),
+      new ValidadorBacklog(),
+      relogioEm(agoraDoPreparo),
+    );
+  }
+
+  async function criarItem(titulo: string, categoriaId = categoriaDe(usuario)): Promise<number> {
+    return (await gestorBacklog().criar(usuario, { titulo, categoriaId })).id;
+  }
+
+  /**
+   * Grava no diario a imagem dos alvos, sem mudar nada: e o que a fase 47 fara
+   * ao concluir um item que continua existindo.
+   */
+  async function registrarImagem(alvos: AlvosAlteracao): Promise<number> {
+    return new RepositorioItemBacklogEmBDR(exigirPool()).emTransacao(async (repositorio) => {
+      const registrador = repositorio.registrador();
+      const antes = await registrador.capturar(usuario, alvos);
+      return registrador.registrar(usuario, antes, [], new Date(agoraDaOperacao));
+    });
+  }
+
+  async function linhaDoItem(id: number): Promise<unknown> {
+    const { rows } = await exigirPool().query<{ linha: unknown }>(
+      "select to_jsonb(ib) as linha from item_backlog ib where ib.id = $1",
+      [id],
+    );
+    return rows[0]?.linha ?? null;
+  }
+
+  /** Uma avulsa ligada ao item, por SQL: o agendamento e da fase 47. */
+  async function tarefaLigada(itemId: number, data: string): Promise<number> {
+    const { rows } = await exigirPool().query<{ id: string }>(
+      `insert into tarefa (usuario_id, titulo, data, categoria_id, item_backlog_id)
+       values ($1, 'Ligada ao item', $2, $3, $4)
+       returning id`,
+      [usuario, data, categoriaDe(usuario), itemId],
+    );
+    return Number(rows[0]?.id);
+  }
+
+  async function ligacaoDe(tarefaId: number): Promise<number | null> {
+    const { rows } = await exigirPool().query<{ item_backlog_id: string | null }>(
+      "select item_backlog_id from tarefa where id = $1",
+      [tarefaId],
+    );
+    const ligacao = rows[0]?.item_backlog_id ?? null;
+    return ligacao === null ? null : Number(ligacao);
   }
 
   async function concluir(id: number, dataOriginal?: string, concluida = true): Promise<void> {
@@ -1350,6 +1411,78 @@ describe("GestorAlteracao", () => {
         await expect(desfazer(podada)).rejects.toThrow(alteracaoNaoEncontrada);
       }
       await expect(desfazer(ids[2] ?? 0)).rejects.toThrow(naoEaUltima);
+    });
+
+    it("o item da imagem que ainda existe volta por cima dele, sem desligar a tarefa ligada a ele depois", async () => {
+      const item = await criarItem("Item que continua existindo");
+      const antes = await linhaDoItem(item);
+      const alteracaoId = await registrarImagem({ itensBacklog: [item] });
+      await exigirPool().query(
+        `update item_backlog
+         set titulo = 'Mudou depois da imagem', situacao = 'concluido', concluido_em = now()
+         where id = $1`,
+        [item],
+      );
+      const tarefa = await tarefaLigada(item, "2030-08-01");
+
+      await desfazer(alteracaoId);
+
+      expect(await linhaDoItem(item)).toEqual(antes);
+      expect(await ligacaoDe(tarefa)).toBe(item);
+    });
+
+    it("a tarefa da imagem volta ligada ao item da mesma imagem", async () => {
+      const item = await criarItem("Item com a tarefa na imagem");
+      const tarefa = await tarefaLigada(item, "2030-08-02");
+      const antesDoItem = await linhaDoItem(item);
+      const antesDaTarefa = (await linhasCruas(tarefa)).tarefa;
+      const alteracaoId = await registrarImagem({ tarefas: [tarefa], itensBacklog: [item] });
+      await exigirPool().query("update tarefa set concluida_em = now() where id = $1", [tarefa]);
+      await exigirPool().query(
+        "update item_backlog set situacao = 'concluido', concluido_em = now() where id = $1",
+        [item],
+      );
+
+      await desfazer(alteracaoId);
+
+      expect(await linhaDoItem(item)).toEqual(antesDoItem);
+      expect((await linhasCruas(tarefa)).tarefa).toEqual(antesDaTarefa);
+      expect(await ligacaoDe(tarefa)).toBe(item);
+    });
+
+    it("o item da imagem volta antes das tarefas que apontam para ele", async () => {
+      const item = await criarItem("Item que sai depois da imagem");
+      const tarefa = await tarefaLigada(item, "2030-08-03");
+      const antesDoItem = await linhaDoItem(item);
+      const alteracaoId = await registrarImagem({ tarefas: [tarefa], itensBacklog: [item] });
+      await exigirPool().query("delete from item_backlog where id = $1", [item]);
+      expect(await ligacaoDe(tarefa)).toBeNull();
+
+      await desfazer(alteracaoId);
+
+      expect(await linhaDoItem(item)).toEqual(antesDoItem);
+      expect(await ligacaoDe(tarefa)).toBe(item);
+    });
+
+    it("responde 409 com a mensagem do item para a exclusao de um item cuja categoria foi excluida depois, sem mexer em nada", async () => {
+      const { id: categoria } = await gestorCategoria().criar(usuario, {
+        nome: "Excluida depois do item",
+        cor: "cinza",
+      });
+      const item = await criarItem("Item na categoria que sai", categoria);
+      const { alteracaoId } = await gestorBacklog().excluir(usuario, { id: String(item) });
+      await gestorCategoria().excluir(usuario, { id: String(categoria) });
+
+      const promessa = desfazer(alteracaoId);
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow(categoriaDoItemExcluida);
+      expect(await linhaDoItem(item)).toBeNull();
+      const { rows } = await exigirPool().query<{ desfeita_em: Date | null }>(
+        "select desfeita_em from alteracao where id = $1",
+        [alteracaoId],
+      );
+      expect(rows[0]?.desfeita_em).toBeNull();
     });
   });
 });

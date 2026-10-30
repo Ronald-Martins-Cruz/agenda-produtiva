@@ -73,6 +73,37 @@ Implementar a ligação bidirecional entre itens do backlog e tarefas da agenda 
    - `GET /tarefas/:id` e as ocorrências em `GET /ocorrencias`: incluem `itemBacklogId` e, caso vinculado, `origemBacklog: { id: number, criadoEm: string }` para exibição na tela de detalhes da tarefa.
    - A edição da tarefa (`PUT /tarefas/:id`) recusa atribuição de regra de repetição se `item_backlog_id` estiver preenchido (422).
 
+7. **O que a fase 46 deixou** *(Emenda depois da fase 46.)* O handoff da 46
+   tem os detalhes. O que muda nesta fase:
+   - O desfazer é a rota de sempre, `POST /alteracoes/:id/desfazer`.
+   - O diário já guarda o item: a restauração de `itensBacklog` é um upsert
+     (`on conflict (id) do update`) e roda antes das tarefas. Toda captura
+     com `itensBacklog` guarda também as `ligacoesBacklog`
+     (`{ tarefaId, itemBacklogId }`), e o desfazer religa as tarefas depois
+     de restaurá-las. Na conclusão direta e na sincronização, guarde o item e
+     a tarefa na mesma imagem, e o desfazer devolve os dois sem perder a
+     ligação.
+   - O upsert devolve o item **inteiro**, como estava na imagem. O `PATCH` do
+     item não grava no diário, então uma edição feita entre o "Concluir"
+     direto e o desfazer volta ao valor antigo. Na tarefa isso não acontece,
+     porque toda edição dela grava uma alteração nova e impede o desfazer da
+     anterior. Escolha se o item fica assim ou se o desfazer só devolve a
+     situação e o `concluido_em`, e registre a escolha no handoff.
+   - A restauração de **tarefas** ainda não trata `tarefa_item_backlog_fk`
+     nem o índice `tarefa_item_backlog_pendente`, e hoje esses casos dão 500:
+     a tarefa da imagem que aponta para um item que saiu dá 23503, e devolver
+     uma tarefa pendente ligada a um item que já tem outra pendente dá 23505.
+     Esta fase mapeia os dois para 409 (em `chaveVioladaPor`, no
+     `RepositorioAlteracaoEmBDR.ts`), com teste.
+   - `restaurar` recusa o item concluído com 409. Ele só tira itens de
+     Descartados, e o concluído volta ao quadro pelo desmarcar e pelo desfazer
+     desta fase. A restrição `item_backlog_concluido_coerente` exige
+     `concluido_em` junto com a situação. Concluir não mexe na `ordem`, então
+     voltar "no lugar em que estava" é só trocar a situação e o
+     `concluido_em`.
+   - Descartar já recusa o item com tarefa ligada pendente (409), pela
+     `possuiTarefaPendente` do repositório do backlog.
+
 ## Cenários mínimos de teste (Vitest)
 
 1. Agendar item cria tarefa avulsa ligada com dados corretos.
@@ -81,7 +112,7 @@ Implementar a ligação bidirecional entre itens do backlog e tarefas da agenda 
 4. Desmarcar a conclusão da tarefa devolve o item para 'quadro'.
 5. Marcar a tarefa ligada como "Não fiz" libera o item para novo agendamento e mantém a tentativa no histórico.
 6. Ação "Concluir" direto no item cria tarefa concluída para hoje e gera `alteracaoId` funcional.
-7. Desfazer da conclusão direta via `POST /alteracoes/desfazer` apaga a tarefa criada e devolve o item ao quadro.
+7. Desfazer da conclusão direta via `POST /alteracoes/:id/desfazer` apaga a tarefa criada e devolve o item ao quadro.
 8. Reagendar atrasada marca a anterior como "Não fiz" e cria a nova tarefa ligada na mesma transação.
 9. `GET /backlog/itens/:id` traz histórico completo ordenado com estados corretos.
 10. Tarefa ligada a item recusa tentativa de adicionar repetição (RRULE).

@@ -19,26 +19,31 @@ import {
 } from "./RepositorioAlteracao.js";
 
 type LinhaImagem = { linha: LinhaCrua };
+type LinhaLigacao = {
+  tarefa_id: string | number;
+  item_backlog_id: string | number;
+};
 
 // As chaves de `tarefa.categoria_id` e `ocorrencia.categoria_id` (migracao
-// 005): a linha da imagem que aponta para uma categoria excluida depois nao
-// volta (`foreign_key_violation`).
-const CHAVES_DA_CATEGORIA: readonly string[] = [
+// 005), e a de `item_backlog.categoria_id` (migracao 011): a linha da imagem
+// que aponta para uma categoria excluida depois nao volta
+// (`foreign_key_violation`).
+const CHAVES_DA_CATEGORIA_DA_TAREFA: readonly string[] = [
   "tarefa_categoria_fk",
   "ocorrencia_categoria_fk",
 ];
+const CHAVE_DA_CATEGORIA_DO_ITEM = "item_backlog_categoria_fk";
 const VIOLACAO_DE_CHAVE = "23503";
 
-function apontaParaCategoriaExcluida(erro: unknown): boolean {
+/** A restricao de chave estrangeira que o erro do banco violou, se for isso. */
+function chaveVioladaPor(erro: unknown): string | null {
   if (typeof erro !== "object" || erro === null) {
-    return false;
+    return null;
   }
   const { code, constraint } = erro as { code?: unknown; constraint?: unknown };
-  return (
-    code === VIOLACAO_DE_CHAVE &&
-    typeof constraint === "string" &&
-    CHAVES_DA_CATEGORIA.includes(constraint)
-  );
+  return code === VIOLACAO_DE_CHAVE && typeof constraint === "string"
+    ? constraint
+    : null;
 }
 
 /** O `antes` de uma alteracao, como fica no jsonb (migracao 004). */
@@ -48,6 +53,20 @@ type ConteudoAlteracao = ImagemAnterior & { criadas: readonly number[] };
 const ANTES = `(
   select a.antes from alteracao a where a.id = $1 and a.usuario_id = $2
 )`;
+
+// As linhas de `item_backlog` da imagem da alteracao $1 do usuario $2 (as
+// imagens de antes da v3.1 nao tem a chave).
+const ITENS_DA_IMAGEM = `
+  jsonb_populate_recordset(
+    null::item_backlog,
+    coalesce(${ANTES} -> 'itensBacklog', '[]'::jsonb)
+  )
+`;
+
+// Os ids dos itens do backlog que a alteracao $1 do usuario $2 tocou.
+const ITENS_BACKLOG_DA_ALTERACAO = `
+  select r.id from ${ITENS_DA_IMAGEM} r
+`;
 
 // Os ids das tarefas que a alteracao $1 do usuario $2 criou ou tocou.
 const TAREFAS_DA_ALTERACAO = `
@@ -60,13 +79,13 @@ const TAREFAS_DA_ALTERACAO = `
 
 /**
  * O diario do desfazer (design 5.9) sobre o `pg`. Do lado das operacoes de
- * tarefa, e o `RegistradorAlteracao`: o `RepositorioTarefaEmBDR` o constroi
- * com o cliente da transacao dele. Do lado de quem desfaz, e o
- * `RepositorioAlteracao`.
+ * tarefa e do backlog, e o `RegistradorAlteracao`: o `RepositorioTarefaEmBDR`
+ * e o `RepositorioItemBacklogEmBDR` o constroem com o cliente da transacao
+ * deles. Do lado de quem desfaz, e o `RepositorioAlteracao`.
  *
  * As linhas viajam cruas (`to_jsonb`) e voltam por `jsonb_populate_record`,
- * coluna a coluna: a restauracao nao lista colunas e devolve exatamente o que
- * havia, inclusive `criado_em`, `atualizado_em` e os ids.
+ * coluna a coluna: a restauracao devolve exatamente o que havia, inclusive
+ * `criado_em`, `atualizado_em` e os ids.
  */
 export class RepositorioAlteracaoEmBDR
   implements RepositorioAlteracao, RegistradorAlteracao
@@ -106,6 +125,7 @@ export class RepositorioAlteracaoEmBDR
     alvos: AlvosAlteracao,
   ): Promise<ImagemAnterior> {
     const tarefas = [...(alvos.tarefas ?? [])];
+    const itensBacklog = [...(alvos.itensBacklog ?? [])];
     // A chave de uma tarefa inteira ja esta na imagem dela.
     const chaves = (alvos.ocorrencias ?? []).filter(
       (chave) => !tarefas.includes(chave.tarefaId),
@@ -165,6 +185,37 @@ export class RepositorioAlteracaoEmBDR
               )
             ).rows;
 
+      const linhasDeItemBacklog =
+        itensBacklog.length === 0
+          ? []
+          : (
+              await this.consultar<LinhaImagem>(
+                `
+                  select to_jsonb(ib) as linha
+                  from item_backlog ib
+                  where ib.usuario_id = $1 and ib.id = any($2::bigint[])
+                  order by ib.id
+                `,
+                [usuarioId, itensBacklog],
+              )
+            ).rows;
+      // As tarefas ligadas aos itens: excluir o item as desliga, e o
+      // desfazer as religa.
+      const ligacoes =
+        itensBacklog.length === 0
+          ? []
+          : (
+              await this.consultar<LinhaLigacao>(
+                `
+                  select t.id as tarefa_id, t.item_backlog_id
+                  from tarefa t
+                  where t.usuario_id = $1 and t.item_backlog_id = any($2::bigint[])
+                  order by t.id
+                `,
+                [usuarioId, itensBacklog],
+              )
+            ).rows;
+
       return {
         tarefas: linhasDeTarefa.map((r) => r.linha),
         ocorrencias: [...ocorrenciasDasTarefas, ...ocorrenciasDasChaves].map(
@@ -174,6 +225,15 @@ export class RepositorioAlteracaoEmBDR
           tarefaId,
           dataOriginal,
         })),
+        ...(itensBacklog.length > 0
+          ? {
+              itensBacklog: linhasDeItemBacklog.map((r) => r.linha),
+              ligacoesBacklog: ligacoes.map((l) => ({
+                tarefaId: Number(l.tarefa_id),
+                itemBacklogId: Number(l.item_backlog_id),
+              })),
+            }
+          : {}),
       };
     } catch (error) {
       throw new RepositorioException(
@@ -269,6 +329,16 @@ export class RepositorioAlteracaoEmBDR
         `,
         [id, usuarioId],
       );
+      await this.consultar(
+        `
+          select ib.id
+          from item_backlog ib
+          where ib.usuario_id = $2 and ib.id in (${ITENS_BACKLOG_DA_ALTERACAO})
+          order by ib.id
+          for update
+        `,
+        [id, usuarioId],
+      );
       const ultima = await this.consultar<{ id: string | number | null }>(
         "select max(id) as id from alteracao where usuario_id = $1",
         [usuarioId],
@@ -286,6 +356,31 @@ export class RepositorioAlteracaoEmBDR
   async restaurar(usuarioId: number, id: number): Promise<ResultadoRestauracao> {
     const valores = [id, usuarioId];
     try {
+      // Os itens do backlog voltam primeiro, por cima da linha que ainda
+      // existe: apagar o item desligaria as tarefas dele (`on delete set
+      // null`), e as tarefas da imagem, logo abaixo, podem apontar para ele.
+      await this.consultar(
+        `
+          insert into item_backlog
+          select r.*
+          from ${ITENS_DA_IMAGEM} r
+          where r.usuario_id = $2
+          on conflict (id) do update set
+            usuario_id = excluded.usuario_id,
+            titulo = excluded.titulo,
+            descricao = excluded.descricao,
+            peso = excluded.peso,
+            categoria_id = excluded.categoria_id,
+            ordem = excluded.ordem,
+            situacao = excluded.situacao,
+            descartado_em = excluded.descartado_em,
+            concluido_em = excluded.concluido_em,
+            criado_em = excluded.criado_em,
+            atualizado_em = excluded.atualizado_em
+          where item_backlog.usuario_id = $2
+        `,
+        valores,
+      );
       // As tarefas criadas e as tocadas inteiras saem; as linhas de
       // `ocorrencia` delas vao em cascata.
       await this.consultar(
@@ -339,9 +434,33 @@ export class RepositorioAlteracaoEmBDR
         valores,
       );
 
+      // As tarefas que o item tinha voltam a ele, se ainda existem, ainda sao
+      // avulsas e nao se ligaram a outro item; as outras ficam como estao.
+      await this.consultar(
+        `
+          update tarefa t
+          set item_backlog_id = l."itemBacklogId"
+          from jsonb_to_recordset(coalesce(${ANTES} -> 'ligacoesBacklog', '[]'::jsonb))
+            as l("tarefaId" bigint, "itemBacklogId" bigint)
+          where t.id = l."tarefaId"
+            and t.usuario_id = $2
+            and t.regra is null
+            and t.item_backlog_id is null
+            and exists (
+              select 1 from item_backlog ib
+              where ib.id = l."itemBacklogId" and ib.usuario_id = $2
+            )
+        `,
+        valores,
+      );
+
       return "restaurada";
     } catch (error) {
-      if (apontaParaCategoriaExcluida(error)) {
+      const chave = chaveVioladaPor(error);
+      if (chave === CHAVE_DA_CATEGORIA_DO_ITEM) {
+        return "categoriaDoItemExcluida";
+      }
+      if (chave !== null && CHAVES_DA_CATEGORIA_DA_TAREFA.includes(chave)) {
         return "categoriaExcluida";
       }
       throw new RepositorioException("Erro ao desfazer a alteracao", error);

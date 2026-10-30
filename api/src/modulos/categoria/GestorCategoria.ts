@@ -14,6 +14,8 @@ import {
 } from "./ValidadorCategoria.js";
 
 const MENSAGEM_NAO_ENCONTRADA = "Categoria nao encontrada";
+const MENSAGEM_COM_ITENS_BACKLOG =
+  "Não é possível excluir uma categoria com itens no backlog.";
 
 // As mensagens do 409 vao para a tela como vieram: pt-BR, com os nomes.
 const entreAspas = (categoria: Categoria): string => `"${categoria.nome}"`;
@@ -118,6 +120,12 @@ export class GestorCategoria {
         await repositorio.atualizar(usuarioId, id, { nome, cor, paiId }, agora);
       }
 
+      // So a subcategoria se move: os itens dela no quadro vao para o fim da
+      // lista da categoria nova (escopo v3.1 2).
+      if (movendo && paiId !== null) {
+        await repositorio.levarItensDoBacklogAoFim(usuarioId, id, paiId, agora);
+      }
+
       if (arquivar) {
         await repositorio.arquivar(usuarioId, id, agora);
       }
@@ -152,6 +160,13 @@ export class GestorCategoria {
     const comTarefa = todas.filter((categoria) => idsComTarefa.has(categoria.id));
     if (comTarefa.length > 0) {
       throw new RegraNegocioException(comTarefas(alvo, comTarefa));
+    }
+
+    const idsComBacklog = await this.repositorioCategoria.idsComItemBacklog(
+      todas.map((categoria) => categoria.id),
+    );
+    if (idsComBacklog.length > 0) {
+      throw new RegraNegocioException(MENSAGEM_COM_ITENS_BACKLOG);
     }
 
     await this.repositorioCategoria.excluir(usuarioId, id);

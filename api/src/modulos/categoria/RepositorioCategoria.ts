@@ -59,6 +59,21 @@ export interface RepositorioCategoria {
   /** Dos `ids`, os que tem uma linha de `tarefa` ou de `ocorrencia`. */
   idsComTarefa(ids: readonly number[]): Promise<number[]>;
 
+  /** Dos `ids`, os que tem alguma linha em `item_backlog` (ativa, concluida ou descartada). */
+  idsComItemBacklog(ids: readonly number[]): Promise<number[]>;
+
+  /**
+   * Poe os itens do quadro da categoria `id` no fim da lista da raiz
+   * `raizId`, na ordem relativa que tinham (escopo v3.1 2). Chamado depois
+   * de mover a subcategoria para essa raiz.
+   */
+  levarItensDoBacklogAoFim(
+    usuarioId: number,
+    id: number,
+    raizId: number,
+    agora: Date,
+  ): Promise<void>;
+
   /** Exclui a categoria e as subcategorias dela. */
   excluir(usuarioId: number, id: number): Promise<void>;
 }

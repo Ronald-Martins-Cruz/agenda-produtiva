@@ -33,8 +33,8 @@ no que você tem se empenhado mais: por categoria e por subcategoria, o
 planejado, o concluído e o cumprimento de um período, em pontos (o peso) ou
 em horas (a duração), em pizzas, barras empilhadas e numa tabela.
 
-São três telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia
-e Semana), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
+São quatro telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia
+e Semana), **Backlog** (§5.13), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
 **Preferências**, um diálogo onde se escolhe a visão em que a agenda abre
 (§5.12).
 
@@ -375,6 +375,10 @@ decide, e cruzá-la muda a arrumação na hora, sem recarregar. No compacto, a
 casca se rearruma (§5.2), e a página não rola na horizontal. Texto em pt-BR,
 com acento.
 
+Depois do login (§5.1), as telas são quatro, todas na casca (§5.2): a
+Agenda (§5.3 a §5.9), o Backlog (§5.13, desde a v3.1), a Análise (§5.11) e
+Categorias (§5.10).
+
 O que muda com o **toque** depende do tipo do ponteiro (o dedo), e não da
 largura. O toque simples faz o que o clique faz, e o único gesto do toque é o
 toque longo, que arrasta uma tarefa (§5.8): não há deslizar para trocar de
@@ -391,9 +395,9 @@ e, depois de entrar, retorna à tela em que estava.
 
 ### 5.2 Casca
 
-A moldura comum das três telas, **Agenda**, **Análise** e **Categorias**:
-cabeçalho, gaveta de navegação e o painel principal. Trocar de tela não a
-remonta.
+A moldura comum das quatro telas, **Agenda**, **Backlog** (§5.13, desde a
+v3.1), **Análise** e **Categorias**: cabeçalho, gaveta de navegação e o
+painel principal. Trocar de tela não a remonta.
 
 - **Cabeçalho:** em todas as telas, ≡ (recolhe e mostra a gaveta), ícone e
   nome "Agenda" e o menu do usuário (o avatar), com "Preferências" (§5.12) e
@@ -405,18 +409,21 @@ remonta.
   "outubro de 2026", "2026", "1 – 6 de out. de 2026"), o indicador de
   produtividade do período e o seletor Semana / Mês / Ano / Personalizado no
   lugar do Dia / Semana; no Personalizado, sem "Hoje" e sem ‹ › (§5.11).
-  Em Categorias, só o título da tela, sem indicador.
+  No Backlog e em Categorias, só o título da tela ("Backlog",
+  "Categorias"), sem período e sem indicador.
 - **Gaveta de navegação:** no lugar da barra lateral do Google. Começa aberta,
-  empurrando o conteúdo; o ≡ a recolhe e mostra, e o estado vale para as três
-  telas (trocar de tela, de visão ou de data não o perde; recarregar a página
-  a mostra de novo). No topo, os links **Agenda**, **Análise** e
-  **Categorias**, com o da tela aberta marcado. Na Agenda, abaixo deles, o
-  painel Produtividade e, abaixo dele, a pizza do planejado do período
-  exibido (§4.3); na Análise e em Categorias, só os links.
+  empurrando o conteúdo; o ≡ a recolhe e mostra, e o estado vale para todas
+  as telas (trocar de tela, de visão ou de data não o perde; recarregar a
+  página a mostra de novo). No topo, os links **Agenda**, **Backlog**,
+  **Análise** e **Categorias**, nessa ordem, com o da tela aberta marcado. Na
+  Agenda, abaixo deles, o painel Produtividade e, abaixo dele, a pizza do
+  planejado do período exibido (§4.3); no Backlog, na Análise e em
+  Categorias, só os links.
   - **Agenda** volta à última visão e data da agenda aberta na aba (em
     memória), ou à raiz;
-  - **Análise** abre a semana do dia ou da semana exibida. De Categorias, a
-    da última agenda aberta, ou a semana de hoje;
+  - **Backlog** abre `/backlog`;
+  - **Análise** abre a semana do dia ou da semana exibida. Do Backlog e de
+    Categorias, a da última agenda aberta, ou a semana de hoje;
   - **Categorias** abre `/categorias`.
 - **URL:** reflete a tela, a visão e a data. Agenda: `/dia/2026/10/6` e
   `/semana/2026/10/6`; a raiz `/` abre a visão inicial das
@@ -424,7 +431,7 @@ remonta.
   `/mes/2026/10/6`, da visão Mês que saiu na v3, leva à semana da mesma
   data (`/semana/2026/10/6`), sem ficar no histórico; sem data, ou com uma
   que não vale, à raiz.
-  Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
+  Backlog: `/backlog`. Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
   `/analise/mes/2026/10/6` e `/analise/ano/2026/10/6` (a data de referência,
   como na agenda) e `/analise/personalizado/2026-10-01/2026-10-06`; sem
   período, ou com um que não vale (data que não existe, `de` depois de `até`,
@@ -438,8 +445,8 @@ remonta.
     Semana. Na Análise, os títulos de sempre. Se o título não couber na
     primeira linha (a semana que vira o ano, numa tela estreita), é cortado
     com reticências, e o indicador e o avatar continuam nela. Na segunda
-    linha, "Hoje", ‹ › e, à direita, o seletor (na Análise, o de período). Em
-    Categorias, só a primeira linha;
+    linha, "Hoje", ‹ › e, à direita, o seletor (na Análise, o de período). No
+    Backlog e em Categorias, só a primeira linha;
   - a **gaveta** é uma folha sobre o conteúdo, pela esquerda, com o fundo
     escurecido, **fechada por padrão**. No topo dela, o ≡ e o nome "Agenda",
     no mesmo lugar em que estariam no cabeçalho. O ≡ a abre e a fecha; tocar
@@ -946,6 +953,60 @@ abre a Semana.
 **No compacto** (§5.2), o diálogo é o mesmo: abre pelo avatar, cabe na
 largura da tela, com 1 rem de folga de cada lado, e funciona no toque.
 
+### 5.13 Backlog
+
+`/backlog`, com o título "Backlog" no cabeçalho, sem período e sem indicador
+de produtividade: o item do backlog nunca conta (escopo v3.1 §1). É um
+quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
+
+- **Uma lista por categoria ativa,** lado a lado, na ordem da árvore
+  (§5.10), como a API as dá: uma por categoria raiz, e o item de uma
+  subcategoria fica na lista da categoria dela. No topo de cada lista, o
+  círculo na cor da categoria, o nome e, embaixo, quantos itens ela tem e a
+  soma dos pesos ("3 itens · 16 pts", "1 item · 1 pt", "0 itens · 0 pts"),
+  números que vêm da API e contam só os do quadro. A categoria arquivada não
+  tem lista, e os itens dela saem do quadro com ela.
+- **Quando as listas não cabem,** o quadro rola na horizontal por dentro do
+  painel, e a página não. Cada lista cresce com os cartões até a altura do
+  quadro e, daí, rola por dentro.
+- **O cartão** traz o título e, embaixo, a subcategoria como etiqueta
+  ("Sono"; o item da própria categoria não tem), o peso ("5 pts", "1 pt") e
+  há quanto tempo o item espera, desde a entrada, pelo dia civil local dela
+  contra o hoje do navegador: "hoje" (também se a entrada é depois de hoje,
+  com o relógio do navegador atrasado), "há 1 dia", "há 12 dias" (até 29),
+  "há 1 mês", "há 3 meses" (de 30 dias, `DIAS_POR_MES_DA_ESPERA`, a 364, os
+  dias divididos por 30, para baixo), "há 1 ano", "há 2 anos" (de 365,
+  `DIAS_POR_ANO_DA_ESPERA`, em diante, por 365, para baixo). Os cartões vêm
+  na ordem manual da lista, que a API guarda.
+- **"+ Adicionar um item",** no fim de cada lista, abre ali um campo de
+  título. Enter ou "Adicionar" cria o item na categoria da lista, com peso 5
+  (`PESO_PADRAO`); o item aparece no fim dela e o topo, com os números novos.
+  O campo continua aberto e vazio, para o próximo. Esc ou o clique fora o
+  recolhem sem criar. O título vazio ou só com espaços não cria ("Adicionar"
+  fica desabilitado), e o campo não passa de `TITULO_MAXIMO` caracteres. Se a
+  API recusa, o campo continua aberto, com o título, e avisa embaixo: "Não
+  foi possível criar o item.".
+- **No fim de cada lista,** abaixo do "+ Adicionar um item", "Concluídos (N)"
+  e "Descartados (N)", recolhidos. Cada um mostra e esconde os cartões dos
+  que saíram do quadro (o mais recente primeiro), esmaecidos, com o título
+  riscado e sem o tempo de espera. Com N = 0, o botão fica desabilitado, e
+  a seção, recolhida.
+- **Se a carga falha** (ao abrir a tela, ou ao recarregar depois de uma
+  ação), "Não foi possível carregar o backlog." aparece acima das listas,
+  que continuam com o último estado carregado. A carga seguinte que dá certo
+  tira o aviso.
+
+O quadro é carregado ao abrir a tela, com os concluídos e os descartados, e
+de novo depois de cada ação. A regra (as listas, a ordem, os números do
+topo) é da API (§8.1); o app mostra e pede. O item novo sai do app com peso
+5, e a API também usa 5 quando o peso falta. Ainda não estão
+na tela: os detalhes do item, agendar, concluir, descartar e excluir, e a
+marca da agenda no cartão (fase 49); o arraste dos cartões (fases 50 e 51).
+
+**Abaixo de `LARGURA_LAYOUT_LARGO_PX`** (§5.2), o quadro é o mesmo do largo,
+rolando na horizontal por dentro do painel, e a página não rola na
+horizontal (o quadro do celular é da fase 51).
+
 ## 6. Visual
 
 - **Parecido com o Google** em layout, espaçamentos, cores, tipografia,
@@ -1318,6 +1379,7 @@ iguais, e a API é a autoridade.
 | `PALETA_CATEGORIAS` | `vermelho`, `laranja`, `amarelo`, `verde`, `turquesa`, `azul`, `anil`, `roxo`, `rosa`, `cinza` | escopo v2 §1, as cores da categoria, guardadas por nome; o app dá a cada uma um token por tema (fase 20) |
 | `CADENCIA_RELOGIO_MS` | 60000 (um minuto) | §4.3 e §5.3, a tela relê o relógio do navegador: o hoje muda na virada do dia e a linha da hora anda (só no app; fase 17) |
 | `VISAO_INICIAL_PADRAO` | `semana` | escopo v2.1 §3 e §5.12, a visão em que a raiz abre enquanto o usuário não escolhe outra; no app, também quando as preferências não carregam (fase 37) |
+| `DIAS_POR_MES_DA_ESPERA` / `DIAS_POR_ANO_DA_ESPERA` | 30 / 365 | §5.13, o tempo de espera do cartão do backlog: de 30 dias em diante, em meses (os dias divididos por 30, para baixo); de 365 em diante, em anos (por 365, para baixo) (só no app; fase 48) |
 
 ## 10. Testes
 

@@ -1,6 +1,7 @@
 import {
   CalendarDaysIcon,
   ChartPieIcon,
+  KanbanIcon,
   TagsIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -16,6 +17,7 @@ export const NOME_DA_GAVETA = "Gaveta de navegação";
 /** O nome de cada tela no link da gaveta. */
 export const NOME_DA_TELA: Record<Tela, string> = {
   agenda: "Agenda",
+  backlog: "Backlog",
   analise: "Análise",
   categorias: "Categorias",
 };
@@ -23,6 +25,7 @@ export const NOME_DA_TELA: Record<Tela, string> = {
 /** O ícone de cada tela no link da gaveta. */
 export const ICONE_DA_TELA: Record<Tela, LucideIcon> = {
   agenda: CalendarDaysIcon,
+  backlog: KanbanIcon,
   analise: ChartPieIcon,
   categorias: TagsIcon,
 };

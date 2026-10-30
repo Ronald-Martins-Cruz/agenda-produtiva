@@ -13,6 +13,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 /** Uma agenda aberta: a visão e a data da URL. */
 export type AgendaAberta = { visao: Visao; data: DataCivil };
 
+const CAMINHO_BACKLOG = "/backlog";
 const CAMINHO_CATEGORIAS = "/categorias";
 const CAMINHO_RAIZ = "/";
 
@@ -20,13 +21,20 @@ function segmentosDe(pathname: string): string[] {
   return pathname.split("/").filter((parte) => parte !== "");
 }
 
-/** A tela de um caminho sob a casca: `/analise/...`, `/categorias` ou a agenda. */
+/**
+ * A tela de um caminho sob a casca: `/analise/...`, `/backlog`,
+ * `/categorias` ou a agenda.
+ */
 export function telaDoCaminho(pathname: string): Tela {
   const [primeiro] = segmentosDe(pathname);
-  if (primeiro === "analise") {
-    return "analise";
+  if (
+    primeiro === "analise" ||
+    primeiro === "backlog" ||
+    primeiro === "categorias"
+  ) {
+    return primeiro;
   }
-  return primeiro === "categorias" ? "categorias" : "agenda";
+  return "agenda";
 }
 
 /**
@@ -55,6 +63,7 @@ type Situacao = {
 /**
  * Para onde cada link da gaveta leva:
  * - Agenda: a agenda aberta agora, ou a última aberta na aba, ou a raiz;
+ * - Backlog: `/backlog`;
  * - Análise: a própria, se é ela a aberta; senão a semana do dia ou da
  *   semana da agenda, ou a semana de hoje;
  * - Categorias: `/categorias`.
@@ -70,6 +79,7 @@ export function destinosDaGaveta({
   return {
     agenda:
       agenda === null ? CAMINHO_RAIZ : caminhoDaVisao(agenda.visao, agenda.data),
+    backlog: CAMINHO_BACKLOG,
     analise: tela === "analise" ? pathname : caminhoDaAnalise(periodo),
     categorias: CAMINHO_CATEGORIAS,
   };

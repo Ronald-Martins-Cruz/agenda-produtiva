@@ -128,3 +128,18 @@ export const PALETA_CATEGORIAS = [
  * não escolhe outra nas Preferências, e também se elas não carregam.
  */
 export const VISAO_INICIAL_PADRAO = "semana";
+
+/*
+ * Fase 48: o tempo de espera do cartão do backlog (design §5.13), contado
+ * pelo dia civil da entrada contra o "hoje" do navegador (só no app).
+ */
+/**
+ * Design §5.13: com estes dias de espera ou mais, o cartão conta em meses
+ * ("há 1 mês"), um mês a cada tantos dias, arredondado para baixo.
+ */
+export const DIAS_POR_MES_DA_ESPERA = 30;
+/**
+ * Design §5.13: com estes dias de espera ou mais, o cartão conta em anos
+ * ("há 1 ano"), um ano a cada tantos dias, arredondado para baixo.
+ */
+export const DIAS_POR_ANO_DA_ESPERA = 365;

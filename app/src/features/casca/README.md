@@ -1,6 +1,6 @@
 # casca
 
-A moldura comum da Agenda, da Análise e de Categorias (design §5.2): cabeçalho, gaveta de navegação e o
+A moldura comum da Agenda, do Backlog, da Análise e de Categorias (design §5.2): cabeçalho, gaveta de navegação e o
 painel principal. Não conhece sessão, tarefas nem a URL das telas: o avatar e os destinos dos links entram
 por props, montados pela rota de layout (`routes/casca/RotaCasca.tsx`), e cada tela põe na casca o que é
 dela pelo `NoCabecalho` e pelo `NaGaveta`.
@@ -25,7 +25,7 @@ dela pelo `NoCabecalho` e pelo `NaGaveta`.
   `@/entities/produtividade`, o `PercentualDoDia` nos dias antes de hoje e o `PlanejadoDoDia` (a carga) de
   hoje em diante, por isso precisa do `ProvedorProdutividade` acima (com a carga, no Dia e na Semana). Na
   Semana compacta (fase 41), o número é menor e o canto desce para baixo dele, só com o % ou os pontos.
-- `TELAS` (`["agenda", "analise", "categorias"]`), `Tela`, `DestinosDaGaveta`.
+- `TELAS` (`["agenda", "backlog", "analise", "categorias"]`, a ordem dos links da gaveta), `Tela`, `DestinosDaGaveta`.
 
 ## Os dois layouts (fase 39)
 
@@ -61,7 +61,7 @@ o comportamento vem do `useLayoutCompacto()` (`@/shared/hooks`), e a arrumação
 ## Nomes acessíveis
 
 - Gaveta: `navigation` "Gaveta de navegação" (`id="gaveta-navegacao"`, alvo do `aria-controls` do ≡, que é o
-  `button` "Menu principal" com `aria-expanded`). Links "Agenda", "Análise" e "Categorias".
+  `button` "Menu principal" com `aria-expanded`). Links "Agenda", "Backlog", "Análise" e "Categorias".
 - O resto (cabeçalho das colunas, região da visão, seletor) é o mesmo da fase 08.
 
 ## Segmentos

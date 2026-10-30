@@ -1,0 +1,1 @@
+export { tituloDoItemValido } from "./titulo";

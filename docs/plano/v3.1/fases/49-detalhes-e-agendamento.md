@@ -20,7 +20,7 @@ Integrar a tela do Backlog com as regras de agendamento e ciclo de vida implemen
 - `docs/plano/v3.1/handoffs/48-casca-e-quadro.md` (o quadro e componentes de cartão)
 - `docs/plano/v1/handoffs/09-detalhes-tarefa.md` e `15-desfazer-tela.md` (diálogo de detalhes e aviso de desfazer);
   `docs/plano/v2.1/handoffs/34-nao-fiz-tela.md` (o estado visual "Não fiz")
-- `docs/design.md` §5.5, §5.6, §5.9 e §5.10
+- `docs/design.md` §5.5, §5.6, §5.9, §5.10 e §5.13
 - O código: `app/src/features/quadro-backlog/**`, `app/src/features/detalhes-tarefa/**`,
   `app/src/features/editar-tarefa/**`, `app/src/entities/backlog/**`,
   `app/src/entities/tarefa/**`, `app/src/features/aviso-desfazer/**`
@@ -28,7 +28,11 @@ Integrar a tela do Backlog com as regras de agendamento e ciclo de vida implemen
 ## Você possui
 
 - `app/src/features/detalhes-item-backlog/**` (novo diálogo de detalhes e formulário de agendamento)
-- `app/src/features/quadro-backlog/**` (gatilhos de clique no cartão e atualização reativa)
+- `app/src/features/quadro-backlog/**` (gatilhos de clique no cartão, atualização reativa e a marca da agenda no cartão)
+- `app/src/entities/backlog/**` e `app/src/routes/backlog/**` *(Emenda depois da fase 48.)*: os métodos novos do
+  `backlogService` e os campos da tarefa ligada no `ItemBacklog`; o diálogo entra na `RotaBacklog`, dentro do
+  `ProvedorBacklog`
+- `docs/design.md` §5.13 (o cartão com a marca, os detalhes e as ações) *(Emenda depois da fase 48.)*
 - `app/src/features/detalhes-tarefa/ui/**` (inserção do texto "Do backlog · entrou em...")
 - `app/src/features/editar-tarefa/ui/**` (bloqueio de repetição em tarefa originada do backlog)
 - `app/spec/e2e/suporte/Backlog.ts` e `DetalhesTarefa.ts`
@@ -71,6 +75,19 @@ Integrar a tela do Backlog com as regras de agendamento e ciclo de vida implemen
    - Na página de edição completa (`RotaEditarTarefa`): se a tarefa tiver origem no backlog, a seção de repetição é escondida ou bloqueada com aviso ("Tarefas do backlog não se repetem").
    - Ao concluir uma tarefa na grade da Agenda ou no alternador de situação, o item vinculado no Backlog passa automaticamente para concluído.
 
+7. **A marca da agenda no cartão** *(Emenda depois da fase 48.)* A 48 entregou o cartão com título, etiqueta,
+   peso e tempo de espera, e deixou a marca da agenda para esta fase: o `GET /backlog` da 46 não trazia nada
+   da tarefa ligada, e a 47 rodava em paralelo. Esta fase a desenha no cartão do quadro (escopo §4):
+   - **agendado:** a data da tarefa ligada pendente ("qui, 31/10", ou "qui, 31/10 · 14:00" com hora);
+   - **atrasado:** "Atrasado desde seg, 26/10", em destaque;
+   - **sem agenda:** nada, ou "Não fiz em seg, 26/10" quando a última tentativa foi "Não fiz".
+
+   Os dados vêm de cada item do `GET /backlog`, pelo contrato do handoff da 47. Se a 47 só os expôs no
+   `GET /backlog/itens/:id`, não busque os detalhes cartão a cartão: diga isso no relatório, e o coordenador
+   decide onde o resumo entra na API. "Atrasado" se calcula contra o "hoje" do navegador (restrição 3 do
+   `CLAUDE.md`). O quadro já recarrega por `useBacklog().recarregar()` (handoff da 48), e a marca muda depois
+   de agendar, concluir, "Não fiz" e desfazer.
+
 ## Cenários mínimos de teste (Playwright E2E)
 
 1. Abrir os detalhes de um item, editar o título e peso, salvar e conferir a atualização no cartão.
@@ -81,6 +98,8 @@ Integrar a tela do Backlog com as regras de agendamento e ciclo de vida implemen
 6. Em um item com tarefa atrasada, executar "Não fiz e agendar de novo", conferindo que a anterior vira "Não fiz" no histórico e a nova fica agendada.
 7. Concluir um item direto pelos detalhes do backlog, acionar "Desfazer" na barra de avisos e confirmar que o item volta para o quadro.
 8. Excluir um item, acionar "Desfazer" e confirmar a recomposição do item no quadro.
+9. *(Emenda depois da fase 48.)* O cartão de um item com tarefa atrasada mostra "Atrasado desde …", e o de um
+   item cuja última tentativa foi "Não fiz" mostra "Não fiz em …".
 
 ## Não faça
 

@@ -21,12 +21,12 @@ type PropsCasca = {
 };
 
 /**
- * A moldura comum da Agenda, da Análise e de Categorias: cabeçalho, gaveta de
- * navegação e o painel principal, sobre o fundo `--superficie`. O ≡ recolhe e
- * mostra a gaveta; o estado dura enquanto a casca estiver montada (trocar de
- * tela, de visão ou de data não o perde; recarregar a página a mostra de
- * novo). A tela aberta põe no cabeçalho e na gaveta o que é dela, com o
- * `NoCabecalho` e o `NaGaveta`.
+ * A moldura comum da Agenda, do Backlog, da Análise e de Categorias:
+ * cabeçalho, gaveta de navegação e o painel principal, sobre o fundo
+ * `--superficie`. O ≡ recolhe e mostra a gaveta; o estado dura enquanto a
+ * casca estiver montada (trocar de tela, de visão ou de data não o perde;
+ * recarregar a página a mostra de novo). A tela aberta põe no cabeçalho e na
+ * gaveta o que é dela, com o `NoCabecalho` e o `NaGaveta`.
  *
  * No compacto (abaixo de `LARGURA_LAYOUT_LARGO_PX`), o cabeçalho tem duas
  * linhas, a gaveta é uma folha sobre o conteúdo, fechada por padrão, e o

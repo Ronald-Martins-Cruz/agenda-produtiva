@@ -155,3 +155,65 @@ outro valor é 422). Sem o parâmetro, a chave não vem na resposta.
 
 **O desfazer é a rota de sempre, `POST /alteracoes/:id/desfazer`.** O
 contrato escreveu `/alteracoes/desfazer`. O da 47 foi emendado.
+
+---
+
+## Fase 48 — A casca e o quadro do Backlog no desktop
+
+**A marca da agenda no cartão foi para a 49** (subcoordenador). O contrato
+pedia no cartão a data da tarefa ligada, "Atrasado desde…" e "Não fiz em…".
+O `GET /backlog` da 46 não traz nada da tarefa ligada, e a 47, que faz a
+ligação, rodava em paralelo. O cartão da 48 tem título, etiqueta da
+subcategoria, peso e tempo de espera, sem campo nem lugar reservado para a
+marca. O contrato da 49 foi emendado (item 7 da regra e cenário 9). Se a 47
+só expôs a situação de agendamento no `GET /backlog/itens/:id`, o resumo por
+item precisa entrar no `GET /backlog`, e quem decide onde é o coordenador.
+
+**As listas são das categorias raiz**, como o `GET /backlog` da 46 as dá.
+"+ Adicionar um item" cria com o `categoriaId` da raiz, e a subcategoria só
+se escolhe nos detalhes (49).
+
+**O tempo de espera conta dias civis locais.** O dia local de `criadoEm`
+contra o "hoje" do navegador: 0 dias é "hoje", 1 a 29 é "há N dias", 30 a
+364 é "há N meses" (dias/30, para baixo) e 365 ou mais é "há N anos". As
+constantes `DIAS_POR_MES_DA_ESPERA` (30) e `DIAS_POR_ANO_DA_ESPERA` (365)
+estão no design §9. A entrada depois de hoje (o relógio da API adiantado em
+relação ao do navegador; nos specs, sempre) aparece como "hoje". O cartão
+concluído ou descartado não mostra a espera.
+
+**O quadro pede sempre os concluídos e os descartados**
+(`incluirConcluidos=true&incluirDescartados=true`), para as seções abrirem
+sem uma segunda carga. A carga cresce com o uso; se a tela ficar lenta, as
+seções passam a buscar ao abrir. "Concluídos (0)" e "Descartados (0)"
+aparecem desabilitados, e a seção que fica vazia se recolhe.
+
+**O provedor do backlog mora na rota, e `recarregar()` é o ponto único.**
+Abrir a tela busca de novo. Depois de criar, o quadro recarrega da API em
+vez de acrescentar o item à mão, porque os números do topo são da API
+(decisão 14 do escopo). Se uma carga falha, o aviso "Não foi possível
+carregar o backlog." aparece por cima das listas, que ficam com o último
+estado carregado (revisão: antes, a falha depois de criar passava calada, e
+a pessoa criaria o item de novo).
+
+**O campo de criação fica aberto e vazio depois de criar**, como no Trello.
+Fecha com Esc ou com o clique fora (um `pointerdown` fora do formulário, e
+não o `blur`), sem botão X. O app manda `peso: 5`, como o contrato pediu; a
+API também usa 5 quando o peso falta.
+
+**O cartão fora do quadro esmaece pela cor do texto, e não por opacidade**,
+para o texto continuar legível sobre o fundo da lista.
+
+**A massa do quadro é de um usuário próprio, o 6** (`api/sql/teste/070-backlog.sql`),
+porque o `GestorBacklog.spec` da 46 conta com o backlog do usuário 1 vazio e
+o `categorias.spec` exclui categorias do usuário 1. A primeira categoria
+criada pela API passa a ser a 77, e o `MigracaoPreferencia.spec` conta 6
+usuários. Quem acrescentar itens à massa usa outro usuário ou o 6.
+
+**O tipo `Tela` mora em `features/casca/model/tela.ts`**, e não em
+`_destinosDaGaveta.ts`, como o contrato dizia.
+
+**O `design.md` foi atualizado:** a §1 e a abertura de §5 (quatro telas), a
+§5.2 (o link na gaveta e o cabeçalho só com o título), a §5.13 nova
+"Backlog", no fim de §5, sem renumerar nada, e a §9 (as constantes da
+espera). O contrato da 52 foi emendado: a §5.13 já existe, e ela recebe os
+lugares que ainda dizem "três telas".

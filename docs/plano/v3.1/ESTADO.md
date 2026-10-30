@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** nenhuma (46 integrada; 47 e 48 prontas) · **Vagas:** 1, 2 e 3 livres
-**Última atualização:** 29/10/2026 · **Último commit integrado:** fase 46
+**Em andamento:** fase 47 (vaga 1) · **Vagas:** 1 em uso, 2 e 3 livres
+**Última atualização:** 30/10/2026 · **Último commit integrado:** fase 48
 
 ---
 
@@ -36,9 +36,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | #   | Fase                                                                             | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
-| 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | —      | [46](handoffs/46-api-backlog.md) |
-| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | ⬜ a fazer | —    | —      | —       |
-| 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ⬜ a fazer | —    | —      | —       |
+| 46  | [API do Backlog: modelo, migração e CRUD](fases/46-api-backlog.md)               | —          | ✅ concluída | —    | `6e23c08` | [46](handoffs/46-api-backlog.md) |
+| 47  | [API do Agendamento e Ligação Tarefa-Item](fases/47-api-agendamento.md)          | 46         | 🔄 em andamento | 1    | —      | —       |
+| 48  | [A casca e o quadro do Backlog no desktop](fases/48-casca-e-quadro.md)           | 46         | ✅ concluída | —    | —      | [48](handoffs/48-casca-e-quadro.md) |
 | 49  | [Detalhes do item, agendamento e ciclo de vida na tela](fases/49-detalhes-e-agendamento.md) | 47, 48 | ⬜ a fazer | —    | —      | —       |
 | 50  | [Arrastar cartões no desktop](fases/50-arrastar-desktop.md)                      | 48         | ⬜ a fazer | —    | —      | —       |
 | 51  | [O Backlog no celular: compacto e toque longo](fases/51-celular-toque.md)        | 49, 50     | ⬜ a fazer | —    | —      | —       |
@@ -76,7 +76,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 47   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -117,6 +117,24 @@ foi resolvido, a partir do relatório do subcoordenador)*
   pô-la também no `do update set`, senão o desfazer não devolve o valor dela.
 - **A emenda da 46 ao contrato da 47** já está no contrato (item 7 de "A
   regra"), e as decisões da 46 estão no `decisoes.md`.
+- **A verificação no rebase só de documentação** (30/10/2026): a 48 mudou de
+  hash no rebase (`87b9393` → `03044f1`) só por causa do `6dbf13b`, o ajuste
+  do protocolo, que mexe só em `.md`. Como o código era o mesmo verificado, o
+  coordenador não repetiu a verificação, de acordo com o aviso da sessão que
+  fez o ajuste.
+- **A marca da agenda no cartão** (fase 48, para a 47 e a 49): o cartão da
+  48 não mostra se o item está agendado, atrasado ou com "Não fiz em", porque
+  o `GET /backlog` da 46 não trazia a tarefa ligada. A 47, em andamento,
+  põe `tarefaAgendada` e `ultimaNaoFeita` em todo item, e `situacaoAgendamento`
+  quando o `GET /backlog` recebe `hoje`. A 48 emendou o contrato da 49 (item
+  7 e cenário 9) para desenhar a marca. Conferir na integração da 47 que as
+  duas emendas ao contrato da 49 ficaram de acordo.
+- **A carga do quadro cresce com o uso** (fase 48, revisor): o quadro sempre
+  pede todos os concluídos e descartados. Se a tela ficar lenta, as seções
+  passam a buscar só ao abrir.
+- **Massa de teste nova** (fase 48): `api/sql/teste/070-backlog.sql`, com o
+  usuário 6 só do backlog. A primeira categoria criada pela API passa a ser a
+  77, e o `MigracaoPreferencia.spec.ts` conta 6 usuários.
 
 Vêm da v3 e das versões anteriores e continuam valendo, copiadas na montagem
 deste plano.

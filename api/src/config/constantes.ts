@@ -70,6 +70,11 @@ export const PALETA_CATEGORIAS = [
   "cinza",
 ] as const;
 
+/** Escopo v3.2 3.1: o maior valor de uma meta de vezes. */
+export const META_VEZES_MAXIMA = 999;
+/** Escopo v3.2 3.1: o maior valor de uma meta de horas, em horas (gravado em minutos). */
+export const META_HORAS_MAXIMAS = 999;
+
 /**
  * Escopo v2.1 3: a visao em que a raiz `/` abre a agenda, enquanto o usuario
  * nao escolhe outra nas Preferencias (sem linha em `preferencia`).

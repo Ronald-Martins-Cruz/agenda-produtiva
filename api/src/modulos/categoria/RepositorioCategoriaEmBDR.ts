@@ -289,6 +289,24 @@ export class RepositorioCategoriaEmBDR implements RepositorioCategoria {
     }
   }
 
+  async idsComMeta(ids: readonly number[]): Promise<number[]> {
+    try {
+      const { rows } = await this.consultar<LinhaId>(
+        `
+          select c.id
+          from categoria c
+          where c.id = any($1::bigint[])
+            and exists (select 1 from meta m where m.categoria_id = c.id)
+        `,
+        [ids],
+      );
+
+      return rows.map((linha) => Number(linha.id));
+    } catch (error) {
+      throw new RepositorioException("Erro ao verificar as metas da categoria", error);
+    }
+  }
+
   async levarItensDoBacklogAoFim(
     usuarioId: number,
     id: number,

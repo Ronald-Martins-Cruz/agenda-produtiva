@@ -114,7 +114,8 @@ O histórico de uma semanal monta as ocorrências uma vez, do começo da meta
 até o fim do período consultado, e as reparte por semana.
 
 **Os valores máximos das metas viram constantes.** `META_VEZES_MAXIMA = 999`
-e `META_HORAS_MAXIMAS = 999`, na API e no app (design §9), com a fase 54.
+e `META_HORAS_MAXIMAS = 999`, na API e no app (design §9): na API com a
+fase 54, e no app com a 59, a primeira tela que as usa.
 
 **O campo de duração é um só, em `shared/ui`.** A Duração da de dia inteiro
 (fase 56) e o tempo do "Feito em" (fase 58) usam o mesmo campo, com duas
@@ -134,3 +135,29 @@ tela ou pela API, com `restaurarMassa()`, sem mexer na massa compartilhada.
 "Tempo alterado · Desfazer". A linha da data nos detalhes da de dia inteiro
 com duração é "terça-feira, 6 de outubro · 2 h". O link da gaveta "Metas" usa
 o ícone `Target` do lucide. Se algum incomodar no uso, muda numa fase nova.
+
+---
+
+## Fase 54 — API: as metas, modelo e cadastro
+
+**A categoria arquivada como alvo é 409, não 422.** O contrato se contradizia:
+a regra 3 dizia "a arquivada é recusada, como na tarefa", e o cenário 3
+juntava as três recusas com "(422)". Ficou como na tarefa e no backlog: 409,
+com `A categoria "X" está arquivada.`; a de outro usuário e a inexistente
+continuam 422. O app mostra a mensagem do 409 como veio. O `design.md` §8.4
+diz isso.
+
+**Encerrar apaga a vigência que começaria depois do novo `ate`.** Mudar o
+valor da semanal na semana de hoje e encerrá-la em seguida deixava uma
+vigência que não vale em semana nenhuma, e a tela mostraria como "valor
+atual" um número que nunca foi cobrado. Nenhuma semana julgada perde o seu
+valor. O `design.md` §8.4 diz isso.
+
+**A vigência da semanal nunca começa antes de `de`.** Com um `hoje` anterior
+ao começo (o relógio do navegador atrasado), o `PATCH` grava o valor em `de`,
+e não num domingo antes dele, que o deixaria escondido atrás da vigência
+inicial. Assim a primeira vigência é sempre a de `de`, que é o que a fase 57
+assume. Pela mesma razão, encerrar com um `hoje` anterior ao começo é o
+mesmo 409 da que começou nesta semana.
+
+**O `DELETE /metas/:id` responde 204**, como o `DELETE /categorias/:id`.

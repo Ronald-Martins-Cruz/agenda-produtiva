@@ -16,6 +16,7 @@ import {
 const MENSAGEM_NAO_ENCONTRADA = "Categoria nao encontrada";
 const MENSAGEM_COM_ITENS_BACKLOG =
   "Não é possível excluir uma categoria com itens no backlog.";
+const MENSAGEM_COM_METAS = "Não é possível excluir uma categoria com metas.";
 
 // As mensagens do 409 vao para a tela como vieram: pt-BR, com os nomes.
 const entreAspas = (categoria: Categoria): string => `"${categoria.nome}"`;
@@ -140,7 +141,8 @@ export class GestorCategoria {
 
   /**
    * Exclui a categoria (e as subcategorias junto) ou a subcategoria, se
-   * nenhuma delas tem tarefa (decisao 21). Vale tambem para a arquivada.
+   * nenhuma delas tem tarefa (decisao 21), item no backlog (v3.1) nem meta
+   * (v3.2). Vale tambem para a arquivada.
    */
   async excluir(usuarioId: number, parametrosBrutos: unknown): Promise<void> {
     const { id } = this.validadorCategoria.parametros(parametrosBrutos);
@@ -167,6 +169,14 @@ export class GestorCategoria {
     );
     if (idsComBacklog.length > 0) {
       throw new RegraNegocioException(MENSAGEM_COM_ITENS_BACKLOG);
+    }
+
+    // A meta encerrada tambem prende a categoria (escopo v3.2 3.5).
+    const idsComMeta = await this.repositorioCategoria.idsComMeta(
+      todas.map((categoria) => categoria.id),
+    );
+    if (idsComMeta.length > 0) {
+      throw new RegraNegocioException(MENSAGEM_COM_METAS);
     }
 
     await this.repositorioCategoria.excluir(usuarioId, id);

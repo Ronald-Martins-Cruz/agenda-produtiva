@@ -9,6 +9,7 @@ import { AnaliseControlador } from "../modulos/analise/AnaliseControlador.js";
 import { BacklogControlador } from "../modulos/backlog/BacklogControlador.js";
 import { AutenticacaoControlador } from "../modulos/autenticacao/AutenticacaoControlador.js";
 import { CategoriaControlador } from "../modulos/categoria/CategoriaControlador.js";
+import { MetaControlador } from "../modulos/meta/MetaControlador.js";
 import { PreferenciaControlador } from "../modulos/preferencia/PreferenciaControlador.js";
 import { ProdutividadeControlador } from "../modulos/produtividade/ProdutividadeControlador.js";
 import { TarefaControlador } from "../modulos/tarefa/TarefaControlador.js";
@@ -313,6 +314,42 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     autenticador,
     async (req: Requisicao, res: Resposta) => {
       await backlogControlador.reagendarAtrasada(req, res);
+    },
+  );
+
+  // Metas (escopo v3.2 3). Protegidas; a meta de outro usuario responde 404.
+  // Sem desfazer e sem `alteracaoId`; o "hoje" vem do navegador na query.
+  const metaControlador = new MetaControlador(instanciador.getGestorMeta());
+
+  app.get("/metas", autenticador, async (req: Requisicao, res: Resposta) => {
+    await metaControlador.listar(req, res);
+  });
+
+  app.post("/metas", autenticador, async (req: Requisicao, res: Resposta) => {
+    await metaControlador.criar(req, res);
+  });
+
+  app.patch(
+    "/metas/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await metaControlador.editar(req, res);
+    },
+  );
+
+  app.post(
+    "/metas/:id/encerrar",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await metaControlador.encerrar(req, res);
+    },
+  );
+
+  app.delete(
+    "/metas/:id",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await metaControlador.excluir(req, res);
     },
   );
 

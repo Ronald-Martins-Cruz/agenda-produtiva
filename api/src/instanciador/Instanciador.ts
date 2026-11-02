@@ -27,6 +27,10 @@ import { GestorCategoria } from "../modulos/categoria/GestorCategoria.js";
 import { type RepositorioCategoria } from "../modulos/categoria/RepositorioCategoria.js";
 import { RepositorioCategoriaEmBDR } from "../modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { ValidadorCategoria } from "../modulos/categoria/ValidadorCategoria.js";
+import { GestorMeta } from "../modulos/meta/GestorMeta.js";
+import { type RepositorioMeta } from "../modulos/meta/RepositorioMeta.js";
+import { RepositorioMetaEmBDR } from "../modulos/meta/RepositorioMetaEmBDR.js";
+import { ValidadorMeta } from "../modulos/meta/ValidadorMeta.js";
 import { GestorPreferencia } from "../modulos/preferencia/GestorPreferencia.js";
 import { type RepositorioPreferencia } from "../modulos/preferencia/RepositorioPreferencia.js";
 import { RepositorioPreferenciaEmBDR } from "../modulos/preferencia/RepositorioPreferenciaEmBDR.js";
@@ -391,6 +395,41 @@ export class Instanciador {
     }
 
     return this.validadorBacklog;
+  }
+
+  // Metas (fase 54; escopo v3.2 3): o cadastro, sem desfazer. Os campos
+  // ficam junto dos metodos, num bloco so.
+  private gestorMeta?: GestorMeta;
+  private repositorioMeta?: RepositorioMeta;
+  private validadorMeta?: ValidadorMeta;
+
+  getGestorMeta(): GestorMeta {
+    if (!this.gestorMeta) {
+      this.gestorMeta = new GestorMeta(
+        this.getRepositorioMeta(),
+        this.getRepositorioCategoria(),
+        this.getValidadorMeta(),
+        this.getRelogio(),
+      );
+    }
+
+    return this.gestorMeta;
+  }
+
+  getRepositorioMeta(): RepositorioMeta {
+    if (!this.repositorioMeta) {
+      this.repositorioMeta = new RepositorioMetaEmBDR(this.pool);
+    }
+
+    return this.repositorioMeta;
+  }
+
+  getValidadorMeta(): ValidadorMeta {
+    if (!this.validadorMeta) {
+      this.validadorMeta = new ValidadorMeta();
+    }
+
+    return this.validadorMeta;
   }
 
   // Adicione aqui gestores, repositórios e outras dependências da aplicação.

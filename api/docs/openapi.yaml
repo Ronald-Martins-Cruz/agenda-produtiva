@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.14.0
+  version: 0.16.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
     produtividade, a Analise por categoria,
-    o desfazer da ultima alteracao, as categorias e o backlog por categoria,
-    com o agendamento dos itens em tarefas ligadas. Datas civis viajam como
+    o desfazer da ultima alteracao, as categorias, o backlog por categoria,
+    com o agendamento dos itens em tarefas ligadas, e as metas. Datas civis viajam como
     AAAA-MM-DD, horas como HH:mm e duracoes em minutos inteiros.
 
 servers:
@@ -59,6 +59,15 @@ tags:
       ativa, com ordem manual. O item esta no quadro, concluido ou
       descartado. Os itens nunca contam na produtividade nem na Analise. So
       excluir tem desfazer (`POST /alteracoes/{id}/desfazer`).
+  - name: Metas
+    description: >
+      As metas do usuario: um alvo (todas as tarefas, uma categoria com as
+      subcategorias dela, ou uma subcategoria), uma medida (produtividade,
+      vezes ou horas) e um periodo (toda semana, de domingo a sabado, ou um
+      periodo fixo). O valor e um inteiro na unidade da medida: percentual de
+      1 a 100, vezes de 1 a 999, ou minutos de 1 a 59940 (999 h). A semana
+      vem do `hoje` do cliente. Nada nas metas tem desfazer, e nenhuma rota
+      responde `alteracaoId`.
 
 paths:
   /login:
@@ -1225,14 +1234,15 @@ paths:
       tags:
         - Categorias
       operationId: excluirCategoria
-      summary: Exclui uma categoria ou subcategoria sem tarefas e sem backlog
+      summary: Exclui uma categoria ou subcategoria sem tarefas, backlog nem metas
       description: >
         Exclui a subcategoria, ou a categoria junto com as subcategorias dela,
         desde que nenhuma tenha tarefa (uma tarefa ou uma ocorrencia editada
         nela, de qualquer data) nem item no backlog (no quadro, concluido ou
-        descartado). Se alguma tiver tarefa, responde 409 dizendo qual; se
-        tiver item no backlog, 409. Vale tambem para a arquivada. Nao ha
-        desfazer.
+        descartado) nem seja alvo de uma meta (em andamento ou encerrada). Se
+        alguma tiver tarefa, responde 409 dizendo qual; se tiver item no
+        backlog ou meta, 409. Vale tambem para a arquivada. Arquivar nao mexe
+        nas metas. Nao ha desfazer.
       security:
         - SessaoCookie: []
       parameters:
@@ -1772,6 +1782,196 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /metas:
+    get:
+      tags:
+        - Metas
+      operationId: listarMetas
+      summary: Lista as metas do usuario
+      description: >
+        Todas as metas do usuario, em andamento e encerradas, na ordem em que
+        foram criadas, cada uma com a definicao e as vigencias do valor.
+      security:
+        - SessaoCookie: []
+      responses:
+        "200":
+          description: As metas do usuario.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meta"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+    post:
+      tags:
+        - Metas
+      operationId: criarMeta
+      summary: Cria uma meta
+      description: >
+        A semanal comeca no domingo da semana de `hoje`, sem `ate` (em
+        andamento), e nao aceita `de` nem `ate`. A de periodo fixo exige `de`
+        e `ate` (os dois inclusos, `de <= ate`, no maximo 3660 dias entre
+        eles) e pode comecar antes de hoje. O valor vale desde `de`. O alvo,
+        quando nao e nulo, e uma categoria ou subcategoria ativa do usuario.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/Hoje"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CriarMeta"
+            examples:
+              semanal:
+                summary: 3 vezes por semana em Atividade fisica
+                value:
+                  categoriaId: 4
+                  medida: vezes
+                  periodo: semanal
+                  valor: 3
+              fixa:
+                summary: 80% de todas as tarefas, de 01/11 a 31/12
+                value:
+                  categoriaId: null
+                  medida: produtividade
+                  periodo: fixo
+                  valor: 80
+                  de: "2026-11-01"
+                  ate: "2026-12-31"
+      responses:
+        "201":
+          description: A meta criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "409":
+          $ref: "#/components/responses/ConflitoMeta"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaMeta"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /metas/{id}:
+    patch:
+      tags:
+        - Metas
+      operationId: editarMeta
+      summary: Edita o valor da meta, e as datas da de periodo fixo
+      description: >
+        Na semanal, so `valor`: o valor novo vale desde o domingo da semana
+        de `hoje` (ou desde o comeco da meta, se `hoje` cair antes dele), e as
+        vigencias anteriores ficam; duas mudancas na mesma semana deixam uma
+        vigencia so, com o ultimo valor. A semanal encerrada nao se edita
+        (409), e `de` ou `ate` nela sao 422. Na de periodo fixo, `valor`, `de`
+        e `ate`, com as regras da criacao sobre o que nao vier; o valor vale
+        para o periodo inteiro, desde `de`. O alvo, a medida e o periodo nao
+        se editam: manda-los e 422.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdMeta"
+        - $ref: "#/components/parameters/Hoje"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditarMeta"
+            examples:
+              valor:
+                summary: Passar a 4 vezes por semana
+                value:
+                  valor: 4
+              datas:
+                summary: Estender a de periodo fixo
+                value:
+                  ate: "2027-01-31"
+      responses:
+        "200":
+          description: A meta editada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/MetaNaoEncontrada"
+        "409":
+          $ref: "#/components/responses/ConflitoMeta"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaMeta"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+    delete:
+      tags:
+        - Metas
+      operationId: excluirMeta
+      summary: Exclui a meta
+      description: >
+        Apaga a meta, em andamento ou encerrada, com as vigencias. Nao ha
+        desfazer.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdMeta"
+      responses:
+        "204":
+          description: Excluida, sem corpo.
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/MetaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaMeta"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /metas/{id}/encerrar:
+    post:
+      tags:
+        - Metas
+      operationId: encerrarMeta
+      summary: Encerra a meta semanal
+      description: >
+        So a semanal em andamento: `ate` passa a ser o sabado da semana
+        anterior a de `hoje`, e a vigencia que so comecaria depois dele sai. A
+        que comecou na semana de `hoje` (ou depois dela) ficaria sem semana
+        nenhuma, e e recusada (409): ela se exclui. A de periodo fixo e a ja
+        encerrada tambem sao recusadas (409). Encerrada, a meta nao reabre.
+        Sem corpo.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdMeta"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: A meta encerrada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Meta"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/MetaNaoEncontrada"
+        "409":
+          $ref: "#/components/responses/ConflitoMeta"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaMeta"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
 components:
   securitySchemes:
     SessaoCookie:
@@ -1785,6 +1985,15 @@ components:
         esperar o token expirar.
 
   parameters:
+    IdMeta:
+      name: id
+      in: path
+      required: true
+      description: Identificador da meta.
+      schema:
+        type: integer
+        minimum: 1
+      example: 3
     IdItemBacklog:
       name: id
       in: path
@@ -2184,7 +2393,8 @@ components:
         A acao esbarra no estado atual. A mensagem, em pt-BR, e para mostrar
         como veio: nome repetido entre irmas, pai arquivado (criar ou mover
         para ele, ou desarquivar uma subcategoria dele), pai que e
-        subcategoria, ou excluir com tarefas ou com itens no backlog.
+        subcategoria, ou excluir com tarefas, com itens no backlog ou com
+        metas.
       content:
         application/json:
           schema:
@@ -2225,6 +2435,11 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - "Não é possível excluir uma categoria com itens no backlog."
+            excluirComMetas:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "Não é possível excluir uma categoria com metas."
     EntradaInvalidaBacklog:
       description: >
         Entrada invalida nas rotas do backlog: titulo vazio ou acima de 200
@@ -2342,6 +2557,104 @@ components:
                 codigo: RegraNegocioException
                 errors:
                   - "O item nao possui tarefa atrasada"
+    EntradaInvalidaMeta:
+      description: >
+        Entrada invalida nas rotas das metas: `hoje` ausente ou fora de
+        AAAA-MM-DD, `id` que nao e inteiro positivo, corpo que nao e objeto,
+        `categoriaId` que nao e inteiro positivo nem nulo, ou que nao e uma
+        categoria do usuario, `medida` ou `periodo` fora da lista, `valor` que
+        nao e inteiro ou fora da faixa da medida (1 a 100, 1 a 999 ou 1 a
+        59940), `de` ou `ate` na semanal, `de` ou `ate` ausente na fixa, `de`
+        depois de `ate`, periodo acima de 3660 dias, e, no PATCH, o alvo, a
+        medida ou o periodo.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            valorForaDaFaixa:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "valor: valor deve ser entre 1 e 100"
+            datasNaSemanal:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "de: so a meta de periodo fixo tem de"
+            fixaSemAte:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "ate: ate e obrigatorio na meta de periodo fixo"
+            datasForaDeOrdem:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "de deve ser anterior ou igual a ate"
+            periodoLongo:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "o periodo deve ter no maximo 3660 dias"
+            categoriaNaoEncontrada:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "categoriaId: categoria nao encontrada"
+            alvoNaoSeEdita:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "categoriaId: o alvo da meta nao se edita"
+    MetaNaoEncontrada:
+      description: >
+        A meta nao existe ou pertence a outro usuario (as duas situacoes
+        respondem igual).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          example:
+            codigo: NaoEncontradoException
+            errors:
+              - "Meta nao encontrada"
+    ConflitoMeta:
+      description: >
+        A acao esbarra no estado atual: alvo arquivado na criacao, editar a
+        semanal encerrada, encerrar a de periodo fixo, a ja encerrada ou a
+        que comecou na semana de `hoje`. A mensagem, em pt-BR, e para mostrar
+        como veio.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Erro"
+          examples:
+            categoriaArquivada:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - 'A categoria "Concursos" está arquivada.'
+            encerradaNaoSeEdita:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "A meta encerrada não se edita."
+            soSemanalEncerra:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "Só a meta semanal se encerra."
+            jaEncerrada:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "A meta já está encerrada."
+            comecouNestaSemana:
+              value:
+                codigo: RegraNegocioException
+                errors:
+                  - "A meta começou nesta semana e não pode ser encerrada: exclua-a."
     EntradaInvalidaPreferencias:
       description: >
         Um valor fora da lista (inclusive `mes`, a visao que saiu da agenda),
@@ -3735,6 +4048,126 @@ components:
           type: integer
           minimum: 1
           example: 105
+
+    MedidaMeta:
+      type: string
+      enum: [produtividade, vezes, horas]
+      description: >
+        Produtividade (o valor e o percentual minimo), vezes (tarefas
+        concluidas) ou horas (o valor em minutos de tempo realizado).
+    PeriodoMeta:
+      type: string
+      enum: [semanal, fixo]
+      description: Toda semana, de domingo a sabado, ou um periodo fixo.
+    VigenciaMeta:
+      type: object
+      required:
+        - desde
+        - valor
+      properties:
+        desde:
+          type: string
+          format: date
+          description: >
+            A data desde a qual o valor vale: na semanal, o domingo da semana
+            em que ele comecou; na fixa, o `de`.
+          example: "2026-11-01"
+        valor:
+          type: integer
+          minimum: 1
+          description: Na unidade da medida (percentual, vezes ou minutos).
+          example: 3
+    Meta:
+      type: object
+      required:
+        - id
+        - categoriaId
+        - medida
+        - periodo
+        - de
+        - ate
+        - valores
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 3
+        categoriaId:
+          type: [integer, "null"]
+          description: >
+            O alvo: uma categoria (com as subcategorias dela) ou uma
+            subcategoria; nulo = todas as tarefas.
+          example: 4
+        medida:
+          $ref: "#/components/schemas/MedidaMeta"
+        periodo:
+          $ref: "#/components/schemas/PeriodoMeta"
+        de:
+          type: string
+          format: date
+          description: >
+            Na semanal, o domingo da semana em que ela foi criada; na fixa, o
+            primeiro dia.
+          example: "2026-11-01"
+        ate:
+          type: [string, "null"]
+          format: date
+          description: >
+            Na semanal, nulo enquanto ela esta em andamento e, depois de
+            encerrada, o sabado da ultima semana; na fixa, o ultimo dia.
+          example: null
+        valores:
+          type: array
+          description: >
+            As vigencias do valor, em ordem de `desde`; a que vale numa semana
+            e a ultima com `desde` ate o domingo dela. Na fixa, uma so.
+          items:
+            $ref: "#/components/schemas/VigenciaMeta"
+    CriarMeta:
+      type: object
+      required:
+        - categoriaId
+        - medida
+        - periodo
+        - valor
+      properties:
+        categoriaId:
+          type: [integer, "null"]
+          minimum: 1
+          description: Uma categoria ou subcategoria ativa do usuario; nulo = todas as tarefas.
+        medida:
+          $ref: "#/components/schemas/MedidaMeta"
+        periodo:
+          $ref: "#/components/schemas/PeriodoMeta"
+        valor:
+          type: integer
+          minimum: 1
+          description: >
+            Na unidade da medida: produtividade de 1 a 100, vezes de 1 a 999,
+            horas em minutos de 1 a 59940.
+        de:
+          type: string
+          format: date
+          description: So na fixa, e obrigatorio nela.
+        ate:
+          type: string
+          format: date
+          description: So na fixa, e obrigatorio nela.
+    EditarMeta:
+      type: object
+      description: >
+        Na semanal, so `valor`. Na fixa, qualquer combinacao; o ausente nao
+        muda. `categoriaId`, `medida` e `periodo` sao recusados.
+      properties:
+        valor:
+          type: integer
+          minimum: 1
+        de:
+          type: string
+          format: date
+        ate:
+          type: string
+          format: date
 
     Erro:
       type: object

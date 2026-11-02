@@ -1326,6 +1326,23 @@ item_backlog                um item do backlog (v3.1, fase 46)
   criado_em       timestamptz  a entrada, carimbada pela API
   atualizado_em   timestamptz
 
+meta                        uma meta (v3.2, fase 54)
+  id, usuario_id
+  categoria_id              o alvo: a categoria (com as subcategorias) ou a
+                            subcategoria; nula = todas as tarefas
+  medida          text      produtividade, vezes ou horas
+  periodo         text      semanal ou fixo
+  de              date      semanal: o domingo da semana em que foi criada;
+                            fixa: o primeiro dia
+  ate             date      semanal: nula em andamento, e o sábado da última
+                            semana depois de encerrada; fixa: o último dia
+  criado_em, atualizado_em
+
+meta_valor                  as vigências do valor da meta (v3.2, fase 54)
+  meta_id, desde  (chave)   desde: na semanal, o domingo da semana em que o
+                            valor começou; na fixa, o `de` (uma linha só)
+  valor           integer   na unidade da medida: percentual, vezes ou minutos
+
 alteracao                   diário do desfazer (fase 07)
   id, usuario_id, criada_em, desfeita_em
   antes           jsonb     imagem das linhas tocadas e ids criados:
@@ -1406,6 +1423,17 @@ num item que já tem outra pendente, é recusada, sem mudar nada. Só a última 
 ainda não desfeita, pode ser desfeita, e a API guarda as
 `ALTERACOES_GUARDADAS` mais recentes.
 
+A migração 013 (v3.2, fase 54) cria `meta` e `meta_valor`, sem mexer em nada
+que existia. Em `meta`, as restrições garantem a medida e o período numa das
+listas, `ate` nunca antes de `de` (`meta_ate_nao_antes_de_de`), a fixa sempre
+com `ate` (`meta_fixa_com_ate`) e, na semanal, `de` num domingo e `ate`, se
+houver, num sábado (`meta_semanal_de_domingo_a_sabado`). A categoria tem
+chave `on delete restrict` (`meta_categoria_fk`), e apagar o usuário apaga
+as metas; os índices são `(usuario_id)` e `(categoria_id)`. Em `meta_valor`,
+a chave é `(meta_id, desde)`, o valor é positivo (`meta_valor_positivo`), e
+apagar a meta apaga as vigências. A faixa do valor de cada medida é da API.
+Nada nas metas grava no diário `alteracao`.
+
 A regra é gravada como RRULE (padrão, legível e útil para importar do Google
 um dia). Na fronteira HTTP ela viaja **estruturada**:
 
@@ -1442,7 +1470,7 @@ repeticao: {
 | `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
 | `PATCH /categorias/:id` | renomeia, troca a cor, move a subcategoria (`paiId`), arquiva e desarquiva (`arquivada`) |
-| `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa nem item no backlog |
+| `DELETE /categorias/:id` | exclui a categoria, com as subcategorias, se nenhuma tem tarefa nem item no backlog nem é alvo de meta (também a encerrada) |
 | `GET /backlog[?incluirConcluidos&incluirDescartados&hoje]` | uma coluna por categoria raiz ativa, na ordem da árvore (o item da subcategoria vai na coluna da raiz, com a etiqueta): o cabeçalho, os itens do quadro em ordem, `totalItens` e `somaPesos`, as contagens de concluídos e descartados e, se pedidas, as listas deles (o mais recente primeiro). Todo item traz a marca da agenda (`tarefaAgendada`, a ligada pendente, e `ultimaNaoFeita`); com `hoje`, a `situacaoAgendamento` (`sem_agenda`, `agendado` ou `atrasado`) |
 | `GET /backlog/itens/:id?hoje` | o item, a `situacaoAgendamento` e o histórico: as tarefas ligadas, da data mais recente para a mais antiga, cada uma `agendada`, `atrasada`, `concluida` ou `nao_feita` |
 | `POST /backlog/itens` | cria um item (`{ titulo, descricao?, peso?, categoriaId }`) no fim da lista da raiz |
@@ -1456,9 +1484,14 @@ repeticao: {
 | `POST /backlog/itens/:id/reagendar-atrasada?hoje` | marca "Não fiz" na ligada atrasada e cria a nova, como o agendar, numa alteração só |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
 | `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista (também `mes`, desde a v3) ou campo desconhecido é 422 |
+| `GET /metas` | as metas do usuário, em andamento e encerradas, em ordem de criação: o alvo (`categoriaId`, nulo = todas), a medida, o período, `de`, `ate` e as vigências do valor (`valores: [{ desde, valor }]`, em ordem) |
+| `POST /metas?hoje` | cria (`{ categoriaId, medida, periodo, valor, de?, ate? }`): a semanal começa no domingo da semana de `hoje`, sem `ate` e sem aceitar datas; a fixa exige `de` e `ate`, com no máximo `PERIODO_MAXIMO_DIAS` entre eles. O alvo é do usuário e ativo (o arquivado é 409, como na tarefa) |
+| `PATCH /metas/:id?hoje` | na semanal, só `{ valor }`, que vale desde o domingo da semana de `hoje` (as vigências de antes ficam; a encerrada não se edita); na fixa, `{ valor?, de?, ate? }`, com a vigência única desde `de`. Alvo, medida e período são 422 |
+| `POST /metas/:id/encerrar?hoje` | só a semanal em andamento: `ate` vira o sábado da semana anterior à de `hoje`, e a vigência que começaria depois dele sai; a que começou na semana de `hoje`, a fixa e a encerrada são 409 |
+| `DELETE /metas/:id` | apaga a meta e as vigências |
 
-Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria e
-as de preferências não têm desfazer. No backlog, excluir, agendar, concluir
+Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria,
+as de preferências e as de metas não têm desfazer. No backlog, excluir, agendar, concluir
 e reagendar têm. A tarefa (`GET /tarefas/:id` e as respostas que a trazem) e
 a ocorrência trazem `itemBacklogId` e `origemBacklog` (`{ id, criadoEm }`,
 a entrada do item), nulos sem ligação.
@@ -1507,6 +1540,7 @@ iguais, e a API é a autoridade.
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |
 | `OCORRENCIAS_MAXIMAS` | 999 | §3, "após N" |
+| `META_VEZES_MAXIMA` / `META_HORAS_MAXIMAS` | 999 / 999 | escopo v3.2 §3.1, o maior valor da meta de vezes e o da de horas, em horas (a API grava as horas em minutos, até 999 × 60); a produtividade vai de 1 a 100%. Na API desde a fase 54; o app os repete com a tela Metas |
 | `PERIODO_MAXIMO_DIAS` | 3660 | consultas e período personalizado (~10 anos); medido na fase 01: de 28 a 79 ms para expandir 300 séries com o laço sobre dias inteiros |
 | `PRIMEIRO_DIA_SEMANA` | domingo | §4.2 |
 | `FATIA_DIARIA_MAXIMA_DIAS` | 14 | §4.4, as barras da Análise fatiam por dia o período de até 14 dias, contando as pontas (a Semana); só na API (fase 29) |

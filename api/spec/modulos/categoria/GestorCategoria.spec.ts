@@ -12,6 +12,9 @@ import { CategoriaDto } from "../../../src/modulos/categoria/CategoriaDto.js";
 import { GestorCategoria } from "../../../src/modulos/categoria/GestorCategoria.js";
 import { RepositorioCategoriaEmBDR } from "../../../src/modulos/categoria/RepositorioCategoriaEmBDR.js";
 import { ValidadorCategoria } from "../../../src/modulos/categoria/ValidadorCategoria.js";
+import { GestorMeta } from "../../../src/modulos/meta/GestorMeta.js";
+import { RepositorioMetaEmBDR } from "../../../src/modulos/meta/RepositorioMetaEmBDR.js";
+import { ValidadorMeta } from "../../../src/modulos/meta/ValidadorMeta.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
 import { GestorTarefa } from "../../../src/modulos/tarefa/GestorTarefa.js";
 import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
@@ -168,6 +171,20 @@ describe("GestorCategoria", () => {
       new ValidadorTarefa(),
       { agora: () => new Date(agoraDoTeste) },
     );
+  }
+
+  // Fase 54: a meta que entra pela API, com a categoria como alvo.
+  function gestorMeta(): GestorMeta {
+    return new GestorMeta(
+      new RepositorioMetaEmBDR(exigirPool()),
+      new RepositorioCategoriaEmBDR(exigirPool()),
+      new ValidadorMeta(),
+      { agora: () => new Date(agoraDoTeste) },
+    );
+  }
+
+  function metaSemanalEm(categoriaId: number): Record<string, unknown> {
+    return { categoriaId, medida: "vezes", periodo: "semanal", valor: 3 };
   }
 
   async function arquivadasEm(ids: number[]): Promise<Record<number, string | null>> {
@@ -1045,6 +1062,44 @@ describe("GestorCategoria", () => {
         "Não é possível excluir uma categoria com itens no backlog.",
       );
       expect(await existentes([pai, subcat])).toEqual([pai, subcat]);
+    });
+
+    it("recusa excluir a categoria alvo de uma meta", async () => {
+      const cat = await criarCategoria(usuario2, "Com Meta");
+      await gestorMeta().criar(usuario2, { hoje: "2026-11-04" }, metaSemanalEm(cat));
+
+      const promessa = criarGestor().excluir(usuario2, { id: String(cat) });
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow("Não é possível excluir uma categoria com metas.");
+      expect(await existentes([cat])).toEqual([cat]);
+    });
+
+    it("recusa excluir a categoria cuja subcategoria e alvo de uma meta encerrada", async () => {
+      const pai = await criarCategoria(usuario2, "Pai com Meta na Filha");
+      const subcat = await criarSubcategoria(usuario2, "Filha com Meta", pai);
+      const meta = await gestorMeta().criar(
+        usuario2,
+        { hoje: "2026-10-14" },
+        metaSemanalEm(subcat),
+      );
+      await gestorMeta().encerrar(usuario2, { id: String(meta.id) }, { hoje: "2026-11-04" });
+
+      const promessa = criarGestor().excluir(usuario2, { id: String(pai) });
+
+      await expect(promessa).rejects.toBeInstanceOf(RegraNegocioException);
+      await expect(promessa).rejects.toThrow("Não é possível excluir uma categoria com metas.");
+      expect(await existentes([pai, subcat])).toEqual([pai, subcat]);
+    });
+
+    it("exclui a categoria depois de excluir a meta dela", async () => {
+      const cat = await criarCategoria(usuario2, "Meta Excluida");
+      const meta = await gestorMeta().criar(usuario2, { hoje: "2026-11-04" }, metaSemanalEm(cat));
+      await gestorMeta().excluir(usuario2, { id: String(meta.id) });
+
+      await criarGestor().excluir(usuario2, { id: String(cat) });
+
+      expect(await existentes([cat])).toEqual([]);
     });
 
     it("a categoria de outro usuario responde nao encontrada e continua la", async () => {

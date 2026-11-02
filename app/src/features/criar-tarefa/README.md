@@ -14,7 +14,9 @@ fantasma da tarefa (o `rascunho`).
   - `abrir(inicio, ancora)`: abre em `inicio` (`{ data, hora }`; `hora` nula
     abre com "Dia inteiro" marcado e a hora sugerida no campo, o próximo
     horário cheio de agora, `proximaHoraCheia`). O término vem 1 h depois do
-    início (`terminoPadrao`: 15:30 → 16:30), também o da hora sugerida. `ancora` é o retângulo na
+    início (`terminoPadrao`: 15:30 → 16:30), também o da hora sugerida. Com "Dia inteiro", a Duração
+    (`CampoDuracao`, fase 56) começa vazia, e marcar a caixa não leva a do horário (a tarefa é nova);
+    o `POST` leva a `duracaoMinutos`. `ancora` é o retângulo na
     tela onde o popover se ancora (o trecho ou a célula clicada).
   - `rascunho`: o que as grades desenham (`null` com o popover fechado, ou
     com a data ou a hora inválidas).

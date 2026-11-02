@@ -1,5 +1,6 @@
 import {
-  horarioValido,
+  duracaoDoQuando,
+  quandoValido,
   terminoPadrao,
   type DadosNovaTarefa,
   type InicioTarefa,
@@ -15,6 +16,7 @@ import {
   somarDias,
   type Agora,
 } from "@/shared/lib/data-civil";
+import { DURACAO_VAZIA, type DuracaoDigitada } from "@/shared/lib/duracao";
 import { ehHora, horaDosMinutos } from "@/shared/lib/hora";
 
 const MINUTOS_NA_HORA = 60;
@@ -24,7 +26,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * Os campos do popover rápido de criação, como estão na tela: a data, a hora
  * (o "Início") e o término (`horaFim`) são o texto dos campos (podem estar
  * vazios ou incompletos enquanto o usuário digita). Com `diaInteiro`, a hora
- * e o término são ignorados. A categoria começa vazia (`null`): não há
+ * e o término são ignorados, e vale a `duracao` (fase 56), que começa vazia;
+ * sem ele, ela é ignorada. A categoria começa vazia (`null`): não há
  * padrão, e sem ela não se salva (fase 27).
  */
 export type FormularioCriacao = {
@@ -33,6 +36,7 @@ export type FormularioCriacao = {
   hora: string;
   horaFim: string;
   diaInteiro: boolean;
+  duracao: DuracaoDigitada;
   categoriaId: number | null;
   peso: number;
   descricao: string;
@@ -76,6 +80,7 @@ export function formularioInicial(
     hora,
     horaFim: terminoPadrao(hora),
     diaInteiro: inicio.hora === null,
+    duracao: DURACAO_VAZIA,
     categoriaId: null,
     peso: PESO_PADRAO,
     descricao: "",
@@ -102,10 +107,11 @@ export function rascunhoDo(formulario: FormularioCriacao): Rascunho | null {
 }
 
 /**
- * O corpo de `POST /tarefas`, com o término sempre que há hora, ou `null` se
- * ainda não dá para salvar: o título vazio (ou só com espaços), sem
- * categoria, a data inválida, ou, sem "Dia inteiro", o início e o término
- * incompletos ou iguais.
+ * O corpo de `POST /tarefas`, com o término sempre que há hora e a duração
+ * da de dia inteiro (`null` sem ela), ou `null` se ainda não dá para salvar:
+ * o título vazio (ou só com espaços), sem categoria, a data inválida, com
+ * "Dia inteiro" a duração fora de 1 min a 23 h 59, ou, sem ele, o início e
+ * o término incompletos ou iguais.
  */
 export function dadosDaTarefa(
   formulario: FormularioCriacao,
@@ -116,7 +122,7 @@ export function dadosDaTarefa(
   if (titulo === "" || categoriaId === null || rascunho === null) {
     return null;
   }
-  if (!formulario.diaInteiro && !horarioValido(formulario)) {
+  if (!quandoValido(formulario)) {
     return null;
   }
   return {
@@ -125,6 +131,7 @@ export function dadosDaTarefa(
     data: rascunho.data,
     hora: rascunho.hora,
     horaFim: rascunho.horaFim,
+    duracaoMinutos: duracaoDoQuando(formulario),
     peso: formulario.peso,
     categoriaId,
   };

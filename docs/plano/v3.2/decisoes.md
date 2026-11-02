@@ -241,3 +241,41 @@ local em `Produtividade.ts`, como o `CEM_POR_CENTO`; o design §9 não muda.
 
 **A referência sorteia o tempo num sorteio próprio** (`SEMENTE + 55`), para os
 cenários de antes não mudarem.
+
+## Fase 56 — App: a duração na tela
+
+**Na criação, marcar "Dia inteiro" não leva a duração do horário.** No
+popover rápido, na página nova e no Agendar do backlog, a Duração aparece
+vazia, como o escopo §1 pede; só a edição de uma tarefa que já existe leva a
+duração ao marcar (14:00 – 16:30 dá 2 h 30). Sem isso, clicar às 15:30 e
+marcar "Dia inteiro" daria uma tarefa de 1 h, que entra nas horas sem o
+usuário pedir. Desmarcar com uma duração põe o término no início mais ela
+nos três formulários. O `design.md` §5.5 e §5.7 dizem isso.
+
+**Os três juntos, ao pé da letra.** Na edição, quando a hora, o término ou a
+duração mudam, o `PATCH` leva os três, também com hora (`duracaoMinutos:
+null`); o `POST` e o agendar levam sempre a `duracaoMinutos`. Assim o corpo
+é um só, como o par da fase 25. Os corpos de `PATCH` que o `termino.spec.ts`
+confere com `toEqual` ganharam o campo.
+
+**`Ocorrencia.duracao` inclui a duração da de dia inteiro.** É o ponto único
+de "quanto a tarefa dura" no app: nula só na de dia inteiro sem duração. O
+bloco que anda vindo da faixa tira dela a altura, e a atualização otimista
+leva a duração à faixa antes de a API responder. A regra mora em
+`features/mover-tarefa`, e não em `grade-horarios`, como o contrato supunha;
+a grade só lê a duração das que têm hora.
+
+**O campo de duração** (`shared/ui/CampoDuracao.tsx`) é um `group` com o
+rótulo que quem usa dá, duas caixas (horas e minutos) e o aviso "Entre 1 min
+e 23 h 59." dentro do grupo, montado com `DURACAO_MAXIMA_MINUTOS`. Uma caixa
+só preenchida vale, com a outra em zero. O campo não guarda estado: quem usa
+decide se o vazio vale e se pode salvar (`duracaoValida`).
+
+**O nome acessível da tarefa da faixa continua o título.** A duração ("·
+2 h") fica só no texto à vista, para os page objects seguirem achando a
+tarefa pelo título.
+
+**Os textos do "fora":** "Só tarefas com duração (2 sem duração fora)", na
+carga e na Análise em Horas. Os textos vazios dos gráficos em Horas
+("Nenhuma tarefa com horário neste período.") não mudaram: continuam
+verdadeiros, porque só aparecem quando nenhuma tarefa tem duração.

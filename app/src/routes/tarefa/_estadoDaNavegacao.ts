@@ -1,5 +1,6 @@
 import { Ocorrencia } from "@/entities/ocorrencia";
 import type { CamposDigitados } from "@/features/editar-tarefa";
+import { DURACAO_VAZIA, type DuracaoDigitada } from "@/shared/lib/duracao";
 
 /**
  * O estado da navegação (`location.state`) com que as páginas de tarefa são
@@ -10,7 +11,7 @@ import type { CamposDigitados } from "@/features/editar-tarefa";
  * - `ocorrencia`: a ocorrência como os detalhes a mostravam (o `Ocorrencia`
  *   que vira objeto simples no histórico);
  * - `digitado`: os campos do popover rápido ("Mais opções"), com a categoria
- *   escolhida (fase 27), se houver.
+ *   escolhida (fase 27), se houver, e a duração digitada (fase 56).
  */
 function campo(estado: unknown, nome: string): unknown {
   return typeof estado === "object" && estado !== null && nome in estado
@@ -41,14 +42,26 @@ export function ocorrenciaDoEstado(estado: unknown): Ocorrencia | null {
   }
 }
 
+/** A duração digitada (as duas caixas como texto), ou vazia se não veio assim. */
+function duracaoDoEstado(digitado: unknown): DuracaoDigitada {
+  const duracao = campo(digitado, "duracao");
+  const horas = campo(duracao, "horas");
+  const minutos = campo(duracao, "minutos");
+  return typeof horas === "string" && typeof minutos === "string"
+    ? { horas, minutos }
+    : DURACAO_VAZIA;
+}
+
 /**
  * Os campos digitados no popover rápido, ou `null` se não vieram inteiros. A
- * categoria que não veio como número fica sem escolha.
+ * categoria que não veio como número fica sem escolha, e a duração que não
+ * veio fica vazia.
  */
 export function digitadoDoEstado(estado: unknown): CamposDigitados | null {
   const digitado = campo(estado, "digitado");
   const categoria = campo(digitado, "categoriaId");
   const categoriaId = typeof categoria === "number" ? categoria : null;
+  const duracao = duracaoDoEstado(digitado);
   const [titulo, data, hora, horaFim, diaInteiro, peso, descricao] = [
     "titulo",
     "data",
@@ -69,5 +82,15 @@ export function digitadoDoEstado(estado: unknown): CamposDigitados | null {
   ) {
     return null;
   }
-  return { titulo, data, hora, horaFim, diaInteiro, categoriaId, peso, descricao };
+  return {
+    titulo,
+    data,
+    hora,
+    horaFim,
+    diaInteiro,
+    duracao,
+    categoriaId,
+    peso,
+    descricao,
+  };
 }

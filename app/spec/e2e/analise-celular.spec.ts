@@ -170,7 +170,7 @@ test.describe("a tabela no celular", () => {
     await expect(analise.coluna("Planejado")).toHaveText("Planejado");
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
-      "Todas as tarefas da semana, inclusive as futuras. Só tarefas com horário (2 de dia inteiro fora).",
+      "Todas as tarefas da semana, inclusive as futuras. Só tarefas com duração (2 sem duração fora).",
     );
     await semRolagem(page);
   });

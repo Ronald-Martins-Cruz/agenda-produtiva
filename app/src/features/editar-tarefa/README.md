@@ -2,7 +2,9 @@
 
 A página de edição (design §5.7), no molde da página "Mais opções" do
 Google: título, data, o par "Início" e "Término" (`CamposHorario`, de
-`@/entities/tarefa`, o mesmo do popover rápido) ou "Dia inteiro", repetição (atalhos e
+`@/entities/tarefa`, o mesmo do popover rápido) ou "Dia inteiro" com a Duração (`CampoDuracao`,
+fase 56: marcar a caixa numa tarefa que existe leva a duração do horário, e o `PATCH` leva a hora,
+o término e a duração juntos quando um deles mudou), repetição (atalhos e
 "Personalizar…"), categoria (`CampoCategoria`, de `@/entities/tarefa`, o mesmo
 do popover rápido; fase 27), peso e descrição, com o "×" de fechar e
 "Salvar". A mesma

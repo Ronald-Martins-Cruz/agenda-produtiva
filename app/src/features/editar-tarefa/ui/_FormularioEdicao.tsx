@@ -1,9 +1,5 @@
-import { TextAlignStart } from "lucide-react";
-
 import { CampoCategoria } from "@/entities/tarefa";
-import { DESCRICAO_MAXIMA } from "@/shared/config/constantes";
 import { Separator } from "@/shared/shadcn/separator";
-import { Textarea } from "@/shared/shadcn/textarea";
 
 import {
   dataDosAtalhos,
@@ -11,6 +7,7 @@ import {
   type FormularioEdicao,
 } from "../model";
 import { CabecalhoEdicao } from "./_CabecalhoEdicao";
+import { CampoDescricao } from "./_CampoDescricao";
 import { CampoPeso } from "./_CampoPeso";
 import { CamposQuando } from "./_CamposQuando";
 import { SemRepeticao } from "./_SemRepeticao";
@@ -25,9 +22,10 @@ type PropsFormularioEdicao = {
   falhou: boolean;
   /** A tarefa veio de um item do backlog (fase 49): não se repete. */
   doBacklog: boolean;
+  /** A tarefa já existe: marcar "Dia inteiro" leva a duração do horário (fase 56). */
+  levarDuracao: boolean;
   alterar: (campos: Partial<FormularioEdicao>) => void;
   aoMudarData: (data: string) => void;
-  aoMudarRepeticao: (escolha: EscolhaRepeticao) => void;
   aoPersonalizar: () => void;
   aoSalvar: () => void;
   aoFechar: () => void;
@@ -46,9 +44,9 @@ export function FormularioEdicao({
   podeSalvar,
   falhou,
   doBacklog,
+  levarDuracao,
   alterar,
   aoMudarData,
-  aoMudarRepeticao,
   aoPersonalizar,
   aoSalvar,
   aoFechar,
@@ -75,7 +73,12 @@ export function FormularioEdicao({
         </p>
       ) : null}
       <div className="ml-3 flex flex-col gap-4">
-        <CamposQuando formulario={formulario} aoMudarData={aoMudarData} alterar={alterar} />
+        <CamposQuando
+          formulario={formulario}
+          levarDuracao={levarDuracao}
+          aoMudarData={aoMudarData}
+          alterar={alterar}
+        />
         {doBacklog ? (
           <SemRepeticao />
         ) : (
@@ -83,7 +86,9 @@ export function FormularioEdicao({
             escolha={formulario.escolha}
             inicial={escolhaInicial}
             data={dataDosAtalhos(formulario)}
-            aoMudar={aoMudarRepeticao}
+            aoMudar={(escolha) => {
+              alterar({ escolha });
+            }}
             aoPersonalizar={aoPersonalizar}
           />
         )}
@@ -100,19 +105,12 @@ export function FormularioEdicao({
             alterar({ peso });
           }}
         />
-        <div className="flex items-start gap-4">
-          <TextAlignStart aria-hidden className="mt-2 size-5 shrink-0 text-muted-foreground" />
-          <Textarea
-            aria-label="Descrição"
-            placeholder="Adicionar descrição"
-            maxLength={DESCRICAO_MAXIMA}
-            value={formulario.descricao}
-            onChange={(evento) => {
-              alterar({ descricao: evento.target.value });
-            }}
-            className="min-h-32"
-          />
-        </div>
+        <CampoDescricao
+          descricao={formulario.descricao}
+          aoMudar={(descricao) => {
+            alterar({ descricao });
+          }}
+        />
       </div>
     </form>
   );

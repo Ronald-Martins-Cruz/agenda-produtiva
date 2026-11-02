@@ -63,7 +63,8 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
    concluída; em contorno na "Não fiz", como na grade). Sobre uma coluna de
    horários, ele tem a altura da duração da tarefa (`alturaNaColuna`: a
    inteira, também a da que atravessa a meia-noite, pega pela noite; vinda
-   da faixa, `DURACAO_PADRAO_MINUTOS`; no mínimo `MINUTOS_MINIMOS_BLOCO`);
+   da faixa, a duração que ela guardou, fase 56, e `DURACAO_PADRAO_MINUTOS`
+   só na que não tem duração; no mínimo `MINUTOS_MINIMOS_BLOCO`);
    fora dela, a altura da tarefa pega.
 3. O alvo sai de `document.elementsFromPoint(x, y)`: a primeira zona marcada
    na pilha do ponto. A hora de destino (`destinoDoArraste`, em `model/`):
@@ -90,8 +91,10 @@ As zonas de soltar levam `data-alvo-arraste` e `data-data="AAAA-MM-DD"`:
    desarma.
 5. Ao soltar: no mesmo dia e na mesma hora, nada. Senão a tarefa aparece no
    destino, com a duração que a API vai manter (`comMovimento` desenha o
-   término: a hora nova mais a duração, ou `DURACAO_PADRAO_MINUTOS` vinda da
-   faixa; na faixa, nenhum); a de série pergunta o escopo ("cancelado" a
+   término: a hora nova mais a duração, também a guardada da que vem da
+   faixa, ou `DURACAO_PADRAO_MINUTOS` vinda da faixa sem duração; na faixa,
+   nenhum término, e a duração que ela leva, que a faixa já mostra antes de
+   a API responder, fase 56); a de série pergunta o escopo ("cancelado" a
    devolve, sem API).
    O `PATCH` leva só o que mudou (`data` só quando o dia muda) e, na série,
    o `escopo` e a `dataOriginal`. Depois do sucesso: `registrar(id,

@@ -666,7 +666,7 @@ async function passo11({ analise }: Jornada): Promise<void> {
   );
   await expect(analise.coluna("Planejado")).toHaveAttribute(
     "title",
-    "Todas as tarefas da semana, inclusive as futuras. Só tarefas com horário (1 de dia inteiro fora).",
+    "Todas as tarefas da semana, inclusive as futuras. Só tarefas com duração (1 sem duração fora).",
   );
 
   // Planejado 900 min: Carreira 240 (26,67 → 27%), Saúde 660 (73,33 → 73%);

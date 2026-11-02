@@ -8,7 +8,7 @@ import type {
   AoAlternarSituacao,
   EncaixeArraste,
 } from "./_interacoes";
-import { nomeDaTarefa } from "./_textos";
+import { nomeDaTarefa, textoNaFaixa } from "./_textos";
 
 type PropsTarefaDiaInteiro = {
   ocorrencia: Ocorrencia;
@@ -21,7 +21,8 @@ type PropsTarefaDiaInteiro = {
 
 /**
  * Uma tarefa sem hora na faixa "dia inteiro": ícone e título numa linha,
- * na cor da categoria (esmaecida e riscada na concluída; em contorno na
+ * com a duração depois do título na que tem (fase 56; o nome acessível não
+ * muda), na cor da categoria (esmaecida e riscada na concluída; em contorno na
  * "Não fiz"). O ícone é o da situação (`AlternadorDaSituacao`), e o clique
  * nele a alterna sem abrir os detalhes; na Semana compacta, sem ele
  * (`semIcone`). Pressionar e arrastar a move (para
@@ -58,7 +59,7 @@ export function TarefaDiaInteiro({
       {semIcone ? null : (
         <AlternadorDaSituacao ocorrencia={ocorrencia} aoAlternar={aoAlternar} />
       )}
-      <span className="min-w-0 truncate">{ocorrencia.titulo}</span>
+      <span className="min-w-0 truncate">{textoNaFaixa(ocorrencia)}</span>
     </button>
   );
 }

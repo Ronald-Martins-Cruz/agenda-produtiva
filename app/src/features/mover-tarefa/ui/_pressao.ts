@@ -72,8 +72,8 @@ function destinoSob(pega: Pega, x: number, y: number): InicioTarefa | null {
 
 /**
  * A altura do bloco que anda: sobre uma coluna de horários, a da duração
- * (vinda da faixa, `DURACAO_PADRAO_MINUTOS`, o que a API grava); fora
- * dela, a da tarefa pega.
+ * (vinda da faixa, a que ela guardou, ou `DURACAO_PADRAO_MINUTOS` na sem
+ * duração, o que a API grava); fora dela, a da tarefa pega.
  */
 function alturaSob(pega: Pega, sob: AlvoNaTela | null): number {
   return sob?.alvo.tipo === "grade"

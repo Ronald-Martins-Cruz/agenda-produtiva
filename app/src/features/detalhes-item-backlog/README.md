@@ -22,8 +22,9 @@ ação aceita e o que ela muda é da API (fases 46 e 47).
     (`situacaoAgendamento === "atrasado"`, da API), "Não fiz e agendar de novo". Com a tarefa pendente,
     "Agendar" e "Descartar" ficam desabilitados, com o motivo do descarte embaixo. O descartado tem
     "Restaurar"; o concluído e o descartado, "Excluir". Com mudança não salva, as ações ficam desabilitadas.
-  - **"Agendar"** e **"Não fiz e agendar de novo"**: o formulário (a data, "Dia inteiro" e o par Início e
-    Término do `CamposHorario`), com "Cancelar" (volta aos detalhes) e "Salvar".
+  - **"Agendar"** e **"Não fiz e agendar de novo"**: o formulário (a data, "Dia inteiro" com a Duração do
+    `CampoDuracao`, vazia ao abrir, fase 56, e o par Início e Término do `CamposHorario`), com "Cancelar"
+    (volta aos detalhes) e "Salvar". O corpo leva a `duracaoMinutos`.
   - **"Excluir item?"**: a confirmação, com "Cancelar" e "Excluir".
 - Depois que a API aceita: `registrar(alteracaoId, acao)` (`"criar"` no agendar e no reagendar, que fecham o
   aviso aberto; `"concluirItem"` e `"excluirItem"`, que abrem o aviso de desfazer), fecha a janela e chama o

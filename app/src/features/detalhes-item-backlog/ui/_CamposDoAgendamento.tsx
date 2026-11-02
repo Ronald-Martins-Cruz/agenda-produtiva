@@ -1,11 +1,12 @@
 import { Clock } from "lucide-react";
 import { useId } from "react";
 
-import { CamposHorario } from "@/entities/tarefa";
+import { CamposHorario, comDiaInteiro } from "@/entities/tarefa";
 import { DATA_MAXIMA, DATA_MINIMA } from "@/shared/lib/data-civil";
 import { Checkbox } from "@/shared/shadcn/checkbox";
 import { Input } from "@/shared/shadcn/input";
 import { Label } from "@/shared/shadcn/label";
+import { CampoDuracao } from "@/shared/ui/CampoDuracao";
 
 import type { FormularioAgendar } from "../model";
 
@@ -16,7 +17,8 @@ type PropsCamposDoAgendamento = {
 
 /**
  * A data, o início e o término (o par de `CamposHorario`, o mesmo do popover
- * rápido, que some com "Dia inteiro") e a caixa "Dia inteiro".
+ * rápido) ou, com "Dia inteiro", a Duração (fase 56), e a caixa "Dia
+ * inteiro". Como na criação, a tarefa é nova: a Duração começa vazia.
  */
 export function CamposDoAgendamento({ formulario, alterar }: PropsCamposDoAgendamento) {
   const idDiaInteiro = useId();
@@ -36,7 +38,16 @@ export function CamposDoAgendamento({ formulario, alterar }: PropsCamposDoAgenda
             }}
             className="w-auto"
           />
-          {formulario.diaInteiro ? null : (
+          {formulario.diaInteiro ? (
+            <CampoDuracao
+              rotulo="Duração"
+              valor={formulario.duracao}
+              aoMudar={(duracao) => {
+                alterar({ duracao });
+              }}
+              vazioValido
+            />
+          ) : (
             <CamposHorario
               horario={{ hora: formulario.hora, horaFim: formulario.horaFim }}
               aoMudar={alterar}
@@ -48,7 +59,7 @@ export function CamposDoAgendamento({ formulario, alterar }: PropsCamposDoAgenda
             id={idDiaInteiro}
             checked={formulario.diaInteiro}
             onCheckedChange={(marcado) => {
-              alterar({ diaInteiro: marcado === true });
+              alterar(comDiaInteiro(formulario, marcado === true, false));
             }}
           />
           <Label htmlFor={idDiaInteiro} className="font-normal">

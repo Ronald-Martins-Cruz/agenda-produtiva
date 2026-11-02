@@ -71,12 +71,10 @@ export function EdicaoTarefa({ nome, alvo, inicial, voltar, doBacklog = false }:
         podeSalvar={dados !== null && etapa.tipo === "parado"}
         falhou={salvamento.falhou}
         doBacklog={doBacklog}
+        levarDuracao={alvo !== null}
         alterar={alterar}
         aoMudarData={(data) => {
           setFormulario((atual) => comData(atual, data));
-        }}
-        aoMudarRepeticao={(escolha) => {
-          alterar({ escolha });
         }}
         aoPersonalizar={() => {
           setPersonalizando(true);

@@ -40,7 +40,7 @@ const QUI_08 = "quinta-feira, 8 de outubro de 2026";
 const TER_11_AGO = "terça-feira, 11 de agosto de 2026";
 const QUI_25_JUN = "quinta-feira, 25 de junho de 2026";
 const DETALHE_DE_HOJE =
-  "Planejado: 10 pontos e 30 min. Horas: só tarefas com horário (1 de dia inteiro fora).";
+  "Planejado: 10 pontos e 30 min. Horas: só tarefas com duração (1 sem duração fora).";
 /** A calha das horas no compacto: `--largura-calha`, 2,75rem (72 px no largo). */
 const LARGURA_DA_CALHA = 44;
 /** O escopo v3 §3: na Semana compacta, cada coluna fica com uns 50 px. */

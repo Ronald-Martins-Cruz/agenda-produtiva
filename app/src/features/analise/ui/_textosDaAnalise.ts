@@ -63,8 +63,9 @@ export const NOME_DA_COLUNA: Record<Coluna, string> = {
 
 /**
  * O que cada coluna calcula, no hover (escopo v2 §2). Em Horas, diz também
- * que só entram as tarefas com horário, e quantas de dia inteiro ficaram de
- * fora no período.
+ * que só entram as tarefas com duração, e quantas sem duração ficaram de
+ * fora no período (o `diaInteiro` da API, que conta só as de dia inteiro sem
+ * duração, fase 53).
  */
 export function detalheDaColuna(
   coluna: Coluna,
@@ -77,8 +78,8 @@ export function detalheDaColuna(
     return base;
   }
   const fora =
-    diaInteiro > 0 ? ` (${String(diaInteiro)} de dia inteiro fora)` : "";
-  return `${base} Só tarefas com horário${fora}.`;
+    diaInteiro > 0 ? ` (${String(diaInteiro)} sem duração fora)` : "";
+  return `${base} Só tarefas com duração${fora}.`;
 }
 
 /** O detalhe do planejado da gaveta, no período da agenda (só em pontos). */

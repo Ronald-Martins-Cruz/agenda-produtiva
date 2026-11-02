@@ -37,10 +37,12 @@ export type MudancasItem = {
 /**
  * O corpo do agendar e do "Não fiz e agendar de novo" (fase 47): a data e o
  * horário da tarefa nova (`hora` e `horaFim` "HH:mm", ou os dois `null` sem
- * hora). O título, a descrição, o peso e a categoria vêm do item.
+ * hora) e a duração da de dia inteiro (fase 56; `null` sem ela e com hora).
+ * O título, a descrição, o peso e a categoria vêm do item.
  */
 export type DadosAgendamento = {
   data: DataCivil;
   hora: string | null;
   horaFim: string | null;
+  duracaoMinutos: number | null;
 };

@@ -1,25 +1,37 @@
 import { Clock } from "lucide-react";
 import { useId } from "react";
 
-import { CamposHorario } from "@/entities/tarefa";
+import { CamposHorario, comDiaInteiro } from "@/entities/tarefa";
 import { DATA_MAXIMA, DATA_MINIMA } from "@/shared/lib/data-civil";
 import { Checkbox } from "@/shared/shadcn/checkbox";
 import { Input } from "@/shared/shadcn/input";
 import { Label } from "@/shared/shadcn/label";
+import { CampoDuracao } from "@/shared/ui/CampoDuracao";
 
 import type { FormularioEdicao } from "../model";
 
 type PropsCamposQuando = {
   formulario: FormularioEdicao;
+  /**
+   * Marcar "Dia inteiro" põe na Duração a do horário (a tarefa que existe);
+   * na nova, a Duração fica como está.
+   */
+  levarDuracao: boolean;
   aoMudarData: (data: string) => void;
   alterar: (campos: Partial<FormularioEdicao>) => void;
 };
 
 /**
- * A data, o início e o término (o par de `CamposHorario`, que some com "Dia
- * inteiro") e a caixa "Dia inteiro".
+ * A data, o início e o término (o par de `CamposHorario`) ou, com "Dia
+ * inteiro", a Duração (fase 56), e a caixa "Dia inteiro", que leva a duração
+ * entre os dois (`comDiaInteiro`).
  */
-export function CamposQuando({ formulario, aoMudarData, alterar }: PropsCamposQuando) {
+export function CamposQuando({
+  formulario,
+  levarDuracao,
+  aoMudarData,
+  alterar,
+}: PropsCamposQuando) {
   const idDiaInteiro = useId();
   return (
     <div className="flex items-start gap-4">
@@ -37,7 +49,16 @@ export function CamposQuando({ formulario, aoMudarData, alterar }: PropsCamposQu
             }}
             className="w-auto"
           />
-          {formulario.diaInteiro ? null : (
+          {formulario.diaInteiro ? (
+            <CampoDuracao
+              rotulo="Duração"
+              valor={formulario.duracao}
+              aoMudar={(duracao) => {
+                alterar({ duracao });
+              }}
+              vazioValido
+            />
+          ) : (
             <CamposHorario
               horario={{ hora: formulario.hora, horaFim: formulario.horaFim }}
               aoMudar={alterar}
@@ -49,7 +70,7 @@ export function CamposQuando({ formulario, aoMudarData, alterar }: PropsCamposQu
             id={idDiaInteiro}
             checked={formulario.diaInteiro}
             onCheckedChange={(marcado) => {
-              alterar({ diaInteiro: marcado === true });
+              alterar(comDiaInteiro(formulario, marcado === true, levarDuracao));
             }}
           />
           <Label htmlFor={idDiaInteiro} className="font-normal">

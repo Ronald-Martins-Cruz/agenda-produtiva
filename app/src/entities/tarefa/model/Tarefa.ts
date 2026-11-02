@@ -18,6 +18,11 @@ export class Tarefa {
     public readonly hora: string | null,
     /** O término "HH:mm" (menor que a hora: no dia seguinte), ou `null` sem hora. */
     public readonly horaFim: string | null,
+    /**
+     * A duração da de dia inteiro, em minutos (fase 56), ou `null`: sem
+     * duração, e sempre na tarefa com hora (a duração dela é a do término).
+     */
+    public readonly duracaoMinutos: number | null,
     public readonly peso: number,
     /** A categoria ou subcategoria (obrigatória desde a fase 27). */
     public readonly categoriaId: number,
@@ -35,6 +40,7 @@ export class Tarefa {
     data,
     hora,
     horaFim,
+    duracaoMinutos,
     peso,
     categoriaId,
     concluida,
@@ -43,6 +49,7 @@ export class Tarefa {
   }: any): Tarefa {
     const horario: unknown = hora ?? null;
     const termino: unknown = horaFim ?? null;
+    const duracao: unknown = duracaoMinutos ?? null;
     const regra: unknown = repeticao ?? null;
     return new Tarefa(
       Number(id),
@@ -51,6 +58,7 @@ export class Tarefa {
       dataCivil(String(data)),
       horario === null ? null : String(horario),
       termino === null ? null : String(termino),
+      duracao === null ? null : Number(duracao),
       Number(peso),
       Number(categoriaId),
       Boolean(concluida),

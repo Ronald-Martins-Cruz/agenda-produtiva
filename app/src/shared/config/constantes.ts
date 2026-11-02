@@ -61,11 +61,17 @@ export const SEMANAS_SELETOR_DATA = 6;
 
 /**
  * Design §2 e §5.8: o término de uma tarefa com hora que não o informa
- * (criar, ou mover da faixa "dia inteiro" para a grade), em minutos depois
- * do início. A API o grava; o app só o desenha (o fantasma da criação e o do
- * arraste vindo da faixa).
+ * (criar, ou mover da faixa "dia inteiro" para a grade a que não tem
+ * duração), em minutos depois do início. A API o grava; o app só o desenha
+ * (o fantasma da criação e o do arraste vindo da faixa sem duração).
  */
 export const DURACAO_PADRAO_MINUTOS = 60;
+/**
+ * Design §2 e §9: a maior duração, em minutos (23 h 59), da tarefa de dia
+ * inteiro (fase 56) e do tempo realizado (fase 58); de 1 até ela. Repete a
+ * API (fase 53).
+ */
+export const DURACAO_MAXIMA_MINUTOS = 1439;
 /**
  * Contrato 09, renomeada na fase 24 (só no app): o bloco da tarefa com hora
  * vai do início ao término, mas nunca é mais baixo que estes minutos, para

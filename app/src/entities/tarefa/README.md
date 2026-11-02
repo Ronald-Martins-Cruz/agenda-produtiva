@@ -68,6 +68,22 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   00:00, como a API), `terminoIgualAoInicio` e `horarioValido` (as duas horas
   completas e diferentes). Nada disso grava: quem decide é a API.
 
+### "Dia inteiro" e a Duração (fase 56)
+
+- `Tarefa.duracaoMinutos: number | null` (logo depois de `horaFim`), a
+  duração da de dia inteiro; `DadosNovaTarefa.duracaoMinutos` (nula sem ela e
+  com hora) e `MudancasTarefa.duracaoMinutos?` (vai com a hora e o término,
+  os três juntos, quando qualquer um mudou).
+- Model (`model/horario.ts`, puro): `QuandoDigitado` (`HorarioDigitado` com
+  `diaInteiro` e `duracao`, a `DuracaoDigitada` de `@/shared/lib/duracao`);
+  `comDiaInteiro(quando, marcado, levarDuracao)`: marcar, com
+  `levarDuracao` (a tarefa que já existe), põe na Duração a do horário;
+  desmarcar com uma duração põe o término no início mais ela;
+  `quandoValido(quando)` (com "Dia inteiro", a duração vazia ou de 1 min a
+  23 h 59; sem ele, `horarioValido`) e `duracaoDoQuando(quando)` (a duração
+  que vai para a API, ou `null`). Os três formulários (criação, edição e
+  Agendar) os usam, com o `CampoDuracao` de `@/shared/ui/CampoDuracao`.
+
 ### O campo Categoria (fase 27)
 
 - `CampoCategoria({ categoriaId, aoMudar })`: a categoria da tarefa, no

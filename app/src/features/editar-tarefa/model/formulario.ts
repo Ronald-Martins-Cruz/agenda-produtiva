@@ -1,6 +1,7 @@
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import {
-  horarioValido,
+  duracaoDoQuando,
+  quandoValido,
   terminoPadrao,
   type InicioTarefa,
   type Repeticao,
@@ -17,6 +18,12 @@ import {
   type Agora,
   type DataCivil,
 } from "@/shared/lib/data-civil";
+import {
+  DURACAO_VAZIA,
+  duracaoDigitada,
+  mesmaDuracao,
+  type DuracaoDigitada,
+} from "@/shared/lib/duracao";
 import { horaDosMinutos } from "@/shared/lib/hora";
 
 import {
@@ -34,8 +41,10 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * Os campos da página de edição, como estão na tela: a data, a hora (o
  * "Início") e o término (`horaFim`) são o texto dos campos (podem estar
  * vazios ou incompletos enquanto o usuário digita); com `diaInteiro`, a hora
- * e o término são ignorados. A categoria (fase 27) é a da tarefa (a da
- * ocorrência, numa série), ou `null` na tarefa nova até o usuário escolher.
+ * e o término são ignorados, e vale a `duracao` (fase 56), o texto das duas
+ * caixas da Duração; sem ele, ela é ignorada. A categoria (fase 27) é a da
+ * tarefa (a da ocorrência, numa série), ou `null` na tarefa nova até o
+ * usuário escolher.
  *
  * A repetição não fica guardada: ela sai da `escolha` do seletor (ver
  * `EscolhaRepeticao`) e da data do formulário, então ir e voltar na data
@@ -49,6 +58,7 @@ export type FormularioEdicao = {
   hora: string;
   horaFim: string;
   diaInteiro: boolean;
+  duracao: DuracaoDigitada;
   categoriaId: number | null;
   peso: number;
   descricao: string;
@@ -64,6 +74,7 @@ export type CamposDigitados = Pick<
   | "hora"
   | "horaFim"
   | "diaInteiro"
+  | "duracao"
   | "categoriaId"
   | "peso"
   | "descricao"
@@ -77,6 +88,8 @@ export type DadosFormulario = {
   hora: string | null;
   /** O término; `null` sem hora. */
   horaFim: string | null;
+  /** A duração da de dia inteiro (fase 56); `null` sem ela e com hora. */
+  duracaoMinutos: number | null;
   peso: number;
   categoriaId: number;
   repeticao: Repeticao | null;
@@ -103,7 +116,7 @@ export function inicioPadrao(agora: Agora): InicioTarefa {
 /**
  * O formulário de uma tarefa que já existe. Numa série, os campos são os da
  * `ocorrencia` (que pode ter sido editada ou movida sozinha), inclusive o
- * término e a categoria; sem ela, os da série na `dataOriginal`. `horaSugerida` e o
+ * término, a duração e a categoria; sem ela, os da série na `dataOriginal`. `horaSugerida` e o
  * término dela (`terminoPadrao`) ficam nos campos de uma tarefa de dia
  * inteiro, para quando o usuário desmarcar "Dia inteiro".
  */
@@ -121,6 +134,7 @@ export function formularioDaTarefa(
     hora,
     horaFim: fonte.horaFim ?? terminoPadrao(hora),
     diaInteiro: fonte.hora === null,
+    duracao: duracaoDigitada(fonte.duracaoMinutos),
     categoriaId: fonte.categoriaId,
     peso: fonte.peso,
     descricao: fonte.descricao,
@@ -135,8 +149,9 @@ export function formularioDaTarefa(
 
 /**
  * O formulário de uma tarefa nova: o que veio digitado do popover rápido
- * ("Mais opções", com o término e a categoria), ou vazio em `inicio`, com o
- * término 1 h depois e sem categoria. Começa sem repetição.
+ * ("Mais opções", com o término, a duração e a categoria), ou vazio em
+ * `inicio`, com o término 1 h depois, sem duração e sem categoria. Começa
+ * sem repetição.
  */
 export function formularioNovo(
   digitado: CamposDigitados | null,
@@ -154,6 +169,7 @@ export function formularioNovo(
     hora,
     horaFim: terminoPadrao(hora),
     diaInteiro: inicio.hora === null,
+    duracao: DURACAO_VAZIA,
     categoriaId: null,
     peso: PESO_PADRAO,
     descricao: "",
@@ -223,8 +239,9 @@ export function repeticaoAoSalvar(
 
 /**
  * O que a tarefa vai ter ao salvar, ou `null` se ainda não dá: o título
- * vazio (ou só com espaços), sem categoria, a data inválida ou, sem "Dia
- * inteiro", o início e o término incompletos ou iguais.
+ * vazio (ou só com espaços), sem categoria, a data inválida, com "Dia
+ * inteiro" a duração fora de 1 min a 23 h 59, ou, sem ele, o início e o
+ * término incompletos ou iguais.
  */
 export function dadosDoFormulario(
   formulario: FormularioEdicao,
@@ -235,7 +252,7 @@ export function dadosDoFormulario(
     titulo === "" ||
     categoriaId === null ||
     !ehDataCivil(data) ||
-    (!diaInteiro && !horarioValido(formulario))
+    !quandoValido(formulario)
   ) {
     return null;
   }
@@ -245,6 +262,7 @@ export function dadosDoFormulario(
     data,
     hora: diaInteiro ? null : hora,
     horaFim: diaInteiro ? null : horaFim,
+    duracaoMinutos: duracaoDoQuando(formulario),
     peso: formulario.peso,
     categoriaId,
     repeticao: repeticaoDoFormulario(formulario),
@@ -253,7 +271,8 @@ export function dadosDoFormulario(
 
 /**
  * Algo na tela mudou desde que a página abriu (é o que perguntar ao sair
- * protege). Com "Dia inteiro", a hora e o término dos campos não contam.
+ * protege). Com "Dia inteiro", a hora e o término dos campos não contam, e a
+ * duração conta; sem ele, ela não conta.
  */
 export function formularioMudou(
   inicial: FormularioEdicao,
@@ -265,6 +284,7 @@ export function formularioMudou(
     inicial.diaInteiro === atual.diaInteiro,
     atual.diaInteiro || inicial.hora === atual.hora,
     atual.diaInteiro || inicial.horaFim === atual.horaFim,
+    !atual.diaInteiro || mesmaDuracao(inicial.duracao, atual.duracao),
     inicial.categoriaId === atual.categoriaId,
     inicial.peso === atual.peso,
     inicial.descricao === atual.descricao,

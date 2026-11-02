@@ -12,10 +12,10 @@ const MINUTOS_NO_DIA = 24 * 60;
 export type Movimento = { ocorrencia: Ocorrencia; destino: InicioTarefa };
 
 /**
- * Os minutos que a ocorrência ocupa ao chegar à grade: a duração dela, ou,
- * vinda da faixa "dia inteiro", `DURACAO_PADRAO_MINUTOS`. É o que a API
- * grava ao mover (handoff 21); aqui serve só para desenhar o fantasma e a
- * atualização otimista.
+ * Os minutos que a ocorrência ocupa ao chegar à grade: a duração dela (a da
+ * de dia inteiro, que ela guardou na faixa, fase 56), ou, vinda da faixa sem
+ * duração, `DURACAO_PADRAO_MINUTOS`. É o que a API grava ao mover (handoffs
+ * 21 e 53); aqui serve só para desenhar o fantasma e a atualização otimista.
  */
 function duracaoNaGrade(ocorrencia: Ocorrencia): number {
   return ocorrencia.duracao ?? DURACAO_PADRAO_MINUTOS;
@@ -65,6 +65,8 @@ export function comMovimento(
           destino.data,
           destino.hora,
           terminoNoDestino(atual, destino.hora),
+          // Na faixa, a duração que ela leva (a API a guarda); na grade, nenhuma.
+          destino.hora === null ? atual.duracao : null,
           atual.titulo,
           atual.descricao,
           atual.peso,

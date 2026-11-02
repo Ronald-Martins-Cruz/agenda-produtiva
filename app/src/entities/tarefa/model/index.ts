@@ -8,13 +8,16 @@ export type {
 export { Tarefa } from "./Tarefa";
 export {
   atravessaMeiaNoite,
+  comDiaInteiro,
   comInicio,
   duracaoDoHorario,
+  duracaoDoQuando,
   horarioValido,
+  quandoValido,
   terminoIgualAoInicio,
   terminoPadrao,
 } from "./horario";
-export type { HorarioDigitado } from "./horario";
+export type { HorarioDigitado, QuandoDigitado } from "./horario";
 export { ESCOPOS } from "./tipos";
 export type {
   AlvoOcorrencia,

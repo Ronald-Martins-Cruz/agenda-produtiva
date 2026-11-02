@@ -8,6 +8,7 @@ import {
 
 import type { PontoDeArraste } from "./arrastar";
 import { CampoCategoria } from "./CampoCategoria";
+import { CampoDuracao } from "./CampoDuracao";
 import { Casca } from "./Casca";
 import type { CorDaPaleta } from "./PaginaCategorias";
 import { lerTokenDaCategoria } from "./cor";
@@ -473,6 +474,8 @@ export class DialogoItemBacklog {
   readonly diaInteiro: Locator;
   readonly inicio: Locator;
   readonly termino: Locator;
+  /** A duração, com "Dia inteiro" (fase 56). */
+  readonly duracao: CampoDuracao;
   readonly salvarAgendamento: Locator;
   readonly cancelarAgendamento: Locator;
   /** A confirmação de "Excluir". */
@@ -514,6 +517,7 @@ export class DialogoItemBacklog {
     });
     this.inicio = this.formulario.getByLabel("Início", { exact: true });
     this.termino = this.formulario.getByLabel("Término", { exact: true });
+    this.duracao = new CampoDuracao(this.formulario, "Duração");
     this.salvarAgendamento = botao(this.formulario, "Salvar");
     this.cancelarAgendamento = botao(this.formulario, "Cancelar");
     this.confirmacao = page.getByRole("dialog", { name: NOME_DA_EXCLUSAO, exact: true });

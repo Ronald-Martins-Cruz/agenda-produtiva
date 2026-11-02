@@ -21,7 +21,8 @@ clique fora e Fechar fecham.
     de outubro · 14:00 – 16:30", ou "· 23:00 – 07:00 (dia seguinte)" quando
     atravessa a meia-noite, pelo `textoDoHorario` de `@/entities/tarefa`; a
     data é a do início, também aberta pela parte da manhã; com o ano só se
-    não for o de hoje), a repetição em
+    não for o de hoje; na de dia inteiro com duração, "terça-feira, 6 de
+    outubro · 2 h", fase 56), a repetição em
     texto (`descreverRepeticao`, com a regra lida de `GET /tarefas/:id` só
     nas repetidas), a categoria pelo caminho ("Saúde › Sono", ou "Saúde" na
     tarefa direto na categoria; a arquivada também, sem marca), com o

@@ -1,4 +1,5 @@
 import type { Ocorrencia } from "@/entities/ocorrencia";
+import { textoDaDuracao } from "@/shared/lib/duracao";
 
 import { MINUTOS_NA_HORA, type BlocoAgrupado } from "../model";
 
@@ -22,6 +23,18 @@ export function nomeDaTarefa(ocorrencia: Ocorrencia): string {
   ]
     .filter((parte): parte is string => parte !== null)
     .join(", ");
+}
+
+/**
+ * O texto da tarefa na faixa "dia inteiro": o título e, na que tem duração
+ * (fase 56), ela depois dele, no formato da Análise ("Estudar · 2 h",
+ * "Ler · 45 min").
+ */
+export function textoNaFaixa(ocorrencia: Ocorrencia): string {
+  const { titulo, duracaoMinutos } = ocorrencia;
+  return duracaoMinutos === null
+    ? titulo
+    : `${titulo} · ${textoDaDuracao(duracaoMinutos)}`;
 }
 
 /**

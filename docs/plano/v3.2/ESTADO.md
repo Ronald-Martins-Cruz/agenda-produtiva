@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 55 (vaga 1), 56 (vaga 2) · **Vagas:** 3 livre
-**Última atualização:** 02/11/2026 · **Último commit integrado:** `46d0050` (fase 53)
+**Em andamento:** 56 (vaga 2), 57 (vaga 1) · **Vagas:** 3 livre
+**Última atualização:** 02/11/2026 · **Último commit integrado:** `b4e6b42` (fase 55)
 
 ---
 
@@ -41,9 +41,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | --- | -------------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
 | 53  | [API: a duração na tarefa de dia inteiro](fases/53-api-duracao-dia-inteiro.md)         | —          | ✅ concluída | —    | `46d0050` | [53](handoffs/53-api-duracao-dia-inteiro.md) |
 | 54  | [API: as metas, modelo e cadastro](fases/54-api-metas-cadastro.md)                     | —          | ✅ concluída | —    | `05fbd81` | [54](handoffs/54-api-metas-cadastro.md) |
-| 55  | [API: o tempo realizado](fases/55-api-tempo-realizado.md)                              | 53         | 🔄 em andamento | 1    | —      | —       |
+| 55  | [API: o tempo realizado](fases/55-api-tempo-realizado.md)                              | 53         | ✅ concluída | —    | `b4e6b42` | [55](handoffs/55-api-tempo-realizado.md) |
 | 56  | [App: a duração na tela](fases/56-duracao-na-tela.md)                                  | 53         | 🔄 em andamento | 2    | —      | —       |
-| 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | ⬜ a fazer | —    | —      | —       |
+| 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | 🔄 em andamento | 1    | —      | —       |
 | 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | ⬜ a fazer | —    | —      | —       |
 | 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | ⬜ a fazer | —    | —      | —       |
 | 60  | [App: o painel "Metas da semana"](fases/60-painel-metas-da-semana.md)                  | 57         | ⬜ a fazer | —    | —      | —       |
@@ -88,7 +88,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 55   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 57   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 56   |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -120,6 +120,12 @@ foi resolvido, a partir do relatório do subcoordenador)*
 
 - **O `tarefaAgendada` e o histórico do item do backlog não trazem a
   duração** (fase 53): o contrato não pedia. Fazer só se o uso pedir.
+- **A soma das categorias da Análise só fecha com o painel em milésimos**
+  (fase 55, para a 58): somar os `pontos.concluido` de três casas em ponto
+  flutuante não dá o `pontosConcluidos`. Some `Math.round(v × 1000)`.
+- **O scratchpad é o mesmo em todas as vagas** (fase 55): o log de E2E de
+  uma vaga recebeu linhas de outra. Os construtores devem pôr o número da
+  fase no nome dos arquivos.
 
 Vêm da v3.1 e das versões anteriores e continuam valendo, copiadas na
 montagem deste plano.

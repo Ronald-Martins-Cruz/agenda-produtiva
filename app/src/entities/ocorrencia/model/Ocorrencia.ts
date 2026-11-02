@@ -14,7 +14,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * é `null` na avulsa; `data` é o dia em que ela está; `hora` é "HH:mm" ou
  * `null` (dia inteiro); `horaFim` é o término "HH:mm", que existe só com a
  * hora, e menor que ela quer dizer no dia seguinte (23:00 – 07:00).
- * `categoriaId` é a categoria (ou subcategoria) que dá a cor à tarefa
+ * `duracaoMinutos` é a duração da de dia inteiro (fase 56), ou `null` (sem
+ * duração, e sempre com hora). `categoriaId` é a categoria (ou subcategoria) que dá a cor à tarefa
  * (fase 28): a da edição "Esta tarefa", se houver; senão, a da tarefa. Toda
  * tarefa tem uma (fase 27). `naoFeita` é o "Não fiz" (fase 33): a tarefa
  * fechada sem ser feita, que nunca vem junto com `concluida` (a API garante).
@@ -32,6 +33,7 @@ export class Ocorrencia {
     public readonly data: DataCivil,
     public readonly hora: string | null,
     public readonly horaFim: string | null,
+    public readonly duracaoMinutos: number | null,
     public readonly titulo: string,
     public readonly descricao: string,
     public readonly peso: number,
@@ -65,13 +67,17 @@ export class Ocorrencia {
   }
 
   /**
-   * Quantos minutos vão do início ao término (de 1 a 1439; a que atravessa a
-   * meia-noite conta até o término do dia seguinte), ou `null` sem hora ou
-   * sem término. Só para desenhar: quem grava o término é a API.
+   * Quantos minutos a tarefa dura: do início ao término (de 1 a 1439; a que
+   * atravessa a meia-noite conta até o término do dia seguinte), ou, na de
+   * dia inteiro, a duração dela (fase 56); `null` na de dia inteiro sem
+   * duração. Só para desenhar: quem grava o término e a duração é a API.
    */
   get duracao(): number | null {
     const inicio = this.minutos;
-    if (inicio === null || this.horaFim === null) {
+    if (inicio === null) {
+      return this.duracaoMinutos;
+    }
+    if (this.horaFim === null) {
       return null;
     }
     return (minutosDaHora(this.horaFim) - inicio + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
@@ -84,6 +90,7 @@ export class Ocorrencia {
     data,
     hora,
     horaFim,
+    duracaoMinutos,
     titulo,
     descricao,
     peso,
@@ -96,12 +103,14 @@ export class Ocorrencia {
     const original: unknown = dataOriginal ?? null;
     const horario: unknown = hora ?? null;
     const termino: unknown = horaFim ?? null;
+    const duracao: unknown = duracaoMinutos ?? null;
     return new Ocorrencia(
       Number(tarefaId),
       original === null ? null : dataCivil(String(original)),
       dataCivil(String(data)),
       horario === null ? null : String(horario),
       termino === null ? null : String(termino),
+      duracao === null ? null : Number(duracao),
       String(titulo),
       String(descricao ?? ""),
       Number(peso),

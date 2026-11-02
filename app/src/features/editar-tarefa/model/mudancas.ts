@@ -31,10 +31,12 @@ function repeticaoVai(
 
 /**
  * O corpo do `PATCH`: só os campos que mudaram de `inicial` para `atual`
- * (emenda da fase 05). `data` só quando a data mudou; a `hora` e o
- * `horaFim` juntos quando qualquer um dos dois mudou (handoff 21: só o
- * término, com "seguintes" ou "todas", juntaria a hora da série ao término
- * novo; no dia inteiro, os dois nulos); a `categoriaId` só quando mudou
+ * (emenda da fase 05). `data` só quando a data mudou; a `hora`, o
+ * `horaFim` e a `duracaoMinutos` os três juntos quando qualquer um mudou
+ * (handoff 21: só o término, com "seguintes" ou "todas", juntaria a hora da
+ * série ao término novo; handoff 53: só a duração juntaria a hora da série à
+ * duração, e a API a recusa; no dia inteiro, a hora e o término nulos, com
+ * a duração; com hora, a duração nula); a `categoriaId` só quando mudou
  * (fase 27: a que não vai, em "seguintes" e "todas", é a da série); e a
  * `repeticao` como diz `repeticaoVai`. Vazio quando nada mudou, e aí não há o que salvar.
  * `regraDaSerie`: a repetição mostrada é a regra da série, que a API anda
@@ -55,9 +57,14 @@ export function mudancasEntre(
   if (atual.data !== inicial.data) {
     mudancas.data = atual.data;
   }
-  if (atual.hora !== inicial.hora || atual.horaFim !== inicial.horaFim) {
+  if (
+    atual.hora !== inicial.hora ||
+    atual.horaFim !== inicial.horaFim ||
+    atual.duracaoMinutos !== inicial.duracaoMinutos
+  ) {
     mudancas.hora = atual.hora;
     mudancas.horaFim = atual.horaFim;
+    mudancas.duracaoMinutos = atual.duracaoMinutos;
   }
   if (atual.peso !== inicial.peso) {
     mudancas.peso = atual.peso;

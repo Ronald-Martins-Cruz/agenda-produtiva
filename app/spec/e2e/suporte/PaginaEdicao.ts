@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { CampoCategoria, CATEGORIA_PADRAO_DOS_TESTES } from "./CampoCategoria";
+import { CampoDuracao } from "./CampoDuracao";
 import { AVISO_DO_TERMINO, TEXTO_DIA_SEGUINTE } from "./PopoverCriacao";
 
 /** O texto da opção do seletor de repetição que abre o diálogo "Repetição personalizada". */
@@ -16,7 +17,8 @@ export const NAO_SE_REPETE = "Não se repete";
  * - no topo, "Fechar" (o ×), o "Título" e "Salvar";
  * - "Data" (`AAAA-MM-DD`), "Início" e "Término" (`HH:mm`; somem com "Dia
  *   inteiro", com "(dia seguinte)" e o aviso do término igual ao início, como
- *   no popover rápido) e a caixa "Dia inteiro";
+ *   no popover rápido) e a caixa "Dia inteiro"; com ela, a "Duração"
+ *   (`CampoDuracao`, fase 56);
  * - "Repetição": um seletor cujas opções são os textos dos atalhos, na ordem
  *   do design §3 ("Não se repete", "Diariamente", "Semanal: cada
  *   terça-feira"… "Personalizar…"); o valor de cada opção é o próprio texto,
@@ -39,6 +41,8 @@ export class PaginaEdicao {
   readonly diaSeguinte: Locator;
   readonly avisoDoTermino: Locator;
   readonly diaInteiro: Locator;
+  /** A duração da de dia inteiro (fase 56). */
+  readonly duracao: CampoDuracao;
   readonly repeticao: Locator;
   readonly categoria: CampoCategoria;
   readonly peso: Locator;
@@ -62,6 +66,7 @@ export class PaginaEdicao {
       name: "Dia inteiro",
       exact: true,
     });
+    this.duracao = new CampoDuracao(this.pagina, "Duração");
     this.repeticao = this.pagina.getByRole("combobox", {
       name: "Repetição",
       exact: true,

@@ -17,7 +17,7 @@ import { entrar } from "./suporte/sessao";
 //   FAR (arquivada) 5, 0, "—": Aparência 5, 0, "—"
 //   Saúde 9, 9, 100%: (geral) 2; Atividade física 3; Sono 4
 //   Total 114, 59 de 89 (66%), o painel da mesma semana
-// Em horas (2 de dia inteiro fora: Atualizar o currículo e Exames):
+// Em horas (2 sem duração fora, de dia inteiro: Atualizar o currículo e Exames):
 //   Carreira 22 h 30, 11 h 30 de 18 h (63%); (geral) 1 h, 1 h, 100%;
 //   Faculdade 7 h 30, 2 h 30, 50%; FAR 1 h, 0 min, "—"; Saúde (geral)
 //   0 min, 0 min, "—"; Atividade física 45 min; Total 25 h 45, 13 h 45 de
@@ -195,7 +195,7 @@ test.describe("a tabela sem números", () => {
 });
 
 test.describe("Pontos e Horas", () => {
-  test("em Horas, só as tarefas com horário entram, e o detalhe diz quantas de dia inteiro ficaram fora", async ({
+  test("em Horas, só as tarefas com duração entram, e o detalhe diz quantas sem duração ficaram fora", async ({
     page,
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
@@ -218,11 +218,11 @@ test.describe("Pontos e Horas", () => {
     await analise.esperarValores("Total", ["25 h 45", "13 h 45", "67%"]);
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
-      "Todas as tarefas da semana, inclusive as futuras. Só tarefas com horário (2 de dia inteiro fora).",
+      "Todas as tarefas da semana, inclusive as futuras. Só tarefas com duração (2 sem duração fora).",
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'. Só tarefas com horário (2 de dia inteiro fora).",
+      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'. Só tarefas com duração (2 sem duração fora).",
     );
     // O alternador fica fora da URL, e trocar de período não o desfaz.
     await casca.esperarCaminho(SEMANA_DE_HOJE);

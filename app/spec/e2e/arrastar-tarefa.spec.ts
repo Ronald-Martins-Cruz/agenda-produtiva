@@ -578,7 +578,8 @@ test.describe("duração: faixa \"dia inteiro\"", () => {
     await expect(naFaixa).toHaveAccessibleName("Escrever o relatorio");
     await expect(grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio")).toHaveCount(0);
 
-    // O ponteiro cai no trecho das 11:00 (4 px abaixo das 11:05).
+    // O ponteiro cai no trecho das 11:00 (4 px abaixo das 11:05). O bloco que
+    // anda tem a duração guardada na faixa (2 h 30, fase 56).
     await arrastar(page, grade.pega(naFaixa), await grade.noHorario(SEG_22_JUN, minutos(11, 5)), {
       antesDeSoltar: async () => {
         await expect(grade.fantasmaDoArraste).toHaveAccessibleName(
@@ -586,15 +587,14 @@ test.describe("duração: faixa \"dia inteiro\"", () => {
         );
         expect(
           await grade.minutosDaAltura(grade.fantasmaDoArraste, SEG_22_JUN),
-        ).toBeCloseTo(60, 0);
+        ).toBeCloseTo(150, 0);
       },
     });
     const deVolta = grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio");
     await expect(deVolta).toHaveAccessibleName("Escrever o relatorio, 11:00");
 
     // Fase 53: a faixa guarda a duração (2 h 30, de 14:00 a 16:30), e a API
-    // põe o término na hora mais ela. O bloco que anda, que ainda não a
-    // conhece, tem 1 h (a tela é da fase 56).
+    // põe o término na hora mais ela.
     await page.reload();
     await expect(deVolta).toHaveAccessibleName("Escrever o relatorio, 11:00");
     expect(await grade.minutosDaAltura(deVolta, SEG_22_JUN)).toBeCloseTo(150, 0);

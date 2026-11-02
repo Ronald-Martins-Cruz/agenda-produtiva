@@ -65,7 +65,7 @@ dia está em "Para depois" (§12).
 | data | obrigatória, data civil (sem fuso) |
 | hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
 | término | `HH:mm`; **existe se e só se há hora**, e diferente dela. Menor que a hora quer dizer **no dia seguinte** (23:00 – 07:00). Sem informar, a hora + `DURACAO_PADRAO_MINUTOS` (23:30 → 00:30) |
-| duração | opcional, **só na de dia inteiro** (v3.2, fase 53): de 1 min a 23 h 59, em minutos. Vazia, a tarefa fica fora das horas. Na tarefa com hora, a duração é a do término (abaixo) |
+| duração | opcional, **só na de dia inteiro** (v3.2, fase 53): de 1 min a 23 h 59, em minutos. Vazia, a tarefa fica fora das horas. Na tarefa com hora, a duração é a do término (abaixo). Na tela, o campo Duração, no lugar do Início e do Término (§5.5, fase 56) |
 | peso | inteiro de **1 a 10**, padrão **5** |
 | categoria | **obrigatória**, sem padrão: uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
@@ -333,9 +333,9 @@ fiz" conta no período e não aparece no dia dela.
     da Análise (§5.11: "5 h 30", "45 min"), e um ponto é "1 pt". O dia em
     que nenhuma tarefa tem duração (só as de dia inteiro sem duração) mostra
     só os pontos ("3 pts"), e o dia sem tarefa não mostra nada. O hover diz o que a carga soma: "Planejado: 12
-    pontos e 5 h. Horas: só tarefas com horário (2 de dia inteiro fora).",
-    sem o parêntese quando nenhuma é de dia inteiro, e sem a segunda frase
-    quando nenhuma tem horário. Quando não cabe numa linha ao lado do nome
+    pontos e 5 h. Horas: só tarefas com duração (2 sem duração fora).",
+    sem o parêntese quando todas têm duração, e sem a segunda frase
+    quando nenhuma tem (fase 56). Quando não cabe numa linha ao lado do nome
     do dia (a Semana numa tela comum de notebook, com a gaveta aberta),
     quebra em duas: os
     pontos em cima e as horas embaixo, sem cobrir o nome nem o número. Nunca
@@ -523,7 +523,10 @@ painel principal. Trocar de tela não a remonta.
 
 ### 5.3 Visões Dia e Semana
 
-Faixa "dia inteiro" no topo, para as tarefas sem hora. Ela cresce até
+Faixa "dia inteiro" no topo, para as tarefas sem hora. A que tem duração
+(§2) a mostra depois do título, no formato da Análise (§5.11): "Estudar ·
+2 h", "Ler · 45 min" (fase 56); o nome acessível continua o título, e na
+Semana compacta o texto é cortado pela largura, como o título. Ela cresce até
 `LINHAS_FAIXA_RECOLHIDA` linhas; num dia com mais, mostra as primeiras e
 "+N mais", que expande a faixa inteira (e um botão na calha a recolhe), como a
 Semana do Google. Grade de 00 h a 24 h. A tarefa com hora é um bloco do
@@ -637,7 +640,8 @@ o período Mês (§5.11).
 ### 5.5 Criar
 
 Clicar num horário vazio ou na faixa "dia inteiro" (Dia e Semana) abre o
-**popover rápido**: título, data, **Início** e **Término** ou "dia inteiro",
+**popover rápido**: título, data, **Início** e **Término** ou "dia inteiro"
+com a **Duração**,
 **categoria**, peso (padrão 5), descrição, "Mais opções" e "Salvar". "Mais
 opções" leva à página de edição com o que já foi digitado, o término e a
 categoria incluídos. O clique na
@@ -662,6 +666,16 @@ sem abrir outra criação no horário tocado.
   diferente do início." diz por quê. Nada disso é regra que grava: é o
   formulário, e quem decide o que vale é a API (§2).
 - O `POST` leva o término sempre que há hora.
+- **Duração** (fase 56): com "Dia inteiro", no lugar do Início e do Término,
+  duas caixas, horas e minutos, que começam vazias. Vazia, a tarefa fica fora
+  das horas (§2); preenchida, vai de 1 min a 23 h 59
+  (`DURACAO_MAXIMA_MINUTOS`), e fora disso "Salvar" fica desabilitado, com o
+  aviso "Entre 1 min e 23 h 59.". Só uma das caixas preenchida vale com a
+  outra em zero ("2" nas horas é 2 h). Na criação, marcar "Dia inteiro" não
+  leva a duração do horário (a tarefa é nova, e o campo aparece vazio);
+  desmarcar com uma duração põe o término no início mais ela. O `POST` leva a
+  `duracaoMinutos` (nula sem ela e com hora), e "Mais opções" leva a duração
+  digitada.
 - **Categoria**, obrigatória e sem padrão: o campo começa vazio, com
   "Escolha a categoria", e "Salvar" fica desabilitado sem ela, como sem
   título. É uma caixa de combinação: o clique abre a lista das categorias e
@@ -688,7 +702,8 @@ categoria, a linha "Do backlog · entrou em 06/09/2026", com o dia em que o
 item entrou. O horário é o intervalo,
 "terça-feira, 6 de outubro · 14:00 – 16:30", com "(dia seguinte)" quando
 atravessa a meia-noite ("quarta-feira, 24 de junho · 23:00 – 07:00 (dia
-seguinte)"); sem hora, só a data. Aberta pela parte da manhã (§5.3), é a
+seguinte)"); sem hora, a data e a duração, na de dia inteiro que tem uma
+("terça-feira, 6 de outubro · 2 h", fase 56), ou só a data. Aberta pela parte da manhã (§5.3), é a
 mesma tarefa, com o mesmo texto: a data é a do início. As ações são marcar
 como concluída (ou desmarcar), o "Não fiz", editar (abre a página) e
 excluir. Embaixo, a pendente e a concluída têm **"Não fiz"** ao lado do botão
@@ -712,7 +727,18 @@ não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
   numa repetida oferece os três escopos. O `PATCH` leva a hora e o término
   **juntos** quando qualquer um dos dois mudou, para o que a tela mostra ser o
   que fica: só o término, em "Esta e as seguintes" ou "Todas", juntaria a
-  hora da série ao término novo. Levar ao dia inteiro manda os dois nulos.
+  hora da série ao término novo. Levar ao dia inteiro manda os dois nulos,
+  com a duração (abaixo).
+- A **Duração** da de dia inteiro é o campo do popover rápido (§5.5), e a
+  página abre com a da ocorrência (fase 56). Marcar "Dia inteiro" numa
+  tarefa que já existe põe nela a duração do horário (14:00 – 16:30 dá 2 h
+  30), e desmarcar põe o término no início mais a duração (a sem duração
+  volta com 1 h depois do início sugerido, como antes). O `PATCH` leva a
+  hora, o término e a `duracaoMinutos` **os três juntos** quando qualquer um
+  mudou (com hora, a duração nula; no dia inteiro, a hora e o término
+  nulos): só a duração, em "Esta e as seguintes" ou "Todas", juntaria a hora
+  da série a ela, e a API a recusaria. Numa repetida, mudar só a duração
+  oferece os três escopos, como o término.
 - Os atalhos são refeitos quando a data muda, e o atalho escolhido acompanha
   a data, como no Google: "Semanal: cada terça-feira" com a data numa quinta
   vira "cada quinta-feira". Uma regra do Personalizar mantém a estrutura,
@@ -741,8 +767,9 @@ não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
   `categoriaId` quando ela mudou: com "Esta e as seguintes" e "Todas", a que
   não vai é a da série.
 - Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva (mudar só
-  o término ou a categoria também conta; com "Dia inteiro", o início e o
-  término dos campos não contam) pergunta se descarta.
+  o término, a duração ou a categoria também conta; com "Dia inteiro", o
+  início e o término dos campos não contam, e sem ele, a duração) pergunta se
+  descarta.
 - Depois de salvar, volta à visão de onde veio, na data da tarefa.
 - No celular (412 px), a página, o diálogo de escopo, o Personalizar e o
   "descartar" cabem na largura, sem rolagem horizontal, e a lista da
@@ -760,10 +787,11 @@ não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
   término na hora mais a duração guardada (09:00 – 11:30), ou 1 h
   (`DURACAO_PADRAO_MINUTOS`) na que não tem duração. A API completa o
   término e a duração: o arraste manda só a hora (ou `hora: null`). O bloco
-  que anda tem a altura da duração (da faixa, a de
-  `DURACAO_PADRAO_MINUTOS`), e o solto fica no destino com ela enquanto a API
-  responde: a tarefa de 22:00 a 01:00 arrastada para 23:00 vai até 02:00, nas
-  duas colunas. Na tarefa que atravessa a meia-noite, o arraste começa pela
+  que anda tem a altura da duração (vindo da faixa, a que ela guardou, ou a
+  de `DURACAO_PADRAO_MINUTOS` na que não tem duração, fase 56), e o solto
+  fica no destino com ela enquanto a API responde: a tarefa de 22:00 a 01:00
+  arrastada para 23:00 vai até 02:00, nas duas colunas, e a de 2 h 30 levada
+  à faixa já mostra "· 2 h 30". Na tarefa que atravessa a meia-noite, o arraste começa pela
   parte do dia do início; a manhã, no dia seguinte, não se arrasta (o ponteiro
   sobre ela é o de clique): pressioná-la, andar e soltar, em qualquer lugar,
   não move nada nem abre a criação, e o clique abre os detalhes. O bloco
@@ -918,13 +946,13 @@ as marcas do eixo caírem em horas cheias).
   conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não
   fiz'." ("do mês", "do
   ano", "do período" nos outros). Em Horas, cada detalhe ganha "Só tarefas
-  com horário (2 de dia inteiro fora)." (sem o parêntese quando nenhuma é de
-  dia inteiro). O cumprimento de cada linha tem no hover o concluído sobre o
+  com duração (2 sem duração fora)." (sem o parêntese quando todas têm
+  duração; fase 56). O cumprimento de cada linha tem no hover o concluído sobre o
   que conta: "50 de 80 pontos", "11 h 30 de 18 h"; quando nada conta,
   "Nenhuma tarefa conta neste período".
 - **As durações**, em Horas: "12 h 30" (os minutos com dois dígitos: "1 h
   05"), "12 h" na hora cheia, "45 min" abaixo de uma hora e "0 min" quando
-  nenhuma tarefa com horário entra.
+  nenhuma tarefa com duração entra.
 - **O cumprimento:** "62%", ou "—" quando nada conta.
 - **Sem tarefa no período:** "Nenhuma tarefa neste período.", sem gráficos e
   sem tabela. Se a carga falha, "Não foi possível carregar a Análise.", sem
@@ -1092,8 +1120,9 @@ quadro como o do Trello, onde espera o que se quer fazer sem saber quando.
     "Excluir". Esc, o clique fora e "Fechar" fecham. Se a API recusa uma
     ação, o aviso ("Não foi possível agendar o item.") fica na janela.
 - **"Agendar"** troca os detalhes pelo formulário ("Agendar"): a data (hoje,
-  ao abrir), "Dia inteiro" (marcado) e, sem ele, o Início e o Término do
-  popover rápido (§5.5), com as mesmas validações; "Cancelar" volta aos
+  ao abrir), "Dia inteiro" (marcado) com a Duração, vazia (fase 56), e, sem
+  ele, o Início e o Término do popover rápido (§5.5), com as mesmas
+  validações; "Cancelar" volta aos
   detalhes. "Salvar" cria a tarefa ligada (o título, a descrição, o peso e a
   categoria do item), fecha, e o cartão ganha a marca. Não tem aviso de
   desfazer, como criar uma tarefa (§5.9), e fecha o aviso aberto.
@@ -1613,7 +1642,7 @@ iguais, e a API é a autoridade.
 | Nome | Valor | De onde vem |
 |---|---|---|
 | `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
-| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade a de dia inteiro sem duração; com duração, o término é a hora mais ela, v3.2); no app, é o término que o formulário põe com o início (§5.5: o clique na grade, 15:40 → 15:30 – 16:30, e o "Dia inteiro" desmarcado) e o do fantasma da criação enquanto o término está incompleto, e a altura do arraste vindo da faixa (§5.8) |
+| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade a de dia inteiro sem duração; com duração, o término é a hora mais ela, v3.2); no app, é o término que o formulário põe com o início (§5.5: o clique na grade, 15:40 → 15:30 – 16:30, e o "Dia inteiro" desmarcado) e o do fantasma da criação enquanto o término está incompleto, e a altura do arraste vindo da faixa da que não tem duração (§5.8; a com duração anda com ela, fase 56) |
 | `DURACAO_MAXIMA_MINUTOS` | 1439 | §2, a maior duração da de dia inteiro (23 h 59, um minuto a menos que o dia, o maior término possível de uma tarefa com hora); de 1 a ela. Na API desde a fase 53; a fase 55 a usa no tempo realizado e a 56 a repete no app, no campo de duração |
 | `TITULO_MAXIMO` | 200 | §2 |
 | `DESCRICAO_MAXIMA` | 8000 | §2 |

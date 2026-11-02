@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { CampoCategoria, CATEGORIA_PADRAO_DOS_TESTES } from "./CampoCategoria";
+import { CampoDuracao } from "./CampoDuracao";
 
 /** O que aparece ao lado do término que atravessa a meia-noite. */
 export const TEXTO_DIA_SEGUINTE = "(dia seguinte)";
@@ -12,7 +13,8 @@ export const AVISO_DO_TERMINO = "O término precisa ser diferente do início.";
  * num horário vazio (Dia e Semana) ou na faixa "dia inteiro": os campos
  * "Título", "Data" (`AAAA-MM-DD`, campo de data), "Início" e "Término"
  * (`HH:mm`, campos de hora; somem com "Dia inteiro"), a caixa "Dia inteiro",
- * "Categoria" (`CampoCategoria`, fase 27), "Peso" (1 a 10) e "Descrição", e o
+ * a "Duração" (`CampoDuracao`, só com "Dia inteiro", fase 56), "Categoria"
+ * (`CampoCategoria`, fase 27), "Peso" (1 a 10) e "Descrição", e o
  * botão "Salvar". Ao lado do término, "(dia seguinte)" quando ele atravessa a
  * meia-noite; embaixo, o aviso do término igual ao início. No compacto (o
  * celular), é a folha que sobe pela base, com o mesmo nome e os mesmos campos.
@@ -26,6 +28,8 @@ export class PopoverCriacao {
   readonly diaSeguinte: Locator;
   readonly avisoDoTermino: Locator;
   readonly diaInteiro: Locator;
+  /** A duração da de dia inteiro (fase 56). */
+  readonly duracao: CampoDuracao;
   readonly categoria: CampoCategoria;
   readonly peso: Locator;
   readonly descricao: Locator;
@@ -46,6 +50,7 @@ export class PopoverCriacao {
       name: "Dia inteiro",
       exact: true,
     });
+    this.duracao = new CampoDuracao(this.dialogo, "Duração");
     this.categoria = new CampoCategoria(page, this.dialogo);
     this.peso = this.dialogo.getByRole("combobox", { name: "Peso", exact: true });
     this.descricao = this.dialogo.getByRole("textbox", {

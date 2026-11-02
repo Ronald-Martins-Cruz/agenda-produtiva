@@ -22,7 +22,7 @@ import { entrar } from "./suporte/sessao";
 //   dom 04: A (5, concluída)                -> 100% (antes de hoje)
 //   seg 05: B (3, pendente)                 -> 0%   (antes de hoje)
 //   ter 06: C (8, dia inteiro, concluída) e D (2, 14:00 - 14:30)
-//                                           -> "10 pts · 30 min" (1 de dia inteiro fora)
+//                                           -> "10 pts · 30 min" (1 sem duração fora)
 //   qua 07: E (5, dia inteiro, adiantada)   -> "5 pts"
 //   qui 08: F (10, dia inteiro, pendente)   -> "10 pts"
 //   sex 09 e sáb 10: nada                   -> nada
@@ -100,7 +100,7 @@ test.describe("na Semana de hoje", () => {
     );
     await expect(planejado(TER_06)).toHaveAttribute(
       "title",
-      "Planejado: 10 pontos e 30 min. Horas: só tarefas com horário (1 de dia inteiro fora).",
+      "Planejado: 10 pontos e 30 min. Horas: só tarefas com duração (1 sem duração fora).",
     );
     await expect(produtividade.doDia(coluna(TER_06))).toHaveCount(0);
 
@@ -141,17 +141,17 @@ test.describe("na Semana de hoje", () => {
       [
         TER_06,
         "12 pts · 5 h",
-        "Planejado: 12 pontos e 5 h. Horas: só tarefas com horário (2 de dia inteiro fora).",
+        "Planejado: 12 pontos e 5 h. Horas: só tarefas com duração (2 sem duração fora).",
       ],
       [
         QUA_07,
         "1 pt · 45 min",
-        "Planejado: 1 ponto e 45 min. Horas: só tarefas com horário.",
+        "Planejado: 1 ponto e 45 min. Horas: só tarefas com duração.",
       ],
       [
         QUI_08,
         "12 pts · 5 h 30",
-        "Planejado: 12 pontos e 5 h 30. Horas: só tarefas com horário (1 de dia inteiro fora).",
+        "Planejado: 12 pontos e 5 h 30. Horas: só tarefas com duração (1 sem duração fora).",
       ],
       [SEX_09, "3 pts", "Planejado: 3 pontos."],
       [SAB_10, "1 pt", "Planejado: 1 ponto."],
@@ -181,7 +181,7 @@ test.describe("depois de uma alteração", () => {
     await expect(quinta).toHaveAccessibleName("Planejado do dia: 15 pts · 1 h");
     await expect(quinta).toHaveAttribute(
       "title",
-      "Planejado: 15 pontos e 1 h. Horas: só tarefas com horário (1 de dia inteiro fora).",
+      "Planejado: 15 pontos e 1 h. Horas: só tarefas com duração (1 sem duração fora).",
     );
 
     await grade.tarefa(grade.coluna(QUI_08), "Revisão do carro").click();
@@ -304,7 +304,7 @@ test.describe("cabe no cabeçalho estreito", () => {
     }
     await expect(planejado).toHaveAttribute(
       "title",
-      "Planejado: 10 pontos e 30 min. Horas: só tarefas com horário (1 de dia inteiro fora).",
+      "Planejado: 10 pontos e 30 min. Horas: só tarefas com duração (1 sem duração fora).",
     );
   });
 });

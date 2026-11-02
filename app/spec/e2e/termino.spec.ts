@@ -234,6 +234,7 @@ test.describe("o término numa ocorrência de série", () => {
     expect((await patch).postDataJSON()).toEqual({
       hora: "08:00",
       horaFim: "09:15",
+      duracaoMinutos: null,
       escopo: "esta",
       dataOriginal: "2026-10-14",
     });
@@ -268,6 +269,7 @@ test.describe("o término numa ocorrência de série", () => {
     expect((await patch).postDataJSON()).toEqual({
       hora: "08:00",
       horaFim: "09:15",
+      duracaoMinutos: null,
       escopo: "todas",
       dataOriginal: "2026-10-14",
     });
@@ -336,7 +338,11 @@ test.describe("o término numa avulsa, na página de edição", () => {
 
     const patch = proximoPatch(page);
     await edicao.salvar.click();
-    expect((await patch).postDataJSON()).toEqual({ hora: "14:00", horaFim: "16:30" });
+    expect((await patch).postDataJSON()).toEqual({
+      hora: "14:00",
+      horaFim: "16:30",
+      duracaoMinutos: null,
+    });
     await casca.esperarCaminho("/semana/2026/10/6");
     const tarefa = grade.tarefa(grade.coluna(TER_06), "D");
     await expect(tarefa).toHaveAccessibleName("D, 14:00");
@@ -371,7 +377,11 @@ test.describe("o término numa avulsa, na página de edição", () => {
 
     const patch = proximoPatch(page);
     await edicao.salvar.click();
-    expect((await patch).postDataJSON()).toEqual({ hora: "22:00", horaFim: "01:30" });
+    expect((await patch).postDataJSON()).toEqual({
+      hora: "22:00",
+      horaFim: "01:30",
+      duracaoMinutos: null,
+    });
     await casca.esperarCaminho("/semana/2026/10/8");
     await expect(grade.tarefa(grade.coluna(QUI_08), "F")).toHaveCount(1);
     await expect(grade.tarefa(grade.coluna(SEX_09), "F")).toHaveCount(1);
@@ -385,7 +395,11 @@ test.describe("o término numa avulsa, na página de edição", () => {
     await edicao.diaInteiro.check();
     const patch = proximoPatch(page);
     await edicao.salvar.click();
-    expect((await patch).postDataJSON()).toEqual({ hora: null, horaFim: null });
+    expect((await patch).postDataJSON()).toEqual({
+      hora: null,
+      horaFim: null,
+      duracaoMinutos: 30,
+    });
     await casca.esperarCaminho("/semana/2026/10/6");
     await expect(grade.tarefa(grade.diaInteiro(TER_06), "D")).toHaveAccessibleName("D");
   });

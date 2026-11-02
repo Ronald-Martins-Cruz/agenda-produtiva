@@ -1,7 +1,8 @@
 # grade-horarios
 
 O corpo das visões Dia e Semana (design §5.3): a faixa "dia inteiro" com as
-tarefas sem hora e a grade de 00:00 a 24:00 com as tarefas com hora, cada uma
+tarefas sem hora (a com duração a mostra depois do título, "Estudar · 2 h",
+`textoNaFaixa`, fase 56; o nome acessível continua o título) e a grade de 00:00 a 24:00 com as tarefas com hora, cada uma
 do início ao término, lado a lado quando os blocos se cruzam, a linha da hora
 atual e a rolagem inicial perto dela. A grade só desenha o que vem de
 `GET /ocorrencias` (pelo `useOcorrencias` de `@/entities/ocorrencia`): não

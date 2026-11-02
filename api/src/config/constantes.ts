@@ -17,9 +17,16 @@ export const DESCRICAO_MAXIMA = 8000;
 
 /**
  * Design 2: o termino de uma tarefa com hora que nao o informa (criar, ou
- * mover do dia inteiro para a grade) e a hora mais 1 h.
+ * mover para a grade a de dia inteiro sem duracao) e a hora mais 1 h. A de
+ * dia inteiro com duracao (fase 53) volta a grade com a hora mais ela.
  */
 export const DURACAO_PADRAO_MINUTOS = 60;
+/**
+ * Design 2: a maior duracao da de dia inteiro (fase 53), 23 h 59, um minuto a
+ * menos que o dia (o maior termino possivel de uma tarefa com hora). Ela vai
+ * de 1 a esta.
+ */
+export const DURACAO_MAXIMA_MINUTOS = 1439;
 
 /** Design 3, Personalizar: "a cada N" vai de 1 a 99. */
 export const INTERVALO_REPETICAO_MAXIMO = 99;

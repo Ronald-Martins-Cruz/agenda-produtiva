@@ -61,6 +61,9 @@ a conta nova. A tela é da fase 58.
    diário e responde o `alteracaoId`. `null` volta ao planejado. Recusa (422)
    a tarefa sem duração (sem hora e sem `duracaoMinutos`), a não concluída e
    os minutos fora de 1 a 1439.
+   *(Emenda depois da fase 53.)* O 1439 é o `DURACAO_MAXIMA_MINUTOS` de
+   `api/src/config/constantes.ts` (design §9), que a 53 criou para a duração:
+   use-o no validador, sem uma cópia local.
 4. **O que apaga o tempo, na mesma alteração:** desmarcar a conclusão,
    marcar "Não fiz" numa concluída e uma edição que deixa a tarefa (ou a
    ocorrência) sem duração. Mudar a duração planejada mantém o tempo, e a

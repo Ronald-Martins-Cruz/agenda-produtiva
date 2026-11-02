@@ -57,7 +57,7 @@ type Mudancas = Omit<DadosEditarTarefa, "escopo" | "dataOriginal" | "repeticao">
 /** Os campos de uma tarefa que nao sao data nem repeticao. */
 type CamposTarefa = Pick<
   DadosTarefa,
-  "titulo" | "descricao" | "hora" | "horaFim" | "peso" | "categoriaId"
+  "titulo" | "descricao" | "hora" | "horaFim" | "duracaoMinutos" | "peso" | "categoriaId"
 >;
 
 /** Como a conclusao ou o "Nao fiz" (fase 33) se grava, na avulsa e na ocorrencia. */
@@ -67,7 +67,7 @@ type GravacaoDaMarca = {
 };
 
 /** O horario de quem ainda nao existe: a criacao parte dele. */
-const SEM_HORARIO: Horario = { hora: null, horaFim: null };
+const SEM_HORARIO: Horario = { hora: null, horaFim: null, duracaoMinutos: null };
 
 /** Um pedido de "seguintes" ou "todas" sobre a ocorrencia `dataOriginal`. */
 type PedidoNaSerie = {
@@ -96,8 +96,9 @@ export class GestorTarefa {
 
   async criar(usuarioId: number, corpoBruto: unknown): Promise<ResultadoTarefa> {
     const dados = this.validadorTarefa.criar(corpoBruto);
-    // Design 2: sem `horaFim`, o termino e a hora mais o padrao.
-    const { hora, horaFim } = resolverHorario(SEM_HORARIO, SEM_HORARIO, dados);
+    // Design 2: sem `horaFim`, o termino e a hora mais o padrao; a duracao
+    // so vale sem hora (fase 53).
+    const { hora, horaFim, duracaoMinutos } = resolverHorario(SEM_HORARIO, SEM_HORARIO, dados);
     // Design 3: a data da serie e a primeira ocorrencia, ajustada a regra.
     const data = dados.repeticao
       ? this.inicioDaSerie(dados.repeticao, dados.data)
@@ -123,6 +124,7 @@ export class GestorTarefa {
                 data,
                 hora,
                 horaFim,
+                duracaoMinutos,
                 peso: dados.peso,
                 categoriaId: dados.categoriaId,
                 repeticao: dados.repeticao,
@@ -890,22 +892,24 @@ export class GestorTarefa {
   }
 
   /**
-   * Os campos de `base` com as mudancas. A hora e o termino seguem
-   * `resolverHorario` (`hora: null` e uma alteracao valida, o dia inteiro; so
-   * `undefined` significa "nao enviado"), e a hora nova sem termino mantem a
-   * duracao de `duracaoDe`. Responde 422 para um horario que nao vale.
+   * Os campos de `base` com as mudancas. A hora, o termino e a duracao da de
+   * dia inteiro seguem `resolverHorario` (`hora: null` e uma alteracao valida,
+   * o dia inteiro; so `undefined` significa "nao enviado"): a hora nova sem
+   * termino, e o dia inteiro sem `duracaoMinutos`, mantem a duracao de
+   * `duracaoDe` (fase 53). Responde 422 para um horario que nao vale.
    */
   private comMudancas(
     base: CamposTarefa,
     mudancas: Mudancas,
     duracaoDe: Horario = base,
   ): CamposTarefa {
-    const { hora, horaFim } = resolverHorario(base, duracaoDe, mudancas);
+    const { hora, horaFim, duracaoMinutos } = resolverHorario(base, duracaoDe, mudancas);
     return {
       titulo: mudancas.titulo ?? base.titulo,
       descricao: mudancas.descricao ?? base.descricao,
       hora,
       horaFim,
+      duracaoMinutos,
       peso: mudancas.peso ?? base.peso,
       categoriaId: mudancas.categoriaId ?? base.categoriaId,
     };
@@ -917,6 +921,7 @@ export class GestorTarefa {
       descricao: tarefa.descricao,
       hora: tarefa.hora,
       horaFim: tarefa.horaFim,
+      duracaoMinutos: tarefa.duracaoMinutos,
       peso: tarefa.peso,
       categoriaId: tarefa.categoriaId,
     };
@@ -1039,6 +1044,7 @@ export class GestorTarefa {
       data: tarefa.data,
       hora: tarefa.hora,
       horaFim: tarefa.horaFim,
+      duracaoMinutos: tarefa.duracaoMinutos,
       peso: tarefa.peso,
       categoriaId: tarefa.categoriaId,
       repeticao: tarefa.repeticao,

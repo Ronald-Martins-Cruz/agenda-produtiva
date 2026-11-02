@@ -114,6 +114,28 @@ describe("Analise", () => {
       ]);
     });
 
+    it("a de dia inteiro com duracao entra nas horas, e o dia inteiro conta so a sem duracao", () => {
+      // Fase 53: Concursos, 2 h na terca (concluida) e 1 h 30 na quinta
+      // (futura); Faculdade sem duracao na segunda.
+      const estudos = [
+        o("2026-10-06", CONCURSOS, 3, true, 120),
+        o("2026-10-08", CONCURSOS, 2, false, 90),
+        o("2026-10-05", FACULDADE, 4, true),
+      ];
+
+      const analise = analisar(estudos, arvore(), de, ate, hoje);
+
+      expect(analise.total).toEqual({
+        pontos: n(9, 7, 7, 100),
+        minutos: n(210, 120, 120, 100),
+        diaInteiro: 1,
+      });
+      expect(analise.categorias[0]?.subcategorias.map((s) => [s.nome, s.minutos, s.diaInteiro])).toEqual([
+        ["Concursos", n(210, 120, 120, 100), 0],
+        ["Faculdade", SEM_HORAS, 1],
+      ]);
+    });
+
     it("a noite de sabado nao entra na semana seguinte, onde fica a manha", () => {
       const analise = analisar(sono, arvore(), d("2026-10-11"), d("2026-10-17"), hoje);
 

@@ -340,6 +340,51 @@ describe("GestorBacklog", () => {
       expect(await tarefasDoItem(meu.id)).toEqual([]);
     });
 
+    it("a de dia inteiro leva a duracaoMinutos do corpo, e sem ela a duracao e nula", async () => {
+      const comDuracao = await criarItem("Estudar 2 h");
+      const semDuracao = await criarItem("Estudar quando der");
+
+      const resultado = await criarGestor().agendar(
+        usuario,
+        { id: String(comDuracao.id) },
+        { data: "2026-10-26", duracaoMinutos: 120 },
+      );
+      const { tarefa } = await criarGestor().agendar(
+        usuario,
+        { id: String(semDuracao.id) },
+        { data: "2026-10-26" },
+      );
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ hora: null, horaFim: null, duracaoMinutos: 120, itemBacklogId: comDuracao.id }),
+      );
+      expect(tarefa).toEqual(expect.objectContaining({ hora: null, duracaoMinutos: null }));
+      const { rows } = await exigirPool().query<{ duracao_minutos: number | null }>(
+        "select duracao_minutos from tarefa where id = $1",
+        [resultado.tarefa.id],
+      );
+      expect(rows).toEqual([{ duracao_minutos: 120 }]);
+    });
+
+    it("recusa com 422 a duracao com hora e fora de 1 a 1439, sem criar nada", async () => {
+      const item = await criarItem("Duracao invalida");
+      const antes = await quantasAlteracoes();
+
+      const casos: [unknown, string][] = [
+        [{ data: "2026-10-25", hora: "10:00", duracaoMinutos: 60 }, "duracaoMinutos: duracaoMinutos so existe sem hora"],
+        [{ data: "2026-10-25", duracaoMinutos: 0 }, "duracaoMinutos: duracaoMinutos deve ser maior que zero"],
+        [{ data: "2026-10-25", duracaoMinutos: 1440 }, "duracaoMinutos: duracaoMinutos deve ser no maximo 1439"],
+      ];
+      for (const [corpo, mensagem] of casos) {
+        const promessa = criarGestor().agendar(usuario, { id: String(item.id) }, corpo);
+
+        await expect(promessa).rejects.toBeInstanceOf(EntradaInvalidaException);
+        await expect(promessa).rejects.toThrow(mensagem);
+      }
+      expect(await tarefasDoItem(item.id)).toEqual([]);
+      expect(await quantasAlteracoes()).toBe(antes);
+    });
+
     it("recusa com 422 a data, o horario e o peso como a criacao da tarefa", async () => {
       const item = await criarItem("Corpo invalido");
       const antes = await quantasAlteracoes();
@@ -552,6 +597,22 @@ describe("GestorBacklog", () => {
           tarefaAgendada: expect.objectContaining({ id: resultado.tarefa.id }) as unknown,
           ultimaNaoFeita: { data: "2026-10-19" },
         }),
+      );
+    });
+
+    it("a nova de dia inteiro leva a duracaoMinutos do corpo", async () => {
+      const item = await criarItem("Atrasado com duracao");
+      await ligarTarefa(item.id, "2026-10-19");
+
+      const resultado = await criarGestor().reagendarAtrasada(
+        usuario,
+        { id: String(item.id) },
+        { hoje },
+        { data: "2026-10-27", duracaoMinutos: 90 },
+      );
+
+      expect(resultado.tarefa).toEqual(
+        expect.objectContaining({ data: "2026-10-27", hora: null, duracaoMinutos: 90 }),
       );
     });
 

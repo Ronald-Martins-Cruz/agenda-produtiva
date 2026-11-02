@@ -36,6 +36,7 @@ type LinhaTarefa = {
   data: string;
   hora: string | null;
   horaFim: string | null;
+  duracaoMinutos: number | null;
   peso: number;
   categoriaId: string | number;
   regra: string | null;
@@ -57,6 +58,7 @@ type LinhaExcecao = {
   data: string | null;
   hora: string | null;
   horaFim: string | null;
+  duracaoMinutos: number | null;
   peso: number | null;
   categoriaId: string | number | null;
 };
@@ -72,6 +74,7 @@ const COLUNAS_TAREFA = `
   data,
   to_char(hora, 'HH24:MI') as hora,
   to_char(hora_fim, 'HH24:MI') as "horaFim",
+  duracao_minutos as "duracaoMinutos",
   peso,
   categoria_id as "categoriaId",
   regra,
@@ -95,6 +98,7 @@ const COLUNAS_EXCECAO = `
   o.data,
   to_char(o.hora, 'HH24:MI') as hora,
   to_char(o.hora_fim, 'HH24:MI') as "horaFim",
+  o.duracao_minutos as "duracaoMinutos",
   o.peso,
   o.categoria_id as "categoriaId"
 `;
@@ -174,8 +178,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
         `
           insert into tarefa
             (usuario_id, titulo, descricao, data, hora, hora_fim, peso, categoria_id, regra,
-             criado_em, atualizado_em, item_backlog_id)
-          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11)
+             criado_em, atualizado_em, item_backlog_id, duracao_minutos)
+          values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $11, $12)
           returning ${COLUNAS_TAREFA}
         `,
         [
@@ -190,6 +194,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           this.regraDe(dados),
           agora,
           itemBacklogId ?? null,
+          dados.duracaoMinutos,
         ],
       );
 
@@ -237,7 +242,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
               peso = $8,
               categoria_id = $9,
               regra = $10,
-              atualizado_em = $11
+              atualizado_em = $11,
+              duracao_minutos = $12
           where id = $1 and usuario_id = $2
           returning ${COLUNAS_TAREFA}
         `,
@@ -253,6 +259,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           dados.categoriaId,
           this.regraDe(dados),
           agora,
+          dados.duracaoMinutos,
         ],
       );
 
@@ -485,6 +492,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
                 data = null,
                 hora = null,
                 hora_fim = null,
+                duracao_minutos = null,
                 peso = null,
                 categoria_id = null
         `,
@@ -528,8 +536,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
         `
           insert into ocorrencia
             (tarefa_id, data_original, editada, titulo, descricao, data, hora, hora_fim, peso,
-             categoria_id)
-          select t.id, $3, true, $4, $5, $6, $7, $8, $9, $10 from tarefa t
+             categoria_id, duracao_minutos)
+          select t.id, $3, true, $4, $5, $6, $7, $8, $9, $10, $11 from tarefa t
           where t.id = $2 and t.usuario_id = $1
           on conflict (tarefa_id, data_original) do update
             set editada = true,
@@ -538,6 +546,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
                 data = excluded.data,
                 hora = excluded.hora,
                 hora_fim = excluded.hora_fim,
+                duracao_minutos = excluded.duracao_minutos,
                 peso = excluded.peso,
                 categoria_id = excluded.categoria_id
         `,
@@ -552,6 +561,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           edicao.horaFim,
           edicao.peso,
           edicao.categoriaId,
+          edicao.duracaoMinutos,
         ],
       );
     } catch (error) {
@@ -753,6 +763,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       data: dataCivil(linha.data),
       hora: linha.hora,
       horaFim: linha.horaFim,
+      duracaoMinutos: linha.duracaoMinutos,
       peso: linha.peso,
       categoriaId: Number(linha.categoriaId),
       concluidaEm: linha.concluidaEm,
@@ -785,6 +796,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
             data: dataCivil(data),
             hora: linha.hora,
             horaFim: linha.horaFim,
+            duracaoMinutos: linha.duracaoMinutos,
             peso,
             categoriaId: Number(categoriaId),
           }

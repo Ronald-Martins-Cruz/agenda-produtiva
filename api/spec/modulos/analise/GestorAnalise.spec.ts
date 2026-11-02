@@ -38,6 +38,8 @@ const ATIVIDADE_FISICA = 4;
 const FAR = 6;
 const APARENCIA = 7;
 const HABILIDADES_SOCIAIS = 8;
+const CARREIRA = 9;
+const CONCURSOS = 11;
 /** "Saude" do usuario 2. */
 const CATEGORIA_DE_OUTRO_USUARIO = 13;
 
@@ -48,6 +50,11 @@ const n = (planejado: number, concluido: number, contam: number, cumprimento: nu
   cumprimento,
 });
 const SEM_HORAS = n(0, 0, 0, null);
+
+// Fase 53: a semana de dom 02 a sab 08/05/2027, hoje terca, 04/05, sem nada na
+// massa. Na terca, 2 h de Concursos sem hora (concluida) e Saude sem hora nem
+// duracao; na quarta, Concursos das 09:00 as 10:30 (futura).
+const semanaDaDuracao = { de: "2027-05-02", ate: "2027-05-08", hoje: "2027-05-04" };
 
 describe("GestorAnalise", () => {
   let pool: Pool | undefined;
@@ -97,6 +104,41 @@ describe("GestorAnalise", () => {
 
     const relogio: Relogio = { agora: () => new Date("2026-10-06T12:00:00.000Z") };
     return new GestorCategoria(new RepositorioCategoriaEmBDR(pool), new ValidadorCategoria(), relogio);
+  }
+
+  let semanaDaDuracaoCriada: Promise<void> | undefined;
+
+  /** Cria uma vez so, pela API, as tarefas de `semanaDaDuracao`. */
+  function prepararSemanaDaDuracao(): Promise<void> {
+    semanaDaDuracaoCriada ??= (async () => {
+      if (!pool) {
+        throw new Error("Pool PostgreSQL nao inicializado");
+      }
+      const tarefas = new GestorTarefa(
+        new RepositorioTarefaEmBDR(pool),
+        new RepositorioCategoriaEmBDR(pool),
+        new ValidadorTarefa(),
+        { agora: () => new Date("2027-05-04T12:00:00.000Z") },
+      );
+      const estudar = await tarefas.criar(usuario, {
+        titulo: "Estudar",
+        data: "2027-05-04",
+        duracaoMinutos: 120,
+        peso: 3,
+        categoriaId: CONCURSOS,
+      });
+      await tarefas.definirConclusao(usuario, { id: String(estudar.tarefa.id) }, { concluida: true });
+      await tarefas.criar(usuario, { titulo: "Ler", data: "2027-05-04", peso: 2, categoriaId: SAUDE });
+      await tarefas.criar(usuario, {
+        titulo: "Simulado",
+        data: "2027-05-05",
+        hora: "09:00",
+        horaFim: "10:30",
+        peso: 4,
+        categoriaId: CONCURSOS,
+      });
+    })();
+    return semanaDaDuracaoCriada;
   }
 
   async function mensagensDe(promessa: Promise<unknown>): Promise<string[]> {
@@ -257,6 +299,22 @@ describe("GestorAnalise", () => {
       }
     });
 
+    it("a de dia inteiro com duracao entra nas horas, e o dia inteiro conta so a sem duracao", async () => {
+      await prepararSemanaDaDuracao();
+
+      const analise = await criarGestor().doPeriodo(usuario, semanaDaDuracao);
+
+      expect(analise.total).toEqual({
+        pontos: n(9, 3, 5, 60),
+        minutos: n(210, 120, 120, 100),
+        diaInteiro: 1,
+      });
+      expect(analise.categorias.map((c) => [c.nome, c.pontos, c.minutos, c.diaInteiro])).toEqual([
+        ["Carreira", n(7, 3, 3, 100), n(210, 120, 120, 100), 0],
+        ["Saúde", n(2, 0, 2, 0), SEM_HORAS, 1],
+      ]);
+    });
+
     it("responde 422 com as mensagens do periodo da produtividade", async () => {
       const erro = await mensagensDe(
         criarGestor().doPeriodo(usuario, { de: "2026-10-10", ate: "2026-10-04" }),
@@ -310,6 +368,25 @@ describe("GestorAnalise", () => {
         ["2026-10-11", "2026-10-17", []],
         ["2026-10-18", "2026-10-24", []],
         ["2026-10-25", "2026-10-31", []],
+      ]);
+    });
+
+    it("a concluida de dia inteiro com duracao da os minutos dela, no dia dela", async () => {
+      await prepararSemanaDaDuracao();
+
+      const fatias = await criarGestor().dasFatias(usuario, {
+        de: semanaDaDuracao.de,
+        ate: semanaDaDuracao.ate,
+      });
+
+      expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
+        ["2027-05-02", []],
+        ["2027-05-03", []],
+        ["2027-05-04", [{ id: CARREIRA, pontos: 3, minutos: 120 }]],
+        ["2027-05-05", []],
+        ["2027-05-06", []],
+        ["2027-05-07", []],
+        ["2027-05-08", []],
       ]);
     });
 
@@ -398,6 +475,28 @@ describe("GestorAnalise", () => {
         diaInteiro: dias.reduce((soma, dia) => soma + dia.diaInteiro, 0),
       }).toEqual({ pontos: 114, minutos: total.minutos.planejado, diaInteiro: total.diaInteiro });
       expect(total.pontos.planejado).toBe(114);
+    });
+
+    it("poe a de dia inteiro com duracao nos minutos do dia dela, conta so a sem duracao no dia inteiro e soma o planejado da Analise", async () => {
+      await prepararSemanaDaDuracao();
+      const periodo = { de: semanaDaDuracao.de, ate: semanaDaDuracao.ate };
+
+      const dias = await criarGestor().dosDias(usuario, periodo);
+      const { total } = await criarGestor().doPeriodo(usuario, semanaDaDuracao);
+
+      expect(dias).toEqual([
+        { data: "2027-05-04", pontos: 5, minutos: 120, diaInteiro: 1 },
+        { data: "2027-05-05", pontos: 4, minutos: 90, diaInteiro: 0 },
+      ]);
+      expect({
+        pontos: dias.reduce((soma, dia) => soma + dia.pontos, 0),
+        minutos: dias.reduce((soma, dia) => soma + dia.minutos, 0),
+        diaInteiro: dias.reduce((soma, dia) => soma + dia.diaInteiro, 0),
+      }).toEqual({
+        pontos: total.pontos.planejado,
+        minutos: total.minutos.planejado,
+        diaInteiro: total.diaInteiro,
+      });
     });
 
     it("responde 422 com as mensagens do periodo, sem pedir o hoje", async () => {

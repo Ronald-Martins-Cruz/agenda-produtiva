@@ -563,7 +563,7 @@ test.describe("duração", () => {
 });
 
 test.describe("duração: faixa \"dia inteiro\"", () => {
-  test("da grade para a faixa tira a hora e o término, e da faixa para a grade a tarefa ganha 1 h", async ({
+  test("da grade para a faixa tira a hora e o término, e da faixa para a grade a tarefa volta com a duração que tinha", async ({
     page,
   }) => {
     await entrar(page, "/semana/2026/6/21");
@@ -592,12 +592,15 @@ test.describe("duração: faixa \"dia inteiro\"", () => {
     const deVolta = grade.tarefa(grade.coluna(SEG_22_JUN), "Escrever o relatorio");
     await expect(deVolta).toHaveAccessibleName("Escrever o relatorio, 11:00");
 
+    // Fase 53: a faixa guarda a duração (2 h 30, de 14:00 a 16:30), e a API
+    // põe o término na hora mais ela. O bloco que anda, que ainda não a
+    // conhece, tem 1 h (a tela é da fase 56).
     await page.reload();
     await expect(deVolta).toHaveAccessibleName("Escrever o relatorio, 11:00");
-    expect(await grade.minutosDaAltura(deVolta, SEG_22_JUN)).toBeCloseTo(60, 0);
+    expect(await grade.minutosDaAltura(deVolta, SEG_22_JUN)).toBeCloseTo(150, 0);
     expect(await grade.linhasDoTexto(deVolta)).toEqual([
       "Escrever o relatorio",
-      "11:00 – 12:00",
+      "11:00 – 13:30",
     ]);
   });
 });

@@ -52,14 +52,19 @@ export function arvore(
 
 export const d = (texto: string): DataCivil => dataCivil(texto);
 
-/** Uma ocorrencia de dia inteiro, ou com `horario` "HH:mm-HH:mm". */
+/**
+ * Uma ocorrencia de dia inteiro, com `horario` "HH:mm-HH:mm", ou de dia
+ * inteiro com a duracao em minutos (fase 53), quando `horario` e um numero.
+ */
 export function o(
   data: string,
   categoriaId: number,
   peso: number,
   concluida: boolean,
-  horario?: string,
+  horario?: string | number,
 ): OcorrenciaDaAnalise {
-  const [hora = null, horaFim = null] = horario?.split("-") ?? [];
-  return { data: d(data), categoriaId, peso, concluida, naoFeita: false, hora, horaFim };
+  const duracaoMinutos = typeof horario === "number" ? horario : null;
+  const [hora = null, horaFim = null] =
+    typeof horario === "string" ? horario.split("-") : [];
+  return { data: d(data), categoriaId, peso, concluida, naoFeita: false, hora, horaFim, duracaoMinutos };
 }

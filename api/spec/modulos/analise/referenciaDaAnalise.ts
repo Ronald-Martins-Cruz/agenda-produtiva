@@ -1,8 +1,10 @@
+import { type Pool } from "pg";
 import {
   FATIA_DIARIA_MAXIMA_DIAS,
   FATIA_SEMANAL_MAXIMA_DIAS,
 } from "../../../src/config/constantes.js";
 import { type Cenario, gerarCenario } from "../produtividade/cenariosAleatorios.js";
+import { type ExcecaoGerada, type TarefaGerada } from "../produtividade/massaGerada.js";
 import { expandirIngenuo, indiceDe, textoDe } from "../produtividade/referenciaIngenua.js";
 
 /**
@@ -10,7 +12,8 @@ import { expandirIngenuo, indiceDe, textoDe } from "../produtividade/referenciaI
  * da produtividade (fase 06), cada tarefa e cada editada com uma categoria da
  * lista inicial e um horario (atravessando a meia-noite ou nao), e a arvore
  * mexida (uma subcategoria movida, uma categoria arquivada). A conta e a do
- * escopo v2 2 ao pe da letra, um dia por vez.
+ * escopo v2 2 ao pe da letra, um dia por vez. Desde a fase 53, metade das de
+ * dia inteiro tem duracao, que entra nas horas (`gravarDuracoes`).
  */
 
 /** A lista inicial (fase 20): cada subcategoria e a categoria dela. */
@@ -33,7 +36,14 @@ const NOMES = Object.keys(LISTA_INICIAL);
 const CATEGORIAS = NOMES.filter((nome) => LISTA_INICIAL[nome] === null);
 const SUBCATEGORIAS = NOMES.filter((nome) => LISTA_INICIAL[nome] !== null);
 
-export type CenarioDaAnalise = Cenario & {
+/** Fase 53: a duracao da de dia inteiro, numa tarefa ou numa editada. */
+type ComDuracao = { duracaoMinutos?: number | null };
+
+export type CenarioDaAnalise = Omit<Cenario, "tarefas" | "excecoes"> & {
+  tarefas: (TarefaGerada & ComDuracao)[];
+  excecoes: (Omit<ExcecaoGerada, "edicao"> & {
+    edicao: (NonNullable<ExcecaoGerada["edicao"]> & ComDuracao) | null;
+  })[];
   /** Subcategoria movida para outra categoria, se houver. */
   movida: { subcategoria: string; para: string } | null;
   /** Categoria arquivada (com as subcategorias), se houver. */
@@ -56,12 +66,16 @@ export function gerarCenarioDaAnalise(
   const umDe = (lista: string[]): string => lista[inteiro(0, lista.length - 1)] ?? "";
   const hhmm = (minutos: number) =>
     `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
-  const horario = (): { hora: string | null; horaFim: string | null } => {
-    if (chance(0.25)) return { hora: null, horaFim: null };
+  const horario = (): { hora: string | null; horaFim: string | null; duracaoMinutos: number | null } => {
+    if (chance(0.25)) {
+      // Fase 53: metade das de dia inteiro com duracao, de 1 a 1439 min.
+      const duracaoMinutos = chance(0.5) ? inteiro(1, MINUTOS_NO_DIA - 1) : null;
+      return { hora: null, horaFim: null, duracaoMinutos };
+    }
     const inicio = inteiro(0, MINUTOS_NO_DIA / PASSO_MINUTOS - 1) * PASSO_MINUTOS;
     let fim = chance(0.1) ? 0 : inteiro(0, MINUTOS_NO_DIA / PASSO_MINUTOS - 1) * PASSO_MINUTOS;
     if (fim === inicio) fim = (inicio + PASSO_MINUTOS) % MINUTOS_NO_DIA;
-    return { hora: hhmm(inicio), horaFim: hhmm(fim) };
+    return { hora: hhmm(inicio), horaFim: hhmm(fim), duracaoMinutos: null };
   };
 
   for (const tarefa of cenario.tarefas) {
@@ -85,6 +99,33 @@ export function gerarCenarioDaAnalise(
   return { ...cenario, movida, arquivada, detalhe: umDe(CATEGORIAS) };
 }
 
+/**
+ * Grava a duracao das de dia inteiro dos cenarios (fase 53), depois de
+ * `gravarTarefas` e `gravarExcecoes`, que nao a conhecem.
+ */
+export async function gravarDuracoes(pool: Pool, cenarios: readonly CenarioDaAnalise[]): Promise<void> {
+  const tarefas = cenarios.flatMap((c) => c.tarefas).filter((t) => (t.duracaoMinutos ?? null) !== null);
+  await pool.query(
+    `update tarefa t set duracao_minutos = u.duracao
+     from unnest($1::bigint[], $2::smallint[]) as u(id, duracao)
+     where t.id = u.id`,
+    [tarefas.map((t) => t.id), tarefas.map((t) => t.duracaoMinutos)],
+  );
+  const editadas = cenarios
+    .flatMap((c) => c.excecoes)
+    .filter((e) => (e.edicao?.duracaoMinutos ?? null) !== null);
+  await pool.query(
+    `update ocorrencia o set duracao_minutos = u.duracao
+     from unnest($1::bigint[], $2::date[], $3::smallint[]) as u(tarefa_id, data_original, duracao)
+     where o.tarefa_id = u.tarefa_id and o.data_original = u.data_original`,
+    [
+      editadas.map((e) => e.tarefaId),
+      editadas.map((e) => e.dataOriginal),
+      editadas.map((e) => e.edicao?.duracaoMinutos),
+    ],
+  );
+}
+
 // ---------------------------------------------------------------------------
 // A conta ao pe da letra.
 
@@ -95,7 +136,10 @@ type OcorrenciaIngenua = {
   /** Fase 33. */
   naoFeita: boolean;
   categoria: string;
+  /** A duracao da com hora ou a da de dia inteiro (fase 53); nula sem nenhuma. */
   minutos: number | null;
+  /** Fase 53: de dia inteiro, com duracao. */
+  diaInteiroComDuracao: boolean;
 };
 
 /** O pai de cada categoria na arvore do cenario (nulo na categoria). */
@@ -134,7 +178,8 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
     const daTarefa = {
       peso: tarefa.peso,
       categoria: tarefa.categoria ?? "",
-      minutos: minutosIngenuos(tarefa.hora, tarefa.horaFim ?? null),
+      minutos: minutosIngenuos(tarefa.hora, tarefa.horaFim ?? null) ?? tarefa.duracaoMinutos ?? null,
+      diaInteiroComDuracao: (tarefa.duracaoMinutos ?? null) !== null,
     };
     if (tarefa.repeticao === null) {
       saida.push({
@@ -160,13 +205,21 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
           ? {
               peso: edicao.peso,
               categoria: edicao.categoria ?? "",
-              minutos: minutosIngenuos(edicao.hora, edicao.horaFim ?? null),
+              minutos: minutosIngenuos(edicao.hora, edicao.horaFim ?? null) ?? edicao.duracaoMinutos ?? null,
+              diaInteiroComDuracao: (edicao.duracaoMinutos ?? null) !== null,
             }
           : daTarefa),
       });
     }
   }
   return saida;
+}
+
+/** Quantas ocorrencias do periodo sao de dia inteiro com duracao (fase 53). */
+export function comDuracaoNoPeriodo(cenario: CenarioDaAnalise): number {
+  return ocorrenciasDoCenario(cenario).filter(
+    (o) => o.diaInteiroComDuracao && cenario.de <= o.data && o.data <= cenario.ate,
+  ).length;
 }
 
 function porDia(cenario: CenarioDaAnalise): Map<string, OcorrenciaIngenua[]> {

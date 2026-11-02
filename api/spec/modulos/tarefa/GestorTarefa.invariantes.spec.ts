@@ -165,8 +165,9 @@ function deMinutos(total: number): string {
 
 /**
  * Fase 21: o termino que a ocorrencia editada com "esta" deve ter. Sem
- * `horaFim`, a hora nova mantem a duracao de antes (ou o padrao, se era de
- * dia inteiro), e a hora nula leva o termino junto.
+ * `horaFim`, a hora nova mantem a duracao de antes (fase 53: a da de dia
+ * inteiro, se ela tem; o padrao, se nao tem), e a hora nula leva o termino
+ * junto.
  */
 function terminoEsperado(
   anterior: Ocorrencia | undefined,
@@ -185,8 +186,32 @@ function terminoEsperado(
   const duracao =
     anterior?.hora != null && anterior.horaFim != null
       ? emMinutos(anterior.horaFim) - emMinutos(anterior.hora)
-      : DURACAO_PADRAO_MINUTOS;
+      : (anterior?.duracaoMinutos ?? DURACAO_PADRAO_MINUTOS);
   return deMinutos(emMinutos(hora) + duracao);
+}
+
+/**
+ * Fase 53: a duracao da de dia inteiro que a ocorrencia editada com "esta"
+ * deve ter. Sem `duracaoMinutos` no corpo, a hora nula leva para ela a
+ * duracao de antes (do inicio ao termino, ou a da de dia inteiro), a hora
+ * nova a tira, e sem hora no corpo fica a de antes.
+ */
+function duracaoEsperada(
+  anterior: Ocorrencia | undefined,
+  mudancas: Record<string, unknown>,
+): number | null | undefined {
+  if ("duracaoMinutos" in mudancas) {
+    return mudancas.duracaoMinutos as number | null;
+  }
+  if (!("hora" in mudancas)) {
+    return anterior?.duracaoMinutos;
+  }
+  if (mudancas.hora !== null) {
+    return null;
+  }
+  return anterior?.hora != null && anterior.horaFim != null
+    ? (emMinutos(anterior.horaFim) - emMinutos(anterior.hora) + MINUTOS_NO_DIA) % MINUTOS_NO_DIA
+    : (anterior?.duracaoMinutos ?? null);
 }
 
 function horaSorteada(s: Sorteio): string {
@@ -468,6 +493,7 @@ describe("GestorTarefa", () => {
         ...anterior,
         ...mudancas,
         horaFim: terminoEsperado(anterior, mudancas),
+        duracaoMinutos: duracaoEsperada(anterior, mudancas),
       });
       if (ocorrenciasDepois.get(alvo) !== esperada) {
         violacoes.push(

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.16.0
+  version: 0.17.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
@@ -35,7 +35,8 @@ tags:
   - name: Analise
     description: >
       A produtividade separada por categoria e subcategoria, em pontos (pesos)
-      e em minutos (duracao das tarefas com hora), com o planejado (todas as
+      e em minutos (duracao das tarefas com hora e das de dia inteiro com
+      duracao), com o planejado (todas as
       ocorrencias do periodo, inclusive as futuras pendentes), o concluido, o
       que conta e o cumprimento; e o concluido fatiado pelo periodo, para as
       barras. Usa sempre a arvore atual das categorias.
@@ -172,7 +173,11 @@ paths:
         `null` (avulsa). Com `hora` e sem `horaFim`, o termino e a hora mais
         1 h, dando a volta na meia-noite (23:30 termina 00:30). `horaFim` sem
         `hora`, igual a ela ou nulo com ela responde 422. Um `horaFim` menor
-        que a `hora` e no dia seguinte (23:00 - 07:00). Com `repeticao`, a
+        que a `hora` e no dia seguinte (23:00 - 07:00). `duracaoMinutos` e a
+        duracao da tarefa de dia inteiro, de 1 a 1439 minutos, e so existe sem
+        `hora` (com hora, 422 `duracaoMinutos: duracaoMinutos so existe sem
+        hora`); ausente ou nula, a de dia inteiro fica sem duracao. Com
+        `repeticao`, a
         tarefa e uma serie e a `data` e a
         primeira ocorrencia: se a regra nao casa com ela, a serie passa a
         comecar na primeira data posterior que casa, e a resposta traz essa
@@ -204,6 +209,13 @@ paths:
                   horaFim: "09:00"
                   peso: 3
                   categoriaId: 12
+              diaInteiroComDuracao:
+                summary: De dia inteiro, com 2 h de duracao
+                value:
+                  titulo: Estudar
+                  data: "2026-10-06"
+                  duracaoMinutos: 120
+                  categoriaId: 11
               repetida:
                 summary: Segunda e quarta, salva numa terca (comeca em 07/10)
                 value:
@@ -273,7 +285,8 @@ paths:
       summary: Edita ou move uma tarefa ou ocorrencias de uma serie
       description: >
         Parcial: qualquer subconjunto de `titulo`, `descricao`, `data`, `hora`,
-        `horaFim`, `peso`, `categoriaId` e `repeticao`. `hora: null` torna a
+        `horaFim`, `duracaoMinutos`, `peso`, `categoriaId` e `repeticao`.
+        `hora: null` torna a
         tarefa de dia inteiro. Mover e o mesmo PATCH, so com `data` e/ou `hora`.
 
 
@@ -281,8 +294,9 @@ paths:
 
         - `hora` nova sem `horaFim`: o termino mantem a duracao que a
           ocorrencia tinha (de 14:00 - 16:30 para 09:15 da 09:15 - 11:45); se
-          ela era de dia inteiro, o termino e a hora mais 1 h. E o mover: o
-          arraste manda so a hora;
+          ela era de dia inteiro, o termino e a hora mais a `duracaoMinutos`
+          dela, ou mais 1 h se ela nao tem duracao. E o mover: o arraste manda
+          so a hora;
 
         - `hora: null`: o termino sai junto;
 
@@ -296,6 +310,29 @@ paths:
         que nao vieram sao os da serie; a duracao mantida e a da ocorrencia
         pedida). `horaFim` igual a hora, nulo com hora ou presente sem hora
         responde 422, sem alterar nada.
+
+
+        **Duracao da de dia inteiro (`duracaoMinutos`)**, de 1 a 1439 minutos,
+        so sem hora. Na tarefa com hora ela e sempre nula: a duracao e a de
+        `hora` a `horaFim`.
+
+        - `hora: null` sem `duracaoMinutos`: a duracao da ocorrencia pedida
+          vai junto (a de 14:00 - 16:30 fica com 150; a que ja era de dia
+          inteiro mantem a dela, ou nenhuma). E o arraste para a faixa;
+
+        - `hora: null` com `duracaoMinutos` (numero ou `null`): vale o que
+          veio;
+
+        - `hora` nova: a duracao sai (ela vira o termino, acima);
+
+        - sem `hora`: `duracaoMinutos` muda so a duracao; ausente, ela fica.
+
+        Ela segue os escopos como o termino: em `esta` e um campo da
+        ocorrencia, e em `seguintes` e `todas` vale para a serie; por e tirar
+        a repeticao a levam junto. `duracaoMinutos` nao nulo com hora (a
+        pedida ou a que fica) responde 422
+        (`duracaoMinutos: duracaoMinutos so existe sem hora`), sem alterar
+        nada.
 
 
         **Categoria (`categoriaId`)**, como o peso: em `esta` e um campo da
@@ -846,8 +883,10 @@ paths:
         e as futuras ja concluidas ou marcadas "Nao fiz", que ficam fora do
         `concluido`); e `cumprimento` e `concluido` / `contam`
         em inteiro arredondado para baixo, ou nulo quando nada conta. Em
-        `minutos`, so entram as tarefas com hora, com a duracao inteira no dia
-        do inicio; `diaInteiro` conta as que ficaram de fora. Cada categoria
+        `minutos`, entram as tarefas com hora, com a duracao inteira no dia
+        do inicio, e as de dia inteiro com `duracaoMinutos`, no dia delas;
+        `diaInteiro` conta as que ficaram de fora, as de dia inteiro sem
+        duracao. Cada categoria
         soma o que esta nela e nas subcategorias, pela arvore atual; o que
         esta direto nela vem como a subcategoria `geral`. So aparecem as
         categorias e subcategorias com alguma ocorrencia no periodo, inclusive
@@ -921,7 +960,8 @@ paths:
         sabado (`semana`); acima, por mes (`mes`). A primeira e a ultima fatia
         sao cortadas nas bordas do periodo. Cada fatia traz o concluido de cada
         categoria (ela e as subcategorias juntas) em pontos e em minutos, so as
-        que concluiram algo nela, na ordem de `GET /analise`. Com `categoria`,
+        que concluiram algo nela, na ordem de `GET /analise` (em minutos, as
+        com hora e as de dia inteiro com duracao). Com `categoria`,
         traz o de cada subcategoria dela e, com o id da propria, o que esta
         direto nela (a `geral`). O concluido nao depende do dia de hoje.
       security:
@@ -976,8 +1016,9 @@ paths:
         uma na sua data efetiva, e sem a da vespera que atravessa a meia-noite
         (a tarefa pertence inteira ao dia do inicio, tambem no ultimo dia do
         periodo). `pontos` soma os pesos; `minutos`, as duracoes das que tem
-        hora; `diaInteiro` conta as que nao tem hora, que entram nos pontos e
-        ficam fora dos minutos. No mesmo periodo, os dias somam o `planejado`
+        hora e as das de dia inteiro com `duracaoMinutos`; `diaInteiro` conta
+        as que nao tem duracao (as de dia inteiro sem ela), que entram nos
+        pontos e ficam fora dos minutos. No mesmo periodo, os dias somam o `planejado`
         do `total` de `GET /analise`, em pontos e em minutos, e o `diaInteiro`
         dele. O planejado nao depende do dia de hoje: `hoje` nao e pedido (se
         vier, e ignorado).
@@ -1659,8 +1700,9 @@ paths:
       description: >
         Cria uma tarefa avulsa na agenda, ligada ao item (`itemBacklogId`),
         com o titulo e a descricao dele e, sem `peso` e `categoriaId` no
-        corpo, o peso e a categoria dele. A data, a hora, o termino e o peso
-        seguem as regras de `POST /tarefas` (sem `horaFim`, a hora mais 1 h).
+        corpo, o peso e a categoria dele. A data, a hora, o termino, a
+        duracao da de dia inteiro (`duracaoMinutos`) e o peso seguem as regras
+        de `POST /tarefas` (sem `horaFim`, a hora mais 1 h).
         O item continua no quadro. So o item do quadro (o concluido e o
         descartado respondem 409), e um agendamento pendente por vez: com uma
         tarefa ligada pendente, inclusive atrasada, 409. A categoria precisa
@@ -2138,7 +2180,9 @@ components:
         inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso fora
         de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias,
         `horaFim` fora de `HH:mm`, presente sem hora, nulo com hora ou igual a
-        ela, `repeticao` invalida (o campo vem no caminho, como
+        ela, `duracaoMinutos` que nao e inteiro, fora de 1 a 1439 ou nao nulo
+        com hora (`duracaoMinutos: duracaoMinutos so existe sem hora`),
+        `repeticao` invalida (o campo vem no caminho, como
         `repeticao.intervalo`) ou sem ocorrencia, `escopo` ou `dataOriginal`
         ausentes numa repetida ou presentes numa avulsa, `repeticao` mudada
         com `escopo: esta`, serie que ficaria sem ocorrencia visivel,
@@ -2448,8 +2492,8 @@ components:
         `itens` que nao e lista, corpo que nao e objeto,
         `incluirConcluidos` e `incluirDescartados` que nao sao `true`,
         `false`, `1` ou `0`, `hoje` ausente (onde e obrigatorio) ou fora de
-        AAAA-MM-DD, e, no agendar, `data`, `hora`, `horaFim` e `peso` com as
-        regras e as mensagens de `POST /tarefas`.
+        AAAA-MM-DD, e, no agendar, `data`, `hora`, `horaFim`, `duracaoMinutos`
+        e `peso` com as regras e as mensagens de `POST /tarefas`.
       content:
         application/json:
           schema:
@@ -2777,11 +2821,15 @@ components:
             - $ref: "#/components/schemas/NumerosDaAnalise"
           description: >
             A duracao das tarefas com hora, em minutos inteiros, inteira no dia
-            do inicio (a que atravessa a meia-noite tambem).
+            do inicio (a que atravessa a meia-noite tambem), e a das de dia
+            inteiro com `duracaoMinutos`, no dia delas.
         diaInteiro:
           type: integer
           minimum: 0
-          description: Quantas ocorrencias do periodo nao tem hora e ficam fora dos minutos.
+          description: >
+            Quantas ocorrencias do periodo nao tem duracao (as de dia inteiro
+            sem `duracaoMinutos`) e ficam fora dos minutos. O nome ficou do
+            tempo em que toda tarefa de dia inteiro ficava fora.
           example: 3
     SubcategoriaNaAnalise:
       allOf:
@@ -2927,12 +2975,15 @@ components:
           minimum: 0
           description: >
             A soma das duracoes das ocorrencias do dia que tem hora, do inicio
-            ao termino, inteiras no dia do inicio.
+            ao termino, inteiras no dia do inicio, e das de dia inteiro com
+            `duracaoMinutos`.
           example: 30
         diaInteiro:
           type: integer
           minimum: 0
-          description: Quantas ocorrencias do dia nao tem hora.
+          description: >
+            Quantas ocorrencias do dia nao tem duracao (as de dia inteiro sem
+            `duracaoMinutos`), que ficam fora dos minutos.
           example: 1
     Tarefa:
       type: object
@@ -2943,6 +2994,7 @@ components:
         - data
         - hora
         - horaFim
+        - duracaoMinutos
         - peso
         - categoriaId
         - concluida
@@ -2980,6 +3032,17 @@ components:
             O termino, `HH:mm`: existe se e so se `hora` existe e e diferente
             dela. Menor que `hora` = no dia seguinte (23:00 - 07:00).
           example: "16:30"
+        duracaoMinutos:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            A duracao da tarefa de dia inteiro, em minutos. Nula na de dia
+            inteiro sem duracao e sempre nula na com hora, cuja duracao e a de
+            `hora` a `horaFim`.
+          example: null
         peso:
           type: integer
           minimum: 1
@@ -3120,6 +3183,15 @@ components:
           description: >
             `HH:mm`, so com `hora` e diferente dela; menor que ela = no dia
             seguinte. Ausente com `hora` = a hora mais 1 h.
+        duracaoMinutos:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            A duracao da tarefa de dia inteiro, em minutos; so sem `hora`.
+            Ausente ou nula = sem duracao.
         peso:
           type: integer
           minimum: 1
@@ -3162,8 +3234,19 @@ components:
             - string
             - "null"
           description: >
-            Ausente = nao muda, ou, com `hora` nova, mantem a duracao (1 h, se
-            a ocorrencia era de dia inteiro). So com hora e diferente dela.
+            Ausente = nao muda, ou, com `hora` nova, mantem a duracao (a
+            `duracaoMinutos` da de dia inteiro, ou 1 h se ela nao tem). So com
+            hora e diferente dela.
+        duracaoMinutos:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            A duracao da de dia inteiro, so sem hora; `null` a tira. Ausente =
+            nao muda, ou, com `hora: null`, a duracao da ocorrencia vai junto
+            (a do inicio ao termino); com `hora` nova, sai.
         peso:
           type: integer
           minimum: 1
@@ -3201,6 +3284,7 @@ components:
         - data
         - hora
         - horaFim
+        - duracaoMinutos
         - titulo
         - descricao
         - peso
@@ -3240,6 +3324,17 @@ components:
             Nulo no dia inteiro. Menor que `hora` = no dia seguinte: a ocorrencia
             pertence ao dia da `data`, e a parte da manha cai no dia seguinte.
           example: null
+        duracaoMinutos:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            A duracao da de dia inteiro, em minutos: a da editada, numa
+            ocorrencia editada; senao, a da tarefa. Nula na com hora e na sem
+            duracao.
+          example: 120
         titulo:
           type: string
           example: C
@@ -3873,6 +3968,16 @@ components:
             - "null"
           description: O termino, com as regras de `POST /tarefas`.
           example: "15:30"
+        duracaoMinutos:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            A duracao da de dia inteiro, em minutos, com as regras de
+            `POST /tarefas`: so sem `hora`; ausente ou nula = sem duracao.
+          example: null
         peso:
           type: integer
           minimum: 1

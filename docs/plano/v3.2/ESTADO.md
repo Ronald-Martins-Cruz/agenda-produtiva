@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 53 (vaga 1), 54 (vaga 2) · **Vagas:** montadas, 3 livre
-**Última atualização:** 02/11/2026 · **Último commit integrado:** `323aa26` (o plano da v3.2; a v3.1 termina em `8585b74`)
+**Em andamento:** 53 (vaga 1) · **Vagas:** 2 e 3 livres
+**Última atualização:** 02/11/2026 · **Último commit integrado:** `05fbd81` (fase 54)
 
 ---
 
@@ -40,7 +40,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | #   | Fase                                                                                   | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
 | 53  | [API: a duração na tarefa de dia inteiro](fases/53-api-duracao-dia-inteiro.md)         | —          | 🔄 em andamento | 1    | —      | —       |
-| 54  | [API: as metas, modelo e cadastro](fases/54-api-metas-cadastro.md)                     | —          | 🔄 em andamento | 2    | —      | —       |
+| 54  | [API: as metas, modelo e cadastro](fases/54-api-metas-cadastro.md)                     | —          | ✅ concluída | —    | `05fbd81` | [54](handoffs/54-api-metas-cadastro.md) |
 | 55  | [API: o tempo realizado](fases/55-api-tempo-realizado.md)                              | 53         | ⬜ a fazer | —    | —      | —       |
 | 56  | [App: a duração na tela](fases/56-duracao-na-tela.md)                                  | 53         | ⬜ a fazer | —    | —      | —       |
 | 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | ⬜ a fazer | —    | —      | —       |
@@ -89,7 +89,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
 | 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 53   |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 54   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
@@ -118,7 +118,8 @@ foi resolvido, a partir do relatório do subcoordenador)*
 
 **Da v3.2:**
 
-*(nenhuma ainda)*
+- **O `tarefaAgendada` e o histórico do item do backlog não trazem a
+  duração** (fase 53): o contrato não pedia. Fazer só se o uso pedir.
 
 Vêm da v3.1 e das versões anteriores e continuam valendo, copiadas na
 montagem deste plano.

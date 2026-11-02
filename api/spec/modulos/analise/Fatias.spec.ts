@@ -144,6 +144,22 @@ describe("Fatias", () => {
       ]);
     });
 
+    it("a concluida de dia inteiro com duracao da os minutos dela, inteiros no dia dela", () => {
+      // Fase 53: 2 h de Sono concluidas na terca, e 1 h pendente na quarta.
+      const comDuracao = [
+        o("2026-10-06", SONO, 3, true, 120),
+        o("2026-10-07", SONO, 2, false, 60),
+        o("2026-10-06", FAR, 1, true),
+      ];
+
+      const fatias = fatiarConcluido(comDuracao, arvore(), d("2026-10-06"), d("2026-10-07"), null);
+
+      expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
+        ["2026-10-06", [{ id: FAR, pontos: 1, minutos: 0 }, { id: SAUDE, pontos: 3, minutos: 120 }]],
+        ["2026-10-07", []],
+      ]);
+    });
+
     it("usa a arvore atual e deixa de fora o que nao e do periodo", () => {
       const movida = arvore({ paiDe: { [APARENCIA]: SAUDE } });
 

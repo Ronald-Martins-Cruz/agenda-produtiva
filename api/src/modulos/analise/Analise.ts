@@ -5,7 +5,7 @@ import {
 } from "../categoria/Categoria.js";
 import { type DataCivil } from "../data-civil/DataCivil.js";
 import { percentual, SomaDoPeriodo } from "../produtividade/Produtividade.js";
-import { duracaoEmMinutos } from "../tarefa/Horario.js";
+import { duracaoDoHorario } from "../tarefa/Horario.js";
 import { type CamposContaveis } from "../tarefa/MontagemOcorrencias.js";
 import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
 
@@ -22,7 +22,14 @@ import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
 /** O que a Analise le de uma ocorrencia ja montada. */
 export type OcorrenciaDaAnalise = Pick<
   Ocorrencia,
-  "data" | "peso" | "categoriaId" | "hora" | "horaFim" | "concluida" | "naoFeita"
+  | "data"
+  | "peso"
+  | "categoriaId"
+  | "hora"
+  | "horaFim"
+  | "duracaoMinutos"
+  | "concluida"
+  | "naoFeita"
 >;
 
 /** Os tres numeros de uma grandeza (pontos ou minutos), antes do cumprimento. */
@@ -34,7 +41,10 @@ export type Numeros = Somas & { cumprimento: number | null };
 type NumerosDaAnalise = {
   pontos: Numeros;
   minutos: Numeros;
-  /** Quantas ocorrencias do periodo nao tem hora: contam nos pontos, nao nas horas. */
+  /**
+   * Quantas ocorrencias do periodo nao tem duracao (as de dia inteiro sem
+   * ela, fase 53): contam nos pontos, nao nas horas.
+   */
   diaInteiro: number;
 };
 
@@ -80,9 +90,13 @@ export function analisar(
   return soma.resultado(categorias);
 }
 
-/** Os minutos da tarefa com hora, inteiros no dia do inicio; nulo no dia inteiro. */
-export function minutosDe({ hora, horaFim }: CamposContaveis): number | null {
-  return hora !== null && horaFim !== null ? duracaoEmMinutos(hora, horaFim) : null;
+/**
+ * Os minutos de uma ocorrencia, inteiros no dia do inicio: a duracao da com
+ * hora ou a da de dia inteiro (fase 53); nulo na de dia inteiro sem duracao,
+ * que fica fora das horas.
+ */
+export function minutosDe(campos: CamposContaveis): number | null {
+  return duracaoDoHorario(campos);
 }
 
 /** Uma categoria e as subcategorias dela, em ordem de pt-BR nos dois niveis. */
@@ -179,7 +193,8 @@ const UMA_OCORRENCIA = 1;
 
 /**
  * O que esta direto numa categoria (ou subcategoria): os pontos, os minutos
- * das que tem hora e a contagem das de dia inteiro.
+ * das que tem duracao (com hora ou de dia inteiro com ela) e a contagem das
+ * sem duracao.
  */
 class SomaDaCategoria {
   private readonly pontos: SomaDeUmaGrandeza;

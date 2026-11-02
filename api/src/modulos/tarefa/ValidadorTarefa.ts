@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   DESCRICAO_MAXIMA,
+  DURACAO_MAXIMA_MINUTOS,
   PERIODO_MAXIMO_DIAS,
   PESO_MAXIMO,
   PESO_MINIMO,
@@ -58,6 +59,19 @@ const horaFim = z
   .refine(ehHoraValida, { error: "horaFim deve estar no formato HH:mm" })
   .nullable();
 
+// A duracao da de dia inteiro (fase 53), de 1 min a `DURACAO_MAXIMA_MINUTOS`
+// (23 h 59), como a da tarefa com hora (o termino diferente da hora, dando a
+// volta no dia). Ausente = a que `resolverHorario` decide; nula = sem duracao.
+// So existir sem hora fica com o gestor, que conhece a tarefa.
+const duracaoMinutos = z
+  .number({ error: "duracaoMinutos deve ser um numero" })
+  .int({ error: "duracaoMinutos deve ser um numero inteiro" })
+  .positive({ error: "duracaoMinutos deve ser maior que zero" })
+  .max(DURACAO_MAXIMA_MINUTOS, {
+    error: `duracaoMinutos deve ser no maximo ${String(DURACAO_MAXIMA_MINUTOS)}`,
+  })
+  .nullable();
+
 const peso = z
   .number({ error: "peso deve ser um numero" })
   .int({ error: "peso deve ser um numero inteiro" })
@@ -99,6 +113,7 @@ const criarTarefaSchema = z.object(
     data: dataValida("data"),
     hora: hora.default(null),
     horaFim: horaFim.optional(),
+    duracaoMinutos: duracaoMinutos.optional(),
     peso: peso.default(PESO_PADRAO),
     categoriaId,
     repeticao: esquemaRepeticao.nullable().default(null),
@@ -113,6 +128,7 @@ const editarTarefaSchema = z.object(
     data: dataValida("data").optional(),
     hora: hora.optional(),
     horaFim: horaFim.optional(),
+    duracaoMinutos: duracaoMinutos.optional(),
     peso: peso.optional(),
     // Ausente = nao muda.
     categoriaId: categoriaId.optional(),
@@ -164,6 +180,7 @@ const agendamentoSchema = z.object(
     data: dataValida("data"),
     hora: hora.default(null),
     horaFim: horaFim.optional(),
+    duracaoMinutos: duracaoMinutos.optional(),
     peso: peso.optional(),
     categoriaId: categoriaId.optional(),
   },

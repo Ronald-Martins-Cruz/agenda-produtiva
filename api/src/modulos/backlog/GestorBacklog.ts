@@ -41,7 +41,7 @@ const MENSAGEM_SO_DO_QUADRO_CONCLUI = "So um item do quadro pode ser concluido";
 const MENSAGEM_SEM_ATRASADA = "O item nao possui tarefa atrasada";
 
 /** O horario de quem ainda nao existe: a tarefa nova parte dele. */
-const SEM_HORARIO = { hora: null, horaFim: null };
+const SEM_HORARIO = { hora: null, horaFim: null, duracaoMinutos: null };
 
 /** As tarefas ligadas, por item, na ordem do historico. */
 function agruparPorItem(
@@ -616,9 +616,9 @@ export class GestorBacklog {
     usuarioId: number,
     item: ItemBacklog,
     pedido: Pick<DadosAgendamento, "data" | "hora"> &
-      Partial<Pick<DadosAgendamento, "horaFim" | "peso" | "categoriaId">>,
+      Partial<Pick<DadosAgendamento, "horaFim" | "duracaoMinutos" | "peso" | "categoriaId">>,
   ): Promise<DadosTarefa> {
-    const { hora, horaFim } = resolverHorario(SEM_HORARIO, SEM_HORARIO, pedido);
+    const { hora, horaFim, duracaoMinutos } = resolverHorario(SEM_HORARIO, SEM_HORARIO, pedido);
     const categoria = await this.buscarCategoriaAtiva(
       usuarioId,
       pedido.categoriaId ?? item.categoriaId,
@@ -630,6 +630,7 @@ export class GestorBacklog {
       data: pedido.data,
       hora,
       horaFim,
+      duracaoMinutos,
       peso: pedido.peso ?? item.peso,
       categoriaId: categoria.id,
       repeticao: null,

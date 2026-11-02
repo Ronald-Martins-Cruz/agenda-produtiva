@@ -20,6 +20,8 @@ export type DadosTarefa = {
   hora: string | null;
   /** Existe se e so se `hora` existe (o banco garante). */
   horaFim: string | null;
+  /** Fase 53: so sem hora, de 1 a 1439 (o banco garante). */
+  duracaoMinutos: number | null;
   peso: number;
   /** A categoria ou subcategoria (fase 22), ja conferida pelo gestor. */
   categoriaId: number;

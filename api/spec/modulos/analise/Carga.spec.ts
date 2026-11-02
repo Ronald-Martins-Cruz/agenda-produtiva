@@ -79,6 +79,39 @@ describe("Carga", () => {
       expect(total.pontos.planejado).toBe(22);
     });
 
+    it("a de dia inteiro com duracao entra nos minutos do dia dela, e o dia inteiro conta so a sem duracao", () => {
+      // Fase 53: 2 h de Concursos e 45 min de Sono na terca, sem hora.
+      const comDuracao = [
+        o("2026-10-06", CONCURSOS, 5, false, 120),
+        o("2026-10-06", SONO, 2, true, 45),
+        o("2026-10-06", SAUDE, 3, false),
+        o("2026-10-06", TRABALHO, 1, false, "09:00-09:30"),
+      ];
+
+      expect(cargaDosDias(comDuracao)).toEqual([
+        { data: "2026-10-06", pontos: 11, minutos: 195, diaInteiro: 1 },
+      ]);
+    });
+
+    it("os dias somam o planejado da Analise com as de dia inteiro com duracao", () => {
+      const ocorrencias = [...semana, o("2026-10-07", CONCURSOS, 4, true, 150)];
+      const { total } = analisar(ocorrencias, arvore(), de, ate, hoje);
+
+      const dias = cargaDosDias(ocorrencias);
+
+      expect({
+        pontos: dias.reduce((soma, dia) => soma + dia.pontos, 0),
+        minutos: dias.reduce((soma, dia) => soma + dia.minutos, 0),
+        diaInteiro: dias.reduce((soma, dia) => soma + dia.diaInteiro, 0),
+      }).toEqual({
+        pontos: total.pontos.planejado,
+        minutos: total.minutos.planejado,
+        diaInteiro: total.diaInteiro,
+      });
+      expect(total.minutos.planejado).toBe(375);
+      expect(total.diaInteiro).toBe(3);
+    });
+
     it("sem ocorrencias, nao traz nenhum dia", () => {
       expect(cargaDosDias([])).toEqual([]);
     });

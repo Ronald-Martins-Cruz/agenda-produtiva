@@ -46,13 +46,17 @@ reaproveita para o tempo realizado.
 - `app/src/features/criar-tarefa/**`, `app/src/features/editar-tarefa/**`,
   `app/src/features/detalhes-item-backlog/**` (só o Agendar),
   `app/src/features/detalhes-tarefa/**` (só a linha da data)
-- `app/src/features/grade-horarios/**` (só a faixa)
+- `app/src/features/grade-horarios/**` (só a faixa e a altura do bloco que
+  anda vindo dela) *(Emenda depois da fase 53.)*
+- `app/src/shared/config/constantes.ts` (só o `DURACAO_MAXIMA_MINUTOS`)
+  *(Emenda depois da fase 53.)*
 - `app/src/entities/produtividade/ui/_textosDaCarga.ts` e
   `app/src/features/analise/ui/_textosDaAnalise.ts` (os textos do "fora")
 - `app/spec/e2e/duracao-dia-inteiro.spec.ts` (novo) e os specs que os textos
   mudam; os page objects que precisar
 - `docs/design.md` §2, §4.3, §5.3, §5.5, §5.6, §5.7, §5.11 e §5.13 (a parte da
-  tela)
+  tela); §5.8 e §9 (o bloco que anda vindo da faixa e o `DURACAO_MAXIMA_MINUTOS`
+  no app) *(Emenda depois da fase 53.)*
 - `docs/plano/v3.2/handoffs/56-duracao-na-tela.md`
 
 ## A regra
@@ -84,6 +88,25 @@ reaproveita para o tempo realizado.
    só as sem duração. Atualize os specs que conferem esses textos.
 8. **O arraste** não muda na tela: a API mantém a duração (fase 53). Confira
    num cenário que a tarefa levada à faixa mostra a duração.
+   *(Emenda depois da fase 53.)* A exceção é o bloco que anda vindo da faixa:
+   ele tem a altura da duração guardada (a de 2 h 30 anda com 2 h 30), e
+   `DURACAO_PADRAO_MINUTOS` só na que não tem duração, para o solto não
+   mudar de tamanho quando a API responde (design §5.8). O cenário "da faixa
+   para a grade a tarefa volta com a duração que tinha", de
+   `arrastar-tarefa.spec.ts`, ainda confere o bloco que anda com 1 h: passe-o
+   a conferir 2 h 30, e o §5.8 e a linha do `DURACAO_PADRAO_MINUTOS` no §9
+   passam a dizer isso.
+9. **O que vai para a API na edição** *(Emenda depois da fase 53)*: o
+   `edicao.ts` manda só os campos que mudaram. Numa série das 09:00 às 10:00
+   com uma ocorrência levada à faixa em "Esta tarefa", mudar só a Duração
+   dela e escolher "Todas" mandaria só `{ duracaoMinutos }`; a hora viria da
+   série, e a API responde 422. Sempre que `hora`, `horaFim` ou
+   `duracaoMinutos` mudar, mande os três juntos (`hora: null` e `horaFim:
+   null` com a duração), como a fase 25 fez com `hora` e `horaFim`. Cubra
+   isso num cenário.
+10. **O limite do campo** *(Emenda depois da fase 53)*: o 23 h 59 é o
+    `DURACAO_MAXIMA_MINUTOS` (1439), que a fase 53 pôs na API e no design §9;
+    o app o repete no `constantes.ts`, e a 58 o reaproveita.
 
 ## Cenários mínimos de teste (Playwright E2E)
 

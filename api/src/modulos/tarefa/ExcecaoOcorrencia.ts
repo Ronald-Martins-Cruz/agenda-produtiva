@@ -7,6 +7,8 @@ export type EdicaoOcorrencia = {
   data: DataCivil;
   hora: string | null;
   horaFim: string | null;
+  /** A duracao da de dia inteiro (fase 53), como na tarefa. */
+  duracaoMinutos: number | null;
   peso: number;
   /**
    * A categoria da ocorrencia (fase 22), gravada em toda editada, como o peso

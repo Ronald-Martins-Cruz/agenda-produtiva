@@ -7,6 +7,7 @@ type DadosOcorrencia = {
   data: DataCivil;
   hora: string | null;
   horaFim: string | null;
+  duracaoMinutos: number | null;
   titulo: string;
   descricao: string;
   peso: number;
@@ -30,6 +31,11 @@ export class Ocorrencia {
   readonly hora: string | null;
   /** O termino (fase 21): nulo no dia inteiro; menor que `hora` = no dia seguinte. */
   readonly horaFim: string | null;
+  /**
+   * A duracao da de dia inteiro (fase 53), em minutos: a da editada, na
+   * ocorrencia editada; senao, a da tarefa. Nula na com hora e na sem duracao.
+   */
+  readonly duracaoMinutos: number | null;
   readonly titulo: string;
   readonly descricao: string;
   readonly peso: number;
@@ -55,6 +61,7 @@ export class Ocorrencia {
     this.data = dados.data;
     this.hora = dados.hora;
     this.horaFim = dados.horaFim;
+    this.duracaoMinutos = dados.duracaoMinutos;
     this.titulo = dados.titulo;
     this.descricao = dados.descricao;
     this.peso = dados.peso;

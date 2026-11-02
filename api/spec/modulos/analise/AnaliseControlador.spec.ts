@@ -28,8 +28,10 @@ import {
   analiseIngenua,
   cargaIngenua,
   type CenarioDaAnalise,
+  comDuracaoNoPeriodo,
   fatiasIngenuas,
   gerarCenarioDaAnalise,
+  gravarDuracoes,
 } from "./referenciaDaAnalise.js";
 
 const execFileAsync = promisify(execFile);
@@ -123,6 +125,7 @@ describe("AnaliseControlador", () => {
     await gravarUsuarios(pool, cenarios.map((c) => c.usuarioId));
     await gravarTarefas(pool, cenarios.flatMap((c) => c.tarefas));
     await gravarExcecoes(pool, cenarios.flatMap((c) => c.excecoes));
+    await gravarDuracoes(pool, cenarios);
     for (const { usuarioId, movida, arquivada } of cenarios) {
       if (movida) {
         await pool.query(
@@ -258,11 +261,13 @@ describe("AnaliseControlador", () => {
       }
 
       semDivergencias(divergencias);
-      // O gerador cobre o que importa: horas, dia inteiro, a vespera que
-      // atravessa, subcategorias, a "geral", a movida e a arquivada.
+      // O gerador cobre o que importa: horas, dia inteiro (com duracao e sem
+      // ela, fase 53), a vespera que atravessa, subcategorias, a "geral", a
+      // movida e a arquivada.
       const esperados = cenarios.map((c) => analiseIngenua(c, idsDoCenario(c)) as CorpoAnalise);
       expect(esperados.filter((a) => a.total.minutos.planejado > 0).length).toBeGreaterThan(CENARIOS / 2);
       expect(esperados.filter((a) => a.total.diaInteiro > 0).length).toBeGreaterThan(CENARIOS / 4);
+      expect(cenarios.filter((c) => comDuracaoNoPeriodo(c) > 0).length).toBeGreaterThan(CENARIOS / 4);
       expect(esperados.filter((a) => a.categorias.some((c) => c.arquivada)).length).toBeGreaterThan(0);
       expect(
         esperados.filter((a) => a.categorias.some((c) => c.subcategorias.some((s) => s.geral))).length,

@@ -67,8 +67,14 @@ export function percorrerContaveis(
   );
 }
 
-/** O que se soma de uma ocorrencia, alem da data e da conclusao. */
-export type CamposContaveis = Pick<Tarefa, "peso" | "categoriaId" | "hora" | "horaFim">;
+/**
+ * O que se soma de uma ocorrencia, alem da data e da conclusao: com a duracao
+ * da de dia inteiro (fase 53), que a poe nas horas.
+ */
+export type CamposContaveis = Pick<
+  Tarefa,
+  "peso" | "categoriaId" | "hora" | "horaFim" | "duracaoMinutos"
+>;
 
 /**
  * Quem recebe as ocorrencias: uma por vez, ou as de uma serie que nao tem
@@ -224,6 +230,7 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     data: tarefa.data,
     hora: tarefa.hora,
     horaFim: tarefa.horaFim,
+    duracaoMinutos: tarefa.duracaoMinutos,
     titulo: tarefa.titulo,
     descricao: tarefa.descricao,
     peso: tarefa.peso,
@@ -250,6 +257,7 @@ function ocorrenciaDaSerie(
     data: dataEfetiva(tarefa, dataOriginal, excecao),
     hora: campos.hora,
     horaFim: campos.horaFim,
+    duracaoMinutos: campos.duracaoMinutos,
     titulo: campos.titulo,
     descricao: campos.descricao,
     peso: campos.peso,

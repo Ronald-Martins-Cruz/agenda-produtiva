@@ -138,6 +138,54 @@ o ícone `Target` do lucide. Se algum incomodar no uso, muda numa fase nova.
 
 ---
 
+## Fase 53 — API: a duração na tarefa de dia inteiro
+
+**A duração que vai para a faixa é a da ocorrência movida.** Em "Esta e as
+seguintes" e em "Todas", levar à faixa uma ocorrência guarda a duração dela
+(`horaFim − hora` da ocorrência que se arrastou ou editou), e não a da série,
+como já faz o término (design §3.1). A montagem dizia "a duração da base";
+na avulsa e em "Esta tarefa" as duas coincidem.
+
+**Na volta à grade, a duração guardada.** O contrato dizia "hoje, sempre o
+padrão" para o término da de dia inteiro que volta à grade, o que só valia
+antes de a coluna existir. A API põe o término na hora mais a duração
+guardada, ou mais `DURACAO_PADRAO_MINUTOS` na que não tem duração, como a
+montagem e o escopo §1 pedem.
+
+**O limite da duração é uma constante, `DURACAO_MAXIMA_MINUTOS = 1439`.** O
+construtor a fez local no validador; o subcoordenador a levou a
+`api/src/config/constantes.ts` e ao design §9 (restrição dura 6), porque o
+mesmo limite volta no tempo realizado (fase 55) e no campo de duração do app
+(fases 56 e 58). Os contratos da 55 e da 56 foram emendados para usá-la.
+
+**Excluir com "Esta tarefa" tira a duração da linha**, junto com os outros
+campos da edição (como na fase 22); o desfazer a devolve.
+
+**O cartão e o histórico do item do backlog não trazem a duração.** O
+`tarefaAgendada` e o histórico do item continuam como estavam: o contrato
+pedia o campo na tarefa e na ocorrência, e nem o escopo nem a fase 56 o
+mostram no backlog.
+
+**O agendar valida a duração no `ValidadorTarefa` e a monta no
+`GestorBacklog`.** O contrato listava `AgendamentoItemBacklog.ts`,
+`ValidadorBacklog.ts` e `BacklogControlador.ts`, mas o corpo do agendar já
+passava pelo validador da tarefa e a tarefa nasce em `tarefaDoAgendamento`,
+no `GestorBacklog.ts`. Os três arquivos da lista não mudaram.
+
+**Um E2E de fase anterior mudou com a regra.** Em `arrastar-tarefa.spec.ts`,
+o cenário "da faixa para a grade a tarefa ganha 1 h" passou a "volta com a
+duração que tinha": depois do reload, 11:00 – 13:30 (a massa é de 14:00 a
+16:30). O bloco que anda continua com 1 h, porque a tela ainda não conhece a
+duração; o contrato da 56 foi emendado para que ele tenha a duração guardada.
+
+**O `design.md`** ganhou a parte da API do §2, §3.1, §4.3, §4.4, §5.8, §8.3
+e §8.4 (pelo construtor) e, pelo subcoordenador, o §4.3 (o dia que mostra só
+os pontos é o que não tem tarefa com duração), o §9 (`DURACAO_MAXIMA_MINUTOS`
+e a nota no `DURACAO_PADRAO_MINUTOS`), o §11 (a decisão 16 da v2 anota a
+v3.2) e o título do §8.3, com as fases 53 e 54. Os textos de tela (o hover
+da carga, o "(2 de dia inteiro fora)" e o bloco que anda do §5.8) ficam para
+a 56.
+
 ## Fase 54 — API: as metas, modelo e cadastro
 
 **A categoria arquivada como alvo é 409, não 422.** O contrato se contradizia:

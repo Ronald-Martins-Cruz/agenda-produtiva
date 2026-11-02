@@ -10,6 +10,11 @@ type DadosTarefa = {
   hora: string | null;
   /** Design 2: existe se e so se `hora` existe; menor que ela = no dia seguinte. */
   horaFim: string | null;
+  /**
+   * Fase 53: a duracao da de dia inteiro, em minutos (1 a 1439); nula na com
+   * hora, cuja duracao vem de `hora` e `horaFim`, e na de dia inteiro sem ela.
+   */
+  duracaoMinutos: number | null;
   peso: number;
   /** A categoria ou subcategoria (fase 22), obrigatoria (fase 27). */
   categoriaId: number;
@@ -41,6 +46,7 @@ export class Tarefa {
   readonly data: DataCivil;
   readonly hora: string | null;
   readonly horaFim: string | null;
+  readonly duracaoMinutos: number | null;
   readonly peso: number;
   readonly categoriaId: number;
   readonly concluidaEm: Date | null;
@@ -56,6 +62,7 @@ export class Tarefa {
     this.data = dados.data;
     this.hora = dados.hora;
     this.horaFim = dados.horaFim;
+    this.duracaoMinutos = dados.duracaoMinutos;
     this.peso = dados.peso;
     this.categoriaId = dados.categoriaId;
     this.concluidaEm = dados.concluidaEm;

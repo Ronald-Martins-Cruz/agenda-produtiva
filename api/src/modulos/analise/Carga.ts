@@ -20,9 +20,12 @@ export class CargaDoDia {
   readonly data: DataCivil;
   /** A soma dos pesos de todas as ocorrencias do dia. */
   readonly pontos: number;
-  /** A soma das duracoes das que tem hora, inteiras no dia do inicio. */
+  /**
+   * A soma das duracoes das que tem hora, inteiras no dia do inicio, e das de
+   * dia inteiro com duracao (fase 53), no dia delas.
+   */
   readonly minutos: number;
-  /** Quantas nao tem hora: entram nos pontos e ficam fora dos minutos. */
+  /** Quantas nao tem duracao: entram nos pontos e ficam fora dos minutos. */
   readonly diaInteiro: number;
 
   constructor(data: DataCivil, { pontos, minutos, diaInteiro }: Carga) {

@@ -27,6 +27,8 @@ export class TarefaDto {
   readonly hora: string | null;
   /** O termino (fase 21): nulo no dia inteiro; menor que `hora` = no dia seguinte. */
   readonly horaFim: string | null;
+  /** A duracao da de dia inteiro (fase 53), em minutos; nula na com hora e na sem duracao. */
+  readonly duracaoMinutos: number | null;
   readonly peso: number;
   /** A categoria ou subcategoria (fase 22), obrigatoria (fase 27). */
   readonly categoriaId: number;
@@ -47,6 +49,7 @@ export class TarefaDto {
     this.data = tarefa.data;
     this.hora = tarefa.hora;
     this.horaFim = tarefa.horaFim;
+    this.duracaoMinutos = tarefa.duracaoMinutos;
     this.peso = tarefa.peso;
     this.categoriaId = tarefa.categoriaId;
     this.concluida = tarefa.concluidaEm !== null;

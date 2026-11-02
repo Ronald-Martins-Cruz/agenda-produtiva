@@ -65,6 +65,7 @@ dia está em "Para depois" (§12).
 | data | obrigatória, data civil (sem fuso) |
 | hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
 | término | `HH:mm`; **existe se e só se há hora**, e diferente dela. Menor que a hora quer dizer **no dia seguinte** (23:00 – 07:00). Sem informar, a hora + `DURACAO_PADRAO_MINUTOS` (23:30 → 00:30) |
+| duração | opcional, **só na de dia inteiro** (v3.2, fase 53): de 1 min a 23 h 59, em minutos. Vazia, a tarefa fica fora das horas. Na tarefa com hora, a duração é a do término (abaixo) |
 | peso | inteiro de **1 a 10**, padrão **5** |
 | categoria | **obrigatória**, sem padrão: uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
@@ -75,8 +76,12 @@ dia está em "Para depois" (§12).
 - **Duração** = término − hora, dando a volta na meia-noite: de 1 min a
   23 h 59. A tarefa que atravessa a meia-noite **pertence ao dia do início**,
   inteira: é nele que ela conta na produtividade (§4.1). A tarefa sem hora
-  fica na faixa "dia inteiro", sem término. Como a grade desenha a tarefa
-  com hora está no §5.3.
+  fica na faixa "dia inteiro", sem término. Com duração ("2 h de estudo na
+  terça, na hora que der"), ela entra nas horas (§4.3 e §4.4), inteira no
+  dia dela; sem duração, fica fora delas. A duração segue a tarefa entre a
+  faixa e a grade (§5.8): levar ao dia inteiro guarda a duração que ela
+  tinha, e voltar à grade põe o término na hora mais essa duração. Como a
+  grade desenha a tarefa com hora está no §5.3.
 - **Atrasada** (data antes de hoje, pendente) continua no dia dela. Nunca
   rola para hoje. Marcada "Não fiz", ela fica fechada no dia dela, e deixa
   de ser atrasada.
@@ -148,10 +153,14 @@ Editar, mover ou excluir uma ocorrência pergunta, como no Google: **"Esta
 tarefa"**, **"Esta e as seguintes"** ou **"Todas as tarefas"**.
 
 Os campos que os escopos carregam são o título, a descrição, a data, a hora,
-o **término**, o peso e a **categoria**. O término segue os escopos como a
-hora: em "Esta tarefa" ele é um campo da ocorrência; em "Esta e as seguintes"
-e "Todas", da série. Mudar a hora sem mudar o término mantém a duração da
-ocorrência que você editou ou arrastou (§5.8). A categoria segue os escopos
+o **término**, a **duração** da de dia inteiro, o peso e a **categoria**. O
+término segue os escopos como a hora: em "Esta tarefa" ele é um campo da
+ocorrência; em "Esta e as seguintes" e "Todas", da série. Mudar a hora sem
+mudar o término mantém a duração da ocorrência que você editou ou arrastou
+(§5.8). A duração da de dia inteiro (v3.2) anda como o término: da
+ocorrência em "Esta tarefa", da série nas outras; levar ao dia inteiro guarda
+a da ocorrência que você editou ou arrastou, e pôr e tirar a repetição a
+levam junto. A categoria segue os escopos
 como o peso: "Esta tarefa" a muda só na ocorrência, e "Esta e as seguintes" e
 "Todas", na série. "Esta e as seguintes" leva a categoria da série para a
 série nova, mesmo arquivada.
@@ -298,12 +307,13 @@ fiz" conta no período e não aparece no dia dela.
   - **de hoje em diante**, a **carga planejada** do dia (escopo v2.1 §2):
     "12 pts · 5 h". Os números são o planejado da Análise (§4.4), dia a dia,
     de `GET /analise/dias`: os pontos somam os pesos de todas as tarefas do
-    dia, concluídas ou não; as horas, as durações das que têm horário, e a
-    que atravessa a meia-noite conta inteira no dia do início. A de dia
-    inteiro entra nos pontos e fica fora das horas. As horas vêm no formato
-    da Análise (§5.11: "5 h 30", "45 min"), e um ponto é "1 pt". O dia só
-    com tarefas de dia inteiro mostra só os pontos ("3 pts"), e o dia sem
-    tarefa não mostra nada. O hover diz o que a carga soma: "Planejado: 12
+    dia, concluídas ou não; as horas, as durações das que têm horário e das
+    de dia inteiro com duração (v3.2), e a que atravessa a meia-noite conta
+    inteira no dia do início. A de dia inteiro sem duração entra nos pontos
+    e fica fora das horas. As horas vêm no formato
+    da Análise (§5.11: "5 h 30", "45 min"), e um ponto é "1 pt". O dia em
+    que nenhuma tarefa tem duração (só as de dia inteiro sem duração) mostra
+    só os pontos ("3 pts"), e o dia sem tarefa não mostra nada. O hover diz o que a carga soma: "Planejado: 12
     pontos e 5 h. Horas: só tarefas com horário (2 de dia inteiro fora).",
     sem o parêntese quando nenhuma é de dia inteiro, e sem a segunda frase
     quando nenhuma tem horário. Quando não cabe numa linha ao lado do nome
@@ -346,14 +356,17 @@ manhã no período seguinte.
 
 | Número | Pontos | Horas |
 |---|---|---|
-| **planejado** | soma dos pesos de **todas** as ocorrências do período, inclusive as futuras pendentes | soma das durações das que têm hora |
-| **concluído** | soma dos pesos das concluídas | soma das durações das concluídas com hora |
+| **planejado** | soma dos pesos de **todas** as ocorrências do período, inclusive as futuras pendentes | soma das durações das que têm duração: com hora, ou de dia inteiro com ela |
+| **concluído** | soma dos pesos das concluídas | soma das durações das concluídas com duração |
 | **contam** | soma dos pesos das que contam (§4.1, 2: até hoje e as futuras já concluídas ou marcadas "Não fiz") | o mesmo, em duração |
 | **cumprimento** | concluído ÷ contam, inteiro arredondado para baixo, e "—" quando nada conta: é a produtividade da categoria | o mesmo, em duração |
 
 - **Horas:** a duração vai do início ao término (§2), em minutos inteiros, e
-  conta inteira no dia do início. A tarefa de dia inteiro conta nos pontos e
-  fica fora das horas, e a Análise diz quantas ficaram fora.
+  conta inteira no dia do início. A de dia inteiro com duração (v3.2) entra
+  com ela, inteira no dia dela. A de dia inteiro sem duração conta nos pontos
+  e fica fora das horas, e a Análise diz quantas ficaram fora (o campo
+  `diaInteiro` da API, que guardou o nome de quando toda tarefa de dia
+  inteiro ficava fora).
 - **Categoria e subcategoria**, na árvore atual: mover uma subcategoria leva o
   histórico junto. A categoria soma o que está nela e nas subcategorias; o que
   está direto nela é a linha "geral" do detalhe ("Saúde (geral)"). As
@@ -377,8 +390,9 @@ manhã no período seguinte.
   as do dia, de qualquer estado (as concluídas inclusive), sem as excluídas,
   na data efetiva. Os **pontos** somam os pesos; os **minutos**, as durações
   das que têm hora, inteiras no dia do início (a da véspera não entra, e a do
-  último dia entra inteira); e **dia inteiro** conta as que não têm hora, que
-  entram nos pontos e ficam fora das horas. O dia sem nada não vem, e a carga
+  último dia entra inteira), e as das de dia inteiro com duração, no dia
+  delas; e **dia inteiro** conta as sem duração, que entram nos pontos e
+  ficam fora das horas. O dia sem nada não vem, e a carga
   não depende de hoje. **Igualdade com a Análise:** no mesmo período, os dias
   somam o planejado do total, em pontos e em horas, e a contagem de dia
   inteiro dele.
@@ -716,9 +730,12 @@ não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
   bloco mostra enquanto anda), então uma tarefa fora da grade (10:07) cai
   nela ao ser movida (10:00, 10:15…). **Mover mantém a duração:** o término
   anda junto com a hora. Arrastar para a faixa "dia inteiro" tira a hora e o
-  término; da faixa para a grade, põe a hora do trecho sob o ponteiro e 1 h
-  de duração (`DURACAO_PADRAO_MINUTOS`). A API completa o término: o arraste
-  manda só a hora. O bloco que anda tem a altura da duração (da faixa, a de
+  término e guarda a duração na tarefa (a de 14:00 a 16:30 fica com 2 h 30,
+  v3.2); da faixa para a grade, põe a hora do trecho sob o ponteiro e o
+  término na hora mais a duração guardada (09:00 – 11:30), ou 1 h
+  (`DURACAO_PADRAO_MINUTOS`) na que não tem duração. A API completa o
+  término e a duração: o arraste manda só a hora (ou `hora: null`). O bloco
+  que anda tem a altura da duração (da faixa, a de
   `DURACAO_PADRAO_MINUTOS`), e o solto fica no destino com ela enquanto a API
   responde: a tarefa de 22:00 a 01:00 arrastada para 23:00 vai até 02:00, nas
   duas colunas. Na tarefa que atravessa a meia-noite, o arraste começa pela
@@ -1275,7 +1292,7 @@ de deslizar para fechar a folha (decisão 9 da v3).
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38, 46 e 47)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38, 46, 47, 53 e 54)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -1285,6 +1302,8 @@ tarefa                      uma tarefa avulsa ou uma série
   hora            time      nula = dia inteiro
   hora_fim        time      o término; nulo se e só se a hora é nula, e
                             diferente dela; menor que ela = dia seguinte
+  duracao_minutos smallint  a duração da de dia inteiro, 1..1439; só com a
+                            hora nula; nula = sem duração (012)
   peso            smallint  1..10
   regra           text      RRULE (subconjunto, §3); nula = avulsa
   concluida_em    timestamptz  só avulsa
@@ -1300,9 +1319,10 @@ ocorrencia                  o que difere da série, por ocorrência
   concluida_em    timestamptz
   nao_feita_em    timestamptz  o "Não fiz"; nunca com concluida_em (008)
   editada         boolean   true = os campos abaixo valem no lugar da série
-  titulo, descricao, data, hora, hora_fim, peso, categoria_id
-                            (hora_fim com as mesmas regras da tarefa;
-                            categoria_id obrigatória na editada, 007)
+  titulo, descricao, data, hora, hora_fim, duracao_minutos, peso,
+  categoria_id              (hora_fim e duracao_minutos com as mesmas regras
+                            da tarefa; categoria_id obrigatória na editada,
+                            007)
 
 categoria                   dois níveis: categoria e subcategoria (v2, fase 20)
   id, usuario_id
@@ -1409,6 +1429,16 @@ deixa a ligação só na avulsa, o índice único parcial
 `concluida_em` nem `nao_feita_em`) por item, e o índice
 `tarefa_item_backlog` serve à busca pelas tarefas do item.
 
+A migração 012 (v3.2, fase 53) acrescenta a duração da de dia inteiro,
+`duracao_minutos`, nula, em `tarefa` e em `ocorrencia`. As restrições
+`tarefa_duracao_minutos_dia_inteiro` e `ocorrencia_duracao_minutos_dia_inteiro`
+deixam a coluna só com a hora nula e de 1 a 1439. A tarefa com hora
+continua tirando a duração de `hora` e `hora_fim`, e nenhuma regra que olha
+o término muda de sentido. Ela só acrescenta, sem guarda: as linhas que
+existiam ficam sem duração, e o diário fica (uma imagem gravada antes dela
+volta com a duração nula). Excluir a ocorrência com "Esta tarefa" tira a
+duração da linha, com a edição.
+
 Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
 ids. Os itens do backlog voltam primeiro, por cima da linha que ainda existe
 (`on conflict` em vez de apagar e inserir, para não desligar as tarefas), e
@@ -1457,15 +1487,15 @@ repeticao: {
 | `GET /ocorrencias?de&ate` | ocorrências do intervalo, já expandidas e com as exceções aplicadas; antes delas, as da véspera de `de` que atravessam a meia-noite para dentro dele, com a data da véspera (a grade desenha a parte da manhã; nenhuma soma as conta no período) |
 | `GET /tarefas/:id` | a tarefa, com a repetição estruturada |
 | `POST /tarefas` | cria (avulsa ou repetida) |
-| `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal`; a hora nova sem `horaFim` mantém a duração (§5.8) |
+| `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal`; a hora nova sem `horaFim` mantém a duração, e `hora: null` sem `duracaoMinutos` a guarda na de dia inteiro (§5.8) |
 | `DELETE /tarefas/:id` | exclui; numa repetida exige `escopo` e `dataOriginal` |
 | `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida); concluir tira o "Não fiz" |
 | `PUT /tarefas/:id/nao-feita` | marca ou desmarca o "Não fiz" (`{ naoFeita }`, `dataOriginal` numa repetida); marcar tira a conclusão |
 | `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
 | `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
-| `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas de dia inteiro ficaram fora das horas |
+| `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas ficaram fora das horas (`diaInteiro`: as de dia inteiro sem duração) |
 | `GET /analise/fatias?de&ate[&categoria]` | o tipo de fatia (`dia`, `semana` ou `mes`) e, em cada fatia do período, o concluído por categoria em pontos e em minutos; com `categoria`, por subcategoria dela, com a "geral" |
-| `GET /analise/dias?de&ate` | a carga planejada de cada dia com alguma ocorrência (§4.4), sem `hoje`: os pontos, os minutos das que têm hora e quantas de dia inteiro ficaram fora deles |
+| `GET /analise/dias?de&ate` | a carga planejada de cada dia com alguma ocorrência (§4.4), sem `hoje`: os pontos, os minutos das que têm duração (com hora ou de dia inteiro com ela) e quantas ficaram fora deles (`diaInteiro`: as sem duração) |
 | `POST /alteracoes/:id/desfazer` | desfaz a última alteração do usuário |
 | `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
 | `POST /categorias` | cria uma categoria (`{ nome, cor }`) ou subcategoria (`{ nome, paiId }`) |
@@ -1479,7 +1509,7 @@ repeticao: {
 | `POST /backlog/itens/:id/descartar` | do quadro para Descartados, sem tarefa ligada pendente |
 | `POST /backlog/itens/:id/restaurar` | de Descartados para o fim da lista; com alguma tarefa ligada concluída (concluída com o item descartado), para Concluídos |
 | `DELETE /backlog/itens/:id` | exclui o item, com desfazer, que religa as tarefas dele |
-| `POST /backlog/itens/:id/agendar` | cria a avulsa ligada ao item (`{ data, hora?, horaFim?, peso?, categoriaId? }`, com o título, a descrição, o peso e a categoria dele no que não vier); só no quadro e sem outra ligada pendente |
+| `POST /backlog/itens/:id/agendar` | cria a avulsa ligada ao item (`{ data, hora?, horaFim?, duracaoMinutos?, peso?, categoriaId? }`, com o título, a descrição, o peso e a categoria dele no que não vier); só no quadro e sem outra ligada pendente |
 | `POST /backlog/itens/:id/concluir?hoje` | conclui a ligada pendente, no dia dela, ou cria a ligada já concluída em `hoje`, sem hora; o item fica concluído |
 | `POST /backlog/itens/:id/reagendar-atrasada?hoje` | marca "Não fiz" na ligada atrasada e cria a nova, como o agendar, numa alteração só |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
@@ -1494,7 +1524,10 @@ Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria,
 as de preferências e as de metas não têm desfazer. No backlog, excluir, agendar, concluir
 e reagendar têm. A tarefa (`GET /tarefas/:id` e as respostas que a trazem) e
 a ocorrência trazem `itemBacklogId` e `origemBacklog` (`{ id, criadoEm }`,
-a entrada do item), nulos sem ligação.
+a entrada do item), nulos sem ligação, e `duracaoMinutos` (v3.2), a duração
+da de dia inteiro, nula na com hora e na sem duração. O `duracaoMinutos` vai
+também no `POST /tarefas`, no `PATCH /tarefas/:id` e no agendar e no
+reagendar do backlog; com hora, ou fora de 1 a 1439, é 422.
 
 ### 8.5 Bancos e migrações
 
@@ -1535,7 +1568,8 @@ iguais, e a API é a autoridade.
 | Nome | Valor | De onde vem |
 |---|---|---|
 | `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
-| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade); no app, é o término que o formulário põe com o início (§5.5: o clique na grade, 15:40 → 15:30 – 16:30, e o "Dia inteiro" desmarcado) e o do fantasma da criação enquanto o término está incompleto, e a altura do arraste vindo da faixa (§5.8) |
+| `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade a de dia inteiro sem duração; com duração, o término é a hora mais ela, v3.2); no app, é o término que o formulário põe com o início (§5.5: o clique na grade, 15:40 → 15:30 – 16:30, e o "Dia inteiro" desmarcado) e o do fantasma da criação enquanto o término está incompleto, e a altura do arraste vindo da faixa (§5.8) |
+| `DURACAO_MAXIMA_MINUTOS` | 1439 | §2, a maior duração da de dia inteiro (23 h 59, um minuto a menos que o dia, o maior término possível de uma tarefa com hora); de 1 a ela. Na API desde a fase 53; a fase 55 a usa no tempo realizado e a 56 a repete no app, no campo de duração |
 | `TITULO_MAXIMO` | 200 | §2 |
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |
@@ -1667,7 +1701,7 @@ revistas pela v3, e as com *(v3.1)*, pela v3.1.
 | 13 | Clicar numa categoria mostra as subcategorias dela nos gráficos. |
 | 14 | O término desenha o bloco e soma horas, com o alternador Pontos \| Horas na Análise. |
 | 15 | Término obrigatório quando há hora, com padrão de 1 h. |
-| 16 | As tarefas de dia inteiro ficam fora das horas. |
+| 16 | As tarefas de dia inteiro ficam fora das horas. *(v3.2: as de dia inteiro com duração entram; v3.2 1)* |
 | 17 | O término pode atravessar a meia-noite, e a tarefa conta inteira no dia do início. |
 | 18 | Nenhum gesto novo na grade (nem esticar o bloco, nem arrastar para criar). *(v3: continua; no toque, o arraste é pelo toque longo, e nenhum outro gesto entra; v3 7 e 9)* |
 | 19 | A migração para se houver tarefas no banco. |

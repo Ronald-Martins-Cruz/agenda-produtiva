@@ -1,0 +1,136 @@
+# Decisões tomadas durante a construção — v3.2
+
+Decisões que o `docs/design.md` não previa, ou que o contradizem. O design
+continua sendo a fonte da verdade sobre **o que o sistema faz**. Este arquivo
+registra o que mudou **ao construí-lo**, e por quê. As das versões anteriores
+estão em [../v1/decisoes.md](../v1/decisoes.md),
+[../v1.1/decisoes.md](../v1.1/decisoes.md),
+[../v2/decisoes.md](../v2/decisoes.md),
+[../v2.1/decisoes.md](../v2.1/decisoes.md),
+[../v3/decisoes.md](../v3/decisoes.md) e
+[../v3.1/decisoes.md](../v3.1/decisoes.md).
+
+Uma entrada por decisão, com a fase em que foi tomada. Se uma decisão mudar o
+design de forma permanente, atualize também o `design.md` e anote aqui que
+fez isso.
+
+---
+
+## Antes da fase 53 — decisões técnicas da montagem do plano
+
+As decisões de produto estão no [escopo.md](escopo.md) §9, da conversa de
+30/10 a 02/11/2026. Estas são as técnicas, tomadas ao detalhar as fases.
+
+**Nove fases, com duas largadas juntas.** A 53 (a duração, na API) e a 54
+(as metas, modelo e cadastro, na API) não dependem de nada e começam juntas.
+Com a 53 na `main`, a 55 (o tempo realizado, na API) e a 56 (a duração na
+tela) rodam lado a lado. A 57 (o progresso das metas) espera a 54 e a 55,
+porque a medida de horas soma o tempo realizado. A 58 (o tempo realizado na
+tela) espera a 55 e a 56, que é dona do campo de duração que ela reaproveita.
+A 59 (a tela Metas) e a 60 (o painel na gaveta) rodam juntas depois da 57. A
+61 entrega. O caminho mais longo é 53 → 55 → 57 → 59 → 61.
+
+**As três migrações só acrescentam e não têm guarda.** A `012` (fase 53) põe
+a coluna `duracao_minutos` em `tarefa` e em `ocorrencia`; a `013` (fase 54)
+cria `meta` e `meta_valor`; a `014` (fase 55) põe `minutos_realizados` em
+`tarefa` e em `ocorrencia`. As linhas que existem ficam com as colunas
+novas nulas, que é o estado de hoje (sem duração, o tempo realizado igual ao
+planejado). O migrador aplica as que faltam na ordem do número, então a `013`
+pode chegar à `main` antes da `012`. As imagens antigas do diário
+`alteracao` voltam com as colunas novas nulas, porque o desfazer devolve as
+linhas por `jsonb_populate_recordset` com o tipo da tabela (como a migração
+008 fez com o `nao_feita_em`).
+
+**A duração da de dia inteiro é uma coluna, e não um término sem hora.**
+`duracao_minutos smallint`, nula, com a restrição de só existir sem hora e de
+1 a 1439. A tarefa com hora continua tirando a duração de `hora` e
+`hora_fim`, e a coluna fica nula nela. Na fronteira HTTP, `duracaoMinutos`,
+na tarefa, na ocorrência e nos pedidos de criar, editar e agendar. Assim
+nenhuma regra que olha `hora_fim` (o desenho, a meia-noite, a véspera) muda
+de sentido.
+
+**Ir e voltar da faixa guarda a duração, pela API.** O `PATCH` com `hora:
+null` e sem `duracaoMinutos` leva a duração da base (`horaFim − hora`) para a
+coluna; `duracaoMinutos: null` explícito tira. O `PATCH` com `hora` e sem
+`horaFim`, numa de dia inteiro, põe o término na hora mais a duração da base,
+ou mais `DURACAO_PADRAO_MINUTOS` se ela não tem duração. É o mesmo lugar que
+já resolve o horário (`resolverHorario`, em `Horario.ts`).
+
+**O campo `diaInteiro` da Análise e da carga não muda de nome.** Ele passa a
+contar só as tarefas sem duração (as que ficam fora das horas). Trocar o nome
+quebraria o app entre a 53 e a 56; o `openapi.yaml` documenta o sentido novo,
+e a 56 troca os textos da tela.
+
+**O tempo realizado tem rota própria.** `PUT /tarefas/:id/tempo-realizado`,
+com `{ minutos: number | null, dataOriginal? }`, no molde do
+`PUT /tarefas/:id/nao-feita`: vale por ocorrência, sem escopo, e responde o
+`alteracaoId`. `null` volta ao planejado. A coluna `minutos_realizados
+smallint` (1 a 1439) só existe com `concluida_em`, e na `tarefa` só na
+avulsa, como a conclusão. A API recusa (422) o tempo numa tarefa sem duração
+ou não concluída. Desmarcar a conclusão, marcar "Não fiz" e tirar a duração
+numa edição apagam o tempo, na mesma alteração.
+
+**Os pontos concluídos se somam em milésimos inteiros.** Com o tempo
+realizado, o concluído de uma ocorrência é `peso × min(realizado,
+planejado) ÷ planejado`, que pode ser uma dízima (5 × 50 ÷ 60). Somar em
+ponto flutuante faria 100% virar 99% por arredondamento. A API calcula o
+concluído de cada ocorrência em milésimos de ponto, inteiro, arredondado para
+baixo (`floor(1000 × peso × min(r, p) ÷ p)`), soma inteiros, e o percentual
+sai da soma em milésimos sobre o total em milésimos (`1000 × pesos`). A
+concluída inteira vale exatamente `1000 × peso`, então 100% continua sendo
+tudo feito. As respostas trazem os pontos concluídos em pontos, com até três
+casas (`17.6`, `4.166`): a tela arredonda para uma casa, para baixo.
+
+**As horas concluídas são o realizado, sem teto.** Os minutos concluídos de
+uma ocorrência são `minutos_realizados`, ou o planejado quando ele é nulo. O
+planejado e o que conta, em minutos, continuam com a duração planejada.
+
+**As metas têm duas tabelas.** `meta` guarda o alvo (`categoria_id`, nula =
+todas as tarefas, com chave `on delete restrict`), a medida (`produtividade`,
+`vezes` ou `horas`), o período (`semanal` ou `fixo`) e as datas (`de` e
+`ate`: na semanal, o domingo da semana de criação e, depois de encerrar, o
+sábado da última semana; na fixa, o período). `meta_valor` guarda a vigência
+do valor: `(meta_id, desde, valor)`, uma linha por mudança, com `desde` no
+domingo da semana em que o valor começou; na fixa, uma linha só. O valor é um
+inteiro na unidade da medida: percentual (1 a 100), vezes (1 a
+`META_VEZES_MAXIMA`) ou minutos (1 a `META_HORAS_MAXIMAS` × 60). Nada nas
+metas grava no diário `alteracao`.
+
+**As rotas das metas recebem o `hoje`.** Criar uma semanal, mudar o valor
+dela e encerrá-la dependem da semana de hoje, e a API não lê o relógio
+(restrição dura 3): `POST /metas?hoje`, `PATCH /metas/:id?hoje` e
+`POST /metas/:id/encerrar?hoje`, como o `concluir?hoje` do backlog.
+
+**A semanal que começou na semana de hoje não se encerra.** Encerrar fecha a
+meta na semana anterior à de hoje; a que nasceu nesta semana ficaria sem
+semana nenhuma. A API recusa (409), e a tela desabilita o "Encerrar" nela e
+diz que ela se exclui. Não estava no escopo: é a borda da decisão 14.
+
+**O resultado de uma meta não se guarda.** A API o calcula a cada consulta,
+das ocorrências do período, com o `hoje` do navegador, pelas mesmas somas da
+Análise (`SomaDaAnalise`): a produtividade é o cumprimento em pontos do
+alvo, as horas são o concluído em minutos, e as vezes contam as concluídas.
+O histórico de uma semanal monta as ocorrências uma vez, do começo da meta
+até o fim do período consultado, e as reparte por semana.
+
+**Os valores máximos das metas viram constantes.** `META_VEZES_MAXIMA = 999`
+e `META_HORAS_MAXIMAS = 999`, na API e no app (design §9), com a fase 54.
+
+**O campo de duração é um só, em `shared/ui`.** A Duração da de dia inteiro
+(fase 56) e o tempo do "Feito em" (fase 58) usam o mesmo campo, com duas
+caixas numéricas, horas e minutos, que aceita de 1 min a 23 h 59. A 56 o
+cria; a 58 o reaproveita.
+
+**A massa das metas tem um usuário só dela.** A fase 59 cria
+`api/sql/teste/080-metas.sql`, com o usuário 7 (a lista inicial de
+categorias, tarefas com duração e tempo realizado e algumas metas), como a
+Análise tem o 5 e o Backlog tem o 6. Isso muda a massa que outros specs veem
+(a primeira categoria criada pela API deixa de ser a 77, e o
+`MigracaoPreferencia.spec.ts` passa a contar 7 usuários), e por isso a 59
+roda a suíte completa. A 56 e a 58 criam o que precisam no próprio spec, pela
+tela ou pela API, com `restaurarMassa()`, sem mexer na massa compartilhada.
+
+**Os textos novos da tela, sem pergunta.** O aviso de corrigir o tempo é
+"Tempo alterado · Desfazer". A linha da data nos detalhes da de dia inteiro
+com duração é "terça-feira, 6 de outubro · 2 h". O link da gaveta "Metas" usa
+o ícone `Target` do lucide. Se algum incomodar no uso, muda numa fase nova.

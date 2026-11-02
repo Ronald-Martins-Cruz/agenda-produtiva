@@ -1,5 +1,12 @@
 # Metas por categoria
 
+> **Decidida em 02/11/2026, com outro desenho:** as metas têm uma tela
+> própria e um painel na gaveta da Agenda, combinam alvo (todas, categoria ou
+> subcategoria), medida (produtividade, vezes ou horas) e período (toda semana
+> ou um período fixo), e não entram na Análise. A referência é o
+> [escopo da v3.2](../plano/v3.2/escopo.md). O texto abaixo fica como o
+> registro da ideia de partida.
+>
 > **Ideia, ainda não decidida** (14/10/2026). Funcionalidade nova, fora do
 > plano de fases.
 

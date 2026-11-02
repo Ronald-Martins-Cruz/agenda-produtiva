@@ -22,8 +22,8 @@ número, até ser posta na ordem.
 | 07 | [Duplicar tarefa](07-duplicar-tarefa.md) | ideia |
 | 08 | [Atalhos de teclado nos detalhes](08-atalhos-de-teclado.md) | ideia |
 | 09 | [Anotações por categoria](09-anotacoes-por-categoria.md) | ideia |
-| 10 | [Metas por categoria](10-metas-por-categoria.md) | ideia |
-| 11 | [Tempo real por tarefa](11-tempo-real-por-tarefa.md) | ideia |
+| 10 | [Metas por categoria](10-metas-por-categoria.md) | intenção, no [escopo da v3.2](../plano/v3.2/escopo.md) |
+| 11 | [Tempo real por tarefa](11-tempo-real-por-tarefa.md) | intenção, no [escopo da v3.2](../plano/v3.2/escopo.md) |
 | 12 | [Insights gerados por IA](12-insights-por-ia.md) | ideia, sem desenho |
 | 13 | [Um terceiro estado: "Não fiz"](13-estado-nao-fiz.md) | feita na [v2.1](../plano/v2.1/escopo.md) |
 | 14 | [Carga planejada nos dias futuros](14-carga-planejada-dias-futuros.md) | feita na [v2.1](../plano/v2.1/escopo.md) |

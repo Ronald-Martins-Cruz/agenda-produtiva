@@ -90,16 +90,17 @@ protocolo em [docs/plano/README.md](docs/plano/README.md). Cada versao tem o
 seu plano em `docs/plano/vN/` (`ESTADO.md`, `decisoes.md`, `fases/`,
 `handoffs/`), e a numeracao das fases continua de uma versao para a outra.
 
-**Versao atual: v3.1**, em [docs/plano/v3.1/](docs/plano/v3.1/), com o escopo em
-[escopo.md](docs/plano/v3.1/escopo.md): o backlog por categoria (fases 46 a 52),
-que termina com a tag `v3.1`.
+**Versao atual: v3.2**, em [docs/plano/v3.2/](docs/plano/v3.2/), com o escopo em
+[escopo.md](docs/plano/v3.2/escopo.md): a duracao na tarefa de dia inteiro, o
+tempo realizado e as metas (fases 53 a 61), que termina com a tag `v3.2`.
 Ate ela terminar, o [docs/design.md](docs/design.md) descreve o sistema como
 esta, e cada fase reescreve as secoes que muda. A v1 esta concluida em
 [docs/plano/v1/](docs/plano/v1/), tag `v1.0`; a v1.1 em
 [docs/plano/v1.1/](docs/plano/v1.1/), tag `v1.1`; a v2 em
 [docs/plano/v2/](docs/plano/v2/), tag `v2.0`; a v2.1 em
-[docs/plano/v2.1/](docs/plano/v2.1/), tag `v2.1`; e a v3 em
-[docs/plano/v3/](docs/plano/v3/), tag `v3.0`.
+[docs/plano/v2.1/](docs/plano/v2.1/), tag `v2.1`; a v3 em
+[docs/plano/v3/](docs/plano/v3/), tag `v3.0`; e a v3.1 em
+[docs/plano/v3.1/](docs/plano/v3.1/), tag `v3.1`.
 
 > Se o usuario disser **"continue com o plano"** (ou variacao), siga
 > [.claude/commands/continuar.md](.claude/commands/continuar.md).

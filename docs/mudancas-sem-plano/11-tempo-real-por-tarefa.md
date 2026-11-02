@@ -1,5 +1,11 @@
 # Tempo real por tarefa
 
+> **Decidida em 02/11/2026, com outro desenho:** o tempo realizado se digita
+> nos detalhes da concluída, sem cronômetro, e torna o concluído em pontos
+> proporcional, com teto no peso; as horas da Análise passam a somar o
+> realizado. A referência é o [escopo da v3.2](../plano/v3.2/escopo.md). O
+> texto abaixo fica como o registro da ideia de partida.
+>
 > **Ideia, ainda não decidida** (27/10/2026). Funcionalidade nova, fora do
 > plano de fases. Veio da comparação com outros apps: Sunsama, Amazing Marvin
 > e Super Productivity cronometram a tarefa e comparam o que levou com o que

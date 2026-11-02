@@ -24,6 +24,8 @@ import {
   gravarUsuarios,
   type TarefaGerada,
 } from "../produtividade/massaGerada.js";
+import { sortearTemposRealizados } from "../produtividade/cenariosAleatorios.js";
+import { feitasEmOutroTempo } from "../produtividade/referenciaIngenua.js";
 import {
   analiseIngenua,
   cargaIngenua,
@@ -49,6 +51,8 @@ const CENARIOS = 50;
 const PRIMEIRO_USUARIO_GERADO = 1001;
 const PRIMEIRA_TAREFA_GERADA = 20_000;
 const IDS_POR_CENARIO = 100;
+// Fase 55: o tempo realizado vem de outro sorteio, e os cenarios de antes nao mudam.
+const SEMENTE_DO_TEMPO = SEMENTE + 55;
 const ARQUIVADA_EM = "2026-10-01T12:00:00.000Z";
 
 // Custo: o mesmo da produtividade (fase 06), com o mesmo alvo.
@@ -113,14 +117,15 @@ describe("AnaliseControlador", () => {
     // Os cenarios do teste de referencia, gravados de uma vez, com a arvore
     // de cada um mexida como a tela Categorias mexe.
     const sorteio = criarPrng(SEMENTE);
+    const sorteioDoTempo = criarPrng(SEMENTE_DO_TEMPO);
     for (let i = 0; i < CENARIOS; i++) {
-      cenarios.push(
-        gerarCenarioDaAnalise(
-          sorteio,
-          PRIMEIRO_USUARIO_GERADO + i,
-          PRIMEIRA_TAREFA_GERADA + i * IDS_POR_CENARIO,
-        ),
+      const cenario = gerarCenarioDaAnalise(
+        sorteio,
+        PRIMEIRO_USUARIO_GERADO + i,
+        PRIMEIRA_TAREFA_GERADA + i * IDS_POR_CENARIO,
       );
+      sortearTemposRealizados(sorteioDoTempo, cenario);
+      cenarios.push(cenario);
     }
     await gravarUsuarios(pool, cenarios.map((c) => c.usuarioId));
     await gravarTarefas(pool, cenarios.flatMap((c) => c.tarefas));
@@ -274,6 +279,14 @@ describe("AnaliseControlador", () => {
       ).toBeGreaterThan(0);
       expect(cenarios.filter((c) => c.movida !== null).length).toBeGreaterThan(0);
       expect(cenarios.filter((c) => c.hoje < c.ate && c.hoje >= c.de).length).toBeGreaterThan(0);
+      // Fase 55: ha concluidas feitas em menos e em mais tempo que o planejado,
+      // e categorias com o cumprimento em horas acima de 100.
+      const tempos = cenarios.map((c) => feitasEmOutroTempo(c, c.de, c.ate, c.limite));
+      expect(tempos.filter((t) => t.menos > 0).length).toBeGreaterThan(5);
+      expect(tempos.filter((t) => t.mais > 0).length).toBeGreaterThan(5);
+      expect(
+        esperados.filter((a) => (a.total.minutos.cumprimento ?? 0) > 100).length,
+      ).toBeGreaterThan(0);
     }, 60_000);
 
     it(`as categorias somam o painel do mesmo periodo nos ${String(CENARIOS)} cenarios`, async () => {
@@ -282,8 +295,12 @@ describe("AnaliseControlador", () => {
         const consulta = `de=${cenario.de}&ate=${cenario.ate}&hoje=${cenario.hoje}`;
         const analise = (await chamar(`/analise?${consulta}`, cenario.usuarioId)).corpo as CorpoAnalise;
         const painel = (await chamar(`/produtividade?${consulta}`, cenario.usuarioId)).corpo;
+        // Fase 55: os pontos concluidos tem ate tres casas; a soma e em
+        // milesimos inteiros, sem o erro de somar em ponto flutuante.
+        const emMilesimos = (pontos: number) => Math.round(pontos * 1000);
         const somadas = {
-          pontosConcluidos: analise.categorias.reduce((soma, c) => soma + c.pontos.concluido, 0),
+          pontosConcluidos:
+            analise.categorias.reduce((soma, c) => soma + emMilesimos(c.pontos.concluido), 0) / 1000,
           pontosTotais: analise.categorias.reduce((soma, c) => soma + c.pontos.contam, 0),
           percentual: analise.total.pontos.cumprimento,
         };

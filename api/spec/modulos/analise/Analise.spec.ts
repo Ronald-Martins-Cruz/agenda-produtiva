@@ -170,5 +170,37 @@ describe("Analise", () => {
         ["Saúde", 2, ["Saúde"]],
       ]);
     });
+
+    it("com o tempo realizado, os pontos concluidos sao proporcionais com teto, e os minutos sao o realizado, sem teto", () => {
+      // Fase 55: peso 5 em 5 h feita em 4 h (4 de 5) e peso 5 em 5 h feita em
+      // 6 h (5 de 5, 360 min de 300); peso 5 em 60 min feita em 50 (4,166).
+      const comTempo = [
+        o("2026-10-04", FACULDADE, 5, true, "09:00-14:00", 240),
+        o("2026-10-05", CONCURSOS, 5, true, "09:00-14:00", 360),
+        o("2026-10-06", TRABALHO, 5, true, "09:00-10:00", 50),
+      ];
+
+      const analise = analisar(comTempo, arvore(), de, ate, hoje);
+      const [linha] = analise.categorias;
+
+      expect(linha?.pontos).toEqual(n(15, 13.166, 15, 87));
+      expect(linha?.minutos).toEqual(n(660, 650, 660, 98));
+      expect(linha?.subcategorias.map((s) => [s.nome, s.pontos.concluido, s.minutos])).toEqual([
+        ["Concursos", 5, n(300, 360, 300, 120)],
+        ["Faculdade", 4, n(300, 240, 300, 80)],
+        ["Trabalho", 4.166, n(60, 50, 60, 83)],
+      ]);
+      expect(analise.total.pontos).toEqual(n(15, 13.166, 15, 87));
+    });
+
+    it("tudo concluido inteiro, com o tempo igual ou maior, da exatamente 100% em pontos", () => {
+      const inteiras = [
+        o("2026-10-04", SONO, 3, true, "22:30-06:30", 480),
+        o("2026-10-05", SAUDE, 7, true, 90, 200),
+        o("2026-10-06", FAR, 10, true),
+      ];
+
+      expect(analisar(inteiras, arvore(), de, ate, hoje).total.pontos).toEqual(n(20, 20, 20, 100));
+    });
   });
 });

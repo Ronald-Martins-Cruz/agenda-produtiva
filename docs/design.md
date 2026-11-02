@@ -71,6 +71,7 @@ dia está em "Para depois" (§12).
 | repetição | opcional (§3) |
 | item do backlog | opcional: o item do backlog de que a tarefa veio (§5.13). Só na avulsa: a tarefa ligada não se repete |
 | concluída | sim ou não; guarda o instante da conclusão |
+| tempo realizado | opcional, **só na concluída com duração** (v3.2, fase 55): de 1 min a 23 h 59, em minutos. Vazio, vale o planejado |
 | "Não fiz" | sim ou não, **nunca junto com concluída**; guarda o instante da marca (v2.1, fase 33) |
 
 - **Duração** = término − hora, dando a volta na meia-noite: de 1 min a
@@ -86,6 +87,13 @@ dia está em "Para depois" (§12).
   rola para hoje. Marcada "Não fiz", ela fica fechada no dia dela, e deixa
   de ser atrasada.
 - **Concluída** continua visível, riscada.
+- **Tempo realizado** (v3.2, fase 55): concluir registra o planejado, e o
+  tempo diferente se corrige depois, na concluída com duração (com hora, ou
+  de dia inteiro com duração); a sem duração conclui inteira. Ele torna o
+  concluído proporcional (§4.1 e §4.4). Desmarcar a conclusão, marcar "Não
+  fiz" numa concluída e a edição que deixa a tarefa sem duração o apagam;
+  mudar a duração planejada o mantém, e a proporção muda. Na repetida, vale
+  por ocorrência, sem perguntar o escopo, e o desfazer cobre a correção.
 - **"Não fiz"** fecha a tarefa sem concluí-la: ela fica no dia dela e conta
   como não concluída, como a pendente; futura, já conta (§4.1). Desmarcar a
   devolve à pendente. Os dois estados não convivem: concluir uma "Não fiz"
@@ -225,6 +233,12 @@ série nova, mesmo arquivada.
   nascer "Não fiz"; tirar a repetição faz a avulsa nascer "Não fiz" se a
   ocorrência de onde ela vem estava. Excluir com "Esta tarefa" guarda a
   marca na linha da ocorrência, como guarda a conclusão.
+- **O tempo realizado anda com a conclusão** (v3.2), como o "Não fiz": "Esta
+  e as seguintes" o passa para a série nova, "Todas" o anda *d* dias, e
+  mover, pôr e tirar a repetição o levam junto. Onde a ocorrência fica sem
+  duração (a série nova sem ela, ou a edição "Esta tarefa" descartada que a
+  dava), ela continua concluída, sem o tempo. Excluir com "Esta tarefa"
+  guarda o tempo na linha, com a conclusão.
 
 O motivo de preservar as conclusões em "Esta e as seguintes" é a
 produtividade: editar uma tarefa diária a partir de uma data no passado não
@@ -244,10 +258,15 @@ navegador):
    fechadas**: concluídas ou marcadas "Não fiz" (§2). Pendentes futuras não
    contam.
 3. **Produtividade** = soma dos pesos das concluídas que contam ÷ soma dos
-   pesos de todas as que contam. A "Não fiz" entra só no divisor.
+   pesos de todas as que contam. A "Não fiz" entra só no divisor. A
+   concluída com tempo realizado (§2, v3.2) soma, no lugar do peso, o peso ×
+   realizado ÷ planejado, com teto no peso: peso 5 em 5 h feita em 4 h vale
+   4; em 6 h, 5. A API soma em milésimos inteiros (o de cada ocorrência,
+   arredondado para baixo), e os pontos concluídos saem com até três casas
+   (`4.166`).
 4. Nenhuma conta → **"—"**.
 5. O percentual é inteiro, **arredondado para baixo**: 100% só quando tudo o
-   que conta está concluído.
+   que conta está concluído inteiro.
 
 Uma tarefa atrasada concluída depois conta normalmente no período dela. A
 produtividade de um período passado pode subir quando você limpa as
@@ -357,9 +376,9 @@ manhã no período seguinte.
 | Número | Pontos | Horas |
 |---|---|---|
 | **planejado** | soma dos pesos de **todas** as ocorrências do período, inclusive as futuras pendentes | soma das durações das que têm duração: com hora, ou de dia inteiro com ela |
-| **concluído** | soma dos pesos das concluídas | soma das durações das concluídas com duração |
+| **concluído** | soma dos pesos das concluídas, proporcionais ao tempo realizado, com teto no peso (§4.1) | soma do tempo realizado das concluídas com duração, **sem teto** (a duração, sem tempo informado) |
 | **contam** | soma dos pesos das que contam (§4.1, 2: até hoje e as futuras já concluídas ou marcadas "Não fiz") | o mesmo, em duração |
-| **cumprimento** | concluído ÷ contam, inteiro arredondado para baixo, e "—" quando nada conta: é a produtividade da categoria | o mesmo, em duração |
+| **cumprimento** | concluído ÷ contam, inteiro arredondado para baixo, e "—" quando nada conta: é a produtividade da categoria | o mesmo, em duração; passa de 100 quando o realizado passa do planejado |
 
 - **Horas:** a duração vai do início ao término (§2), em minutos inteiros, e
   conta inteira no dia do início. A de dia inteiro com duração (v3.2) entra
@@ -376,15 +395,21 @@ manhã no período seguinte.
   contam e fica fora do concluído. O planejado e as fatias não mudam, e o
   efeito aparece só no cumprimento.
 - **Igualdade com o painel:** as categorias somam exatamente o "N de M pontos"
-  do painel do mesmo período: o concluído delas é o N, e o contam é o M.
+  do painel do mesmo período: o concluído delas é o N, e o contam é o M. Com
+  o tempo realizado (v3.2), a soma é a dos milésimos, a mesma do painel.
+- **O tempo realizado** (v3.2, fase 55) muda só o concluído: em pontos,
+  proporcional, com teto no peso; em horas, o realizado, sem teto (a tarefa
+  de 5 h feita em 6 h soma 6 h no concluído e 5 h no planejado e no
+  contam). O planejado, o contam e a carga continuam o planejado.
 - **Num período que já passou,** o planejado e o contam são iguais.
 - **Fatias** (as barras empilhadas do concluído): o período se fatia pelo
   tamanho, em dias contando as pontas: até `FATIA_DIARIA_MAXIMA_DIAS`, por dia
   (a Semana: 7 fatias); até `FATIA_SEMANAL_MAXIMA_DIAS`, por semana de domingo
   a sábado (o Mês: as semanas, a primeira e a última cortadas nas bordas);
   acima, por mês (o Ano: 12). O Personalizado segue a mesma regra. Cada fatia
-  traz o concluído de cada categoria, em pontos e em minutos; no detalhe de uma
-  categoria, o de cada subcategoria dela e o da "geral".
+  traz o concluído de cada categoria, em pontos e em minutos (com o tempo
+  realizado, como na tabela); no detalhe de uma categoria, o de cada
+  subcategoria dela e o da "geral".
 - **Carga por dia** (escopo v2.1 §2): o planejado, dia a dia. Para cada dia
   do período com alguma ocorrência, as ocorrências são as do planejado: todas
   as do dia, de qualquer estado (as concluídas inclusive), sem as excluídas,
@@ -1308,6 +1333,8 @@ tarefa                      uma tarefa avulsa ou uma série
   regra           text      RRULE (subconjunto, §3); nula = avulsa
   concluida_em    timestamptz  só avulsa
   nao_feita_em    timestamptz  o "Não fiz"; só avulsa, nunca com concluida_em (008)
+  minutos_realizados smallint  o tempo realizado, 1..1439; só avulsa e só com
+                            concluida_em; nulo = o planejado (014)
   categoria_id              a categoria ou subcategoria; obrigatória (007)
   item_backlog_id           o item do backlog de que veio; nulo = nenhum; só
                             avulsa (011)
@@ -1318,6 +1345,8 @@ ocorrencia                  o que difere da série, por ocorrência
   excluida        boolean
   concluida_em    timestamptz
   nao_feita_em    timestamptz  o "Não fiz"; nunca com concluida_em (008)
+  minutos_realizados smallint  o tempo realizado, 1..1439, só com concluida_em
+                            (014)
   editada         boolean   true = os campos abaixo valem no lugar da série
   titulo, descricao, data, hora, hora_fim, duracao_minutos, peso,
   categoria_id              (hora_fim e duracao_minutos com as mesmas regras
@@ -1439,6 +1468,16 @@ existiam ficam sem duração, e o diário fica (uma imagem gravada antes dela
 volta com a duração nula). Excluir a ocorrência com "Esta tarefa" tira a
 duração da linha, com a edição.
 
+A migração 014 (v3.2, fase 55) acrescenta o tempo realizado,
+`minutos_realizados`, nulo, em `tarefa` e em `ocorrencia`. As restrições
+`tarefa_minutos_realizados_concluida` e
+`ocorrencia_minutos_realizados_concluida` deixam a coluna só com
+`concluida_em` e de 1 a 1439, e `tarefa_minutos_realizados_so_avulsa`, só na
+avulsa, como a conclusão. Ser só da tarefa com duração fica com a API (na
+linha da ocorrência, a duração pode ser a da série). Ela só acrescenta, sem
+guarda: as linhas que existiam ficam sem tempo informado, e o diário fica
+(uma imagem gravada antes dela volta com o tempo nulo).
+
 Desfazer apaga as tarefas criadas e devolve as linhas da imagem com os mesmos
 ids. Os itens do backlog voltam primeiro, por cima da linha que ainda existe
 (`on conflict` em vez de apagar e inserir, para não desligar as tarefas), e
@@ -1489,9 +1528,10 @@ repeticao: {
 | `POST /tarefas` | cria (avulsa ou repetida) |
 | `PATCH /tarefas/:id` | edita ou move; numa repetida exige `escopo` e `dataOriginal`; a hora nova sem `horaFim` mantém a duração, e `hora: null` sem `duracaoMinutos` a guarda na de dia inteiro (§5.8) |
 | `DELETE /tarefas/:id` | exclui; numa repetida exige `escopo` e `dataOriginal` |
-| `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida); concluir tira o "Não fiz" |
-| `PUT /tarefas/:id/nao-feita` | marca ou desmarca o "Não fiz" (`{ naoFeita }`, `dataOriginal` numa repetida); marcar tira a conclusão |
-| `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }` |
+| `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida); concluir tira o "Não fiz", e desmarcar apaga o tempo realizado |
+| `PUT /tarefas/:id/nao-feita` | marca ou desmarca o "Não fiz" (`{ naoFeita }`, `dataOriginal` numa repetida); marcar tira a conclusão e o tempo realizado |
+| `PUT /tarefas/:id/tempo-realizado` | corrige o tempo realizado da concluída com duração (`{ minutos }`, de 1 a 1439, ou `null` para voltar ao planejado; `dataOriginal` numa repetida), sem escopo; a pendente, a "Não fiz" e a sem duração são 422 |
+| `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }`; `pontosConcluidos` com até três casas, proporcional ao tempo realizado |
 | `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
 | `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas ficaram fora das horas (`diaInteiro`: as de dia inteiro sem duração) |
 | `GET /analise/fatias?de&ate[&categoria]` | o tipo de fatia (`dia`, `semana` ou `mes`) e, em cada fatia do período, o concluído por categoria em pontos e em minutos; com `categoria`, por subcategoria dela, com a "geral" |
@@ -1524,8 +1564,13 @@ Toda rota que altera tarefas responde com o `alteracaoId`. As de categoria,
 as de preferências e as de metas não têm desfazer. No backlog, excluir, agendar, concluir
 e reagendar têm. A tarefa (`GET /tarefas/:id` e as respostas que a trazem) e
 a ocorrência trazem `itemBacklogId` e `origemBacklog` (`{ id, criadoEm }`,
-a entrada do item), nulos sem ligação, e `duracaoMinutos` (v3.2), a duração
-da de dia inteiro, nula na com hora e na sem duração. O `duracaoMinutos` vai
+a entrada do item), nulos sem ligação, `duracaoMinutos` (v3.2), a duração
+da de dia inteiro, nula na com hora e na sem duração, e `minutosRealizados`
+(v3.2), o tempo realizado da concluída, nulo sem tempo informado (e sempre
+na série: o de cada ocorrência vem em `GET /ocorrencias`). Os pontos
+concluídos (`/produtividade`, `/produtividade/dias`, `/analise` e
+`/analise/fatias`) vêm com até três casas; os planejados e os que contam
+continuam inteiros. O `duracaoMinutos` vai
 também no `POST /tarefas`, no `PATCH /tarefas/:id` e no agendar e no
 reagendar do backlog; com hora, ou fora de 1 a 1439, é 422.
 

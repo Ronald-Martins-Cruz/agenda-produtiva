@@ -111,7 +111,53 @@ export function expandirIngenuo(r: Repeticao, inicio: number, de: number, ate: n
 // ---------------------------------------------------------------------------
 // A produtividade ao pe da letra do design 4.1.
 
-type OcorrenciaIngenua = { data: string; peso: number; concluida: boolean; naoFeita: boolean };
+type OcorrenciaIngenua = {
+  data: string;
+  peso: number;
+  concluida: boolean;
+  naoFeita: boolean;
+  /** Fase 55: os minutos planejados (nulo sem duracao) e os realizados (nulo = o planejado). */
+  planejado: number | null;
+  realizado: number | null;
+};
+
+const MINUTOS_NO_DIA = 1440;
+/** O termino padrao da massa gerada: a hora mais 30 min. */
+const DURACAO_GERADA = 30;
+
+/**
+ * Fase 55: o planejado ao pe da letra, um minuto por vez do inicio ao termino
+ * (sem termino, os 30 min da massa), ou a duracao da de dia inteiro.
+ */
+function planejadoIngenuo(horario: {
+  hora: string | null;
+  horaFim?: string | null;
+  duracaoMinutos?: number | null;
+}): number | null {
+  if (horario.hora === null) return horario.duracaoMinutos ?? null;
+  if (!horario.horaFim) return DURACAO_GERADA;
+  const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const fim = emMinutos(horario.horaFim);
+  let atual = emMinutos(horario.hora);
+  let minutos = 0;
+  do {
+    atual = (atual + 1) % MINUTOS_NO_DIA;
+    minutos += 1;
+  } while (atual !== fim);
+  return minutos;
+}
+
+/**
+ * Fase 55: os milesimos de ponto que a concluida soma: o peso x o feito (o
+ * realizado, no maximo o planejado) / o planejado, em inteiros exatos
+ * (`BigInt`), para baixo. Sem duracao ou sem tempo informado, o peso inteiro.
+ */
+export function milesimosIngenuos(peso: number, planejado: number | null, realizado: number | null): number {
+  const inteiro = 1000 * peso;
+  if (planejado === null || realizado === null) return inteiro;
+  const feito = realizado < planejado ? realizado : planejado;
+  return Number((BigInt(inteiro) * BigInt(feito)) / BigInt(planejado));
+}
 
 type ProdutividadeIngenua = {
   pontosConcluidos: number;
@@ -137,6 +183,8 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
         peso: tarefa.peso,
         concluida: tarefa.concluida,
         naoFeita: tarefa.naoFeita ?? false,
+        planejado: planejadoIngenuo(tarefa),
+        realizado: tarefa.minutosRealizados ?? null,
       });
       continue;
     }
@@ -151,6 +199,8 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
         peso: excecao?.edicao?.peso ?? tarefa.peso,
         concluida: excecao?.concluida ?? false,
         naoFeita: excecao?.naoFeita ?? false,
+        planejado: planejadoIngenuo(excecao?.edicao ?? tarefa),
+        realizado: excecao?.minutosRealizados ?? null,
       });
     }
   }
@@ -158,17 +208,39 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
 }
 
 function somar(ocorrencias: OcorrenciaIngenua[]): ProdutividadeIngenua {
-  // 3. Concluidas que contam / todas as que contam.
-  const pontosTotais = ocorrencias.reduce((soma, o) => soma + o.peso, 0);
-  const pontosConcluidos = ocorrencias
+  // 3. Concluidas que contam / todas as que contam, em milesimos (fase 55): a
+  // concluida soma o proporcional ao tempo realizado, com teto no peso.
+  const totais = ocorrencias.reduce((soma, o) => soma + 1000 * o.peso, 0);
+  const concluidos = ocorrencias
     .filter((o) => o.concluida)
-    .reduce((soma, o) => soma + o.peso, 0);
+    .reduce((soma, o) => soma + milesimosIngenuos(o.peso, o.planejado, o.realizado), 0);
+  const pontosConcluidos = concluidos / 1000;
+  const pontosTotais = totais / 1000;
   // 4. Nada conta: "—".
-  if (pontosTotais === 0) return { pontosConcluidos, pontosTotais, percentual: null };
+  if (totais === 0) return { pontosConcluidos, pontosTotais, percentual: null };
   // 5. Inteiro, para baixo: o maior p com p / 100 <= concluidos / totais.
   let percentual = 0;
-  while ((percentual + 1) * pontosTotais <= 100 * pontosConcluidos) percentual += 1;
+  while ((percentual + 1) * totais <= 100 * concluidos) percentual += 1;
   return { pontosConcluidos, pontosTotais, percentual };
+}
+
+/**
+ * Fase 55: quantas concluidas do periodo foram feitas em menos e em mais
+ * tempo que o planejado.
+ */
+export function feitasEmOutroTempo(
+  cenario: CenarioGravado,
+  de: string,
+  ate: string,
+  limite: string,
+): { menos: number; mais: number } {
+  const comTempo = ocorrenciasDoCenario(cenario, limite).filter(
+    (o) => de <= o.data && o.data <= ate && o.concluida && o.planejado !== null && o.realizado !== null,
+  );
+  return {
+    menos: comTempo.filter((o) => (o.realizado ?? 0) < (o.planejado ?? 0)).length,
+    mais: comTempo.filter((o) => (o.realizado ?? 0) > (o.planejado ?? 0)).length,
+  };
 }
 
 /** `limite` cobre as datas originais que uma movida pode trazer para o periodo. */

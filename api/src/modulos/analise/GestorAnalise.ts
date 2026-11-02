@@ -65,8 +65,8 @@ export class GestorAnalise {
     const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
 
     percorrerContaveis(dados, de, ate, {
-      uma: (data, campos, concluida, naoFeita) => {
-        soma.somar(data, campos, concluida, naoFeita);
+      uma: (data, campos, concluida, naoFeita, minutosRealizados) => {
+        soma.somar(data, campos, concluida, naoFeita, minutosRealizados);
       },
       varias: (datas, campos, concluida, naoFeita) => {
         soma.somarVarias(datas, campos, concluida, naoFeita);

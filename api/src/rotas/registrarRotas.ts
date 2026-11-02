@@ -120,6 +120,15 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     },
   );
 
+  // O tempo realizado (fase 55), por ocorrencia, como o "Nao fiz".
+  app.put(
+    "/tarefas/:id/tempo-realizado",
+    autenticador,
+    async (req: Requisicao, res: Resposta) => {
+      await tarefaControlador.definirTempoRealizado(req, res);
+    },
+  );
+
   // Produtividade (design 4). Protegidas; o "hoje" vem do navegador na query.
   app.get(
     "/produtividade",

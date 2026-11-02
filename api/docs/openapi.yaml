@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.17.0
+  version: 0.18.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
@@ -705,6 +705,107 @@ paths:
         "500":
           $ref: "#/components/responses/ErroInterno"
 
+  /tarefas/{id}/tempo-realizado:
+    put:
+      tags:
+        - Tarefas
+      operationId: definirTempoRealizadoTarefa
+      summary: Corrige o tempo realizado de uma tarefa ou de uma ocorrencia concluida
+      description: >
+        O tempo que a tarefa concluida levou de fato, em minutos. Concluir
+        registra o planejado (`minutosRealizados` nulo); o tempo diferente se
+        corrige aqui, e `minutos: null` volta ao planejado. So existe na
+        concluida com duracao: a com hora, ou a de dia inteiro com
+        `duracaoMinutos`; a pendente, a "Nao fiz" e a sem duracao respondem
+        422. Com as mesmas regras de `dataOriginal` de
+        `PUT /tarefas/{id}/conclusao`: numa repetida, so a ocorrencia da
+        `dataOriginal` muda, sem escopo, e a resposta traz a serie, cuja
+        `minutosRealizados` e sempre nula (o tempo de cada ocorrencia sai em
+        `GET /ocorrencias`). Responde o `alteracaoId`, que desfaz a correcao.
+
+
+        **O que o tempo muda:** os pontos concluidos da tarefa passam a ser
+        proporcionais a ele, com teto no peso (`GET /produtividade`,
+        `GET /produtividade/dias`, `GET /analise` e `GET /analise/fatias`), e
+        os minutos concluidos da Analise passam a ser ele, sem teto.
+        Desmarcar a conclusao, marcar "Nao fiz" numa concluida e a edicao que
+        deixa a tarefa (ou a ocorrencia) sem duracao apagam o tempo; mudar a
+        duracao planejada o mantem. Ele anda com a conclusao nos escopos.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/IdTarefa"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - minutos
+              properties:
+                minutos:
+                  type:
+                    - integer
+                    - "null"
+                  minimum: 1
+                  maximum: 1439
+                  description: O tempo realizado, de 1 a 1439 minutos; nulo volta ao planejado.
+                dataOriginal:
+                  type: string
+                  format: date
+                  description: >
+                    Data original da ocorrencia. Obrigatoria numa repetida;
+                    recusada numa avulsa.
+            examples:
+              avulsa:
+                summary: Feita em 4 h
+                value:
+                  minutos: 240
+              ocorrencia:
+                summary: Ocorrencia de uma serie
+                value:
+                  minutos: 50
+                  dataOriginal: "2026-10-14"
+              planejado:
+                summary: Volta ao planejado
+                value:
+                  minutos: null
+      responses:
+        "200":
+          description: Tempo realizado gravado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResultadoTarefa"
+              example:
+                tarefa:
+                  id: 3
+                  titulo: C
+                  descricao: ""
+                  data: "2026-10-06"
+                  hora: "09:00"
+                  horaFim: "14:00"
+                  duracaoMinutos: null
+                  peso: 5
+                  categoriaId: 7
+                  concluida: true
+                  concluidaEm: "2026-10-06T15:00:00.000Z"
+                  naoFeita: false
+                  minutosRealizados: 240
+                  repeticao: null
+                  itemBacklogId: null
+                  origemBacklog: null
+                alteracaoId: 44
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
+        "404":
+          $ref: "#/components/responses/TarefaOuOcorrenciaNaoEncontrada"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaTarefa"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
   /ocorrencias:
     get:
       tags:
@@ -780,10 +881,13 @@ paths:
         no dia novo, nao no original). Contam as de data ate `hoje`, inclusive,
         e as futuras ja fechadas, concluidas ou marcadas "Nao fiz"; as
         pendentes futuras nao contam. `pontosConcluidos` so soma as
-        concluidas. O `percentual` e `pontosConcluidos` / `pontosTotais` em
-        inteiro
-        arredondado para baixo (100 so quando tudo o que conta esta
-        concluido), ou nulo quando nada conta.
+        concluidas, cada uma com o peso inteiro ou, com o tempo realizado
+        informado (`PUT /tarefas/{id}/tempo-realizado`), o peso x realizado /
+        planejado, com teto no peso, em milesimos arredondados para baixo: por
+        isso ele tem ate tres casas (`4.166`). O `percentual` e
+        `pontosConcluidos` / `pontosTotais` em inteiro arredondado para baixo
+        (100 so quando tudo o que conta esta concluido inteiro), ou nulo
+        quando nada conta.
       security:
         - SessaoCookie: []
       parameters:
@@ -2188,8 +2292,12 @@ components:
         com `escopo: esta`, serie que ficaria sem ocorrencia visivel,
         deslocamento para fora de 0001-01-01 a 9999-12-31, `categoriaId`
         que nao e um inteiro positivo, nulo no PATCH, inexistente ou de outro
-        usuario (`categoriaId: categoria nao encontrada`), e `repeticao` numa
-        tarefa ligada ao backlog.
+        usuario (`categoriaId: categoria nao encontrada`), `repeticao` numa
+        tarefa ligada ao backlog, e, no tempo realizado, `minutos` que nao e
+        inteiro nem nulo, fora de 1 a 1439, na tarefa que nao esta concluida
+        (`minutos: o tempo realizado so existe na tarefa concluida`) ou sem
+        duracao (`minutos: o tempo realizado so existe na tarefa com
+        duracao`).
       content:
         application/json:
           schema:
@@ -2743,10 +2851,13 @@ components:
         - percentual
       properties:
         pontosConcluidos:
-          type: integer
+          type: number
           minimum: 0
-          description: Soma dos pesos das ocorrencias concluidas que contam.
-          example: 18
+          description: >
+            Soma dos pontos concluidos das ocorrencias que contam: o peso, ou o
+            proporcional ao tempo realizado, com teto no peso. Ate tres casas
+            decimais (milesimos arredondados para baixo em cada ocorrencia).
+          example: 17.666
         pontosTotais:
           type: integer
           minimum: 0
@@ -2788,9 +2899,13 @@ components:
           description: Todas as ocorrencias do periodo, inclusive as futuras pendentes.
           example: 100
         concluido:
-          type: integer
+          type: number
           minimum: 0
-          description: As ocorrencias concluidas do periodo.
+          description: >
+            As ocorrencias concluidas do periodo. Em pontos, o peso ou o
+            proporcional ao tempo realizado, com teto no peso, com ate tres
+            casas; em minutos, o tempo realizado, sem teto (o planejado, sem
+            tempo informado).
           example: 50
         contam:
           type: integer
@@ -2802,10 +2917,10 @@ components:
             - integer
             - "null"
           minimum: 0
-          maximum: 100
           description: >
             `concluido` / `contam` em porcentagem inteira, arredondada para
-            baixo; nulo quando nada conta.
+            baixo; nulo quando nada conta. Em pontos, vai ate 100; em minutos,
+            passa de 100 quando o tempo realizado passa do planejado.
           example: 62
     ResumoDaAnalise:
       type: object
@@ -2912,12 +3027,17 @@ components:
             propria categoria para o que esta direto nela.
           example: 1
         pontos:
-          type: integer
-          minimum: 1
+          type: number
+          minimum: 0
+          description: >
+            Os pontos concluidos, proporcionais ao tempo realizado com teto no
+            peso, com ate tres casas. Pode ser zero numa concluida feita em
+            tao pouco tempo que os milesimos dela dao zero.
           example: 10
         minutos:
           type: integer
           minimum: 0
+          description: O tempo realizado das concluidas com duracao, sem teto.
           example: 30
     FatiasDaAnalise:
       type: object
@@ -3000,6 +3120,7 @@ components:
         - concluida
         - concluidaEm
         - naoFeita
+        - minutosRealizados
         - repeticao
         - itemBacklogId
         - origemBacklog
@@ -3067,6 +3188,17 @@ components:
             Marcada "Nao fiz" (`PUT /tarefas/{id}/nao-feita`): fechada sem ser
             concluida. Nunca verdadeira junto com `concluida`.
           example: false
+        minutosRealizados:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            O tempo realizado da avulsa concluida com duracao
+            (`PUT /tarefas/{id}/tempo-realizado`); nulo = o planejado. Na
+            serie, sempre nulo: o de cada ocorrencia sai em `GET /ocorrencias`.
+          example: null
         repeticao:
           description: >
             Nula numa avulsa. Numa repetida, `data` e a primeira ocorrencia, e
@@ -3291,6 +3423,7 @@ components:
         - categoriaId
         - concluida
         - naoFeita
+        - minutosRealizados
         - repetida
         - itemBacklogId
         - origemBacklog
@@ -3359,6 +3492,18 @@ components:
             junto com `concluida`. Conta como nao concluida e, futura, ja conta
             na produtividade.
           example: false
+        minutosRealizados:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+          maximum: 1439
+          description: >
+            O tempo realizado da concluida com duracao
+            (`PUT /tarefas/{id}/tempo-realizado`); nulo = o planejado. A
+            avulsa traz o da tarefa; a ocorrencia de uma serie, o da linha
+            dela; a ocorrencia de serie sem linha, nulo.
+          example: null
         repetida:
           type: boolean
           description: Verdadeira numa ocorrencia de serie.

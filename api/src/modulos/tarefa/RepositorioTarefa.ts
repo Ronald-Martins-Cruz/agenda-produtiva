@@ -30,14 +30,16 @@ export type DadosTarefa = {
 
 /**
  * O que sobrevive de uma ocorrencia quando a serie muda com "seguintes" ou
- * "todas" (design 3.1): a exclusao, a conclusao e o "Nao fiz" (fase 33). A
- * edicao e descartada.
+ * "todas" (design 3.1): a exclusao, a conclusao, o "Nao fiz" (fase 33) e o
+ * tempo realizado (fase 55). A edicao e descartada.
  */
 export type EstadoOcorrencia = {
   dataOriginal: DataCivil;
   excluida: boolean;
   concluidaEm: Date | null;
   naoFeitaEm: Date | null;
+  /** O tempo realizado (fase 55), que anda com a conclusao. */
+  minutosRealizados: number | null;
 };
 
 /**
@@ -115,6 +117,16 @@ export interface RepositorioTarefa {
     naoFeitaEm: Date | null,
     agora: Date,
   ): Promise<Tarefa | null>;
+  /**
+   * Avulsa, o tempo realizado (fase 55): grava `minutos` (nulo = o
+   * planejado). Quem chama ja conferiu que ela esta concluida e tem duracao.
+   */
+  definirTempoRealizado(
+    usuarioId: number,
+    id: number,
+    minutos: number | null,
+    agora: Date,
+  ): Promise<Tarefa | null>;
   excluir(usuarioId: number, id: number): Promise<boolean>;
   buscarExcecao(
     usuarioId: number,
@@ -146,6 +158,16 @@ export interface RepositorioTarefa {
     tarefaId: number,
     dataOriginal: DataCivil,
     naoFeitaEm: Date | null,
+  ): Promise<void>;
+  /**
+   * O tempo realizado de uma ocorrencia concluida (fase 55), na linha dela;
+   * nulo = o planejado.
+   */
+  definirTempoRealizadoDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    minutos: number | null,
   ): Promise<void>;
   /**
    * Marca a ocorrencia como excluida ("esta"). Se ela era editada, deixa de

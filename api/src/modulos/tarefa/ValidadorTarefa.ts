@@ -172,6 +172,24 @@ const naoFeitaSchema = z.object(
   { error: "Dados do nao fiz devem formar um objeto" },
 );
 
+// O tempo realizado (fase 55): de 1 min a `DURACAO_MAXIMA_MINUTOS`, como a
+// duracao; nulo volta ao planejado. A `dataOriginal` segue a regra da
+// conclusao, e ser da concluida com duracao fica com o gestor.
+const tempoRealizadoSchema = z.object(
+  {
+    minutos: z
+      .number({ error: "minutos deve ser um numero ou nulo" })
+      .int({ error: "minutos deve ser um numero inteiro" })
+      .positive({ error: "minutos deve ser maior que zero" })
+      .max(DURACAO_MAXIMA_MINUTOS, {
+        error: `minutos deve ser no maximo ${String(DURACAO_MAXIMA_MINUTOS)}`,
+      })
+      .nullable(),
+    dataOriginal: dataValida("dataOriginal").optional(),
+  },
+  { error: "Dados do tempo realizado devem formar um objeto" },
+);
+
 // O agendar de um item do backlog (v3.1, fase 47): os campos da tarefa nova
 // que o item nao da, com as regras do POST. Sem `peso` e `categoriaId`, valem
 // os do item; o horario segue `resolverHorario`, como na criacao.
@@ -217,6 +235,7 @@ export type DadosEditarTarefa = z.infer<typeof editarTarefaSchema>;
 type ParametrosTarefa = z.infer<typeof parametrosTarefaSchema>;
 type DadosConclusao = z.infer<typeof conclusaoSchema>;
 type DadosNaoFeita = z.infer<typeof naoFeitaSchema>;
+type DadosTempoRealizado = z.infer<typeof tempoRealizadoSchema>;
 type DadosExclusao = z.infer<typeof exclusaoSchema>;
 export type DadosAgendamento = z.infer<typeof agendamentoSchema>;
 type FiltroOcorrencias = z.infer<typeof ocorrenciasSchema>;
@@ -244,6 +263,10 @@ export class ValidadorTarefa {
 
   naoFeita(brutos: unknown): DadosNaoFeita {
     return parsearEntrada(naoFeitaSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  tempoRealizado(brutos: unknown): DadosTempoRealizado {
+    return parsearEntrada(tempoRealizadoSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 
   agendamento(brutos: unknown): DadosAgendamento {

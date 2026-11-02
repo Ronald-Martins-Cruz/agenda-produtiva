@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 53 (vaga 1) · **Vagas:** 2 e 3 livres
-**Última atualização:** 02/11/2026 · **Último commit integrado:** `05fbd81` (fase 54)
+**Em andamento:** 55 (vaga 1), 56 (vaga 2) · **Vagas:** 3 livre
+**Última atualização:** 02/11/2026 · **Último commit integrado:** `46d0050` (fase 53)
 
 ---
 
@@ -39,10 +39,10 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 
 | #   | Fase                                                                                   | Depende de | Situação | Vaga | Commit | Handoff |
 | --- | -------------------------------------------------------------------------------------- | ---------- | -------- | ---- | ------ | ------- |
-| 53  | [API: a duração na tarefa de dia inteiro](fases/53-api-duracao-dia-inteiro.md)         | —          | 🔄 em andamento | 1    | —      | —       |
+| 53  | [API: a duração na tarefa de dia inteiro](fases/53-api-duracao-dia-inteiro.md)         | —          | ✅ concluída | —    | `46d0050` | [53](handoffs/53-api-duracao-dia-inteiro.md) |
 | 54  | [API: as metas, modelo e cadastro](fases/54-api-metas-cadastro.md)                     | —          | ✅ concluída | —    | `05fbd81` | [54](handoffs/54-api-metas-cadastro.md) |
-| 55  | [API: o tempo realizado](fases/55-api-tempo-realizado.md)                              | 53         | ⬜ a fazer | —    | —      | —       |
-| 56  | [App: a duração na tela](fases/56-duracao-na-tela.md)                                  | 53         | ⬜ a fazer | —    | —      | —       |
+| 55  | [API: o tempo realizado](fases/55-api-tempo-realizado.md)                              | 53         | 🔄 em andamento | 1    | —      | —       |
+| 56  | [App: a duração na tela](fases/56-duracao-na-tela.md)                                  | 53         | 🔄 em andamento | 2    | —      | —       |
 | 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | ⬜ a fazer | —    | —      | —       |
 | 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | ⬜ a fazer | —    | —      | —       |
 | 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | ⬜ a fazer | —    | —      | —       |
@@ -88,8 +88,8 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 53   |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 55   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 56   |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---

@@ -114,6 +114,7 @@ describe("TarefaControlador", () => {
       ["DELETE", "/tarefas/1"],
       ["PUT", "/tarefas/1/conclusao"],
       ["PUT", "/tarefas/1/nao-feita"],
+      ["PUT", "/tarefas/1/tempo-realizado"],
     ])("%s %s sem sessao responde 401", async (metodo, caminho) => {
       const corpoDaChamada = metodo === "GET" ? undefined : {};
       const { status, corpo } = await chamar(
@@ -156,6 +157,7 @@ describe("TarefaControlador", () => {
         concluida: false,
         concluidaEm: null,
         naoFeita: false,
+        minutosRealizados: null,
         repeticao: null,
         itemBacklogId: null,
         origemBacklog: null,
@@ -300,6 +302,7 @@ describe("TarefaControlador", () => {
           categoriaId: categoriaDe(usuario, "Atividade física"),
           concluida: false,
           naoFeita: false,
+          minutosRealizados: null,
           repetida: false,
           itemBacklogId: null,
           origemBacklog: null,
@@ -355,6 +358,80 @@ describe("TarefaControlador", () => {
       ]);
       expect(desmarcada.status).toBe(200);
       expect((desmarcada.corpo as { tarefa: { naoFeita: boolean } }).tarefa.naoFeita).toBe(false);
+    });
+
+    it("corrige o tempo realizado (200) de uma avulsa e de uma ocorrencia, com o alteracaoId", async () => {
+      const comHora = { categoriaId: categoriaDe(usuario), data: "2027-05-24", hora: "09:00", horaFim: "10:00" };
+      const avulsa = await chamar("POST", "/tarefas", { ...comHora, titulo: "Tempo pelo HTTP" });
+      const serie = await chamar("POST", "/tarefas", {
+        ...comHora,
+        titulo: "Serie do tempo pelo HTTP",
+        repeticao: { frequencia: "diaria", intervalo: 1, termino: { tipo: "apos", ocorrencias: 2 } },
+      });
+      const idAvulsa = (avulsa.corpo as { tarefa: { id: number } }).tarefa.id;
+      const idSerie = (serie.corpo as { tarefa: { id: number } }).tarefa.id;
+      await chamar("PUT", `/tarefas/${String(idAvulsa)}/conclusao`, { concluida: true });
+      await chamar("PUT", `/tarefas/${String(idSerie)}/conclusao`, {
+        concluida: true,
+        dataOriginal: "2027-05-25",
+      });
+
+      const daAvulsa = await chamar("PUT", `/tarefas/${String(idAvulsa)}/tempo-realizado`, {
+        minutos: 45,
+      });
+      const daOcorrencia = await chamar("PUT", `/tarefas/${String(idSerie)}/tempo-realizado`, {
+        minutos: 75,
+        dataOriginal: "2027-05-25",
+      });
+      const lista = await chamar("GET", "/ocorrencias?de=2027-05-24&ate=2027-05-25");
+
+      expect(daAvulsa.status).toBe(200);
+      expect(daAvulsa.corpo).toEqual({
+        tarefa: expect.objectContaining({ id: idAvulsa, concluida: true, minutosRealizados: 45 }) as unknown,
+        alteracaoId: expect.any(Number) as number,
+      });
+      expect(daOcorrencia.status).toBe(200);
+      expect(daOcorrencia.corpo).toEqual({
+        tarefa: expect.objectContaining({ id: idSerie, minutosRealizados: null }) as unknown,
+        alteracaoId: expect.any(Number) as number,
+      });
+      expect(
+        (lista.corpo as { tarefaId: number; dataOriginal: string | null; minutosRealizados: number | null }[])
+          .filter((o) => o.tarefaId === idAvulsa || o.tarefaId === idSerie)
+          .map((o) => [o.tarefaId, o.dataOriginal, o.minutosRealizados]),
+      ).toEqual([
+        // Na mesma hora, pelo titulo: "Serie..." antes de "Tempo...".
+        [idSerie, "2027-05-24", null],
+        [idAvulsa, null, 45],
+        [idSerie, "2027-05-25", 75],
+      ]);
+    });
+
+    it("responde 404 e 422 com o envelope de erro no tempo realizado", async () => {
+      const deOutro = await chamar("PUT", `/tarefas/${String(idTarefaDoOutroUsuario)}/tempo-realizado`, {
+        minutos: 30,
+      });
+      const foraDaFaixa = await chamar("PUT", "/tarefas/4/tempo-realizado", { minutos: 1440 });
+      const pendente = await chamar("PUT", "/tarefas/4/tempo-realizado", { minutos: 30 });
+
+      expect(deOutro).toEqual({
+        status: 404,
+        corpo: { codigo: "NaoEncontradoException", errors: ["Tarefa nao encontrada"] },
+      });
+      expect(foraDaFaixa).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["minutos: minutos deve ser no maximo 1439"],
+        },
+      });
+      expect(pendente).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["minutos: o tempo realizado so existe na tarefa concluida"],
+        },
+      });
     });
 
     it("responde 404 e 422 com o envelope de erro no nao fiz", async () => {

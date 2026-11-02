@@ -4,7 +4,14 @@ import {
   ordenarPorNome,
 } from "../categoria/Categoria.js";
 import { type DataCivil } from "../data-civil/DataCivil.js";
-import { percentual, SomaDoPeriodo } from "../produtividade/Produtividade.js";
+import {
+  emPontos,
+  percentual,
+  pontosEmMilesimos,
+  SomaDoQueConta,
+  tempoDe,
+  type Valor,
+} from "../produtividade/Produtividade.js";
 import { duracaoDoHorario } from "../tarefa/Horario.js";
 import { type CamposContaveis } from "../tarefa/MontagemOcorrencias.js";
 import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
@@ -16,7 +23,8 @@ import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
  * por parametro. Nenhuma leitura de relogio.
  *
  * O que conta e a regra da produtividade (design 4.1), pela mesma soma
- * (`SomaDoPeriodo`): nada aqui decide de novo o que conta.
+ * (`SomaDoQueConta`): nada aqui decide de novo o que conta. Os pontos se
+ * somam em milesimos, como no painel (fase 55), e viram pontos no fim.
  */
 
 /** O que a Analise le de uma ocorrencia ja montada. */
@@ -30,6 +38,7 @@ export type OcorrenciaDaAnalise = Pick<
   | "duracaoMinutos"
   | "concluida"
   | "naoFeita"
+  | "minutosRealizados"
 >;
 
 /** Os tres numeros de uma grandeza (pontos ou minutos), antes do cumprimento. */
@@ -85,7 +94,13 @@ export function analisar(
 ): Analise {
   const soma = new SomaDaAnalise(de, ate, hoje);
   for (const ocorrencia of ocorrencias) {
-    soma.somar(ocorrencia.data, ocorrencia, ocorrencia.concluida, ocorrencia.naoFeita);
+    soma.somar(
+      ocorrencia.data,
+      ocorrencia,
+      ocorrencia.concluida,
+      ocorrencia.naoFeita,
+      ocorrencia.minutosRealizados,
+    );
   }
   return soma.resultado(categorias);
 }
@@ -97,6 +112,15 @@ export function analisar(
  */
 export function minutosDe(campos: CamposContaveis): number | null {
   return duracaoDoHorario(campos);
+}
+
+/**
+ * Os minutos de uma ocorrencia com duracao (fase 55): o inteiro e o
+ * planejado; o feito e o realizado, sem teto, ou o planejado sem tempo
+ * informado. Por isso o cumprimento em minutos pode passar de 100.
+ */
+export function minutosFeitos(planejado: number, realizado: number | null): Valor {
+  return { inteiro: planejado, feito: realizado ?? planejado };
 }
 
 /** Uma categoria e as subcategorias dela, em ordem de pt-BR nos dois niveis. */
@@ -124,8 +148,14 @@ export class SomaDaAnalise {
     private readonly hoje: DataCivil,
   ) {}
 
-  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean, naoFeita: boolean): void {
-    this.daCategoria(campos.categoriaId).somar(data, campos, concluida, naoFeita);
+  somar(
+    data: DataCivil,
+    campos: CamposContaveis,
+    concluida: boolean,
+    naoFeita: boolean,
+    minutosRealizados: number | null,
+  ): void {
+    this.daCategoria(campos.categoriaId).somar(data, campos, concluida, naoFeita, minutosRealizados);
   }
 
   /** Como `somar` em cada uma; as `datas` vem em ordem crescente. */
@@ -183,13 +213,14 @@ export class SomaDaAnalise {
   }
 }
 
+/** Os pontos em milesimos (fase 55), como no painel: viram pontos em `numeros`. */
 type Acumulado = { pontos: Somas; minutos: Somas; diaInteiro: number };
 
 const ZERO: Somas = { planejado: 0, concluido: 0, contam: 0 };
 const NADA: Acumulado = { pontos: ZERO, minutos: ZERO, diaInteiro: 0 };
 
 /** Cada ocorrencia de dia inteiro soma um na contagem. */
-const UMA_OCORRENCIA = 1;
+const UMA_OCORRENCIA: Valor = { inteiro: 1, feito: 1 };
 
 /**
  * O que esta direto numa categoria (ou subcategoria): os pontos, os minutos
@@ -200,21 +231,28 @@ class SomaDaCategoria {
   private readonly pontos: SomaDeUmaGrandeza;
   private readonly minutos: SomaDeUmaGrandeza;
   /** Com o hoje no fim do periodo, tudo conta: a contagem e de todas do periodo. */
-  private readonly diaInteiro: SomaDoPeriodo;
+  private readonly diaInteiro: SomaDoQueConta;
 
   constructor(de: DataCivil, ate: DataCivil, hoje: DataCivil) {
     this.pontos = new SomaDeUmaGrandeza(de, ate, hoje);
     this.minutos = new SomaDeUmaGrandeza(de, ate, hoje);
-    this.diaInteiro = new SomaDoPeriodo(de, ate, ate);
+    this.diaInteiro = new SomaDoQueConta(de, ate, ate);
   }
 
-  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean, naoFeita: boolean): void {
-    this.pontos.somar(data, campos.peso, concluida, naoFeita);
-    const minutos = minutosDe(campos);
-    if (minutos === null) {
+  /** Com o tempo realizado (fase 55): os pontos proporcionais e os minutos feitos. */
+  somar(
+    data: DataCivil,
+    campos: CamposContaveis,
+    concluida: boolean,
+    naoFeita: boolean,
+    minutosRealizados: number | null,
+  ): void {
+    const tempo = tempoDe(campos, minutosRealizados);
+    this.pontos.somar(data, pontosEmMilesimos(campos.peso, tempo), concluida, naoFeita);
+    if (tempo.planejado === null) {
       this.diaInteiro.somar(data, UMA_OCORRENCIA, concluida, naoFeita);
     } else {
-      this.minutos.somar(data, minutos, concluida, naoFeita);
+      this.minutos.somar(data, minutosFeitos(tempo.planejado, tempo.realizado), concluida, naoFeita);
     }
   }
 
@@ -224,12 +262,13 @@ class SomaDaCategoria {
     concluida: boolean,
     naoFeita: boolean,
   ): void {
-    this.pontos.somarVarias(datas, campos.peso, concluida, naoFeita);
-    const minutos = minutosDe(campos);
-    if (minutos === null) {
+    // As de uma serie sem linha nao tem tempo informado: o planejado.
+    const tempo = tempoDe(campos, null);
+    this.pontos.somarVarias(datas, pontosEmMilesimos(campos.peso, tempo), concluida, naoFeita);
+    if (tempo.planejado === null) {
       this.diaInteiro.somarVarias(datas, UMA_OCORRENCIA, concluida, naoFeita);
     } else {
-      this.minutos.somarVarias(datas, minutos, concluida, naoFeita);
+      this.minutos.somarVarias(datas, minutosFeitos(tempo.planejado, null), concluida, naoFeita);
     }
   }
 
@@ -237,7 +276,7 @@ class SomaDaCategoria {
     return {
       pontos: this.pontos.somas(),
       minutos: this.minutos.somas(),
-      diaInteiro: this.diaInteiro.resultado().pontosTotais,
+      diaInteiro: this.diaInteiro.total().contam,
     };
   }
 }
@@ -249,22 +288,22 @@ class SomaDaCategoria {
  * planejado (inclusive as futuras pendentes).
  */
 class SomaDeUmaGrandeza {
-  private readonly ateHoje: SomaDoPeriodo;
-  private readonly todas: SomaDoPeriodo;
+  private readonly ateHoje: SomaDoQueConta;
+  private readonly todas: SomaDoQueConta;
 
   constructor(de: DataCivil, ate: DataCivil, hoje: DataCivil) {
-    this.ateHoje = new SomaDoPeriodo(de, ate, hoje);
-    this.todas = new SomaDoPeriodo(de, ate, ate);
+    this.ateHoje = new SomaDoQueConta(de, ate, hoje);
+    this.todas = new SomaDoQueConta(de, ate, ate);
   }
 
-  somar(data: DataCivil, valor: number, concluida: boolean, naoFeita: boolean): void {
+  somar(data: DataCivil, valor: Valor, concluida: boolean, naoFeita: boolean): void {
     this.ateHoje.somar(data, valor, concluida, naoFeita);
     this.todas.somar(data, valor, concluida, naoFeita);
   }
 
   somarVarias(
     datas: readonly DataCivil[],
-    valor: number,
+    valor: Valor,
     concluida: boolean,
     naoFeita: boolean,
   ): void {
@@ -273,12 +312,8 @@ class SomaDeUmaGrandeza {
   }
 
   somas(): Somas {
-    const { pontosConcluidos, pontosTotais } = this.ateHoje.resultado();
-    return {
-      planejado: this.todas.resultado().pontosTotais,
-      concluido: pontosConcluidos,
-      contam: pontosTotais,
-    };
+    const { concluido, contam } = this.ateHoje.total();
+    return { planejado: this.todas.total().contam, concluido, contam };
   }
 }
 
@@ -303,9 +338,15 @@ function juntar(acumulados: readonly Acumulado[]): Acumulado {
   );
 }
 
+/** Os pontos voltam dos milesimos (fase 55); o cumprimento sai dos milesimos. */
 function numeros({ pontos, minutos, diaInteiro }: Acumulado): NumerosDaAnalise {
   return {
-    pontos: { ...pontos, cumprimento: percentual(pontos.concluido, pontos.contam) },
+    pontos: {
+      planejado: emPontos(pontos.planejado),
+      concluido: emPontos(pontos.concluido),
+      contam: emPontos(pontos.contam),
+      cumprimento: percentual(pontos.concluido, pontos.contam),
+    },
     minutos: { ...minutos, cumprimento: percentual(minutos.concluido, minutos.contam) },
     diaInteiro,
   };

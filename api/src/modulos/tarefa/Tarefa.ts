@@ -21,6 +21,11 @@ type DadosTarefa = {
   concluidaEm: Date | null;
   /** O "Nao fiz" (fase 33): so na avulsa, e nunca junto com `concluidaEm`. */
   naoFeitaEm: Date | null;
+  /**
+   * O tempo realizado (fase 55), em minutos (1 a 1439): so na avulsa concluida
+   * com duracao; nulo = o planejado.
+   */
+  minutosRealizados: number | null;
   repeticao: Repeticao | null;
   /** O item do backlog de que a avulsa veio (v3.1, fase 47); nula = nenhum. */
   origemBacklog: OrigemBacklog | null;
@@ -51,6 +56,7 @@ export class Tarefa {
   readonly categoriaId: number;
   readonly concluidaEm: Date | null;
   readonly naoFeitaEm: Date | null;
+  readonly minutosRealizados: number | null;
   readonly repeticao: Repeticao | null;
   readonly origemBacklog: OrigemBacklog | null;
 
@@ -67,6 +73,7 @@ export class Tarefa {
     this.categoriaId = dados.categoriaId;
     this.concluidaEm = dados.concluidaEm;
     this.naoFeitaEm = dados.naoFeitaEm;
+    this.minutosRealizados = dados.minutosRealizados;
     this.repeticao = dados.repeticao;
     this.origemBacklog = dados.origemBacklog;
   }

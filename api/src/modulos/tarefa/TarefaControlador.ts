@@ -64,6 +64,19 @@ export class TarefaControlador {
     return res.json(resultado);
   }
 
+  async definirTempoRealizado(
+    req: RequisicaoAutenticada,
+    res: Resposta,
+  ): Promise<Resposta> {
+    const resultado = await this.gestorTarefa.definirTempoRealizado(
+      this.usuarioId(req),
+      req.params,
+      req.body,
+    );
+
+    return res.json(resultado);
+  }
+
   async excluir(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
     const resultado = await this.gestorTarefa.excluir(
       this.usuarioId(req),

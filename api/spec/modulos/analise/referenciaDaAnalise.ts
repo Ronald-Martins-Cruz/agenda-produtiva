@@ -5,7 +5,12 @@ import {
 } from "../../../src/config/constantes.js";
 import { type Cenario, gerarCenario } from "../produtividade/cenariosAleatorios.js";
 import { type ExcecaoGerada, type TarefaGerada } from "../produtividade/massaGerada.js";
-import { expandirIngenuo, indiceDe, textoDe } from "../produtividade/referenciaIngenua.js";
+import {
+  expandirIngenuo,
+  indiceDe,
+  milesimosIngenuos,
+  textoDe,
+} from "../produtividade/referenciaIngenua.js";
 
 /**
  * Teste de referencia da Analise (fase 29), so no spec: os cenarios aleatorios
@@ -140,6 +145,8 @@ type OcorrenciaIngenua = {
   minutos: number | null;
   /** Fase 53: de dia inteiro, com duracao. */
   diaInteiroComDuracao: boolean;
+  /** Fase 55: o tempo realizado da concluida; nulo = o planejado. */
+  realizado: number | null;
 };
 
 /** O pai de cada categoria na arvore do cenario (nulo na categoria). */
@@ -186,6 +193,7 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
         data: tarefa.data,
         concluida: tarefa.concluida,
         naoFeita: tarefa.naoFeita ?? false,
+        realizado: tarefa.minutosRealizados ?? null,
         ...daTarefa,
       });
       continue;
@@ -201,6 +209,7 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
         data: edicao?.data ?? dataOriginal,
         concluida: excecao?.concluida ?? false,
         naoFeita: excecao?.naoFeita ?? false,
+        realizado: excecao?.minutosRealizados ?? null,
         ...(edicao
           ? {
               peso: edicao.peso,
@@ -239,17 +248,33 @@ const novaLinha = (): Linha => ({
   diaInteiro: 0,
 });
 
+/**
+ * Os pontos em milesimos (fase 55): a concluida soma o proporcional ao tempo
+ * realizado, com teto no peso; os minutos concluidos sao o realizado, sem teto.
+ */
 function somar(linha: Linha, o: OcorrenciaIngenua, conta: boolean): void {
-  const grandezas: [Somas, number][] = [[linha.pontos, o.peso]];
+  const grandezas: [Somas, number, number][] = [
+    [linha.pontos, 1000 * o.peso, milesimosIngenuos(o.peso, o.minutos, o.realizado)],
+  ];
   if (o.minutos === null) linha.diaInteiro += 1;
-  else grandezas.push([linha.minutos, o.minutos]);
-  for (const [somas, valor] of grandezas) {
+  else grandezas.push([linha.minutos, o.minutos, o.realizado ?? o.minutos]);
+  for (const [somas, valor, feito] of grandezas) {
     // Planejado: todas do periodo. Contam: ate hoje e as futuras fechadas
     // (concluidas ou "Nao fiz").
     somas.planejado += valor;
     if (conta) somas.contam += valor;
-    if (o.concluida) somas.concluido += valor;
+    if (o.concluida) somas.concluido += feito;
   }
+}
+
+/** Os pontos voltam dos milesimos depois do cumprimento, que sai deles. */
+function emPontos(somas: Somas & { cumprimento: number | null }) {
+  return {
+    planejado: somas.planejado / 1000,
+    concluido: somas.concluido / 1000,
+    contam: somas.contam / 1000,
+    cumprimento: somas.cumprimento,
+  };
 }
 
 /** Inteiro, para baixo: o maior p com p / 100 <= concluido / contam. */
@@ -261,7 +286,7 @@ function comCumprimento(somas: Somas) {
 }
 
 const numeros = (linha: Linha) => ({
-  pontos: comCumprimento(linha.pontos),
+  pontos: emPontos(comCumprimento(linha.pontos)),
   minutos: comCumprimento(linha.minutos),
   diaInteiro: linha.diaInteiro,
 });
@@ -362,8 +387,8 @@ export function fatiasIngenuas(
       const chave = chaveDe(o.categoria);
       if (!o.concluida || chave === null || fatia === undefined) continue;
       const soma = fatia.somas.get(chave) ?? { pontos: 0, minutos: 0 };
-      soma.pontos += o.peso;
-      soma.minutos += o.minutos ?? 0;
+      soma.pontos += milesimosIngenuos(o.peso, o.minutos, o.realizado);
+      soma.minutos += o.minutos === null ? 0 : (o.realizado ?? o.minutos);
       fatia.somas.set(chave, soma);
     }
   }
@@ -375,7 +400,7 @@ export function fatiasIngenuas(
       ate,
       concluido: chaves.flatMap((chave) => {
         const soma = somas.get(chave);
-        return soma ? [{ id: ids.get(chave), ...soma }] : [];
+        return soma ? [{ id: ids.get(chave), pontos: soma.pontos / 1000, minutos: soma.minutos }] : [];
       }),
     })),
   };

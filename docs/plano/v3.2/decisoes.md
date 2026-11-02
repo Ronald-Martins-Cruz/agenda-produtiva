@@ -209,3 +209,35 @@ assume. Pela mesma razão, encerrar com um `hoje` anterior ao começo é o
 mesmo 409 da que começou nesta semana.
 
 **O `DELETE /metas/:id` responde 204**, como o `DELETE /categorias/:id`.
+
+## Fase 55 — API: o tempo realizado
+
+**`minutosRealizados` também na tarefa.** O contrato pedia o campo na
+ocorrência; ele saiu também no `TarefaDto` (o da avulsa; na série, sempre
+nulo), como `concluida` e `naoFeita`, para a resposta do `PUT` na avulsa
+mostrar o que gravou. A 58 pode lê-lo de lá.
+
+**A rota recusa a não concluída também com `null`** (422): o tempo só existe
+na concluída, e "voltar ao planejado" numa pendente não tem sentido.
+
+**A série que fica sem duração apaga os tempos que migram** em "Esta e as
+seguintes" e "Todas", inclusive o da ocorrência cuja duração vinha só da
+edição "Esta tarefa" que esses escopos descartam. Sem isso, o tempo ficaria
+numa ocorrência que a rota recusa (sem duração) e não sairia mais.
+
+**Uma concluída pode somar 0 milésimo** (peso 1 em 1439 min feita em 1 min).
+Por isso a categoria entra nas fatias quando tem `pontos > 0 || minutos > 0`,
+e pode vir com `pontos: 0`.
+
+**A soma das categorias só fecha com o painel em milésimos.** Quem somar os
+`pontos.concluido` de três casas no cliente soma `Math.round(v × 1000)`, não
+os números com casas; um teste de fase anterior (`AnaliseControlador.spec.ts`,
+"as categorias somam o painel") passou a somar assim, com a mesma igualdade
+exata. O `cumprimento` da Análise perdeu o `maximum: 100` no `openapi.yaml`
+(0.18.0), porque o de minutos passa de 100.
+
+**O 1000 dos milésimos é unidade, não comportamento:** `MILESIMOS_POR_PONTO`,
+local em `Produtividade.ts`, como o `CEM_POR_CENTO`; o design §9 não muda.
+
+**A referência sorteia o tempo num sorteio próprio** (`SEMENTE + 55`), para os
+cenários de antes não mudarem.

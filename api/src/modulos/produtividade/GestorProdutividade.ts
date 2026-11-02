@@ -6,6 +6,7 @@ import {
   type ProdutividadeDoDia,
   SomaDoPeriodo,
   SomaPorDia,
+  tempoDe,
 } from "./Produtividade.js";
 import { type ValidadorProdutividade } from "./ValidadorProdutividade.js";
 
@@ -55,8 +56,8 @@ export class GestorProdutividade {
     const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
 
     percorrerContaveis(dados, de, ate, {
-      uma: (data, { peso }, concluida, naoFeita) => {
-        soma.somar(data, peso, concluida, naoFeita);
+      uma: (data, campos, concluida, naoFeita, minutosRealizados) => {
+        soma.somar(data, campos.peso, concluida, naoFeita, tempoDe(campos, minutosRealizados));
       },
       varias: (datas, { peso }, concluida, naoFeita) => {
         soma.somarVarias(datas, peso, concluida, naoFeita);

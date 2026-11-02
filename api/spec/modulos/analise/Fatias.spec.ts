@@ -160,6 +160,23 @@ describe("Fatias", () => {
       ]);
     });
 
+    it("com o tempo realizado, os pontos sao proporcionais com teto e os minutos sao o realizado, sem teto", () => {
+      // Fase 55: 60 min feita em 50 (4,166 de 5) e 60 min feita em 90 (2 de 2, 90 min).
+      const comTempo = [
+        o("2026-10-06", SONO, 5, true, "09:00-10:00", 50),
+        o("2026-10-06", ALIMENTACAO, 2, true, "11:00-12:00", 90),
+        o("2026-10-07", FAR, 1, true, 1439, 1),
+      ];
+
+      const fatias = fatiarConcluido(comTempo, arvore(), d("2026-10-06"), d("2026-10-07"), null);
+
+      expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
+        ["2026-10-06", [{ id: SAUDE, pontos: 6.166, minutos: 140 }]],
+        // Peso 1 em 1439 min feita em 1: zero milesimo, mas concluida, com 1 min.
+        ["2026-10-07", [{ id: FAR, pontos: 0, minutos: 1 }]],
+      ]);
+    });
+
     it("usa a arvore atual e deixa de fora o que nao e do periodo", () => {
       const movida = arvore({ paiDe: { [APARENCIA]: SAUDE } });
 

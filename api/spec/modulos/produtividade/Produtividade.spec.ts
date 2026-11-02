@@ -9,11 +9,14 @@ import {
 } from "../../../src/modulos/produtividade/Produtividade.js";
 
 const d = (texto: string): DataCivil => dataCivil(texto);
+/** Sem duracao e sem tempo realizado (fase 55): o peso inteiro. */
+const semTempo = { hora: null, horaFim: null, duracaoMinutos: null, minutosRealizados: null };
 const o = (data: string, peso: number, concluida: boolean): OcorrenciaContavel => ({
   data: d(data),
   peso,
   concluida,
   naoFeita: false,
+  ...semTempo,
 });
 /** Fase 33: uma ocorrencia marcada "Nao fiz" (fechada, nao concluida). */
 const naoFeita = (data: string, peso: number): OcorrenciaContavel => ({
@@ -21,7 +24,30 @@ const naoFeita = (data: string, peso: number): OcorrenciaContavel => ({
   peso,
   concluida: false,
   naoFeita: true,
+  ...semTempo,
 });
+/**
+ * Fase 55: uma concluida com `horario` "HH:mm-HH:mm" (ou a duracao da de dia
+ * inteiro, em minutos), feita em `realizado` minutos (nulo = o planejado).
+ */
+const feita = (
+  data: string,
+  peso: number,
+  horario: string | number,
+  realizado: number | null,
+): OcorrenciaContavel => {
+  const [hora = null, horaFim = null] = typeof horario === "string" ? horario.split("-") : [];
+  return {
+    data: d(data),
+    peso,
+    concluida: true,
+    naoFeita: false,
+    hora,
+    horaFim,
+    duracaoMinutos: typeof horario === "number" ? horario : null,
+    minutosRealizados: realizado,
+  };
+};
 
 // Design 4.1: semana de dom 04 a sab 10/10/2026, hoje e terca, 06/10.
 const hoje = d("2026-10-06");
@@ -173,7 +199,89 @@ describe("Produtividade", () => {
     });
   });
 
+  describe("calcular com o tempo realizado (fase 55)", () => {
+    const umDia = (ocorrencias: OcorrenciaContavel[]) => calcular(ocorrencias, hoje, hoje, hoje);
+
+    it("peso 5 em 5 h: sem tempo vale 5 de 5; em 4 h, 4 de 5; em 6 h, 5 de 5, com teto no peso", () => {
+      expect(umDia([feita("2026-10-06", 5, "09:00-14:00", null)])).toEqual({
+        pontosConcluidos: 5,
+        pontosTotais: 5,
+        percentual: 100,
+      });
+      expect(umDia([feita("2026-10-06", 5, "09:00-14:00", 240)])).toEqual({
+        pontosConcluidos: 4,
+        pontosTotais: 5,
+        percentual: 80,
+      });
+      expect(umDia([feita("2026-10-06", 5, "09:00-14:00", 360)])).toEqual({
+        pontosConcluidos: 5,
+        pontosTotais: 5,
+        percentual: 100,
+      });
+    });
+
+    it("peso 5 em 60 min feita em 50 da 4,166 pontos, em milesimos para baixo", () => {
+      expect(umDia([feita("2026-10-06", 5, "09:00-10:00", 50)])).toEqual({
+        pontosConcluidos: 4.166,
+        pontosTotais: 5,
+        percentual: 83,
+      });
+    });
+
+    it("na semana do design 4.1, mais uma de 60 min feita em 50: 22,166 de 28, 79%", () => {
+      const semana = [...exemploDoDesign, feita("2026-10-06", 5, "09:00-10:00", 50)];
+
+      expect(calcular(semana, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual({
+        pontosConcluidos: 22.166,
+        pontosTotais: 28,
+        percentual: 79,
+      });
+    });
+
+    it("tudo concluido inteiro, com pesos variados, da exatamente 100%", () => {
+      const inteiras = [
+        feita("2026-10-01", 3, "07:00-07:50", null),
+        feita("2026-10-02", 7, "22:00-01:10", 190),
+        feita("2026-10-03", 10, 95, 95),
+        feita("2026-10-04", 1, "08:00-08:07", 1439),
+        o("2026-10-05", 9, true),
+      ];
+
+      expect(calcular(inteiras, d("2026-10-01"), d("2026-10-31"), hoje)).toEqual({
+        pontosConcluidos: 30,
+        pontosTotais: 30,
+        percentual: 100,
+      });
+    });
+
+    it("a de dia inteiro com duracao e proporcional; a sem duracao vale o peso inteiro", () => {
+      expect(umDia([feita("2026-10-06", 4, 120, 30)]).pontosConcluidos).toBe(1);
+      expect(
+        umDia([{ ...o("2026-10-06", 4, true), minutosRealizados: 30 }]).pontosConcluidos,
+      ).toBe(4);
+    });
+
+    it("o tempo da pendente e da nao feita nao entra: elas valem zero no concluido", () => {
+      const pendente = { ...feita("2026-10-06", 4, "09:00-10:00", 30), concluida: false };
+
+      expect(umDia([pendente])).toEqual({ pontosConcluidos: 0, pontosTotais: 4, percentual: 0 });
+    });
+  });
+
   describe("porDia", () => {
+    it("o dia com uma feita em menos tempo da os pontos quebrados e o percentual para baixo", () => {
+      const dias = porDia(
+        [feita("2026-10-05", 5, "09:00-10:00", 50), o("2026-10-05", 1, false)],
+        d("2026-10-04"),
+        d("2026-10-10"),
+        hoje,
+      );
+
+      expect(dias).toEqual([
+        { data: "2026-10-05", pontosConcluidos: 4.166, pontosTotais: 6, percentual: 69 },
+      ]);
+    });
+
     it("da uma entrada por dia ate hoje com algo que conta, em ordem de data", () => {
       expect(porDia(exemploDoDesign, d("2026-10-04"), d("2026-10-10"), hoje)).toEqual([
         { data: "2026-10-04", pontosConcluidos: 5, pontosTotais: 5, percentual: 100 },

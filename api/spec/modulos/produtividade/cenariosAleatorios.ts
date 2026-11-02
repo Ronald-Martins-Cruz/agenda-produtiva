@@ -224,3 +224,54 @@ export function gerarCenario(sorteio: () => number, usuarioId: number, primeiroI
     excecoes,
   };
 }
+
+/** Fase 55: o maior tempo realizado, como a maior duracao (23 h 59). */
+const REALIZADO_MAXIMO = 1439;
+const MINUTOS_NO_DIA = 1440;
+/** O termino padrao da massa gerada: a hora mais 30 min (`gravarTarefas`). */
+const DURACAO_GERADA = 30;
+
+type HorarioGerado = Pick<TarefaGerada, "hora" | "horaFim" | "duracaoMinutos">;
+
+/**
+ * Fase 55: os minutos planejados de um horario gerado, do inicio ao termino
+ * (o padrao e a hora mais 30 min, como na gravacao) ou a duracao da de dia
+ * inteiro; nulo sem duracao.
+ */
+function planejadoGerado({ hora, horaFim, duracaoMinutos }: HorarioGerado): number | null {
+  if (hora === null) return duracaoMinutos ?? null;
+  const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const fim = horaFim ? emMinutos(horaFim) : emMinutos(hora) + DURACAO_GERADA;
+  return (fim - emMinutos(hora) + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
+}
+
+/**
+ * Fase 55: sorteia o tempo realizado de cada concluida com duracao do cenario
+ * (a avulsa e a linha da ocorrencia, tambem a excluida e a orfa): um terco sem
+ * tempo, um terco menor que o planejado e um terco maior. O sorteio e outro,
+ * para os cenarios de antes nao mudarem.
+ */
+export function sortearTemposRealizados(
+  sorteio: () => number,
+  cenario: { tarefas: TarefaGerada[]; excecoes: ExcecaoGerada[] },
+): void {
+  const { inteiro } = criarSorteio(sorteio);
+  const sortear = (planejado: number | null): number | null => {
+    if (planejado === null) return null;
+    const tipo = inteiro(0, 2);
+    if (tipo === 0) return null;
+    if (tipo === 1) return inteiro(1, Math.max(1, planejado - 1));
+    return inteiro(Math.min(planejado + 1, REALIZADO_MAXIMO), REALIZADO_MAXIMO);
+  };
+  for (const tarefa of cenario.tarefas) {
+    if (tarefa.repeticao === null && tarefa.concluida) {
+      tarefa.minutosRealizados = sortear(planejadoGerado(tarefa));
+    }
+  }
+  for (const excecao of cenario.excecoes) {
+    const tarefa = cenario.tarefas.find((t) => t.id === excecao.tarefaId);
+    if (excecao.concluida && tarefa !== undefined) {
+      excecao.minutosRealizados = sortear(planejadoGerado(excecao.edicao ?? tarefa));
+    }
+  }
+}

@@ -14,6 +14,7 @@ type DadosOcorrencia = {
   categoriaId: number;
   concluida: boolean;
   naoFeita: boolean;
+  minutosRealizados: number | null;
   repetida: boolean;
   itemBacklogId: number | null;
   origemBacklog: OrigemBacklogDto | null;
@@ -50,6 +51,11 @@ export class Ocorrencia {
    * `concluida`.
    */
   readonly naoFeita: boolean;
+  /**
+   * O tempo realizado (fase 55), em minutos, so na concluida com duracao: o
+   * da avulsa ou o da linha da ocorrencia. Nulo = o planejado.
+   */
+  readonly minutosRealizados: number | null;
   readonly repetida: boolean;
   /** O item do backlog da avulsa ligada (fase 47); nulo na serie e na sem ligacao. */
   readonly itemBacklogId: number | null;
@@ -68,6 +74,7 @@ export class Ocorrencia {
     this.categoriaId = dados.categoriaId;
     this.concluida = dados.concluida;
     this.naoFeita = dados.naoFeita;
+    this.minutosRealizados = dados.minutosRealizados;
     this.repetida = dados.repetida;
     this.itemBacklogId = dados.itemBacklogId;
     this.origemBacklog = dados.origemBacklog;

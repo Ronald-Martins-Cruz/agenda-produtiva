@@ -14,8 +14,8 @@ const ULTIMO_DIA = diaAbsoluto(dataCivil("9999-12-31"));
 
 /**
  * O que as `excecoes` viram numa serie nova (design 3.1, "seguintes" e
- * "todas"): cada conclusao, cada "Nao fiz" (fase 33) e cada exclusao anda
- * `dias` e so fica se a data
+ * "todas"): cada conclusao (com o tempo realizado, fase 55), cada "Nao fiz"
+ * (fase 33) e cada exclusao anda `dias` e so fica se a data
  * deslocada for uma ocorrencia da serie (`repeticao` a partir de `inicio`). A
  * edicao e descartada, e a linha que so tinha edicao some. O `deslocar` da
  * fase 03 nem sempre e um deslocamento exato: aqui nada supoe que a data
@@ -49,9 +49,9 @@ export function migrarExcecoes(
   );
   return marcadas.flatMap(({ excecao, dia }) => {
     const dataOriginal = dataDoDiaAbsoluto(dia);
-    const { excluida, concluidaEm, naoFeitaEm } = excecao;
+    const { excluida, concluidaEm, naoFeitaEm, minutosRealizados } = excecao;
     return existentes.has(dataOriginal)
-      ? [{ dataOriginal, excluida, concluidaEm, naoFeitaEm }]
+      ? [{ dataOriginal, excluida, concluidaEm, naoFeitaEm, minutosRealizados }]
       : [];
   });
 }

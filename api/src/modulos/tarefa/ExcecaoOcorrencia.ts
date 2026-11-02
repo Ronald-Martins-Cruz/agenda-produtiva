@@ -24,6 +24,8 @@ type DadosExcecaoOcorrencia = {
   concluidaEm: Date | null;
   /** O "Nao fiz" (fase 33), nunca junto com `concluidaEm`. */
   naoFeitaEm: Date | null;
+  /** O tempo realizado (fase 55), so com `concluidaEm`; nulo = o planejado. */
+  minutosRealizados: number | null;
   edicao: EdicaoOcorrencia | null;
 };
 
@@ -37,6 +39,7 @@ export class ExcecaoOcorrencia {
   readonly excluida: boolean;
   readonly concluidaEm: Date | null;
   readonly naoFeitaEm: Date | null;
+  readonly minutosRealizados: number | null;
   /** Nula quando a ocorrencia nao foi editada. */
   readonly edicao: EdicaoOcorrencia | null;
 
@@ -46,6 +49,7 @@ export class ExcecaoOcorrencia {
     this.excluida = dados.excluida;
     this.concluidaEm = dados.concluidaEm;
     this.naoFeitaEm = dados.naoFeitaEm;
+    this.minutosRealizados = dados.minutosRealizados;
     this.edicao = dados.edicao;
   }
 }

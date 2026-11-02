@@ -55,6 +55,7 @@ export const d = (texto: string): DataCivil => dataCivil(texto);
 /**
  * Uma ocorrencia de dia inteiro, com `horario` "HH:mm-HH:mm", ou de dia
  * inteiro com a duracao em minutos (fase 53), quando `horario` e um numero.
+ * `realizado` e o tempo realizado da concluida (fase 55); nulo = o planejado.
  */
 export function o(
   data: string,
@@ -62,9 +63,20 @@ export function o(
   peso: number,
   concluida: boolean,
   horario?: string | number,
+  realizado: number | null = null,
 ): OcorrenciaDaAnalise {
   const duracaoMinutos = typeof horario === "number" ? horario : null;
   const [hora = null, horaFim = null] =
     typeof horario === "string" ? horario.split("-") : [];
-  return { data: d(data), categoriaId, peso, concluida, naoFeita: false, hora, horaFim, duracaoMinutos };
+  return {
+    data: d(data),
+    categoriaId,
+    peso,
+    concluida,
+    naoFeita: false,
+    hora,
+    horaFim,
+    duracaoMinutos,
+    minutosRealizados: realizado,
+  };
 }

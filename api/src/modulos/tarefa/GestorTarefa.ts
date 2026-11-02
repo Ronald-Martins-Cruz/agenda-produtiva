@@ -22,7 +22,12 @@ import { paraRrule } from "../repeticao/Rrule.js";
 import { type Repeticao } from "../repeticao/ValidadorRepeticao.js";
 import { type Relogio } from "../relogio/Relogio.js";
 import { type ExcecaoOcorrencia } from "./ExcecaoOcorrencia.js";
-import { atravessaMeiaNoite, type Horario, resolverHorario } from "./Horario.js";
+import {
+  atravessaMeiaNoite,
+  duracaoDoHorario,
+  type Horario,
+  resolverHorario,
+} from "./Horario.js";
 import { migrarExcecoes } from "./MigracaoExcecoes.js";
 import { montarOcorrencias } from "./MontagemOcorrencias.js";
 import { temOcorrenciaVisivel } from "./OcorrenciaVisivel.js";
@@ -44,6 +49,8 @@ const MENSAGEM_NAO_ENCONTRADA = "Tarefa nao encontrada";
 const MENSAGEM_OCORRENCIA_NAO_ENCONTRADA = "Ocorrencia nao encontrada";
 const MENSAGEM_CATEGORIA_NAO_ENCONTRADA = "categoriaId: categoria nao encontrada";
 const MENSAGEM_LIGADA_SEM_REPETICAO = "repeticao: a tarefa do backlog nao se repete";
+const MENSAGEM_TEMPO_SO_CONCLUIDA = "minutos: o tempo realizado so existe na tarefa concluida";
+const MENSAGEM_TEMPO_SO_COM_DURACAO = "minutos: o tempo realizado so existe na tarefa com duracao";
 
 // O 409 vai para a tela como veio, em pt-BR, como os das categorias (fase 20).
 const categoriaArquivada = (nome: string): string =>
@@ -60,11 +67,26 @@ type CamposTarefa = Pick<
   "titulo" | "descricao" | "hora" | "horaFim" | "duracaoMinutos" | "peso" | "categoriaId"
 >;
 
-/** Como a conclusao ou o "Nao fiz" (fase 33) se grava, na avulsa e na ocorrencia. */
+/**
+ * Como a conclusao, o "Nao fiz" (fase 33) ou o tempo realizado (fase 55) se
+ * grava, na avulsa e na ocorrencia.
+ */
 type GravacaoDaMarca = {
-  naAvulsa: (repositorio: RepositorioTarefa) => Promise<Tarefa | null>;
-  naOcorrencia: (repositorio: RepositorioTarefa, dataOriginal: DataCivil) => Promise<void>;
+  naAvulsa: (repositorio: RepositorioTarefa, avulsa: Tarefa) => Promise<Tarefa | null>;
+  /** Com a serie e a linha da ocorrencia, se houver (o tempo realizado as confere). */
+  naOcorrencia: (
+    repositorio: RepositorioTarefa,
+    dataOriginal: DataCivil,
+    serie: Tarefa,
+    excecao: ExcecaoOcorrencia | null,
+  ) => Promise<void>;
 };
+
+/**
+ * Sem duracao (nem hora, nem a da de dia inteiro), a tarefa nao tem tempo
+ * realizado (fase 55): a edicao que a deixa assim o apaga.
+ */
+const semDuracao = (horario: Horario): boolean => duracaoDoHorario(horario) === null;
 
 /** O horario de quem ainda nao existe: a criacao parte dele. */
 const SEM_HORARIO: Horario = { hora: null, horaFim: null, duracaoMinutos: null };
@@ -313,6 +335,32 @@ export class GestorTarefa {
   }
 
   /**
+   * O tempo realizado (fase 55), como o "Nao fiz": na avulsa, a tarefa; na
+   * repetida, so a ocorrencia da `dataOriginal`, sem escopo. So na concluida
+   * com duracao (422 senao); `null` volta ao planejado.
+   */
+  async definirTempoRealizado(
+    usuarioId: number,
+    parametrosBrutos: unknown,
+    corpoBruto: unknown,
+  ): Promise<ResultadoTarefa> {
+    const { id } = this.validadorTarefa.parametros(parametrosBrutos);
+    const { minutos, dataOriginal } = this.validadorTarefa.tempoRealizado(corpoBruto);
+    const agora = this.relogio.agora();
+
+    return this.marcar(usuarioId, id, dataOriginal, agora, {
+      naAvulsa: (repositorio, avulsa) => {
+        this.exigirConcluidaComDuracao(avulsa.concluidaEm, avulsa);
+        return repositorio.definirTempoRealizado(usuarioId, id, minutos, agora);
+      },
+      naOcorrencia: (repositorio, data, serie, excecao) => {
+        this.exigirConcluidaComDuracao(excecao?.concluidaEm ?? null, excecao?.edicao ?? serie);
+        return repositorio.definirTempoRealizadoDaOcorrencia(usuarioId, id, data, minutos);
+      },
+    });
+  }
+
+  /**
    * A conclusao e o "Nao fiz": na avulsa, `naAvulsa` grava a tarefa; na
    * repetida, `naOcorrencia` grava so a linha da ocorrencia da `dataOriginal`,
    * que precisa existir e nao estar excluida. Uma alteracao so no diario.
@@ -333,7 +381,7 @@ export class GestorTarefa {
         if (!this.ehSerie(atual)) {
           this.recusarCampos({ dataOriginal }, "tarefa avulsa");
           return this.comDiario(repositorio, usuarioId, this.alvosDaAvulsa(atual), agora, async () => {
-            const marcada = this.exigirTarefa(await gravar.naAvulsa(repositorio));
+            const marcada = this.exigirTarefa(await gravar.naAvulsa(repositorio, atual));
             await this.sincronizarItem(repositorio, usuarioId, atual, agora);
             return marcada;
           });
@@ -342,7 +390,7 @@ export class GestorTarefa {
         if (dataOriginal === undefined) {
           throw this.entradaInvalida(...this.faltando({ dataOriginal }));
         }
-        await this.exigirOcorrencia(repositorio, usuarioId, atual, dataOriginal);
+        const excecao = await this.exigirOcorrencia(repositorio, usuarioId, atual, dataOriginal);
         // So a linha da ocorrencia muda; a serie fica como esta.
         return this.comDiario(
           repositorio,
@@ -350,7 +398,7 @@ export class GestorTarefa {
           { ocorrencias: [{ tarefaId: id, dataOriginal }] },
           agora,
           async () => {
-            await gravar.naOcorrencia(repositorio, dataOriginal);
+            await gravar.naOcorrencia(repositorio, dataOriginal, atual, excecao);
             return atual;
           },
         );
@@ -535,8 +583,9 @@ export class GestorTarefa {
 
   /**
    * Sem `repeticao`, edita os campos. Com ela, a avulsa vira a primeira
-   * ocorrencia da serie, no inicio normalizado, e a conclusao ou o "Nao fiz"
-   * dela passa a ser o dessa ocorrencia (design 3.1).
+   * ocorrencia da serie, no inicio normalizado, e a conclusao (com o tempo
+   * realizado, fase 55) ou o "Nao fiz" dela passa a ser o dessa ocorrencia
+   * (design 3.1). Sem duracao, nao fica tempo realizado.
    */
   private async editarAvulsa(
     repositorio: RepositorioTarefa,
@@ -549,13 +598,19 @@ export class GestorTarefa {
     const campos = this.comMudancas(avulsa, mudancas);
     const data = mudancas.data ?? avulsa.data;
     if (repeticao === null) {
-      return this.exigirTarefa(
+      const editada = this.exigirTarefa(
         await repositorio.atualizar(
           usuarioId,
           avulsa.id,
           { ...campos, data, repeticao: null },
           agora,
         ),
+      );
+      if (editada.minutosRealizados === null || !semDuracao(editada)) {
+        return editada;
+      }
+      return this.exigirTarefa(
+        await repositorio.definirTempoRealizado(usuarioId, avulsa.id, null, agora),
       );
     }
 
@@ -571,12 +626,13 @@ export class GestorTarefa {
       agora,
     );
     const { concluidaEm, naoFeitaEm } = avulsa;
+    const minutosRealizados = semDuracao(campos) ? null : avulsa.minutosRealizados;
     await repositorio.substituirExcecoes(
       usuarioId,
       avulsa.id,
       concluidaEm === null && naoFeitaEm === null
         ? []
-        : [{ dataOriginal: inicio, excluida: false, concluidaEm, naoFeitaEm }],
+        : [{ dataOriginal: inicio, excluida: false, concluidaEm, naoFeitaEm, minutosRealizados }],
     );
     return this.exigirTarefa(serie);
   }
@@ -584,7 +640,8 @@ export class GestorTarefa {
   /**
    * "Esta": a ocorrencia vira editada, com todos os campos. A que ja era
    * editada parte da propria edicao; as outras, dos campos da serie. A
-   * conclusao dela fica.
+   * conclusao dela fica, e o tempo realizado tambem, a menos que ela fique
+   * sem duracao (fase 55).
    */
   private async editarEsta(
     repositorio: RepositorioTarefa,
@@ -601,10 +658,14 @@ export class GestorTarefa {
     },
   ): Promise<void> {
     const base = excecao?.edicao ?? { ...this.camposDe(serie), data: dataOriginal };
+    const campos = this.comMudancas(base, mudancas);
     await repositorio.gravarEdicaoDaOcorrencia(usuarioId, serie.id, dataOriginal, {
-      ...this.comMudancas(base, mudancas),
+      ...campos,
       data: mudancas.data ?? base.data,
     });
+    if ((excecao?.minutosRealizados ?? null) !== null && semDuracao(campos)) {
+      await repositorio.definirTempoRealizadoDaOcorrencia(usuarioId, serie.id, dataOriginal, null);
+    }
   }
 
   /**
@@ -794,7 +855,12 @@ export class GestorTarefa {
     calcular: () => { repeticao: Repeticao; inicio: DataCivil },
   ): { repeticao: Repeticao; inicio: DataCivil; estados: EstadoOcorrencia[] } {
     const { repeticao, inicio } = calcular();
-    const estados = migrarExcecoes(excecoes, pedido.dias, repeticao, inicio);
+    const migradas = migrarExcecoes(excecoes, pedido.dias, repeticao, inicio);
+    // As edicoes sao descartadas: sem duracao na serie, nenhuma ocorrencia
+    // dela tem tempo realizado (fase 55).
+    const estados = semDuracao(pedido.campos)
+      ? migradas.map((estado) => ({ ...estado, minutosRealizados: null }))
+      : migradas;
     const excluidas = new Set(
       estados.filter((e) => e.excluida).map((e) => e.dataOriginal),
     );
@@ -808,19 +874,26 @@ export class GestorTarefa {
   }
 
   /**
-   * A avulsa que vem de uma ocorrencia concluida nasce concluida, e a que vem
-   * de uma "Nao fiz" nasce "Nao fiz" (fase 33), no mesmo instante.
+   * A avulsa que vem de uma ocorrencia concluida nasce concluida, com o tempo
+   * realizado dela se tem duracao (fase 55), e a que vem de uma "Nao fiz"
+   * nasce "Nao fiz" (fase 33), no mesmo instante.
    */
   private async herdarMarca(
     repositorio: RepositorioTarefa,
     usuarioId: number,
     avulsa: Tarefa,
-    origem: Pick<ExcecaoOcorrencia, "concluidaEm" | "naoFeitaEm"> | undefined,
+    origem: Pick<ExcecaoOcorrencia, "concluidaEm" | "naoFeitaEm" | "minutosRealizados"> | undefined,
     agora: Date,
   ): Promise<Tarefa> {
     if (origem?.concluidaEm) {
-      return this.exigirTarefa(
+      const concluida = this.exigirTarefa(
         await repositorio.definirConclusao(usuarioId, avulsa.id, origem.concluidaEm, agora),
+      );
+      if (origem.minutosRealizados === null || semDuracao(concluida)) {
+        return concluida;
+      }
+      return this.exigirTarefa(
+        await repositorio.definirTempoRealizado(usuarioId, avulsa.id, origem.minutosRealizados, agora),
       );
     }
     if (origem?.naoFeitaEm) {
@@ -983,6 +1056,19 @@ export class GestorTarefa {
     }
     if (categoria.arquivada && !atuais.includes(categoria.id)) {
       throw new RegraNegocioException(categoriaArquivada(categoria.nome));
+    }
+  }
+
+  /**
+   * O tempo realizado (fase 55) so existe na concluida (`concluidaEm`) com
+   * duracao: com hora, ou de dia inteiro com ela (422 senao).
+   */
+  private exigirConcluidaComDuracao(concluidaEm: Date | null, horario: Horario): void {
+    if (concluidaEm === null) {
+      throw this.entradaInvalida(MENSAGEM_TEMPO_SO_CONCLUIDA);
+    }
+    if (duracaoDoHorario(horario) === null) {
+      throw this.entradaInvalida(MENSAGEM_TEMPO_SO_COM_DURACAO);
     }
   }
 

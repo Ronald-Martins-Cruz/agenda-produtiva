@@ -11,7 +11,8 @@ import {
   ultimoDoMes,
 } from "../data-civil/DataCivil.js";
 import { type CamposContaveis } from "../tarefa/MontagemOcorrencias.js";
-import { minutosDe, type OcorrenciaDaAnalise, ramosDe } from "./Analise.js";
+import { emPontos, pontosEmMilesimos, tempoDe } from "../produtividade/Produtividade.js";
+import { minutosFeitos, type OcorrenciaDaAnalise, ramosDe } from "./Analise.js";
 
 /**
  * As fatias das barras da Analise (design 4.4), puras: o concluido de cada
@@ -89,11 +90,18 @@ export function fatiarConcluido(
 ): FatiasDaAnalise {
   const soma = new SomaDasFatias(de, ate);
   for (const ocorrencia of ocorrencias) {
-    soma.somar(ocorrencia.data, ocorrencia, ocorrencia.concluida);
+    soma.somar(
+      ocorrencia.data,
+      ocorrencia,
+      ocorrencia.concluida,
+      ocorrencia.naoFeita,
+      ocorrencia.minutosRealizados,
+    );
   }
   return soma.resultado(categorias, pedida);
 }
 
+/** Os pontos em milesimos (fase 55), como no painel. */
 type Concluido = { pontos: number; minutos: number };
 
 /**
@@ -113,20 +121,33 @@ export class SomaDasFatias {
     this.somas = fatias.map(() => new Map<number, Concluido>());
   }
 
-  somar(data: DataCivil, campos: CamposContaveis, concluida: boolean): void {
+  /**
+   * Com o tempo realizado (fase 55): os pontos proporcionais, com teto no peso,
+   * e os minutos realizados, sem teto. O "Nao fiz" nao entra: so a concluida.
+   */
+  somar(
+    data: DataCivil,
+    campos: CamposContaveis,
+    concluida: boolean,
+    _naoFeita: boolean,
+    minutosRealizados: number | null,
+  ): void {
     if (!concluida) return;
     const daFatia = this.somas[this.indiceDa(data) ?? -1];
     if (daFatia === undefined) return;
     const soma = daFatia.get(campos.categoriaId) ?? { pontos: 0, minutos: 0 };
-    soma.pontos += campos.peso;
-    soma.minutos += minutosDe(campos) ?? 0;
+    const tempo = tempoDe(campos, minutosRealizados);
+    soma.pontos += pontosEmMilesimos(campos.peso, tempo).feito;
+    if (tempo.planejado !== null) {
+      soma.minutos += minutosFeitos(tempo.planejado, tempo.realizado).feito;
+    }
     daFatia.set(campos.categoriaId, soma);
   }
 
-  /** Como `somar` em cada uma. */
+  /** Como `somar` em cada uma, sem tempo informado (o planejado). */
   somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
     if (!concluida) return;
-    for (const data of datas) this.somar(data, campos, concluida);
+    for (const data of datas) this.somar(data, campos, concluida, false, null);
   }
 
   /**
@@ -146,7 +167,9 @@ export class SomaDasFatias {
           pontos += soma?.pontos ?? 0;
           minutos += soma?.minutos ?? 0;
         }
-        return pontos > 0 ? [{ id, pontos, minutos }] : [];
+        // Toda concluida soma algo: os pontos, ou os minutos da feita em tao
+        // pouco tempo que os milesimos dela dao zero (fase 55).
+        return pontos > 0 || minutos > 0 ? [{ id, pontos: emPontos(pontos), minutos }] : [];
       });
       return { de: periodo.de, ate: periodo.ate, concluido };
     });

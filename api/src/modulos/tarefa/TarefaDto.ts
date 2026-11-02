@@ -36,6 +36,12 @@ export class TarefaDto {
   readonly concluidaEm: string | null;
   /** O "Nao fiz" (fase 33): nunca `true` junto com `concluida`. */
   readonly naoFeita: boolean;
+  /**
+   * O tempo realizado da avulsa concluida (fase 55), em minutos; nulo = o
+   * planejado. Na serie, sempre nulo (e de cada ocorrencia, em
+   * `GET /ocorrencias`).
+   */
+  readonly minutosRealizados: number | null;
   /** Estruturada (design 8.3); nula numa avulsa. */
   readonly repeticao: Repeticao | null;
   /** O item do backlog de que a avulsa veio (fase 47); nulo = nenhum. */
@@ -55,6 +61,7 @@ export class TarefaDto {
     this.concluida = tarefa.concluidaEm !== null;
     this.concluidaEm = tarefa.concluidaEm?.toISOString() ?? null;
     this.naoFeita = tarefa.naoFeitaEm !== null;
+    this.minutosRealizados = tarefa.minutosRealizados;
     this.repeticao = tarefa.repeticao;
     this.itemBacklogId = tarefa.origemBacklog?.id ?? null;
     this.origemBacklog = origemBacklogDto(tarefa.origemBacklog);

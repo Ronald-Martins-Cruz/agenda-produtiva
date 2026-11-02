@@ -32,8 +32,8 @@ export function montarOcorrencias(
 /**
  * As mesmas ocorrencias de `montarOcorrencias`, pelas mesmas regras, so com o
  * que se soma de cada uma: a data efetiva, os campos contaveis (os da edicao
- * "Esta tarefa", se houver), a conclusao e o "Nao fiz" (fase 33). Sem montar
- * a ocorrencia inteira,
+ * "Esta tarefa", se houver), a conclusao, o "Nao fiz" (fase 33) e o tempo
+ * realizado (fase 55). Sem montar a ocorrencia inteira,
  * sem lista e sem ordem. E o que a produtividade (fase 06) e a Analise (fase
  * 29) somam, sem pagar a lista e a ordenacao de centenas de milhares de
  * ocorrencias num periodo de 10 anos.
@@ -54,6 +54,7 @@ export function percorrerContaveis(
         camposDe(tarefa, excecao),
         concluida(tarefa, excecao),
         naoFeita(tarefa, excecao),
+        minutosRealizados(tarefa, excecao),
       );
     },
     (tarefa, datas) => {
@@ -77,12 +78,19 @@ export type CamposContaveis = Pick<
 >;
 
 /**
- * Quem recebe as ocorrencias: uma por vez, ou as de uma serie que nao tem
- * linha de `ocorrencia`, todas de uma vez (as datas em ordem crescente, todas
- * no intervalo, com os mesmos campos, a mesma conclusao e o mesmo "Nao fiz").
+ * Quem recebe as ocorrencias: uma por vez, com o tempo realizado (fase 55), ou
+ * as de uma serie que nao tem linha de `ocorrencia`, todas de uma vez (as
+ * datas em ordem crescente, todas no intervalo, com os mesmos campos, a mesma
+ * conclusao e o mesmo "Nao fiz", e sem tempo informado: vale o planejado).
  */
 type VisitaDeContaveis = {
-  uma(data: DataCivil, campos: CamposContaveis, concluida: boolean, naoFeita: boolean): void;
+  uma(
+    data: DataCivil,
+    campos: CamposContaveis,
+    concluida: boolean,
+    naoFeita: boolean,
+    minutosRealizados: number | null,
+  ): void;
   varias(
     datas: readonly DataCivil[],
     campos: CamposContaveis,
@@ -237,6 +245,7 @@ function ocorrenciaAvulsa(tarefa: Tarefa): Ocorrencia {
     categoriaId: tarefa.categoriaId,
     concluida: concluida(tarefa, undefined),
     naoFeita: naoFeita(tarefa, undefined),
+    minutosRealizados: minutosRealizados(tarefa, undefined),
     repetida: false,
     itemBacklogId: tarefa.origemBacklog?.id ?? null,
     origemBacklog: origemBacklogDto(tarefa.origemBacklog),
@@ -264,6 +273,7 @@ function ocorrenciaDaSerie(
     categoriaId: campos.categoriaId,
     concluida: concluida(tarefa, excecao),
     naoFeita: naoFeita(tarefa, excecao),
+    minutosRealizados: minutosRealizados(tarefa, excecao),
     repetida: true,
     itemBacklogId: null,
     origemBacklog: null,
@@ -296,6 +306,17 @@ function concluida(tarefa: Tarefa, excecao: ExcecaoOcorrencia | undefined): bool
     return tarefa.concluidaEm !== null;
   }
   return (excecao?.concluidaEm ?? null) !== null;
+}
+
+/**
+ * O tempo realizado (fase 55), como a conclusao: o da avulsa pela tarefa, o da
+ * ocorrencia pela linha. Nulo = o planejado (a serie sem linha tambem).
+ */
+function minutosRealizados(tarefa: Tarefa, excecao: ExcecaoOcorrencia | undefined): number | null {
+  if (tarefa.repeticao === null) {
+    return tarefa.minutosRealizados;
+  }
+  return excecao?.minutosRealizados ?? null;
 }
 
 /** O "Nao fiz" (fase 33), como a conclusao: a avulsa pela tarefa, a ocorrencia pela linha. */

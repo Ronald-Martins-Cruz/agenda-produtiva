@@ -42,6 +42,7 @@ type LinhaTarefa = {
   regra: string | null;
   concluidaEm: Date | null;
   naoFeitaEm: Date | null;
+  minutosRealizados: number | null;
   itemBacklogId: string | number | null;
   itemBacklogCriadoEm: Date | null;
 };
@@ -52,6 +53,7 @@ type LinhaExcecao = {
   excluida: boolean;
   concluidaEm: Date | null;
   naoFeitaEm: Date | null;
+  minutosRealizados: number | null;
   editada: boolean;
   titulo: string | null;
   descricao: string | null;
@@ -80,6 +82,7 @@ const COLUNAS_TAREFA = `
   regra,
   concluida_em as "concluidaEm",
   nao_feita_em as "naoFeitaEm",
+  minutos_realizados as "minutosRealizados",
   item_backlog_id as "itemBacklogId",
   (
     select ib.criado_em from item_backlog ib where ib.id = item_backlog_id
@@ -92,6 +95,7 @@ const COLUNAS_EXCECAO = `
   o.excluida,
   o.concluida_em as "concluidaEm",
   o.nao_feita_em as "naoFeitaEm",
+  o.minutos_realizados as "minutosRealizados",
   o.editada,
   o.titulo,
   o.descricao,
@@ -277,7 +281,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
   ): Promise<Tarefa | null> {
     try {
       // Concluir uma tarefa ja concluida preserva o instante original
-      // (idempotencia) e tira o "Nao fiz"; desmarcar zera so a conclusao.
+      // (idempotencia) e o tempo realizado, e tira o "Nao fiz"; desmarcar zera
+      // a conclusao e o tempo realizado (fase 55).
       const { rows } = await this.consultar<LinhaTarefa>(
         `
           update tarefa
@@ -288,6 +293,10 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
               nao_feita_em = case
                 when $3::timestamptz is null then nao_feita_em
                 else null
+              end,
+              minutos_realizados = case
+                when $3::timestamptz is null then null
+                else minutos_realizados
               end,
               atualizado_em = $4
           where id = $1 and usuario_id = $2
@@ -310,7 +319,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
   ): Promise<Tarefa | null> {
     try {
       // Como a conclusao: marcar de novo preserva o instante original e tira
-      // a conclusao; desmarcar zera so o "Nao fiz".
+      // a conclusao, com o tempo realizado (fase 55); desmarcar zera so o
+      // "Nao fiz".
       const { rows } = await this.consultar<LinhaTarefa>(
         `
           update tarefa
@@ -320,6 +330,10 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
               end,
               concluida_em = case
                 when $3::timestamptz is null then concluida_em
+                else null
+              end,
+              minutos_realizados = case
+                when $3::timestamptz is null then minutos_realizados
                 else null
               end,
               atualizado_em = $4
@@ -332,6 +346,30 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       return this.mapearPrimeiraLinha(rows);
     } catch (error) {
       throw this.falha("Erro ao marcar tarefa como nao feita", error);
+    }
+  }
+
+  async definirTempoRealizado(
+    usuarioId: number,
+    id: number,
+    minutos: number | null,
+    agora: Date,
+  ): Promise<Tarefa | null> {
+    try {
+      const { rows } = await this.consultar<LinhaTarefa>(
+        `
+          update tarefa
+          set minutos_realizados = $3,
+              atualizado_em = $4
+          where id = $1 and usuario_id = $2
+          returning ${COLUNAS_TAREFA}
+        `,
+        [id, usuarioId, minutos, agora],
+      );
+
+      return this.mapearPrimeiraLinha(rows);
+    } catch (error) {
+      throw new RepositorioException("Erro ao gravar o tempo realizado", error);
     }
   }
 
@@ -417,9 +455,10 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
         return;
       }
 
+      // Desmarcar apaga o tempo realizado (fase 55), que so existe na concluida.
       await this.consultar(
         `
-          update ocorrencia o set concluida_em = null
+          update ocorrencia o set concluida_em = null, minutos_realizados = null
           from tarefa t
           where ${DA_OCORRENCIA_DO_USUARIO}
         `,
@@ -441,7 +480,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
     try {
       if (naoFeitaEm) {
         // Como a conclusao: marcar de novo preserva o instante original, e
-        // marcar tira a conclusao.
+        // marcar tira a conclusao, com o tempo realizado (fase 55).
         await this.consultar(
           `
             insert into ocorrencia (tarefa_id, data_original, nao_feita_em)
@@ -449,7 +488,8 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
             where t.id = $2 and t.usuario_id = $1
             on conflict (tarefa_id, data_original) do update
               set nao_feita_em = coalesce(ocorrencia.nao_feita_em, excluded.nao_feita_em),
-                  concluida_em = null
+                  concluida_em = null,
+                  minutos_realizados = null
           `,
           [...valores, naoFeitaEm],
         );
@@ -467,6 +507,26 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       await this.apagarLinhaIgualASerie(valores);
     } catch (error) {
       throw new RepositorioException("Erro ao marcar ocorrencia como nao feita", error);
+    }
+  }
+
+  async definirTempoRealizadoDaOcorrencia(
+    usuarioId: number,
+    tarefaId: number,
+    dataOriginal: DataCivil,
+    minutos: number | null,
+  ): Promise<void> {
+    try {
+      await this.consultar(
+        `
+          update ocorrencia o set minutos_realizados = $4
+          from tarefa t
+          where ${DA_OCORRENCIA_DO_USUARIO}
+        `,
+        [usuarioId, tarefaId, dataOriginal, minutos],
+      );
+    } catch (error) {
+      throw new RepositorioException("Erro ao gravar o tempo realizado da ocorrencia", error);
     }
   }
 
@@ -589,11 +649,14 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       // Os arrays vao como parametros (nada de `date[]` volta do banco).
       await this.consultar(
         `
-          insert into ocorrencia (tarefa_id, data_original, excluida, concluida_em, nao_feita_em)
-          select t.id, e.data_original, e.excluida, e.concluida_em, e.nao_feita_em
+          insert into ocorrencia
+            (tarefa_id, data_original, excluida, concluida_em, nao_feita_em, minutos_realizados)
+          select t.id, e.data_original, e.excluida, e.concluida_em, e.nao_feita_em,
+                 e.minutos_realizados
           from tarefa t
-          cross join unnest($3::date[], $4::boolean[], $5::timestamptz[], $6::timestamptz[])
-            as e(data_original, excluida, concluida_em, nao_feita_em)
+          cross join unnest(
+            $3::date[], $4::boolean[], $5::timestamptz[], $6::timestamptz[], $7::smallint[]
+          ) as e(data_original, excluida, concluida_em, nao_feita_em, minutos_realizados)
           where t.id = $2 and t.usuario_id = $1
         `,
         [
@@ -603,6 +666,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
           estados.map((e) => e.excluida),
           estados.map((e) => e.concluidaEm),
           estados.map((e) => e.naoFeitaEm),
+          estados.map((e) => e.minutosRealizados),
         ],
       );
     } catch (error) {
@@ -768,6 +832,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       categoriaId: Number(linha.categoriaId),
       concluidaEm: linha.concluidaEm,
       naoFeitaEm: linha.naoFeitaEm,
+      minutosRealizados: linha.minutosRealizados,
       repeticao: linha.regra === null ? null : deRrule(linha.regra),
       origemBacklog:
         linha.itemBacklogId === null || linha.itemBacklogCriadoEm === null
@@ -808,6 +873,7 @@ export class RepositorioTarefaEmBDR implements RepositorioTarefa {
       excluida: linha.excluida,
       concluidaEm: linha.concluidaEm,
       naoFeitaEm: linha.naoFeitaEm,
+      minutosRealizados: linha.minutosRealizados,
       edicao,
     });
   }

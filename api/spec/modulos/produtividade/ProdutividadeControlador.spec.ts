@@ -15,7 +15,7 @@ import { Instanciador } from "../../../src/instanciador/Instanciador.js";
 import { dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
 import { expandir } from "../../../src/modulos/repeticao/MotorRepeticao.js";
 import { registrarRotas } from "../../../src/rotas/registrarRotas.js";
-import { type Cenario, gerarCenario } from "./cenariosAleatorios.js";
+import { type Cenario, gerarCenario, sortearTemposRealizados } from "./cenariosAleatorios.js";
 import {
   criarPrng,
   criarSeriesDeCusto,
@@ -25,7 +25,12 @@ import {
   gravarUsuarios,
   type TarefaGerada,
 } from "./massaGerada.js";
-import { diasIngenuos, futurasNaoFeitas, produtividadeIngenua } from "./referenciaIngenua.js";
+import {
+  diasIngenuos,
+  feitasEmOutroTempo,
+  futurasNaoFeitas,
+  produtividadeIngenua,
+} from "./referenciaIngenua.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -41,6 +46,8 @@ const CENARIOS = 50;
 const PRIMEIRO_USUARIO_GERADO = 1001;
 const PRIMEIRA_TAREFA_GERADA = 20_000;
 const IDS_POR_CENARIO = 100;
+// Fase 55: o tempo realizado vem de outro sorteio, e os cenarios de antes nao mudam.
+const SEMENTE_DO_TEMPO = SEMENTE + 55;
 
 // Custo: 300 series do usuario 1, ids 10000 a 10299, apagadas no fim do teste.
 const PRIMEIRA_SERIE_DE_CUSTO = 10_000;
@@ -91,14 +98,15 @@ describe("ProdutividadeControlador", () => {
 
     // Os cenarios do teste de referencia, gravados de uma vez.
     const sorteio = criarPrng(SEMENTE);
+    const sorteioDoTempo = criarPrng(SEMENTE_DO_TEMPO);
     for (let i = 0; i < CENARIOS; i++) {
-      cenarios.push(
-        gerarCenario(
-          sorteio,
-          PRIMEIRO_USUARIO_GERADO + i,
-          PRIMEIRA_TAREFA_GERADA + i * IDS_POR_CENARIO,
-        ),
+      const cenario = gerarCenario(
+        sorteio,
+        PRIMEIRO_USUARIO_GERADO + i,
+        PRIMEIRA_TAREFA_GERADA + i * IDS_POR_CENARIO,
       );
+      sortearTemposRealizados(sorteioDoTempo, cenario);
+      cenarios.push(cenario);
     }
     await gravarUsuarios(pool, cenarios.map((c) => c.usuarioId));
     await gravarTarefas(pool, cenarios.flatMap((c) => c.tarefas));
@@ -228,6 +236,11 @@ describe("ProdutividadeControlador", () => {
         (c) => futurasNaoFeitas(c, c.de, c.ate, c.hoje, c.limite) > 0,
       );
       expect(comFuturaNaoFeita.length).toBeGreaterThan(3);
+      // Fase 55: ha concluidas feitas em menos e em mais tempo que o planejado
+      // (aqui so as series com hora e as movidas com hora tem duracao).
+      const tempos = cenarios.map((c) => feitasEmOutroTempo(c, c.de, c.ate, c.limite));
+      expect(tempos.filter((t) => t.menos > 0).length).toBeGreaterThan(2);
+      expect(tempos.filter((t) => t.mais > 0).length).toBeGreaterThan(5);
     }, 60_000);
 
     it("mede o custo de PERIODO_MAXIMO_DIAS com a massa e 300 series", async () => {

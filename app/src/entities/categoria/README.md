@@ -15,7 +15,7 @@ nada decide, só mostra.
   com acento: `Já existe uma categoria chamada "Saúde".`), para a tela mostrar como veio. Sem `alteracaoId`: as
   categorias não têm desfazer (decisão 22).
 - `ProvedorCategorias({ usuarioId, children })`: montado em `app/App.tsx`, sob a sessão e acima do roteador (vale
-  nas quatro telas da casca e nas páginas da tarefa). Carrega `GET /categorias` quando o `usuarioId` chega e só de
+  nas cinco telas da casca e nas páginas da tarefa). Carrega `GET /categorias` quando o `usuarioId` chega e só de
   novo no `recarregar` (e a cada entrada: sair e entrar busca de novo); a árvore de outro usuário nunca
   aparece, e a do mesmo usuário fica até a nova chegar.
 - `useCategorias()` → `ValorCategorias`:

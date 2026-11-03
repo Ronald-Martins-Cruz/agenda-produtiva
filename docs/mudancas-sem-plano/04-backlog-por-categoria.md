@@ -1,5 +1,8 @@
 # Backlog por categoria
 
+> **Feita na v3.1** (fases 46 a 52), com o modelo decidido logo abaixo, que
+> o [design.md](../design.md#513-backlog) descreve (§5.13).
+>
 > **Decidida em 29/10/2026, com outro modelo:** um quadro com uma lista por
 > categoria, em que agendar cria uma tarefa ligada e o item só sai quando é
 > concluído. A referência é o [escopo da v3.1](../plano/v3.1/escopo.md). O

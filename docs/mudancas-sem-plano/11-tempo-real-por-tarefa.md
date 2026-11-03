@@ -1,5 +1,11 @@
 # Tempo real por tarefa
 
+> **Feita na v3.2** (fases 53, 55, 56 e 58), com o desenho do
+> [escopo](../plano/v3.2/escopo.md) e o que o [design.md](../design.md#2-a-tarefa)
+> descreve (§2, §4.1, §4.4 e §5.6). O que da ideia ficou de fora (o
+> cronômetro e a comparação entre o estimado e o real) está em "Para depois"
+> ([§12](../design.md#12-para-depois)).
+>
 > **Decidida em 02/11/2026, com outro desenho:** o tempo realizado se digita
 > nos detalhes da concluída, sem cronômetro, e torna o concluído em pontos
 > proporcional, com teto no peso; as horas da Análise passam a somar o

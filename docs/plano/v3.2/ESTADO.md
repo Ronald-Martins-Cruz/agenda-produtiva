@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 59 (vaga 1) · **Vagas:** 2 e 3 livres
-**Última atualização:** 02/11/2026 · **Último commit integrado:** `e756ec3` (fase 60)
+**Em andamento:** 61 (vaga 1) · **Vagas:** 2 e 3 livres
+**Última atualização:** 03/11/2026 · **Último commit integrado:** `a940681` (fase 59)
 
 ---
 
@@ -45,9 +45,9 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 56  | [App: a duração na tela](fases/56-duracao-na-tela.md)                                  | 53         | ✅ concluída | —    | `3a321e6` | [56](handoffs/56-duracao-na-tela.md) |
 | 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | ✅ concluída | —    | `93309db` | [57](handoffs/57-api-progresso-metas.md) |
 | 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | ✅ concluída | —    | `e5ef3f9` | [58](handoffs/58-tempo-realizado-na-tela.md) |
-| 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | 🔄 em andamento | 1    | —      | —       |
+| 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | ✅ concluída | —    | `a940681` | [59](handoffs/59-tela-metas.md) |
 | 60  | [App: o painel "Metas da semana"](fases/60-painel-metas-da-semana.md)                  | 57         | ✅ concluída | —    | `e756ec3` | [60](handoffs/60-painel-metas-da-semana.md) |
-| 61  | [Jornada de ponta a ponta e entrega](fases/61-entrega.md)                              | 58, 59, 60 | ⬜ a fazer | —    | —      | —       |
+| 61  | [Jornada de ponta a ponta e entrega](fases/61-entrega.md)                              | 58, 59, 60 | 🔄 em andamento | 1    | —      | —       |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -88,7 +88,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 59   |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 61   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
@@ -160,7 +160,21 @@ foi resolvido, a partir do relatório do subcoordenador)*
   `ProgressoDaMetaDaSemana` com o tipo da 59; a formatação em
   `features/metas-da-semana/ui/_formatacaoDaMeta.ts`; o hook de carga com o
   `useConsulta`, que é privado; e o `semRolagemHorizontalDentro` de
-  `suporte/MetasDaSemana.ts`, que pode descer para `painel.ts`.
+  `suporte/MetasDaSemana.ts`, que pode descer para `painel.ts`. A 59
+  confirma (revisor): o tipo do progresso, a barra e a formatação existem em
+  `features/metas` e em `features/metas-da-semana`, e a barrinha da gaveta
+  arredonda (`Math.round`, `_formatacaoDaMeta.ts:98`) enquanto a da tela
+  corta (`Math.floor`). Com 597 de 600 min, a da gaveta fica cheia sem ✓,
+  contra o "cheia no valor" do §4.3. Na unificação, o certo é o `floor`.
+- **"Quatro telas"** (fase 59, para a 61) ainda aparece no design §1, no
+  `CLAUDE.md` da raiz, em `RotaAgenda.tsx:36` e em
+  `entities/categoria/README.md:18`.
+- **Sem spec** (fase 59): nenhum confere que "Metas da semana" não aparece
+  em `/metas`.
+- **Massa de teste nova** (fase 59): `api/sql/teste/080-metas.sql`, com o
+  usuário 7. A primeira categoria criada pela API passa a ser a 89, e a
+  primeira meta, a 9.
+- **Flaky** (fase 59): `preferencias.spec.ts:131`, na suíte completa.
 
 Vêm da v3.1 e das versões anteriores e continuam valendo, copiadas na
 montagem deste plano.

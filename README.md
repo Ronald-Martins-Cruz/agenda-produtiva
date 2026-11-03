@@ -12,10 +12,23 @@ conclusão pelo aviso que aparece no canto da tela. Cada tarefa tem um peso de
 Cada tarefa fica numa **categoria** (Saúde, FAR, Carreira e as subcategorias
 delas, que você ajusta na tela **Categorias**), e a cor da categoria pinta a
 tarefa na agenda. A tarefa com hora tem início e **término**, e o bloco na
-grade vai de um ao outro, inclusive passando da meia-noite. A tela de
-**Análise** mostra no que você tem se empenhado mais: por categoria, o
+grade vai de um ao outro, inclusive passando da meia-noite; a de dia inteiro
+pode ter uma **duração** ("2 h de estudo na terça, na hora que der"). A tela
+de **Análise** mostra no que você tem se empenhado mais: por categoria, o
 planejado, o concluído e o cumprimento da semana, do mês, do ano ou de um
 período seu, em pontos ou em horas.
+
+Concluir uma tarefa registra o tempo planejado; se ela levou outro tempo, os
+detalhes corrigem: "Feito em 4 h de 5 h". É o **tempo realizado**: a tarefa
+de 5 h feita em 4 h vale quatro quintos do peso na produtividade (feita em
+mais tempo, vale o peso, sem passar dele), e as horas concluídas da Análise
+somam o tempo de verdade.
+
+As **Metas** dizem se o que você cumpriu bastou: "3 vezes de Atividade física
+por semana", "80% de produtividade de 01/11 a 31/12", "10 h de Concursos por
+semana". A tela Metas as cria e mostra o progresso de cada uma, com ✓ ou ✗
+quando o período acaba e o histórico das semanas; a gaveta da Agenda mostra
+as metas da semana na tela.
 
 O que você quer fazer, mas ainda não sabe quando, espera no **Backlog**: um
 quadro como o do Trello, com uma lista por categoria, onde cada item guarda
@@ -120,7 +133,7 @@ Abra **http://localhost:4710** e entre com o e-mail e a senha do seu usuário.
 A agenda abre na semana de hoje. O endereço acompanha a tela, a visão e a
 data (`/semana/2026/10/6`, `/dia/2026/10/6`,
 `/analise/mes/2026/10/6`, `/analise/personalizado/2026-10-01/2026-10-06`,
-`/backlog`, `/categorias`), então dá para guardar nos favoritos e usar o voltar do
+`/backlog`, `/metas`, `/categorias`), então dá para guardar nos favoritos e usar o voltar do
 navegador. A agenda tem o Dia e a Semana; um favorito antigo do Mês
 (`/mes/2026/10/6`) abre a semana da mesma data.
 
@@ -178,8 +191,8 @@ estreita e para o dedo, sem nada rolar para o lado:
 
 - o cabeçalho tem duas linhas: em cima, ≡, o período, o % e o avatar;
   embaixo, Hoje, ‹ › e Dia / Semana. O ≡ abre a gaveta por cima da tela, com
-  as quatro telas, o painel Produtividade e a pizza; tocar num link ou fora
-  dela a fecha;
+  as cinco telas, o painel Produtividade (com a pizza) e as Metas da semana;
+  tocar num link ou fora dela a fecha;
 - o **Dia** é a visão do celular: a grade inteira, com o % ou a carga do dia
   no canto e o ícone de cada tarefa (toque nele para concluir, marcar "Não
   fiz" ou voltar a pendente);
@@ -196,30 +209,40 @@ estreita e para o dedo, sem nada rolar para o lado:
   para o lado, parando no começo de cada uma; os detalhes do item abrem numa
   folha pela base, e segurar um cartão meio segundo o arrasta (perto da
   borda, o quadro rola sozinho até a lista vizinha);
+- nas **Metas**, os cartões cabem na largura da tela, e o formulário da meta
+  e as confirmações abrem numa folha pela base; o "Feito em" fica na folha
+  dos detalhes da tarefa;
 - o que no PC aparece ao passar o mouse (o "8 de 10 pontos" do % do dia, o
   que a carga soma) não aparece no celular.
 
 ### O que dá para fazer
 
 - **Navegar:** o ≡ do cabeçalho mostra e esconde a gaveta da esquerda, com
-  as quatro telas: **Agenda**, **Backlog**, **Análise** e **Categorias**. Na
-  Agenda, a gaveta
-  tem também o painel Produtividade e a pizza do planejado do período na
-  tela, por categoria.
+  as cinco telas: **Agenda**, **Backlog**, **Metas**, **Análise** e
+  **Categorias**. Na Agenda, a gaveta tem também o painel Produtividade, com
+  a pizza do planejado do período na tela, por categoria, e, abaixo dele, as
+  **Metas da semana**. Cada um recolhe pelo título.
 - **Criar:** clique num horário vazio ou na faixa "dia inteiro" (Dia e
   Semana). O popover pede título, data, **Início** e **Término** (ou
-  dia inteiro), **categoria**, peso e descrição. O clique num horário já põe
+  dia inteiro, com a **Duração**, que pode ficar vazia), **categoria**, peso
+  e descrição. O clique num horário já põe
   1 h de duração (15:40 → 15:30 – 16:30); mudar o início leva o término
   junto, e o término antes do início é no dia seguinte (23:00 – 07:00, "(dia
-  seguinte)"). A categoria é obrigatória: digite um pedaço do nome para
+  seguinte)"). A de dia inteiro com duração mostra na faixa "Estudar · 2 h" e
+  entra nas horas; sem duração, fica fora delas. A categoria é obrigatória:
+  digite um pedaço do nome para
   filtrar ("so" → Saúde › Sono). **Mais opções** abre a página completa, com
   a repetição.
 - **Ver e concluir:** clique numa tarefa para ver os detalhes, marcar como
-  concluída (ou desmarcar), editar ou excluir. A concluída fica riscada; a
-  atrasada continua no dia dela.
+  concluída (ou desmarcar), marcar "Não fiz", editar ou excluir; o ícone
+  antes do título passa a tarefa de pendente a concluída, a "Não fiz" e de
+  volta, sem abrir nada. A concluída fica riscada; a atrasada continua no dia
+  dela. Na concluída com duração, "Feito em 5 h de 5 h": clique no tempo para
+  dizer quanto ela levou de verdade (de 1 min a 23 h 59).
 - **Arrastar:** no Dia e na Semana, muda o dia e a hora em passos de 15 min,
-  mantendo a duração (para a faixa "dia inteiro", tira a hora; da faixa para
-  a grade, 1 h). Esc cancela. A tarefa que passa da
+  mantendo a duração (para a faixa "dia inteiro", tira a hora e guarda a
+  duração; da faixa para a grade, volta com ela, ou com 1 h se não tinha).
+  Esc cancela. A tarefa que passa da
   meia-noite aparece nos dois dias, e se arrasta pela parte do dia em que
   começa. No celular, segure a tarefa meio segundo antes de arrastar.
 - **Repetir:** na página da tarefa, os atalhos do Google ("Diariamente",
@@ -229,9 +252,10 @@ estreita e para o dedo, sem nada rolar para o lado:
   as seguintes" a partir de uma data no passado não apaga o que você já
   concluiu. A categoria e o término seguem os escopos como o peso e a hora:
   dá para pôr um dia da série em outra categoria com "Esta tarefa".
-- **Desfazer:** depois de excluir, mover, concluir ou desmarcar, o aviso no
-  canto inferior esquerdo (no celular, na base da tela) oferece **Desfazer**
-  por 8 segundos. Só a última alteração pode ser desfeita.
+- **Desfazer:** depois de excluir, mover, concluir ou desmarcar, marcar o
+  "Não fiz" e corrigir o tempo, o aviso no canto inferior esquerdo (no
+  celular, na base da tela) oferece **Desfazer** por 8 segundos. Só a última
+  alteração pode ser desfeita.
 
 ## O Backlog
 
@@ -273,6 +297,46 @@ Arquivar uma categoria tira a lista dela do quadro, com os itens, até
 desarquivar. Uma categoria com itens no backlog (mesmo concluídos ou
 descartados) não se exclui.
 
+## As metas
+
+Na gaveta, **Metas** abre a tela delas. Uma meta junta três escolhas, em
+qualquer combinação:
+
+- **o alvo:** todas as tarefas, uma categoria (com as subcategorias dela) ou
+  uma subcategoria;
+- **a medida:** produtividade (pelo menos 80%), vezes (pelo menos 3 tarefas
+  concluídas; a feita em menos tempo também conta, e a "Não fiz", não) ou
+  horas (pelo menos 10 h de tempo realizado);
+- **o período:** toda semana, de domingo a sábado, ou um período fixo, de /
+  até.
+
+Cada meta é um cartão com o alvo, o que ela pede ("3 vezes por semana", "80% ·
+de 01/11 a 31/12"), uma barra e o número do período ("2 de 3 vezes", "72% de
+80%", "6 h 30 de 10 h"). Vezes e horas ganham o ✓ assim que chegam ao valor;
+a produtividade, que sobe e desce, só ganha ✓ ou ✗ quando o período acaba, e
+sem nada que conte fica "Sem tarefas". Os números são recalculados das
+tarefas: concluir depois uma atrasada pode virar uma semana passada para ✓.
+
+- **Nova meta** pede o alvo, a medida, o valor e o período.
+- **A semanal** começa na semana em que é criada. O **histórico** (recolhido
+  no cartão) mostra cada semana passada com ✓ ou ✗. **Editar** muda só o
+  valor, que vale desta semana em diante: as semanas de antes continuam
+  julgadas pelo valor que tinham. Para trocar o alvo ou a medida, encerre e
+  crie outra.
+- **Encerrar** (só a semanal) a fecha na semana passada e a leva às
+  **Encerradas**, com o histórico; não reabre. A que começou nesta semana não
+  se encerra: exclua-a.
+- **A de período fixo** se edita no valor e nas datas e se encerra sozinha
+  quando o "até" passa, com o resultado final.
+- **Excluir** pede confirmação e apaga a meta com o histórico. Nada nas metas
+  tem desfazer.
+
+Na Agenda, a gaveta mostra as **Metas da semana** na tela (no Dia, a semana
+do dia): as semanais que valiam nela, com o número daquela semana, e as de
+período fixo que a cruzam, com o número do período inteiro. Elas se atualizam
+na hora, junto com a produtividade. Uma categoria com metas (mesmo
+encerradas) não se exclui; arquivá-la não mexe nas metas.
+
 ## As categorias
 
 Toda tarefa fica numa categoria ou numa subcategoria dela, e a categoria soma
@@ -293,9 +357,10 @@ subcategoria para outra categoria, arquivar, desarquivar e excluir.
   criação. As tarefas que já estão nela continuam nela, com a cor dela, e
   contam na Análise com o nome dela. As arquivadas ficam numa seção
   recolhida, de onde se desarquivam.
-- **Excluir** só vale para a categoria sem nenhuma tarefa e sem nenhum item
-  no Backlog, mesmo concluído ou descartado (as subcategorias saem junto), e
-  pede confirmação. A tela Categorias não tem desfazer.
+- **Excluir** só vale para a categoria sem nenhuma tarefa, sem nenhum item
+  no Backlog, mesmo concluído ou descartado, e sem nenhuma meta, mesmo
+  encerrada (as subcategorias saem junto), e pede confirmação. A tela
+  Categorias não tem desfazer.
 - **Mover** uma subcategoria leva o histórico junto: a Análise usa sempre a
   árvore de agora.
 
@@ -308,7 +373,8 @@ Semana). No cabeçalho, **Semana**, **Mês**, **Ano** ou
 
 - **Planejado:** os pontos de **todas** as tarefas do período, inclusive as
   futuras ainda pendentes;
-- **Concluído:** os pontos das concluídas do período;
+- **Concluído:** os pontos das concluídas do período (a feita em menos tempo
+  vale a parte do peso, com uma casa: "17,6");
 - **Cumprimento:** a produtividade da categoria, o concluído sobre o que
   conta (a regra está em "A produtividade", abaixo).
 
@@ -318,9 +384,12 @@ abaixo da outra), o planejado e o concluído, mostram para onde o esforço foi, 
 concluído por dia (na Semana), por semana (no Mês) ou por mês (no Ano).
 Clicar numa fatia, numa barra ou numa linha abre as subcategorias daquela
 categoria ("‹ Todas as categorias" volta). O alternador **Pontos | Horas**
-troca tudo para a duração das tarefas com horário; as de dia inteiro ficam
-fora das horas, e a tarefa que passa da meia-noite conta inteira no dia em
-que começa. No PC, passe o mouse num número para ver o que ele calcula.
+troca tudo para as horas: a duração das tarefas com horário e das de dia
+inteiro com duração; as de dia inteiro sem duração ficam fora delas, e a
+tarefa que passa da meia-noite conta inteira no dia em que começa. Em Horas,
+o concluído é o tempo realizado, sem teto: quem investiu mais tempo do que
+planejou vê o cumprimento passar de 100%. No PC, passe o mouse num número
+para ver o que ele calcula.
 
 ## A produtividade
 
@@ -334,6 +403,11 @@ pontos que contam** no período.
 - Uma tarefa atrasada que você conclui depois conta normalmente no dia dela.
   Por isso a produtividade de uma semana passada sobe quando você limpa as
   pendências dela.
+- A tarefa com duração feita em menos tempo vale a parte do peso: peso 5,
+  planejada para 5 h e feita em 4 h, vale 4 pontos. Feita em mais tempo, vale
+  o peso, sem passar dele. Os pontos aparecem com uma casa, para baixo ("17,6
+  de 23 pontos"), e o % continua inteiro.
+- Uma tarefa marcada "Não fiz" conta como não concluída, também a futura.
 - O período é o da visão: o dia ou a semana (de domingo a sábado). Para o
   mês (do dia 1 ao último), o ano ou qualquer outro período (de / até, no
   **Personalizado**), use a Análise.
@@ -371,7 +445,9 @@ passar o mouse e uma visão de lista (a "Programação" do Google); lembretes e
 notificações; importar as tarefas do Google Tasks; subtarefas; build de
 produção e subir sozinha no logon; visões Ano e N dias; no Backlog, arrastar
 para a grade, o backlog na Análise, pesquisa no quadro e itens que se
-repetem.
+repetem; no tempo realizado, o cronômetro e a comparação entre o estimado e o
+real; nas metas, a meta na Análise, metas mensais, de pontos ou de "no
+máximo", a sequência de semanas cumpridas e o desfazer.
 
 **Limites conhecidos** (registrados no plano, sem conserto por enquanto):
 fechar a aba ou recarregar a página de edição com mudança não salva não

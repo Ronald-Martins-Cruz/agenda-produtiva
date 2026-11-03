@@ -33,7 +33,7 @@ import { ProvedorProdutividadeDaRota } from "./_ProvedorProdutividadeDaRota";
  * `visao`). Data ausente ou inválida leva a hoje na mesma visão. A URL fica
  * sempre na forma canônica (`/semana/2026/10/6`, sem zeros à esquerda).
  *
- * A casca é da rota de layout (`RotaCasca`), comum às quatro telas. A agenda
+ * A casca é da rota de layout (`RotaCasca`), comum às cinco telas. A agenda
  * põe nela o que é seu: no cabeçalho, Hoje, ‹ ›, o título, o indicador e o
  * seletor de visão (`NoCabecalho`); na gaveta, o painel Produtividade, com a
  * pizza do planejado do período da visão dentro dele (recolher o painel a

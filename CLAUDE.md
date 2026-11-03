@@ -19,16 +19,26 @@ o Mes, o Ano ou um periodo personalizado escolhido pelo usuario.
 Cada tarefa fica numa **categoria** ou subcategoria (dois niveis,
 obrigatoria), e a cor da categoria pinta a tarefa na agenda. As categorias
 nascem de uma lista inicial e se ajustam na tela Categorias (criar, renomear,
-trocar a cor, mover, arquivar, excluir so sem tarefas). A tarefa com hora tem
-**termino**, que da o tamanho do bloco na grade e pode atravessar a
-meia-noite (a tarefa conta inteira no dia do inicio). A tela de **Analise**
+trocar a cor, mover, arquivar, excluir so sem tarefas, itens no backlog nem
+metas). A tarefa com hora tem **termino**, que da o tamanho do bloco na
+grade e pode atravessar a
+meia-noite (a tarefa conta inteira no dia do inicio); a de dia inteiro pode
+ter uma **duracao**, que a poe nas horas. A tarefa concluida com duracao
+guarda o **tempo realizado**, corrigido nos detalhes ("Feito em 4 h de 5 h"):
+o concluido em pontos fica proporcional a ele, com teto no peso, e o
+concluido em horas e o realizado, sem teto. A tela de **Analise**
 mostra, por categoria e subcategoria, o planejado, o concluido e o
 cumprimento do periodo, em pontos (o peso) ou em horas (a duracao), com
 pizzas, barras empilhadas e uma tabela. O **Backlog** e um quadro com uma
 lista por categoria, onde espera, sem data, o que se quer fazer: agendar um
 item cria na agenda uma tarefa ligada a ele, e conclui-la conclui o item, que
-nunca conta na produtividade. As quatro telas (Agenda, Backlog, Analise e
-Categorias) dividem a casca, com a gaveta de navegacao.
+nunca conta na produtividade. As **Metas** combinam um alvo (todas as
+tarefas, uma categoria ou uma subcategoria), uma medida (produtividade, vezes
+ou horas) e um periodo (toda semana ou um periodo fixo); a API as julga a
+cada consulta, a tela Metas as cadastra e mostra o historico das semanais, e
+a gaveta da Agenda mostra as da semana exibida. As cinco telas (Agenda,
+Backlog, Metas, Analise e Categorias) dividem a casca, com a gaveta de
+navegacao.
 
 Fica fora de escopo: varios calendarios, eventos (talvez no futuro) e
 feriados. Uso pessoal: um usuario, pelo `pnpm dev` desta maquina, aberto
@@ -90,11 +100,12 @@ protocolo em [docs/plano/README.md](docs/plano/README.md). Cada versao tem o
 seu plano em `docs/plano/vN/` (`ESTADO.md`, `decisoes.md`, `fases/`,
 `handoffs/`), e a numeracao das fases continua de uma versao para a outra.
 
-**Versao atual: v3.2**, em [docs/plano/v3.2/](docs/plano/v3.2/), com o escopo em
+**Versao atual: v3.2, concluida, tag `v3.2`**, em
+[docs/plano/v3.2/](docs/plano/v3.2/), com o escopo em
 [escopo.md](docs/plano/v3.2/escopo.md): a duracao na tarefa de dia inteiro, o
-tempo realizado e as metas (fases 53 a 61), que termina com a tag `v3.2`.
-Ate ela terminar, o [docs/design.md](docs/design.md) descreve o sistema como
-esta, e cada fase reescreve as secoes que muda. A v1 esta concluida em
+tempo realizado e as metas (fases 53 a 61). O
+[docs/design.md](docs/design.md) descreve o sistema como esta, e cada fase de
+uma versao nova reescreve as secoes que muda. A v1 esta concluida em
 [docs/plano/v1/](docs/plano/v1/), tag `v1.0`; a v1.1 em
 [docs/plano/v1.1/](docs/plano/v1.1/), tag `v1.1`; a v2 em
 [docs/plano/v2/](docs/plano/v2/), tag `v2.0`; a v2.1 em

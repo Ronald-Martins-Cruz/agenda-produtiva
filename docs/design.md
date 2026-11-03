@@ -5,9 +5,10 @@
 
 Documento gerado a partir da sessão de grill de 06/10/2026, reescrito ao fim
 da v2 (categorias, término e Análise, grill de 12/10/2026) e conferido ao fim
-da v3 (o celular, montagem de 27/10/2026) e ao fim da v3.1 (o backlog,
-montagem de 29/10/2026). É a fonte da
-verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
+da v3 (o celular, montagem de 27/10/2026), ao fim da v3.1 (o backlog,
+montagem de 29/10/2026) e ao fim da v3.2 (a duração na tarefa de dia
+inteiro, o tempo realizado e as metas, conversa de 30/10 a 02/11/2026). É a
+fonte da verdade sobre **o que o sistema faz**. Decisões tomadas durante a construção
 ficam no `decisoes.md` de cada versão do plano (`docs/plano/vN/`, como
 [plano/v1/decisoes.md](plano/v1/decisoes.md)); se uma delas mudar este
 documento de forma permanente, este documento é atualizado junto.
@@ -29,17 +30,33 @@ Cada tarefa fica numa **categoria** ou numa subcategoria dela ("Saúde",
 "Saúde › Sono"), obrigatória, e a cor da categoria pinta a tarefa na agenda.
 As categorias começam com uma lista inicial e se ajustam numa tela própria
 (§5.10). A tarefa com hora tem um **término**, que dá o tamanho do bloco na
-grade e pode atravessar a meia-noite (§2). A tela de **Análise** (§5.11) mostra
+grade e pode atravessar a meia-noite (§2); a de dia inteiro pode ter uma
+**duração** ("2 h de estudo na terça, na hora que der"), que a põe nas horas.
+Concluída, a tarefa com duração guarda o **tempo realizado** (§2): concluir
+registra o planejado, e o tempo diferente se corrige nos detalhes ("Feito em
+4 h de 5 h", §5.6). Ele torna o concluído proporcional: a tarefa de 5 h feita
+em 4 h vale quatro quintos do peso, e nunca mais que ele (§4.1). A tela de
+**Análise** (§5.11) mostra
 no que você tem se empenhado mais: por categoria e por subcategoria, o
 planejado, o concluído e o cumprimento de um período, em pontos (o peso) ou
-em horas (a duração), em pizzas, barras empilhadas e numa tabela. O
+em horas (a duração; no concluído, o tempo realizado), em pizzas, barras
+empilhadas e numa tabela. O
 **Backlog** (§5.13) é um quadro com uma lista por categoria, onde espera o
 que se quer fazer sem saber quando: agendar um item cria na agenda uma
 tarefa ligada a ele, e concluí-la conclui o item. O item nunca conta na
 produtividade; a tarefa ligada conta, como qualquer outra.
 
-São quatro telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia
-e Semana), **Backlog** (§5.13), **Análise** e **Categorias** (§5.2). O menu do usuário abre as
+As **metas** (§4.5 e §5.14) dizem se o que foi cumprido bastou. Cada uma
+combina um alvo (todas as tarefas, uma categoria ou uma subcategoria), uma
+medida (produtividade, vezes ou horas) e um período (toda semana ou um
+período fixo): "Saúde › Atividade física · 3 vezes por semana". A API as
+julga a cada consulta, com ✓ ou ✗ no período que acabou, e a tela **Metas**
+as cria, mostra o progresso e guarda o histórico das semanais; a gaveta da
+Agenda mostra as da semana exibida (§4.3).
+
+São cinco telas, numa casca comum com a gaveta de navegação: **Agenda** (Dia
+e Semana), **Backlog** (§5.13), **Metas** (§5.14), **Análise** e
+**Categorias** (§5.2). O menu do usuário abre as
 **Preferências**, um diálogo onde se escolhe a visão em que a agenda abre
 (§5.12).
 
@@ -994,9 +1011,10 @@ indicador de produtividade. É onde a lista inicial se ajusta pelo uso.
   `NOME_CATEGORIA_MAXIMO` caracteres não salva (Salvar fica desabilitado, e o
   longo avisa embaixo do campo). A recusa da API aparece como veio: junto do
   campo (nome repetido), no diálogo de excluir ("Sono" tem tarefas e não pode
-  ser excluída., ou "Não é possível excluir uma categoria com itens no
-  backlog.") e na linha (desarquivar a subcategoria de uma categoria
-  arquivada). O diálogo recusado continua aberto.
+  ser excluída., "Não é possível excluir uma categoria com itens no
+  backlog." ou "Não é possível excluir uma categoria com metas.") e na linha
+  (desarquivar a subcategoria de uma categoria arquivada). O diálogo recusado
+  continua aberto.
 - **Sem desfazer** e sem aviso no canto (decisão 22 da v2): arquivar se
   reverte desarquivando, e o resto se refaz à mão.
 
@@ -1006,7 +1024,9 @@ repetido, excluir só sem tarefa) é da API (§8.1). Desde a v3.1, excluir
 também exige que nenhuma delas tenha item no backlog, contando os concluídos
 e os descartados, e mover a subcategoria leva os itens dela que estão no
 quadro do backlog para o fim da lista da categoria nova, na ordem que
-tinham, na mesma transação.
+tinham, na mesma transação. Desde a v3.2, excluir exige também que nenhuma
+delas seja alvo de uma meta, contando as encerradas (§4.5), e arquivar não
+mexe nas metas dela.
 
 **No compacto** (§5.2), a mesma tela, com 16 px de margem dos lados (24 no
 largo): a árvore, "Nova categoria", "Nova subcategoria" e os diálogos cabem
@@ -1495,8 +1515,8 @@ formulário e as confirmações abrem numa folha pela base, de lado a lado, até
   nascem com os direitos do papel (`api/sql/papel-api.sql`).
 - As falhas de segurança conhecidas, e para qual cenário cada uma conta,
   estão em [seguranca.md](seguranca.md).
-- Toda rota de tarefa, categoria, produtividade, Análise, preferências e
-  desfazer exige sessão. Cada tarefa e cada categoria pertencem a um usuário.
+- Toda rota de tarefa, categoria, produtividade, Análise, backlog, metas,
+  preferências e desfazer exige sessão. Cada tarefa e cada categoria pertencem a um usuário.
   Tarefa ou categoria de outro usuário responde 404, como se não existisse. Na
   criação e na edição de uma tarefa, a `categoriaId` de outro usuário é
   entrada inválida (422), como a de uma categoria que não existe. As
@@ -1521,7 +1541,10 @@ formulário e as confirmações abrem numa folha pela base, de lado a lado, até
   atalhos de repetição de uma data, filtrar a lista de categorias do campo e,
   nos gráficos, a parte de cada fatia e os tons das subcategorias (§5.11);
   no Backlog, o tempo de espera do cartão e o quadro rearranjado enquanto o
-  reordenar não volta (§5.13).
+  reordenar não volta (§5.13); nas metas, a largura da barra (o número sobre
+  o valor, §4.3 e §5.14) e as horas do valor em minutos. Os pontos
+  concluídos chegam com até três casas, e a tela só os arredonda para uma,
+  sem somá-los (§4.1).
 - **"Hoje" vem do navegador.** O app manda `hoje` (data civil local) nas
   consultas de produtividade e nas do backlog (a marca da agenda, os
   detalhes e o "Concluir", §5.13), e nas rotas das metas (criar, mudar o
@@ -1541,7 +1564,7 @@ formulário e as confirmações abrem numa folha pela base, de lado a lado, até
 - Sem fuso no servidor. O fuso do usuário é o do navegador
   (`America/Sao_Paulo`).
 
-### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38, 46, 47, 53 e 54)
+### 8.3 Modelo de dados (fechado pelas fases 02, 04, 07, 20, 21, 22, 27, 33, 37, 38, 46, 47, 53, 54 e 55)
 
 ```
 tarefa                      uma tarefa avulsa ou uma série
@@ -1692,6 +1715,18 @@ existiam ficam sem duração, e o diário fica (uma imagem gravada antes dela
 volta com a duração nula). Excluir a ocorrência com "Esta tarefa" tira a
 duração da linha, com a edição.
 
+A migração 013 (v3.2, fase 54) cria `meta` e `meta_valor`, sem mexer em nada
+que existia. Em `meta`, as restrições garantem a medida e o período numa das
+listas, `ate` nunca antes de `de` (`meta_ate_nao_antes_de_de`), a fixa sempre
+com `ate` (`meta_fixa_com_ate`) e, na semanal, `de` num domingo e `ate`, se
+houver, num sábado (`meta_semanal_de_domingo_a_sabado`). A categoria tem
+chave `on delete restrict` (`meta_categoria_fk`), e apagar o usuário apaga
+as metas; os índices são `(usuario_id)` e `(categoria_id)`. Em `meta_valor`,
+a chave é `(meta_id, desde)`, o valor é positivo (`meta_valor_positivo`), e
+apagar a meta apaga as vigências. A faixa do valor de cada medida é da API.
+Nada nas metas grava no diário `alteracao`, e o progresso não se guarda: a
+API o calcula das tarefas a cada consulta (§4.5).
+
 A migração 014 (v3.2, fase 55) acrescenta o tempo realizado,
 `minutos_realizados`, nulo, em `tarefa` e em `ocorrencia`. As restrições
 `tarefa_minutos_realizados_concluida` e
@@ -1715,17 +1750,6 @@ tarefa da imagem ligada a um item que saiu depois, ou que voltaria pendente
 num item que já tem outra pendente, é recusada, sem mudar nada. Só a última alteração do usuário,
 ainda não desfeita, pode ser desfeita, e a API guarda as
 `ALTERACOES_GUARDADAS` mais recentes.
-
-A migração 013 (v3.2, fase 54) cria `meta` e `meta_valor`, sem mexer em nada
-que existia. Em `meta`, as restrições garantem a medida e o período numa das
-listas, `ate` nunca antes de `de` (`meta_ate_nao_antes_de_de`), a fixa sempre
-com `ate` (`meta_fixa_com_ate`) e, na semanal, `de` num domingo e `ate`, se
-houver, num sábado (`meta_semanal_de_domingo_a_sabado`). A categoria tem
-chave `on delete restrict` (`meta_categoria_fk`), e apagar o usuário apaga
-as metas; os índices são `(usuario_id)` e `(categoria_id)`. Em `meta_valor`,
-a chave é `(meta_id, desde)`, o valor é positivo (`meta_valor_positivo`), e
-apagar a meta apaga as vigências. A faixa do valor de cada medida é da API.
-Nada nas metas grava no diário `alteracao`.
 
 A regra é gravada como RRULE (padrão, legível e útil para importar do Google
 um dia). Na fronteira HTTP ela viaja **estruturada**:
@@ -1878,19 +1902,23 @@ iguais, e a API é a autoridade.
   dia (`spec/modulos/meta/referenciaDoProgresso.ts`).
 - **App:** Playwright E2E, com relógio fixo (`page.clock`), fuso
   `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
-  ancorada em outubro de 2026. Quatro jornadas usam o sistema de ponta a
-  ponta: a da v1 (`jornada.spec.ts`), a da v2 (`jornada-v2.spec.ts`) e a da
-  v3, no celular (`jornada-celular.spec.ts`), com o usuário da massa que não
-  tem tarefa nenhuma; e a da v3.1 (`jornada-backlog.spec.ts`), o backlog do
-  quadro à agenda e de volta, no computador e no celular, com o usuário do
-  backlog.
+  ancorada em outubro de 2026. Cinco jornadas usam o sistema de ponta a
+  ponta: a da v1 (`jornada.spec.ts`), a da v2 (`jornada-v2.spec.ts`), a da
+  v3, no celular (`jornada-celular.spec.ts`), e a da v3.2
+  (`jornada-metas.spec.ts`), do planejar ao cumprir uma meta (o tempo
+  corrigido nos detalhes e desfeito, o ✓, as horas realizadas na Análise, o
+  valor novo da semanal com o histórico, encerrar e excluir), no computador e
+  no celular, com o usuário da massa que não tem tarefa nenhuma; e a da v3.1
+  (`jornada-backlog.spec.ts`), o backlog do quadro à agenda e de volta, no
+  computador e no celular, com o usuário do backlog.
 - **O celular:** os cenários do compacto rodam no Pixel 7 emulado do
   Playwright (412 × 839, `isMobile`, com toque), em specs próprios
   (`*-celular.spec.ts`: a casca, a grade, as janelas da tarefa, a Análise,
   Categorias, o arraste, o Backlog, as Metas e a jornada), que começam com
   `test.use(CELULAR)` (de `spec/e2e/suporte/celular.ts`), na mesma suíte e no
-  mesmo projeto; a jornada do backlog põe o mesmo aparelho num `describe`,
-  sem o `defaultBrowserType`, que lá não vale. Os
+  mesmo projeto; as jornadas do backlog e das metas, e os specs que juntam o
+  largo e o compacto, põem o mesmo aparelho num `describe`, sem o
+  `defaultBrowserType`, que lá não vale. Os
   specs de sempre continuam a 1440 × 900 e são a prova de que o largo não
   mudou. As conferências padrão do compacto são `semRolagemHorizontal(page)`
   (a página não passa da largura da janela) e
@@ -1958,7 +1986,7 @@ em [plano/v1/decisoes.md](plano/v1/decisoes.md).
 As 20 primeiras são as do [escopo da v2](plano/v2/escopo.md) (§9); as 21 a 24,
 as perguntas de produto que o usuário respondeu na montagem do plano
 ([plano/v2/decisoes.md](plano/v2/decisoes.md)). As marcadas com *(v3)* foram
-revistas pela v3, e as com *(v3.1)*, pela v3.1.
+revistas pela v3, as com *(v3.1)*, pela v3.1, e as com *(v3.2)*, pela v3.2.
 
 | # | Decisão |
 |---|---|
@@ -1967,24 +1995,24 @@ revistas pela v3, e as com *(v3.1)*, pela v3.1.
 | 3 | Dois níveis. A tarefa fica numa categoria ou numa subcategoria. |
 | 4 | Categoria obrigatória, sem valor padrão no popover. |
 | 5 | A lista inicial entra como o usuário escreveu e se ajusta pelo uso. |
-| 6 | As categorias se mantêm numa tela própria, com arquivar. Excluir só sem tarefas. |
+| 6 | As categorias se mantêm numa tela própria, com arquivar. Excluir só sem tarefas. *(v3.1: e sem itens no backlog; v3.1 21)* *(v3.2: e sem metas, mesmo encerradas; v3.2 25)* |
 | 7 | Cor só na categoria, de uma paleta fixa. Ela pinta os blocos da agenda. |
-| 8 | O ≡ vira a gaveta de navegação (Agenda, Análise, Categorias). *(v3.1: e o Backlog, entre a Agenda e a Análise; v3.1 13)* |
+| 8 | O ≡ vira a gaveta de navegação (Agenda, Análise, Categorias). *(v3.1: e o Backlog, entre a Agenda e a Análise; v3.1 13)* *(v3.2: e as Metas, entre o Backlog e a Análise; v3.2 9)* |
 | 9 | Saem da lateral da agenda o botão de criar, o calendário pequeno e a calculadora. Entra a pizza do planejado. |
 | 10 | Todo número diz o que calcula e de que período, com o detalhe no hover. |
 | 11 | Análise com Semana, Mês, Ano e Personalizado. Abre no período da agenda. |
 | 12 | Barras empilhadas do concluído, fatiado pelo período. |
 | 13 | Clicar numa categoria mostra as subcategorias dela nos gráficos. |
-| 14 | O término desenha o bloco e soma horas, com o alternador Pontos \| Horas na Análise. |
+| 14 | O término desenha o bloco e soma horas, com o alternador Pontos \| Horas na Análise. *(v3.2: no concluído, as horas são o tempo realizado; v3.2 5)* |
 | 15 | Término obrigatório quando há hora, com padrão de 1 h. |
 | 16 | As tarefas de dia inteiro ficam fora das horas. *(v3.2: as de dia inteiro com duração entram; v3.2 1)* |
 | 17 | O término pode atravessar a meia-noite, e a tarefa conta inteira no dia do início. |
 | 18 | Nenhum gesto novo na grade (nem esticar o bloco, nem arrastar para criar). *(v3: continua; no toque, o arraste é pelo toque longo, e nenhum outro gesto entra; v3 7 e 9)* |
 | 19 | A migração para se houver tarefas no banco. |
 | 20 | Antes desta versão, as correções da meia-noite e da repetição com "Todas" (a v1.1). O desfazer fora de ordem fica para depois. |
-| 21 | Excluir uma categoria leva as subcategorias junto, desde que nenhuma tenha tarefa; senão, a recusa diz quais têm. |
+| 21 | Excluir uma categoria leva as subcategorias junto, desde que nenhuma tenha tarefa; senão, a recusa diz quais têm. *(v3.1: nem item no backlog; v3.1 21)* *(v3.2: nem meta; v3.2 25)* |
 | 22 | A tela Categorias não tem desfazer. Excluir pede confirmação; arquivar se reverte desarquivando. |
-| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. *(v3: no compacto, é uma folha sobreposta, fechada por padrão; v3 4)* *(v3.1: são quatro telas, e no Backlog também só a lista; v3.1 13)* |
+| 23 | A gaveta funciona como a barra lateral da v1: começa aberta, o ≡ a recolhe e mostra, e o estado vale para as três telas. Na Análise e em Categorias, só a lista de telas. *(v3: no compacto, é uma folha sobreposta, fechada por padrão; v3 4)* *(v3.1: são quatro telas, e no Backlog também só a lista; v3.1 13)* *(v3.2: são cinco, e nas Metas também só a lista; v3.2 9 e 27)* |
 | 24 | A categoria "Família, amigos e relacionamentos" da lista inicial se chama "FAR". |
 
 As decisões técnicas da montagem e da construção da v2 estão em
@@ -2039,7 +2067,8 @@ As decisões técnicas da montagem e da construção da v3 estão em
 
 As do [escopo da v3.1](plano/v3.1/escopo.md) (§10): as 12 primeiras foram
 perguntadas ou pedidas pelo usuário, e as 13 a 21 são as propostas do
-escopo, tomadas sem pergunta e mantidas na construção.
+escopo, tomadas sem pergunta e mantidas na construção. A marcada com
+*(v3.2)* foi revista pela v3.2.
 
 | # | Decisão |
 |---|---|
@@ -2055,7 +2084,7 @@ escopo, tomadas sem pergunta e mantidas na construção.
 | 10 | O item pode ter uma subcategoria, opcional, mostrada como etiqueta no cartão. |
 | 11 | No celular, as listas ficam lado a lado, e o quadro rola para o lado. |
 | 12 | A entrada é sempre o instante da criação, sem edição. A v3.1 é só o backlog. |
-| 13 | O link "Backlog" fica na gaveta entre Agenda e Análise, e o cabeçalho tem só o título. |
+| 13 | O link "Backlog" fica na gaveta entre Agenda e Análise, e o cabeçalho tem só o título. *(v3.2: as Metas entram entre o Backlog e a Análise, com o mesmo cabeçalho; v3.2 9)* |
 | 14 | O topo da lista mostra a contagem e a soma dos pesos, calculadas pela API. |
 | 15 | Reordenar, trocar de lista, editar e descartar não têm desfazer. Excluir e concluir têm. |
 | 16 | O item se cria pelo título, no fim da lista, com peso 5. |
@@ -2071,6 +2100,56 @@ antes, nos detalhes, ou na agenda, depois; a API aceita os dois, e a tela
 não os pede), e a folha dos detalhes no celular não fecha deslizando
 (decisão 9 da v3). As decisões técnicas da montagem e da construção da v3.1
 estão em [plano/v3.1/decisoes.md](plano/v3.1/decisoes.md).
+
+### v3.2 (conversa de 30/10 a 02/11/2026)
+
+As do [escopo da v3.2](plano/v3.2/escopo.md) (§9): as 17 primeiras foram
+perguntadas ou pedidas pelo usuário, e as 18 a 27 foram ditas na conversa
+como suposições, sem objeção, e mantidas na construção.
+
+| # | Decisão |
+|---|---|
+| 1 | A tarefa sem horário já existe (a de dia inteiro); o que entra é uma duração opcional nela, que a põe nas horas. |
+| 2 | A duração segue a tarefa entre a faixa e a grade, no arraste e na edição. |
+| 3 | A tarefa feita em outro tempo é uma concluída com o tempo realizado. Não há situação nova. |
+| 4 | O concluído em pontos é proporcional ao tempo realizado, com teto no peso: a produtividade nunca passa de 100%. |
+| 5 | O concluído em horas é o tempo realizado, sem teto; o cumprimento em horas pode passar de 100%. |
+| 6 | Concluir registra o tempo planejado; o tempo diferente se corrige nos detalhes da concluída e na edição. |
+| 7 | Uma meta combina alvo (todas, categoria, subcategoria), medida (produtividade, vezes, horas) e período (toda semana, período fixo). |
+| 8 | Uma vez é uma tarefa concluída, também a feita em menos tempo; duas no mesmo dia são duas; a "Não fiz" não conta. |
+| 9 | As metas têm tela própria, e a gaveta da Agenda tem o painel "Metas da semana". |
+| 10 | O histórico das semanas aparece só na tela Metas. |
+| 11 | Mudar o valor da semanal vale da semana de hoje em diante; alvo e medida não se editam. |
+| 12 | A produtividade só tem veredito no fim do período; vezes e horas ganham o ✓ ao chegar ao valor. |
+| 13 | A meta de produtividade sem nada que conte fica neutra, nem ✓ nem ✗. |
+| 14 | A semanal se encerra ou se exclui, sem pausa e sem desfazer. |
+| 15 | O painel segue a semana exibida, e a meta de período fixo mostra nele o número do período inteiro. (Um painel "Metas atuais", preso a hoje, foi pensado e descartado.) |
+| 16 | Recolher a Produtividade recolhe também o planejado e a pizza. |
+| 17 | As fases do escopo (§8): da 53 à 61. |
+| 18 | O campo Duração começa vazio, e a tarefa sem duração é a de dia inteiro de hoje. |
+| 19 | A faixa mostra a duração depois do título ("Estudar · 2 h"), e o "fora" das horas conta só as sem duração. |
+| 20 | O tempo realizado só existe na tarefa com duração. |
+| 21 | Na repetida, o tempo é da ocorrência, sem perguntar o escopo; desmarcar a conclusão o apaga. |
+| 22 | Os pontos aparecem com uma casa decimal, arredondada para baixo, sem o ",0"; o percentual continua inteiro. |
+| 23 | As medidas valem as três, em qualquer alvo e período, sem exceção. |
+| 24 | A meta semanal começa na semana em que é criada, sem histórico para trás. |
+| 25 | Excluir uma categoria com metas é recusado; arquivá-la não mexe nas metas. |
+| 26 | "Metas da semana" é uma seção recolhível própria, abaixo da Produtividade. |
+| 27 | O painel fica só na gaveta da Agenda. |
+
+As *propostas* do texto do escopo foram mantidas, entre elas o limite de
+1 min a 23 h 59, a duração e o tempo realizado andando nos escopos, a
+Duração no Agendar, mudar a duração mantendo o tempo informado, os máximos
+das metas como constantes, a meta fixa que começa antes de hoje, o texto
+"Tempo alterado", o "Começa em" da meta que ainda não começou, a tela
+Metas com só o título no cabeçalho, a ordem do histórico, as Encerradas
+recolhidas, a forma do formulário, "Nenhuma meta nesta semana." e a recusa
+de excluir a categoria com metas.
+A construção acrescentou duas bordas que o escopo não previa: a semanal que
+começou na semana de hoje não se encerra (exclui-se, porque ficaria sem
+semana nenhuma), e encerrar apaga a vigência do valor que só começaria
+depois do fim (§8.4). As decisões técnicas da montagem e da construção da
+v3.2 estão em [plano/v3.2/decisoes.md](plano/v3.2/decisoes.md).
 
 ## 12. Para depois
 
@@ -2095,6 +2174,18 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
   Análise (a fila por categoria, o tempo de espera e o tempo até concluir);
   pesquisa no quadro, itens que se repetem e listas de verificação no
   cartão; um item com várias tarefas ligadas pendentes (sessões); a saída do
-  item nos detalhes; e o Agendar trocar o peso e a subcategoria.
+  item nos detalhes; o Agendar trocar o peso e a subcategoria; e a duração
+  da tarefa agendada no cartão e no histórico do item.
+- No tempo realizado (escopo v3.2 §7): o cronômetro (hoje, o tempo se
+  digita); o tempo na tarefa sem duração e na "Não fiz" (o tempo gasto sem
+  concluir); uma situação "parcial", separada da concluída; a razão entre o
+  real e o planejado ("estimou 10 h, levou 12 h 30") e a carga do dia passado
+  com o real.
+- Nas metas (escopo v3.2 §7): as metas na Análise (a coluna Meta, a linha nas
+  barras e as três leituras: não planejou o suficiente, planejou e não fez,
+  fez) e o planejado contra a meta enquanto se monta a semana; metas mensais
+  ou anuais que se repetem, metas de pontos e de "no máximo"; a sequência de
+  semanas cumpridas; o painel das metas fora da Agenda e o histórico no
+  painel; e desfazer nas metas e reabrir uma encerrada.
 
 Fora de vez: vários calendários e feriados.

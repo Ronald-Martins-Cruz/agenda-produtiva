@@ -1,5 +1,11 @@
 # Metas por categoria
 
+> **Feita na v3.2** (fases 54, 57, 59 e 60), com o desenho do
+> [escopo](../plano/v3.2/escopo.md) e o que o
+> [design.md](../design.md#45-as-metas-v32) descreve (§4.5 e §5.14). O que da
+> ideia ficou de fora (as metas na Análise, as três leituras e o planejado
+> contra a meta) está em "Para depois" ([§12](../design.md#12-para-depois)).
+>
 > **Decidida em 02/11/2026, com outro desenho:** as metas têm uma tela
 > própria e um painel na gaveta da Agenda, combinam alvo (todas, categoria ou
 > subcategoria), medida (produtividade, vezes ou horas) e período (toda semana

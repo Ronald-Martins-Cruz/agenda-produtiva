@@ -44,7 +44,7 @@ async function entrarNaAgenda(page: Page, caminho: string) {
 }
 
 test.describe("a pizza do planejado na gaveta", () => {
-  test("na Semana, abaixo do painel Produtividade, a pizza do planejado por categoria, em pontos, com a legenda e o rótulo do período", async ({
+  test("na Semana, no painel Produtividade, abaixo dos pontos, a pizza do planejado por categoria, em pontos, com a legenda e o rótulo do período", async ({
     page,
   }) => {
     const casca = await entrarNaAgenda(page, "/semana/2026/10/6");
@@ -68,9 +68,15 @@ test.describe("a pizza do planejado na gaveta", () => {
       contorno: await lerCor(page, "var(--superficie)"),
     });
 
-    const painel = await new Produtividade(page).painel.boundingBox();
+    // Dentro do painel Produtividade (recolhe com ele, escopo v3.2 §4.3),
+    // abaixo do percentual, da barra e dos pontos.
+    const produtividade = new Produtividade(page);
+    await expect(
+      produtividade.painel.getByRole("figure", { name: /^Planejado · / }),
+    ).toBeVisible();
+    const pontos = await produtividade.pontosDoPainel.boundingBox();
     const caixa = await pizza.figura.boundingBox();
-    expect(caixa?.y).toBeGreaterThan((painel?.y ?? 0) + (painel?.height ?? 0) - 1);
+    expect(caixa?.y).toBeGreaterThan((pontos?.y ?? 0) + (pontos?.height ?? 0) - 1);
   });
 
   test("a pizza acompanha a troca de visão e de data, e sem tarefas no período diz isso em texto", async ({

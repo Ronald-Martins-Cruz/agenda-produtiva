@@ -1,0 +1,1 @@
+export { PainelMetasDaSemana } from "./PainelMetasDaSemana";

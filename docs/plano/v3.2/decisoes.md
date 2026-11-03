@@ -356,3 +356,42 @@ pontos", segue o total.
 
 **O `CampoDuracao` não ganhou prop:** o rótulo "Feito em" do campo é o
 próprio texto da linha ("Feito em [h] [min] de 5 h").
+
+## Fase 60 — App: o painel "Metas da semana"
+
+**A pizza do planejado mora dentro do painel Produtividade.** Recolher o
+painel esconde o percentual, a barra, os pontos, o "Planejado", a pizza e a
+legenda. A pizza continua de `features/analise` e entra pelo `children` do
+`PainelProdutividade`, composta na `RotaAgenda`; o cabeçalho com a seta saiu
+para `shared/ui/SecaoRecolhivel.tsx`, sem mudar o DOM, e serve às duas seções
+(uma feature não importa a outra). O `design.md` §4.3 e §5.2 dizem isso.
+
+**Os textos da linha, que o escopo não fixava** (o `design.md` §4.3 os
+descreve; a tela Metas da 59, feita ao mesmo tempo, pode ter escolhido
+outros, e a 61 alinha):
+
+- o alvo é o caminho da categoria ("FAR › Habilidades sociais"), porque duas
+  subcategorias podem ter o mesmo nome;
+- "1 de 1 vez", no singular; a produtividade sem nada que conte escreve "— de
+  80%", com "Sem tarefas" à direita;
+- a barrinha é o número sobre o valor, cheia no valor e saturada (vezes e
+  horas passam dele); "72% de 80%" desenha 90%;
+- a `futura` fica sem marca, como a em andamento;
+- o fim da fixa ganha o ano quando ele não é o ano de **hoje** ("até
+  15/01/2027"). O construtor comparava com o ano da data exibida, e a mesma
+  semana da virada do ano saía com dois textos conforme o dia da URL
+  (decisão do subcoordenador, depois da revisão).
+
+**A consulta leva o domingo da semana, e a chave é a semana mais o `hoje`.**
+No Dia, andar dentro da mesma semana não pede de novo; trocar de semana ou
+virar o dia descarta as metas de antes no mesmo render (nada de outra semana
+aparece, nem na falha). O gatilho de reler é a `versao` do `useOcorrencias`,
+o mesmo da Produtividade. A carga é um hook da feature, no desenho do
+`ProvedorAnalise`, porque o `useConsulta` é privado de `entities/produtividade`.
+
+**`entities/meta` só com o que o painel usa** (`MetaDaSemana`,
+`ProgressoDaMetaDaSemana` e `metasDaSemanaService`), com nomes próprios e um
+único `index.ts` no slice, porque a 59 cria a entidade ao mesmo tempo. A
+formatação e o veredito ficam em `features/metas-da-semana/ui/_formatacaoDaMeta.ts`.
+Quem integrar a segunda das duas fases junta as exportações; o tipo do
+progresso e a formatação ficam em dobro até alguém unificá-los.

@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 58 (vaga 2), 59 (vaga 1), 60 (vaga 3) · **Vagas:** todas ocupadas
-**Última atualização:** 02/11/2026 · **Último commit integrado:** `93309db` (fase 57)
+**Em andamento:** 59 (vaga 1), 60 (vaga 3) · **Vagas:** 2 livre
+**Última atualização:** 02/11/2026 · **Último commit integrado:** `e5ef3f9` (fase 58)
 
 ---
 
@@ -44,7 +44,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 55  | [API: o tempo realizado](fases/55-api-tempo-realizado.md)                              | 53         | ✅ concluída | —    | `b4e6b42` | [55](handoffs/55-api-tempo-realizado.md) |
 | 56  | [App: a duração na tela](fases/56-duracao-na-tela.md)                                  | 53         | ✅ concluída | —    | `3a321e6` | [56](handoffs/56-duracao-na-tela.md) |
 | 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | ✅ concluída | —    | `93309db` | [57](handoffs/57-api-progresso-metas.md) |
-| 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | 🔄 em andamento | 2    | —      | —       |
+| 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | ✅ concluída | —    | `e5ef3f9` | [58](handoffs/58-tempo-realizado-na-tela.md) |
 | 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | 🔄 em andamento | 1    | —      | —       |
 | 60  | [App: o painel "Metas da semana"](fases/60-painel-metas-da-semana.md)                  | 57         | 🔄 em andamento | 3    | —      | —       |
 | 61  | [Jornada de ponta a ponta e entrega](fases/61-entrega.md)                              | 58, 59, 60 | ⬜ a fazer | —    | —      | —       |
@@ -89,7 +89,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
 | 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 59   |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | 58   |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
 | 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | 60   |
 
 ---
@@ -144,6 +144,14 @@ foi resolvido, a partir do relatório do subcoordenador)*
   frente: ~180 ms na parte pura, mais as leituras no banco).
 - **O `api/docs/openapi.html` não foi regenerado** (fase 57), como nas fases
   anteriores.
+- **O "Feito em" da edição fica com o planejado antigo** (fase 58, revisor):
+  numa concluída de 08:00 a 13:00 sem tempo informado, mudar o término para
+  12:00 deixa o campo em "5 h 0"; salvando sem mexer nele, os detalhes ficam
+  "4 h de 4 h". O gravado está certo (escopo §2); a tela mostra 5 h ao salvar.
+- **O "Feito em" da edição não foi conferido no compacto** (fase 58), nem tem
+  cenário o sumiço dele com "Dia inteiro" e a Duração vazia.
+- **Flaky de rede** (fase 58): `categoria-tarefa.spec.ts:199`, com
+  `ERR_NO_BUFFER_SPACE` no `page.goto`.
 
 Vêm da v3.1 e das versões anteriores e continuam valendo, copiadas na
 montagem deste plano.

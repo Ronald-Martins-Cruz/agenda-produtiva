@@ -153,11 +153,13 @@ test.describe("período sem número", () => {
 });
 
 test.describe("painel", () => {
-  test("o painel recolhe e expande como Os meus calendários", async ({
+  test("o painel recolhe e expande inteiro, com o planejado e a pizza, como Os meus calendários", async ({
     page,
   }) => {
-    await entrar(page, "/semana/2026/10/6");
+    const casca = await entrar(page, "/semana/2026/10/6");
     const produtividade = new Produtividade(page);
+    const pizza = casca.gaveta.planejado;
+    await expect(pizza.figura).toBeVisible();
 
     await expect(produtividade.alternarPainel).toHaveAttribute(
       "aria-expanded",
@@ -168,12 +170,19 @@ test.describe("painel", () => {
       "aria-expanded",
       "false",
     );
+    await expect(produtividade.percentualDoPainel).toBeHidden();
+    await expect(produtividade.barra).toBeHidden();
     await expect(produtividade.pontosDoPainel).toBeHidden();
+    // O "Planejado", a pizza e a legenda recolhem junto (escopo v3.2 §4.3).
+    await expect(pizza.figura).toBeHidden();
     // O cabeçalho continua mostrando o número.
     await expect(produtividade.indicador).toHaveText("78%");
 
     await produtividade.alternarPainel.click();
+    await expect(produtividade.percentualDoPainel).toHaveText("78%");
     await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
+    await expect(pizza.figura).toBeVisible();
+    await expect(pizza.itensDaLegenda().first()).toBeVisible();
   });
 
   test("o painel tem o percentual, a barra e os pontos, sem a calculadora, que virou o Personalizado da Análise", async ({

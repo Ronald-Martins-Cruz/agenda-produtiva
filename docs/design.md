@@ -311,16 +311,39 @@ fiz" conta no período e não aparece no dia dela.
 - **Painel "Produtividade"** na gaveta da Agenda, abaixo dos links das telas,
   no lugar que no Google é de "Os meus calendários". Mostra o percentual, uma
   barra e "18 de 23 pontos" do período exibido (o concluído com uma casa,
-  para baixo: "17,6 de 23 pontos", fase 58; o singular segue o total). O período personalizado não
-  fica mais aqui: é o Personalizado da Análise (§5.11), com as mesmas
-  validações da calculadora que o painel tinha.
-- **Pizza do planejado** na gaveta da Agenda, abaixo do painel: o planejado
+  para baixo: "17,6 de 23 pontos", fase 58; o singular segue o total) e,
+  abaixo deles, a pizza do planejado. É uma seção recolhível, que começa
+  aberta: o título com a seta recolhe e mostra a seção inteira, com o
+  percentual, a barra, os pontos, o "Planejado", a pizza e a legenda (v3.2,
+  fase 60); o indicador do cabeçalho fica. O período personalizado não fica
+  mais aqui: é o Personalizado da Análise (§5.11), com as mesmas validações
+  da calculadora que o painel tinha.
+- **Pizza do planejado**, dentro do painel, abaixo dos pontos: o planejado
   do período exibido, por categoria, só em pontos, com o rótulo "Planejado ·
   4–10 out." ("6 out." no Dia), o detalhe no hover ("Todas as tarefas da semana,
   inclusive as futuras.") e a legenda embaixo, com o nome e os pontos de cada
   categoria. As fatias são as da Análise (§5.11: o nome acessível, o tooltip,
   a parte da pizza e a cor), sem detalhe ao clicar, e o vão entre elas é o
   fundo da gaveta. Sem tarefas no período: "Nenhuma tarefa neste período.".
+- **Painel "Metas da semana"** na gaveta da Agenda, abaixo da Produtividade
+  (v3.2, fase 60): uma seção recolhível própria, com o mesmo cabeçalho e a
+  mesma seta, que começa aberta e recolhe sozinha. Mostra as metas da semana
+  exibida (no Dia, a semana do dia), de `GET /metas/semana` (§4.5), na ordem
+  da API: primeiro as semanais que valiam naquela semana, com o número dela e
+  o valor que valia nela (numa semana anterior à criação, a meta não
+  aparece); depois as de período fixo que cruzam a semana, com o número do
+  período inteiro e o fim. Cada meta numa linha: o alvo, com o quadradinho da
+  cor da categoria ("FAR › Habilidades sociais"; "Todas as tarefas", sem cor),
+  o veredito à direita ("✓" na atingida, "✗" na não atingida, "Sem tarefas"
+  na neutra, nada em andamento nem na que ainda não começou), a barrinha (o número sobre o valor, cheia no
+  valor, na cor do alvo) e o número na unidade da medida: "72% de 80%" ("— de
+  80%" sem nada que conte), "2 de 3 vezes" ("1 de 1 vez"), "6 h 30 de 10 h"
+  (as durações da Análise, §5.11); na fixa, com o fim, "76% de 80% · até
+  31/12" (com o ano quando não é o de hoje: "até 15/01/2027"; a mesma semana
+  diz o mesmo em qualquer dia dela, também na que vira o ano). A tela
+  não conta nem julga nada. Sem metas: "Nenhuma meta nesta semana."; se a
+  carga falha, "Não foi possível carregar as metas.", sem as metas de outra
+  semana. O histórico das semanais fica só na tela Metas.
 - **Por dia, nas grades:** no canto do cabeçalho de cada coluna do Dia e da
   Semana, um número discreto, que depende do dia:
   - **antes de hoje**, o % do dia, se ele tem alguma tarefa que conta, com
@@ -357,12 +380,14 @@ fiz" conta no período e não aparece no dia dela.
 
   A Análise não mostra nem o % por dia nem a carga, e não os pede.
 
-Tudo atualiza na hora (a pizza do planejado e a carga também), depois de criar,
-concluir, corrigir o tempo realizado (§5.6), editar, mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
+Tudo atualiza na hora (a pizza do planejado, a carga e as metas da semana
+também), depois de criar, concluir, corrigir o tempo realizado (§5.6), editar,
+mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
 a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
 `CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
-o destaque de hoje, a produtividade, o % por dia, os números da Análise e o
-destino do "Hoje". No Dia e na Semana, o dia que acabou passa da carga ao %,
+o destaque de hoje, a produtividade, o % por dia, as metas da semana
+(consultadas de novo com o hoje novo), os números da Análise e o destino do
+"Hoje". No Dia e na Semana, o dia que acabou passa da carga ao %,
 e o novo hoje passa a mostrar a carga. A visão exibida fica onde está: quem olha a semana que
 acabou continua nela, e o "Hoje" leva à nova.
 
@@ -543,8 +568,9 @@ painel principal. Trocar de tela não a remonta.
   as telas (trocar de tela, de visão ou de data não o perde; recarregar a
   página a mostra de novo). No topo, os links **Agenda**, **Backlog**,
   **Análise** e **Categorias**, nessa ordem, com o da tela aberta marcado. Na
-  Agenda, abaixo deles, o painel Produtividade e, abaixo dele, a pizza do
-  planejado do período exibido (§4.3); no Backlog, na Análise e em
+  Agenda, abaixo deles, o painel Produtividade, com a pizza do planejado do
+  período exibido dentro dele, e, abaixo, o painel Metas da semana (§4.3),
+  cada um uma seção que recolhe sozinha; no Backlog, na Análise e em
   Categorias, só os links.
   - **Agenda** volta à última visão e data da agenda aberta na aba (em
     memória), ou à raiz;
@@ -578,7 +604,8 @@ painel principal. Trocar de tela não a remonta.
     escurecido, **fechada por padrão**. No topo dela, o ≡ e o nome "Agenda",
     no mesmo lugar em que estariam no cabeçalho. O ≡ a abre e a fecha; tocar
     num link, no fundo ou Esc também a fecham. O conteúdo é o do largo: os
-    links e, na Agenda, o painel Produtividade e a pizza do planejado. O
+    links e, na Agenda, o painel Produtividade (com a pizza do planejado) e
+    o painel Metas da semana, abaixo dele, sem rolar na horizontal. O
     estado da folha não é o da gaveta do largo: cruzar a largura não leva um
     para o outro, e quem volta ao compacto encontra a folha fechada;
   - o **painel principal** ocupa a largura toda, sem as margens e os cantos

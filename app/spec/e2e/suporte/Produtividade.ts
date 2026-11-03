@@ -7,8 +7,10 @@ import type { Locator, Page } from "@playwright/test";
  *   `title`, na Agenda e na Análise;
  * - o painel "Produtividade" da gaveta, na Agenda (região recolhível): o
  *   percentual, a barra (`progressbar`) e "18 de 23 pontos" do período
- *   exibido (grupo "Período exibido"). A calculadora de período saiu dele na
- *   fase 30 e virou o Personalizado da Análise (page object `PaginaAnalise`);
+ *   exibido (grupo "Período exibido") e, abaixo deles, a pizza do planejado
+ *   (`Gaveta.planejado`), que recolhe com o painel (fase 60). A calculadora
+ *   de período saiu dele na fase 30 e virou o Personalizado da Análise (page
+ *   object `PaginaAnalise`);
  * - o % de cada dia (`img` "Produtividade do dia: 80%"), dentro do
  *   `columnheader` do Dia e da Semana, só nos dias antes de hoje;
  * - a carga planejada de cada dia (`img` "Planejado do dia: 10 pts · 30 min",

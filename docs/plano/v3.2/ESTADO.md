@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 61 (vaga 1) · **Vagas:** 2 e 3 livres
-**Última atualização:** 03/11/2026 · **Último commit integrado:** `a940681` (fase 59)
+**Em andamento:** nenhuma — a v3.2 está concluída, tag `v3.2` · **Vagas:** removidas
+**Última atualização:** 03/11/2026 · **Último commit integrado:** `6a8f1f5` (fase 61)
 
 ---
 
@@ -47,7 +47,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | ✅ concluída | —    | `e5ef3f9` | [58](handoffs/58-tempo-realizado-na-tela.md) |
 | 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | ✅ concluída | —    | `a940681` | [59](handoffs/59-tela-metas.md) |
 | 60  | [App: o painel "Metas da semana"](fases/60-painel-metas-da-semana.md)                  | 57         | ✅ concluída | —    | `e756ec3` | [60](handoffs/60-painel-metas-da-semana.md) |
-| 61  | [Jornada de ponta a ponta e entrega](fases/61-entrega.md)                              | 58, 59, 60 | 🔄 em andamento | 1    | —      | —       |
+| 61  | [Jornada de ponta a ponta e entrega](fases/61-entrega.md)                              | 58, 59, 60 | ✅ concluída | —    | `6a8f1f5` | [61](handoffs/61-entrega.md) |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
 ⛔ bloqueada (o motivo fica em Pendências) · ✅ concluída (integrada na
@@ -88,9 +88,9 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | Vaga      | Pasta               | Banco de testes  | API de teste | App de teste | Fase |
 | --------- | ------------------- | ---------------- | ------------ | ------------ | ---- |
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
-| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 61   |
-| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
+| 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | removida |
+| 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | removida |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | removida |
 
 ---
 
@@ -142,8 +142,6 @@ foi resolvido, a partir do relatório do subcoordenador)*
 - **O `hoje` não tem teto nas metas** (fase 57, aceito): com um `hoje` muito
   adiantado no navegador, a API lê da criação da meta até ele (500 anos à
   frente: ~180 ms na parte pura, mais as leituras no banco).
-- **O `api/docs/openapi.html` não foi regenerado** (fase 57), como nas fases
-  anteriores.
 - **O "Feito em" da edição fica com o planejado antigo** (fase 58, revisor):
   numa concluída de 08:00 a 13:00 sem tempo informado, mudar o término para
   12:00 deixa o campo em "5 h 0"; salvando sem mexer nele, os detalhes ficam
@@ -152,10 +150,10 @@ foi resolvido, a partir do relatório do subcoordenador)*
   cenário o sumiço dele com "Dia inteiro" e a Duração vazia.
 - **Flaky de rede** (fase 58): `categoria-tarefa.spec.ts:199`, com
   `ERR_NO_BUFFER_SPACE` no `page.goto`.
-- **Painel Metas da semana sem E2E de editar, mover, excluir e virada do
-  dia** (fase 60): passam pelo mesmo gatilho (`versao`) e pela mesma chave
-  (`hoje`) que concluir e desfazer, que têm cenário. A jornada da 61 cobre a
-  correção do tempo.
+- **Painel Metas da semana sem E2E de editar, mover e excluir tarefa e da
+  virada do dia** (fase 60): passam pelo mesmo gatilho (`versao`) e pela
+  mesma chave (`hoje`) que concluir e desfazer, que têm cenário. A jornada da
+  61 cobre a correção do tempo.
 - **A 59 e a 60 duplicam partes das metas** (fase 60): em `entities/meta`, o
   `ProgressoDaMetaDaSemana` com o tipo da 59; a formatação em
   `features/metas-da-semana/ui/_formatacaoDaMeta.ts`; o hook de carga com o
@@ -166,15 +164,24 @@ foi resolvido, a partir do relatório do subcoordenador)*
   arredonda (`Math.round`, `_formatacaoDaMeta.ts:98`) enquanto a da tela
   corta (`Math.floor`). Com 597 de 600 min, a da gaveta fica cheia sem ✓,
   contra o "cheia no valor" do §4.3. Na unificação, o certo é o `floor`.
-- **"Quatro telas"** (fase 59, para a 61) ainda aparece no design §1, no
-  `CLAUDE.md` da raiz, em `RotaAgenda.tsx:36` e em
-  `entities/categoria/README.md:18`.
-- **Sem spec** (fase 59): nenhum confere que "Metas da semana" não aparece
-  em `/metas`.
 - **Massa de teste nova** (fase 59): `api/sql/teste/080-metas.sql`, com o
   usuário 7. A primeira categoria criada pela API passa a ser a 89, e a
   primeira meta, a 9.
-- **Flaky** (fase 59): `preferencias.spec.ts:131`, na suíte completa.
+- **Flaky** (fase 59): `preferencias.spec.ts:131`, na suíte completa. Nem
+  ele nem o da 58 voltaram na suíte completa da 61.
+- **O README de `docs/mudancas-sem-plano/`** (fase 61): a 04, a 10 e a 11
+  estão feitas e seguem no meio da lista, contra a regra "vão para o fim", e
+  os links da 13 e da 14, apagadas no `8de50de`, estão quebrados. Mover ou
+  apagar fica com você.
+- **O cabeçalho do `escopo.md` da v3.2** ainda diz "Decidida, ainda não
+  construída" (fase 61). O coordenador só edita o `ESTADO.md`; trocar ao
+  montar a próxima versão.
+- **O Pixel 7 da `jornada-metas`** não leva o `screen`, como o da
+  `jornada-backlog` (fase 61). Se um dia pesar, são dois specs a consertar.
+- **O comentário de `suporte/Gaveta.ts`** não cita as Metas da semana
+  (fase 60, notado na 61).
+- **O veredito das pendências da v3.2** está no
+  [handoff da 61](handoffs/61-entrega.md).
 
 Vêm da v3.1 e das versões anteriores e continuam valendo, copiadas na
 montagem deste plano.

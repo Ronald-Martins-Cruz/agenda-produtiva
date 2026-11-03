@@ -21,7 +21,10 @@ import {
 import {
   DURACAO_VAZIA,
   duracaoDigitada,
+  duracaoValida,
+  duracaoVazia,
   mesmaDuracao,
+  minutosDaDuracao,
   type DuracaoDigitada,
 } from "@/shared/lib/duracao";
 import { horaDosMinutos } from "@/shared/lib/hora";
@@ -44,7 +47,9 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * e o término são ignorados, e vale a `duracao` (fase 56), o texto das duas
  * caixas da Duração; sem ele, ela é ignorada. A categoria (fase 27) é a da
  * tarefa (a da ocorrência, numa série), ou `null` na tarefa nova até o
- * usuário escolher.
+ * usuário escolher. `feitoEm` é o texto do campo do tempo realizado (fase
+ * 58), na tarefa que abriu concluída com duração (aberto com o tempo feito);
+ * nas outras, `null`, sem o campo.
  *
  * A repetição não fica guardada: ela sai da `escolha` do seletor (ver
  * `EscolhaRepeticao`) e da data do formulário, então ir e voltar na data
@@ -62,6 +67,7 @@ export type FormularioEdicao = {
   categoriaId: number | null;
   peso: number;
   descricao: string;
+  feitoEm: DuracaoDigitada | null;
   escolha: EscolhaRepeticao;
   dataValida: DataCivil;
 };
@@ -116,7 +122,8 @@ export function inicioPadrao(agora: Agora): InicioTarefa {
 /**
  * O formulário de uma tarefa que já existe. Numa série, os campos são os da
  * `ocorrencia` (que pode ter sido editada ou movida sozinha), inclusive o
- * término, a duração e a categoria; sem ela, os da série na `dataOriginal`. `horaSugerida` e o
+ * término, a duração, a categoria e o tempo feito; sem ela, os da série na
+ * `dataOriginal` (sem tempo feito, que é de cada ocorrência). `horaSugerida` e o
  * término dela (`terminoPadrao`) ficam nos campos de uma tarefa de dia
  * inteiro, para quando o usuário desmarcar "Dia inteiro".
  */
@@ -128,6 +135,7 @@ export function formularioDaTarefa(
 ): FormularioEdicao {
   const fonte = ocorrencia ?? { ...tarefa, data: dataOriginal ?? tarefa.data };
   const hora = fonte.hora ?? horaSugerida;
+  const feitos = (ocorrencia ?? tarefa).minutosFeitos;
   return {
     titulo: fonte.titulo,
     data: fonte.data,
@@ -138,6 +146,7 @@ export function formularioDaTarefa(
     categoriaId: fonte.categoriaId,
     peso: fonte.peso,
     descricao: fonte.descricao,
+    feitoEm: feitos === null ? null : duracaoDigitada(feitos),
     escolha: escolhaInicial(
       tarefa.repeticao,
       dataOriginal ?? tarefa.data,
@@ -160,7 +169,7 @@ export function formularioNovo(
 ): FormularioEdicao {
   if (digitado !== null) {
     const dataValida = ehDataCivil(digitado.data) ? digitado.data : inicio.data;
-    return { ...digitado, escolha: semRepeticao(dataValida), dataValida };
+    return { ...digitado, feitoEm: null, escolha: semRepeticao(dataValida), dataValida };
   }
   const hora = inicio.hora ?? horaSugerida;
   return {
@@ -173,6 +182,7 @@ export function formularioNovo(
     categoriaId: null,
     peso: PESO_PADRAO,
     descricao: "",
+    feitoEm: null,
     escolha: semRepeticao(inicio.data),
     dataValida: inicio.data,
   };
@@ -240,8 +250,10 @@ export function repeticaoAoSalvar(
 /**
  * O que a tarefa vai ter ao salvar, ou `null` se ainda não dá: o título
  * vazio (ou só com espaços), sem categoria, a data inválida, com "Dia
- * inteiro" a duração fora de 1 min a 23 h 59, ou, sem ele, o início e o
- * término incompletos ou iguais.
+ * inteiro" a duração fora de 1 min a 23 h 59, sem ele, o início e o
+ * término incompletos ou iguais, ou o "Feito em" à vista e fora de 1 min a
+ * 23 h 59 (fase 58). O tempo feito não vai aqui: vai por outra rota
+ * (`tempoAoSalvar`).
  */
 export function dadosDoFormulario(
   formulario: FormularioEdicao,
@@ -252,7 +264,8 @@ export function dadosDoFormulario(
     titulo === "" ||
     categoriaId === null ||
     !ehDataCivil(data) ||
-    !quandoValido(formulario)
+    !quandoValido(formulario) ||
+    !feitoEmValido(formulario)
   ) {
     return null;
   }
@@ -270,9 +283,54 @@ export function dadosDoFormulario(
 }
 
 /**
+ * O campo "Feito em" aparece (fase 58): a tarefa abriu concluída com duração
+ * e continua com ela (some com "Dia inteiro" e a Duração vazia, e aí o tempo
+ * não vai: a API o apaga com a duração).
+ */
+export function comFeitoEm(formulario: FormularioEdicao): boolean {
+  return (
+    formulario.feitoEm !== null &&
+    !(formulario.diaInteiro && duracaoVazia(formulario.duracao))
+  );
+}
+
+/** O "Feito em" pode ser salvo: sem o campo, ou com uma duração de 1 min a 23 h 59. */
+export function feitoEmValido(formulario: FormularioEdicao): boolean {
+  return (
+    !comFeitoEm(formulario) ||
+    (formulario.feitoEm !== null && duracaoValida(formulario.feitoEm, false))
+  );
+}
+
+/** O tempo do "Feito em" mudou desde que a página abriu (com o campo à vista). */
+function feitoEmMudou(inicial: FormularioEdicao, atual: FormularioEdicao): boolean {
+  return (
+    comFeitoEm(atual) &&
+    inicial.feitoEm !== null &&
+    atual.feitoEm !== null &&
+    !mesmaDuracao(inicial.feitoEm, atual.feitoEm)
+  );
+}
+
+/**
+ * O tempo que salvar manda pela rota do tempo realizado (fase 58), em
+ * minutos: o do "Feito em", quando ele está à vista e mudou desde que a
+ * página abriu; senão, `null`, e a rota não é chamada.
+ */
+export function tempoAoSalvar(
+  inicial: FormularioEdicao,
+  atual: FormularioEdicao,
+): number | null {
+  return feitoEmMudou(inicial, atual) && atual.feitoEm !== null
+    ? minutosDaDuracao(atual.feitoEm)
+    : null;
+}
+
+/**
  * Algo na tela mudou desde que a página abriu (é o que perguntar ao sair
  * protege). Com "Dia inteiro", a hora e o término dos campos não contam, e a
- * duração conta; sem ele, ela não conta.
+ * duração conta; sem ele, ela não conta. O "Feito em" (fase 58) conta
+ * quando está à vista.
  */
 export function formularioMudou(
   inicial: FormularioEdicao,
@@ -288,6 +346,7 @@ export function formularioMudou(
     inicial.categoriaId === atual.categoriaId,
     inicial.peso === atual.peso,
     inicial.descricao === atual.descricao,
+    !feitoEmMudou(inicial, atual),
     !repeticaoMudou(inicial, atual),
   ];
   return !iguais.every(Boolean);

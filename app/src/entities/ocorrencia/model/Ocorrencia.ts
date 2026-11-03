@@ -7,6 +7,11 @@ import type { Situacao } from "./situacao";
 const MINUTOS_NA_HORA = 60;
 const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
 
+/** O número que a API manda, ou `null` quando ela manda nulo (ou nada). */
+function numeroOuNulo(valor: unknown): number | null {
+  return valor === null || valor === undefined ? null : Number(valor);
+}
+
 /**
  * Uma tarefa num dia, como `GET /ocorrencias` a devolve: a avulsa, ou uma
  * ocorrência de série já expandida pela API (o app não expande nada).
@@ -19,6 +24,8 @@ const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
  * (fase 28): a da edição "Esta tarefa", se houver; senão, a da tarefa. Toda
  * tarefa tem uma (fase 27). `naoFeita` é o "Não fiz" (fase 33): a tarefa
  * fechada sem ser feita, que nunca vem junto com `concluida` (a API garante).
+ * `minutosRealizados` é o tempo realizado informado da concluída com duração
+ * (fase 58), ou `null`: sem tempo informado, ela foi feita no planejado.
  * `origemBacklog` é o item do backlog de onde a tarefa veio (fase 47), ou
  * `null`.
  *
@@ -40,6 +47,7 @@ export class Ocorrencia {
     public readonly categoriaId: number,
     public readonly concluida: boolean,
     public readonly naoFeita: boolean,
+    public readonly minutosRealizados: number | null,
     public readonly repetida: boolean,
     public readonly origemBacklog: OrigemBacklog | null,
   ) {}
@@ -83,6 +91,20 @@ export class Ocorrencia {
     return (minutosDaHora(this.horaFim) - inicio + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
   }
 
+  /**
+   * Em quanto tempo a concluída com duração foi feita (fase 58): o realizado
+   * informado, ou o planejado sem ele. `null` na que não está concluída e na
+   * de dia inteiro sem duração, que não têm tempo feito. Quem calcula os
+   * pontos e as horas com ele é a API.
+   */
+  get minutosFeitos(): number | null {
+    const planejado = this.duracao;
+    if (!this.concluida || planejado === null) {
+      return null;
+    }
+    return this.minutosRealizados ?? planejado;
+  }
+
   /* eslint-disable @typescript-eslint/no-explicit-any */
   static deObjeto({
     tarefaId,
@@ -97,26 +119,27 @@ export class Ocorrencia {
     categoriaId,
     concluida,
     naoFeita,
+    minutosRealizados,
     repetida,
     origemBacklog,
   }: any): Ocorrencia {
     const original: unknown = dataOriginal ?? null;
     const horario: unknown = hora ?? null;
     const termino: unknown = horaFim ?? null;
-    const duracao: unknown = duracaoMinutos ?? null;
     return new Ocorrencia(
       Number(tarefaId),
       original === null ? null : dataCivil(String(original)),
       dataCivil(String(data)),
       horario === null ? null : String(horario),
       termino === null ? null : String(termino),
-      duracao === null ? null : Number(duracao),
+      numeroOuNulo(duracaoMinutos),
       String(titulo),
       String(descricao ?? ""),
       Number(peso),
       Number(categoriaId),
       Boolean(concluida),
       Boolean(naoFeita),
+      numeroOuNulo(minutosRealizados),
       Boolean(repetida),
       OrigemBacklog.ouNulo(origemBacklog),
     );

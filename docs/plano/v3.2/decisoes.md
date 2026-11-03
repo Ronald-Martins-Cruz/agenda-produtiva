@@ -327,3 +327,32 @@ pelos testes novos).
 **O `design.md`** ganhou o §4.5 (a regra das metas) e mudou o §8.4 (as duas
 rotas), o §8.1 (as metas entre as regras da API) e o §10 (o teste de
 referência das metas).
+
+## Fase 58 — App: o tempo realizado na tela
+
+**Salvar o tempo nos detalhes fecha os detalhes,** como concluir e o "Não
+fiz" (o molde da 34), e abre o aviso "Tempo alterado · Desfazer". A ação
+`"alterarTempo"` entrou em `ACOES_COM_DESFAZER` (`entities/alteracao`). A
+tela nunca manda `minutos: null`: voltar ao planejado é desmarcar e concluir
+de novo, que a API já faz.
+
+**Na edição, o tempo vai antes do `PATCH`.** Com "Esta e as seguintes", a
+ocorrência pode sair da série de antes, e o `PUT` com a `dataOriginal`
+depois do `PATCH` daria 404. Os dois registram `"editar"`, sem desfazer,
+como toda a edição (design §5.9). O campo "Feito em" da edição só aparece na
+tarefa que abre concluída com duração (a rota recusaria o tempo da que ganha
+a duração na própria edição) e some com "Dia inteiro" e a Duração vazia.
+
+**"Em quanto tempo foi feita" é um getter da entidade** (`minutosFeitos`,
+em `Tarefa` e `Ocorrencia`): o realizado, ou o planejado sem ele; nulo na
+pendente, na "Não fiz", na sem duração e na série. Não é conta de pontos nem
+de horas: é a escolha do que a linha mostra.
+
+**Os pontos concluídos passam por um formatador só,**
+`pontosComUmaCasa` (`shared/lib/pontos.ts`), em milésimos inteiros e depois
+em décimos, para baixo. Nada soma pontos no cliente. Nas medidas da Análise,
+o singular sai do texto formatado ("1 ponto" para 1 e para 1,04); no "N de M
+pontos", segue o total.
+
+**O `CampoDuracao` não ganhou prop:** o rótulo "Feito em" do campo é o
+próprio texto da linha ("Feito em [h] [min] de 5 h").

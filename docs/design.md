@@ -263,7 +263,8 @@ navegador):
    realizado ÷ planejado, com teto no peso: peso 5 em 5 h feita em 4 h vale
    4; em 6 h, 5. A API soma em milésimos inteiros (o de cada ocorrência,
    arredondado para baixo), e os pontos concluídos saem com até três casas
-   (`4.166`).
+   (`4.166`). A tela os mostra com uma casa, arredondada para baixo, sem o
+   ",0" ("4,1 de 5 pontos", "4 de 5 pontos"; fase 58).
 4. Nenhuma conta → **"—"**.
 5. O percentual é inteiro, **arredondado para baixo**: 100% só quando tudo o
    que conta está concluído inteiro.
@@ -309,7 +310,8 @@ fiz" conta no período e não aparece no dia dela.
   período da visão; na Análise, o do período dela (§5.11).
 - **Painel "Produtividade"** na gaveta da Agenda, abaixo dos links das telas,
   no lugar que no Google é de "Os meus calendários". Mostra o percentual, uma
-  barra e "18 de 23 pontos" do período exibido. O período personalizado não
+  barra e "18 de 23 pontos" do período exibido (o concluído com uma casa,
+  para baixo: "17,6 de 23 pontos", fase 58; o singular segue o total). O período personalizado não
   fica mais aqui: é o Personalizado da Análise (§5.11), com as mesmas
   validações da calculadora que o painel tinha.
 - **Pizza do planejado** na gaveta da Agenda, abaixo do painel: o planejado
@@ -356,7 +358,7 @@ fiz" conta no período e não aparece no dia dela.
   A Análise não mostra nem o % por dia nem a carga, e não os pede.
 
 Tudo atualiza na hora (a pizza do planejado e a carga também), depois de criar,
-concluir, editar, mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
+concluir, corrigir o tempo realizado (§5.6), editar, mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
 a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
 `CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
 o destaque de hoje, a produtividade, o % por dia, os números da Análise e o
@@ -766,9 +768,19 @@ item entrou. O horário é o intervalo,
 atravessa a meia-noite ("quarta-feira, 24 de junho · 23:00 – 07:00 (dia
 seguinte)"); sem hora, a data e a duração, na de dia inteiro que tem uma
 ("terça-feira, 6 de outubro · 2 h", fase 56), ou só a data. Aberta pela parte da manhã (§5.3), é a
-mesma tarefa, com o mesmo texto: a data é a do início. As ações são marcar
-como concluída (ou desmarcar), o "Não fiz", editar (abre a página) e
-excluir. Embaixo, a pendente e a concluída têm **"Não fiz"** ao lado do botão
+mesma tarefa, com o mesmo texto: a data é a do início. A concluída com
+duração (com hora, ou de dia inteiro com duração) tem, antes da categoria,
+a linha **"Feito em 5 h de 5 h"** (fase 58): o tempo realizado (o
+planejado, sem tempo informado) e o planejado, no formato da Análise
+(§5.11). O clique no tempo o troca pelo campo de duração (o da Duração,
+§5.5, de 1 min a 23 h 59), aberto com ele, com "Cancelar" e "Salvar".
+Salvar grava o tempo, só da ocorrência na repetida, sem perguntar o
+escopo, como a conclusão; os detalhes fecham, como nas outras ações, e o
+aviso "Tempo alterado" oferece o desfazer (§5.9). A pendente, a "Não fiz"
+e a de dia inteiro sem duração não têm a linha, e a grade não muda: o
+bloco é o plano. As ações são marcar
+como concluída (ou desmarcar), o "Não fiz", corrigir o tempo, editar (abre
+a página) e excluir. Embaixo, a pendente e a concluída têm **"Não fiz"** ao lado do botão
 da conclusão ("Marcar como concluída" ou "Marcar como não concluída"); a
 "Não fiz" tem **"Desmarcar 'Não fiz'"** e "Marcar como concluída". Marcar
 "Não fiz" numa concluída tira a conclusão, e concluir uma "Não fiz" tira a
@@ -828,8 +840,16 @@ não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
   categoria oferece os três escopos, como o peso (§3.1), e o `PATCH` só leva a
   `categoriaId` quando ela mudou: com "Esta e as seguintes" e "Todas", a que
   não vai é a da série.
+- Na concluída com duração, o campo **"Feito em"** (o dos detalhes, §5.6,
+  fase 58), logo abaixo da data e do horário, com o tempo feito. Mudá-lo
+  conta como mudança, e o vazio não salva. Salvar o manda pela rota do
+  tempo (só a ocorrência, na repetida, sem escopo), antes do `PATCH` dos
+  outros campos, se houver: só o tempo não pergunta o escopo, e nos escopos
+  "Esta e as seguintes" e "Todas" o tempo anda com a conclusão. Como a
+  edição, não tem desfazer. Com "Dia inteiro" e a Duração vazia, o campo
+  some (a API apaga o tempo da que fica sem duração).
 - Sem mudança nenhuma, "Salvar" só sai. Sair com mudança não salva (mudar só
-  o término, a duração ou a categoria também conta; com "Dia inteiro", o
+  o término, a duração, o "Feito em" ou a categoria também conta; com "Dia inteiro", o
   início e o término dos campos não contam, e sem ele, a duração) pergunta se
   descarta.
 - Depois de salvar, volta à visão de onde veio, na data da tarefa.
@@ -888,9 +908,11 @@ não se repete: no lugar do seletor, "Tarefas do backlog não se repetem.".
 
 ### 5.9 Desfazer
 
-Depois de **excluir**, **mover**, **concluir ou desmarcar** e **marcar ou
-desmarcar o "Não fiz"**, um aviso no canto inferior esquerdo ("Tarefa
-excluída · Desfazer") fica 8 s na tela. Marcar o "Não fiz" avisa "Tarefa
+Depois de **excluir**, **mover**, **concluir ou desmarcar**, **marcar ou
+desmarcar o "Não fiz"** e **corrigir o tempo realizado** nos detalhes
+(§5.6), um aviso no canto inferior esquerdo ("Tarefa
+excluída · Desfazer") fica 8 s na tela. Corrigir o tempo avisa "Tempo
+alterado" (fase 58). Marcar o "Não fiz" avisa "Tarefa
 marcada como não feita", e desmarcá-lo, "Tarefa marcada como pendente";
 concluir uma "Não fiz" é concluir, com "Tarefa concluída". No Backlog
 (§5.13), concluir e excluir um item avisam "Item concluído" e "Item
@@ -1015,7 +1037,14 @@ as marcas do eixo caírem em horas cheias).
 - **As durações**, em Horas: "12 h 30" (os minutos com dois dígitos: "1 h
   05"), "12 h" na hora cheia, "45 min" abaixo de uma hora e "0 min" quando
   nenhuma tarefa com duração entra.
-- **O cumprimento:** "62%", ou "—" quando nada conta.
+- **Os pontos** concluídos chegam da API com até três casas (o tempo
+  realizado, §4.4) e aparecem com uma casa, arredondada para baixo, sem o
+  ",0" ("4,1", "4"): na tabela, nas legendas, nas fatias, nos segmentos e
+  nos tooltips ("Saúde: 4,1 pontos, 100%"), e no detalhe do cumprimento
+  ("4,1 de 5 pontos"). Fase 58.
+- **O cumprimento:** "62%", ou "—" quando nada conta. Em Horas, ele passa
+  de 100% quando o realizado passa do planejado ("125%", com "2 h 30 de 2
+  h" no hover), e aparece como vem.
 - **Sem tarefa no período:** "Nenhuma tarefa neste período.", sem gráficos e
   sem tabela. Se a carga falha, "Não foi possível carregar a Análise.", sem
   os números de outro período.

@@ -75,6 +75,9 @@ export function DetalhesAbertos({ alvo, hoje, fechar }: PropsDetalhesAbertos) {
           aoAlternarNaoFeita={() => {
             void acoes.alternarNaoFeita();
           }}
+          aoCorrigirTempo={(minutos) => {
+            void acoes.corrigirTempo(minutos);
+          }}
         />
       </PopoverOuFolha>
       <DialogoEscopo

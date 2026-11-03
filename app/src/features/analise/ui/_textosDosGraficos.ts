@@ -8,6 +8,7 @@ import {
   type DataCivil,
 } from "@/shared/lib/data-civil";
 import { textoDaDuracao } from "@/shared/lib/duracao";
+import { pontosComUmaCasa } from "@/shared/lib/pontos";
 
 import { parteDoTotal, type Unidade } from "../model";
 
@@ -18,12 +19,16 @@ export const NOME_DA_FATIA: Record<TipoDeFatia, string> = {
   mes: "mês",
 };
 
-/** "1 ponto", "40 pontos"; em horas, a duração ("2 h 15"). */
+/**
+ * "1 ponto", "40 pontos", "4,1 pontos" (uma casa, para baixo, fase 58); em
+ * horas, a duração ("2 h 15").
+ */
 export function textoDaMedida(valor: number, unidade: Unidade): string {
   if (unidade === "horas") {
     return textoDaDuracao(valor);
   }
-  return valor === 1 ? "1 ponto" : `${String(valor)} pontos`;
+  const pontos = pontosComUmaCasa(valor);
+  return pontos === "1" ? "1 ponto" : `${pontos} pontos`;
 }
 
 /**

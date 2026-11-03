@@ -20,8 +20,10 @@ export {
 export type { EscolhaRepeticao } from "./escolha";
 export {
   comData,
+  comFeitoEm,
   dadosDoFormulario,
   dataDosAtalhos,
+  feitoEmValido,
   formularioDaTarefa,
   formularioMudou,
   formularioNovo,
@@ -30,6 +32,7 @@ export {
   repeticaoAoSalvar,
   repeticaoDoFormulario,
   repeticaoMudou,
+  tempoAoSalvar,
 } from "./formulario";
 export type {
   CamposDigitados,

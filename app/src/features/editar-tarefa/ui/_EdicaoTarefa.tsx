@@ -13,6 +13,7 @@ import {
   formularioMudou,
   repeticaoAoSalvar,
   repeticaoDoFormulario,
+  tempoAoSalvar,
   type FormularioEdicao as Formulario,
 } from "../model";
 import { DialogoDescartar } from "./_DialogoDescartar";
@@ -81,7 +82,8 @@ export function EdicaoTarefa({ nome, alvo, inicial, voltar, doBacklog = false }:
         }}
         aoSalvar={() => {
           if (dados !== null && etapa.tipo === "parado") {
-            salvamento.salvar(dados, repeticaoAoSalvar(base, formulario));
+            const tempo = tempoAoSalvar(base, formulario);
+            salvamento.salvar(dados, repeticaoAoSalvar(base, formulario), tempo);
           }
         }}
         aoFechar={() => {

@@ -11,6 +11,7 @@ const TEXTO_DO_AVISO: Record<AcaoAlteracao, string> = {
   desmarcar: "Tarefa marcada como não concluída",
   marcarNaoFeita: "Tarefa marcada como não feita",
   desmarcarNaoFeita: "Tarefa marcada como pendente",
+  alterarTempo: "Tempo alterado",
   concluirItem: "Item concluído",
   excluirItem: "Item excluído",
   criar: "",

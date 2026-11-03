@@ -37,6 +37,16 @@ clique fora e Fechar fecham.
     do backlog (`ocorrencia.origemBacklog`, fase 49), depois da categoria,
     "Do backlog · entrou em 06/09/2026" (`_OrigemNoBacklog`, com o
     `dataDaEntrada` de `@/entities/backlog`);
+  - na concluída com duração (com hora, ou de dia inteiro com duração), a
+    linha "Feito em 5 h de 5 h" (`_LinhaFeitoEm`, fase 58), com o tempo
+    feito (`ocorrencia.minutosFeitos`: o realizado, ou o planejado sem ele) e
+    o planejado (`ocorrencia.duracao`), no formato da Análise. O clique no
+    tempo o troca pelo `CampoDuracao` "Feito em", aberto com o tempo feito,
+    com "Cancelar" e "Salvar" (só com uma duração válida). Salvar vai a
+    `tarefaService.definirTempoRealizado(alvo, minutos)` (`PUT
+    /tarefas/:id/tempo-realizado`, com a `dataOriginal` na ocorrência, sem
+    perguntar o escopo) e registra `"alterarTempo"` (o aviso "Tempo
+    alterado"); depois, como as outras ações, fecha e recarrega;
   - "Não fiz" (ou "Desmarcar 'Não fiz'", na "Não fiz") ao lado de "Marcar
     como concluída" / "Marcar como não concluída" (`_AcoesDaSituacao`),
     "Editar tarefa", "Excluir tarefa" e "Fechar". O "Não fiz" vai a
@@ -45,7 +55,7 @@ clique fora e Fechar fecham.
     sem perguntar o escopo, como a conclusão. Marcar numa concluída tira a
     conclusão, e concluir uma "Não fiz" tira a marca: quem faz é a API;
   - depois que a API aceita: `registrar(id, acao)` ("concluir", "desmarcar",
-    "marcarNaoFeita", "desmarcarNaoFeita" ou "excluir"), fecha e chama o
+    "marcarNaoFeita", "desmarcarNaoFeita", "alterarTempo" ou "excluir"), fecha e chama o
     `recarregar`. Se recusa, mostra o erro (`alert`) e continua aberto;
   - excluir a avulsa sai direto; numa ocorrência de série, o popover dá
     lugar ao `DialogoEscopo` ("Excluir tarefa recorrente"): "cancelado" fecha

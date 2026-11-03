@@ -18,6 +18,11 @@ type AcoesTarefa = {
    */
   alternarNaoFeita: () => Promise<boolean>;
   /**
+   * Corrige o tempo realizado da concluída com duração (fase 58), em
+   * minutos; numa série, só na ocorrência, sem perguntar o escopo.
+   */
+  corrigirTempo: (minutos: number) => Promise<boolean>;
+  /**
    * Exclui a avulsa (`escopo` nulo) ou a ocorrência com o escopo escolhido.
    * Resolve `true` se a API aceitou, `false` se recusou.
    */
@@ -25,8 +30,8 @@ type AcoesTarefa = {
 };
 
 /**
- * Concluir, desmarcar, marcar ou desmarcar o "Não fiz" e excluir a tarefa
- * aberta. Depois que a API aceita:
+ * Concluir, desmarcar, marcar ou desmarcar o "Não fiz", corrigir o tempo
+ * realizado e excluir a tarefa aberta. Depois que a API aceita:
  * guarda o `alteracaoId`, chama `aoTerminar` (fecha os detalhes) e o ponto
  * único de recarregar (a grade e a produtividade). Se a API recusa, nada
  * fecha e `erro` diz o que falhou. Nenhuma regra de escopo aqui: o escopo
@@ -78,6 +83,12 @@ export function useAcoesTarefa(
         () => tarefaService.definirNaoFeita(alvo, !ocorrencia.naoFeita),
         ocorrencia.naoFeita ? "desmarcarNaoFeita" : "marcarNaoFeita",
         "Não foi possível alterar a tarefa.",
+      ),
+    corrigirTempo: (minutos) =>
+      executar(
+        () => tarefaService.definirTempoRealizado(alvo, minutos),
+        "alterarTempo",
+        "Não foi possível alterar o tempo.",
       ),
     excluir: (escopo) =>
       executar(

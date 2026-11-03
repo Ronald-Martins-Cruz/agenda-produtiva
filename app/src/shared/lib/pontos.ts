@@ -1,0 +1,19 @@
+/**
+ * Os pontos como a tela os mostra (escopo v3.2 §2.1, fase 58). Com o tempo
+ * realizado, o concluído deixa de ser inteiro, e a API o manda com até três
+ * casas (`4.166`); a tela mostra uma casa, arredondada para baixo, sem o
+ * ",0", com vírgula. A conta é em inteiros (os milésimos, como a API soma),
+ * para o ponto flutuante não errar a casa (`0.3 × 10`, `4.1 × 1000`).
+ */
+const MILESIMOS_POR_PONTO = 1000;
+const MILESIMOS_POR_DECIMO = 100;
+const DECIMOS_POR_PONTO = 10;
+
+/** "17,6" de `17.65`, "4" de `4`, "4,9" de `4.999`: uma casa, para baixo. */
+export function pontosComUmaCasa(pontos: number): string {
+  const milesimos = Math.round(pontos * MILESIMOS_POR_PONTO);
+  const decimos = Math.floor(milesimos / MILESIMOS_POR_DECIMO);
+  const inteiro = Math.floor(decimos / DECIMOS_POR_PONTO);
+  const casa = decimos % DECIMOS_POR_PONTO;
+  return casa === 0 ? String(inteiro) : `${String(inteiro)},${String(casa)}`;
+}

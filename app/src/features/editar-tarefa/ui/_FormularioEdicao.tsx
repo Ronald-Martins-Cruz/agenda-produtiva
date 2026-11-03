@@ -8,6 +8,7 @@ import {
 } from "../model";
 import { CabecalhoEdicao } from "./_CabecalhoEdicao";
 import { CampoDescricao } from "./_CampoDescricao";
+import { CampoFeitoEm } from "./_CampoFeitoEm";
 import { CampoPeso } from "./_CampoPeso";
 import { CamposQuando } from "./_CamposQuando";
 import { SemRepeticao } from "./_SemRepeticao";
@@ -33,7 +34,8 @@ type PropsFormularioEdicao = {
 
 /**
  * Os campos da página, no molde da página "Mais opções" do Google: o topo
- * (fechar, título, salvar), a data e a hora ou "Dia inteiro", a repetição e,
+ * (fechar, título, salvar), a data e a hora ou "Dia inteiro", o "Feito em"
+ * (na concluída com duração, fase 58), a repetição e,
  * abaixo de uma linha, a categoria, o peso e a descrição. Na tarefa do
  * backlog, o seletor de repetição dá lugar a "Tarefas do backlog não se
  * repetem.".
@@ -79,6 +81,7 @@ export function FormularioEdicao({
           aoMudarData={aoMudarData}
           alterar={alterar}
         />
+        <CampoFeitoEm formulario={formulario} alterar={alterar} />
         {doBacklog ? (
           <SemRepeticao />
         ) : (

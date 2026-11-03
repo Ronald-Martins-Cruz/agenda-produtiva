@@ -23,6 +23,7 @@ const ACOES_COM_DESFAZER: readonly AcaoAlteracao[] = [
   "desmarcar",
   "marcarNaoFeita",
   "desmarcarNaoFeita",
+  "alterarTempo",
   "mover",
   "excluir",
   "concluirItem",

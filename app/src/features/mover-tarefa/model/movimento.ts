@@ -73,6 +73,7 @@ export function comMovimento(
           atual.categoriaId,
           atual.concluida,
           atual.naoFeita,
+          atual.minutosRealizados,
           atual.repetida,
           atual.origemBacklog,
         )

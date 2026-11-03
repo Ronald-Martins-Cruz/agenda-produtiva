@@ -37,7 +37,18 @@ repetida oferece os três escopos, como o peso, e o `PATCH` leva a
 
 `voltar` é o caminho da agenda de onde a página foi aberta.
 
+Na tarefa que abre concluída com duração, o campo **"Feito em"** (`_CampoFeitoEm`, o `CampoDuracao` dos
+detalhes, fase 58) vem logo abaixo da data e do horário, com o tempo feito (`minutosFeitos` da
+ocorrência, ou da avulsa). Some com "Dia inteiro" e a Duração vazia (`comFeitoEm`: sem duração, a API
+apaga o tempo). O vazio não vale (`feitoEmValido`), e mudá-lo conta como mudança (`formularioMudou`).
+
 ## Comportamento
+
+- **O tempo feito ao salvar** (fase 58): quando o "Feito em" mudou (`tempoAoSalvar`), ele vai por
+  `PUT /tarefas/:id/tempo-realizado` (com a `dataOriginal` na ocorrência, sem escopo), **antes** do
+  `PATCH` dos outros campos, se houver: nos escopos "seguintes" e "todas" o tempo anda com a conclusão, e
+  a ocorrência pode sair da série de antes. Só o tempo não pergunta o escopo. As duas alterações
+  registram `"editar"`: a edição não tem desfazer (design §5.9).
 
 - **Salvar:** a tarefa nova vai por `POST /tarefas` (com a `repeticao`); a
   avulsa, por `PATCH` direto; numa ocorrência de série, o `DialogoEscopo`
@@ -95,7 +106,8 @@ repetida oferece os três escopos, como o peso, e o `PATCH` leva a
 ## Segmentos
 
 - `model/`: o formulário (`FormularioEdicao`, `formularioDaTarefa`,
-  `formularioNovo`, `comData`, `dadosDoFormulario`, `formularioMudou`,
+  `formularioNovo`, `comData`, `dadosDoFormulario`, `formularioMudou`, o
+  "Feito em" com `comFeitoEm`, `feitoEmValido` e `tempoAoSalvar`,
   `repeticaoMudou`, `repeticaoAoSalvar`), os atalhos (`atalhosDaData`, `atalhoDa`,
   `regraDoAtalhoNaData`), a regra da série andada (`regraAndada`), a escolha (`EscolhaRepeticao`, `escolhaInicial`,
   `escolhaDe`, `escolhaAoConcluir`, `repeticaoDaEscolha`,

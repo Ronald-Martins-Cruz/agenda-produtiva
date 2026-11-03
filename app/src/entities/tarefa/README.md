@@ -22,7 +22,9 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
 - `tarefaService` (`TarefaService`): `criar(dados)`, `editar(alvo,
   mudancas, escopo)` (fase 13), `buscar(id, signal?)`,
   `definirConclusao(alvo, concluida)`, `definirNaoFeita(alvo, naoFeita)`
-  (fase 34: `PUT /tarefas/:id/nao-feita`), `mover(alvo, mudancas, escopo)`
+  (fase 34: `PUT /tarefas/:id/nao-feita`), `definirTempoRealizado(alvo,
+  minutos)` (fase 58: `PUT /tarefas/:id/tempo-realizado`, `null` volta ao
+  planejado; numa série, com a `dataOriginal`, sem escopo), `mover(alvo, mudancas, escopo)`
   (fase 14: só `data` e `hora`) e `excluir(alvo, escopo)`. Os que
   alteram devolvem o `alteracaoId` (número); qualquer resposta não-ok vira
   `Error`. Na avulsa (`dataOriginal` nula), a conclusão, o "Não fiz", a
@@ -83,6 +85,16 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   23 h 59; sem ele, `horarioValido`) e `duracaoDoQuando(quando)` (a duração
   que vai para a API, ou `null`). Os três formulários (criação, edição e
   Agendar) os usam, com o `CampoDuracao` de `@/shared/ui/CampoDuracao`.
+
+### O tempo realizado (fase 58)
+
+- `Tarefa.minutosRealizados: number | null` (logo depois de `concluida`): o
+  tempo informado da avulsa concluída com duração; na série, sempre `null`
+  (o da ocorrência está em `Ocorrencia.minutosRealizados`, de
+  `@/entities/ocorrencia`). `Tarefa.minutosFeitos` (e `Ocorrencia.minutosFeitos`):
+  o tempo feito, que é o informado ou, sem ele, o planejado; `null` na que
+  não está concluída ou não tem duração (e na série). É o que a linha "Feito
+  em" dos detalhes e o campo da página de edição mostram.
 
 ### O campo Categoria (fase 27)
 

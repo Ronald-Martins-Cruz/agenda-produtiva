@@ -6,6 +6,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 import { cn } from "@/shared/lib/tailwind";
 
 import { AcoesDaSituacao } from "./_AcoesDaSituacao";
+import { LinhaFeitoEm } from "./_LinhaFeitoEm";
 import { OrigemNoBacklog } from "./_OrigemNoBacklog";
 import { QuadradinhoDaTarefa } from "./_QuadradinhoDaTarefa";
 import { textoDaData } from "./_textos";
@@ -18,12 +19,14 @@ type PropsConteudoDetalhes = {
   erro: string | null;
   aoAlternarConclusao: () => void;
   aoAlternarNaoFeita: () => void;
+  aoCorrigirTempo: (minutos: number) => void;
 };
 
 /**
  * O corpo dos detalhes: o título (com o quadradinho na cor da tarefa, vazado
  * na "Não fiz"), a data e a hora, a repetição em texto, "Não fiz" com o ✕
- * (na "Não fiz"), a categoria pelo caminho ("Saúde › Sono", com a cor dela;
+ * (na "Não fiz"), "Feito em 5 h de 5 h" (na concluída com duração, fase
+ * 58, `LinhaFeitoEm`), a categoria pelo caminho ("Saúde › Sono", com a cor dela;
  * a arquivada também, sem marca), de que item do backlog ela veio (fase 49),
  * o peso, a descrição e, embaixo, os botões
  * do "Não fiz" e da conclusão (`AcoesDaSituacao`).
@@ -35,6 +38,7 @@ export function ConteudoDetalhes({
   erro,
   aoAlternarConclusao,
   aoAlternarNaoFeita,
+  aoCorrigirTempo,
 }: PropsConteudoDetalhes) {
   const repeticao = useTextoDaRepeticao(ocorrencia);
   const categoria = useCategoriaDaTarefa(ocorrencia.categoriaId);
@@ -61,6 +65,7 @@ export function ConteudoDetalhes({
           <p className="text-sm">Não fiz</p>
         </div>
       ) : null}
+      <LinhaFeitoEm ocorrencia={ocorrencia} ocupado={ocupado} aoSalvar={aoCorrigirTempo} />
       {categoria === null ? null : (
         <div className="flex items-center gap-4">
           <AmostraCor cor={categoria.cor} className="mx-0.5 rounded-sm" />

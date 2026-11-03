@@ -10,6 +10,7 @@ import type {
   Visao,
 } from "@/entities/visao";
 import { textoDaDuracao } from "@/shared/lib/duracao";
+import { pontosComUmaCasa } from "@/shared/lib/pontos";
 
 import type { Unidade } from "../model";
 
@@ -102,11 +103,12 @@ function baseDaColuna(coluna: Coluna, doPeriodo: string): string {
 export const MINUTOS_NA_HORA = 60;
 
 /**
- * Um número da tabela: os pontos como vieram, os minutos como duração (o
- * formato de `@/shared/lib/duracao`, o mesmo da carga dos dias na Agenda).
+ * Um número da tabela e da legenda: os pontos com uma casa, para baixo
+ * ("4,1", e "4" sem o ",0", fase 58), os minutos como duração (o formato de
+ * `@/shared/lib/duracao`, o mesmo da carga dos dias na Agenda).
  */
 export function textoDoValor(valor: number, unidade: Unidade): string {
-  return unidade === "pontos" ? String(valor) : textoDaDuracao(valor);
+  return unidade === "pontos" ? pontosComUmaCasa(valor) : textoDaDuracao(valor);
 }
 
 /** O cumprimento: "62%", ou "—" quando nada conta. */

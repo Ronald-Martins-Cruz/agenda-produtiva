@@ -1,5 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
+import { CampoDuracao } from "./CampoDuracao";
+
 /**
  * O popover de detalhes de uma tarefa (`dialog` "Detalhes da tarefa"),
  * aberto pelo clique numa tarefa da grade: o título (`heading`), a data e o
@@ -11,7 +13,9 @@ import type { Locator, Page } from "@playwright/test";
  * tarefa", "Excluir tarefa", "Fechar" e "Marcar como concluída" (ou "Marcar
  * como não concluída"). Ao lado da conclusão, "Não fiz" na pendente e na
  * concluída; a "Não fiz" diz "Não fiz" numa linha e tem "Desmarcar 'Não
- * fiz'" (fase 34).
+ * fiz'" (fase 34). A concluída com duração tem a linha "Feito em 5 h de 5 h"
+ * (fase 58): o clique no tempo o troca pelo campo "Feito em"
+ * (`CampoDuracao`), com "Salvar" e "Cancelar".
  */
 export class PopoverDetalhes {
   readonly dialogo: Locator;
@@ -35,6 +39,20 @@ export class PopoverDetalhes {
   readonly quadradinhoDaTarefa: Locator;
   /** O ✕ da linha "Não fiz", na "Não fiz". Decorativo: por `data-testid`. */
   readonly marcaNaoFiz: Locator;
+  /**
+   * A linha "Feito em 5 h de 5 h", na concluída com duração (fase 58). O
+   * texto inteiro se confere com `texto(...)`; esta acha a linha, qualquer
+   * que seja o tempo.
+   */
+  readonly linhaFeitoEm: Locator;
+  /** O tempo feito, na linha "Feito em": o clique o troca pelo campo. */
+  readonly tempoFeito: Locator;
+  /** O campo do tempo feito, aberto pelo clique no tempo. */
+  readonly campoFeitoEm: CampoDuracao;
+  /** O "Salvar" do campo do tempo feito. */
+  readonly salvarTempo: Locator;
+  /** O "Cancelar" do campo do tempo feito. */
+  readonly cancelarTempo: Locator;
 
   constructor(page: Page) {
     this.dialogo = page.getByRole("dialog", {
@@ -71,6 +89,14 @@ export class PopoverDetalhes {
     });
     this.quadradinhoDaTarefa = this.dialogo.getByTestId("cor-da-tarefa");
     this.marcaNaoFiz = this.dialogo.getByTestId("marca-nao-fiz");
+    this.linhaFeitoEm = this.dialogo.getByText(/^Feito em \S/);
+    this.tempoFeito = this.linhaFeitoEm.getByRole("button");
+    this.campoFeitoEm = new CampoDuracao(this.dialogo, "Feito em");
+    this.salvarTempo = this.dialogo.getByRole("button", { name: "Salvar", exact: true });
+    this.cancelarTempo = this.dialogo.getByRole("button", {
+      name: "Cancelar",
+      exact: true,
+    });
   }
 
   /** Uma linha de texto do popover, pelo texto inteiro. */

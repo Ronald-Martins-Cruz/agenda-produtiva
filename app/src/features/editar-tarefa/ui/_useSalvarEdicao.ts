@@ -23,7 +23,13 @@ import {
 /** O que salvar está fazendo: nada, esperando o escopo, ou esperando a API. */
 type Etapa =
   | { tipo: "parado" }
-  | { tipo: "escopo"; mudancas: MudancasTarefa; data: DataCivil }
+  | {
+      tipo: "escopo";
+      mudancas: MudancasTarefa;
+      data: DataCivil;
+      /** O tempo do "Feito em" que vai junto, ou `null` (fase 58). */
+      minutos: number | null;
+    }
   | { tipo: "salvando" };
 
 type ParametrosSalvar = {
@@ -36,23 +42,50 @@ type ParametrosSalvar = {
 };
 
 /**
+ * Os pedidos de uma edição, na ordem: o tempo do "Feito em" (se mudou, sem
+ * escopo) e o `PATCH` (se há o que mudar, com o escopo).
+ */
+function pedidosDaEdicao(
+  alvo: AlvoOcorrencia,
+  mudancas: MudancasTarefa,
+  escopo: Escopo | null,
+  minutos: number | null,
+): (() => Promise<number>)[] {
+  return [
+    ...(minutos === null ? [] : [() => tarefaService.definirTempoRealizado(alvo, minutos)]),
+    ...(semMudancas(mudancas) ? [] : [() => tarefaService.editar(alvo, mudancas, escopo)]),
+  ];
+}
+
+/**
  * Salvar a página (contrato 13): a tarefa nova vai por `POST /tarefas`; a
  * avulsa, por `PATCH` direto; a ocorrência de série pergunta o escopo
  * antes (sem "Esta tarefa" quando o usuário mudou a repetição, design §3.1),
  * e cancelar volta ao formulário sem salvar. O `PATCH` leva só o que mudou;
  * com "Esta tarefa", nunca a `repeticao`. Com "seguintes" e "todas" e a data
  * mudada, vai a de um atalho ou do "Personalizar…", e não a regra da série,
- * que a API anda sozinha (`mudancasEntre`). Sem mudança nenhuma, nada vai à API.
- * Toda alteração aceita guarda o `alteracaoId`. Se a API recusar, `falhou`
- * e a página continua.
+ * que a API anda sozinha (`mudancasEntre`). O tempo do "Feito em" (fase 58)
+ * vai pela rota do tempo realizado, antes do `PATCH`: sem escopo (na série,
+ * na ocorrência), e só ele não pergunta o escopo. Antes, porque nos escopos
+ * "seguintes" e "todas" o tempo anda com a conclusão, e a ocorrência pode
+ * deixar de estar na série de antes. Sem mudança nenhuma, nada vai à API.
+ * Toda alteração aceita guarda o `alteracaoId` (como edição: sem desfazer).
+ * Se a API recusar, `falhou` e a página continua.
  */
 export function useSalvarEdicao({ alvo, inicial, aoSalvar }: ParametrosSalvar): {
   etapa: Etapa;
   /** Os escopos da última pergunta (ficam enquanto o diálogo some). */
   escopos: readonly Escopo[];
   falhou: boolean;
-  /** `repeticao`: o que a página diz da repetição (`repeticaoAoSalvar`). */
-  salvar: (dados: DadosFormulario, repeticao: RepeticaoAoSalvar) => void;
+  /**
+   * `repeticao`: o que a página diz da repetição (`repeticaoAoSalvar`);
+   * `minutos`: o tempo do "Feito em" que mudou (`tempoAoSalvar`), ou `null`.
+   */
+  salvar: (
+    dados: DadosFormulario,
+    repeticao: RepeticaoAoSalvar,
+    minutos: number | null,
+  ) => void;
   responderEscopo: (resposta: RespostaEscopo) => void;
 } {
   const { registrar } = useAlteracoes();
@@ -61,13 +94,15 @@ export function useSalvarEdicao({ alvo, inicial, aoSalvar }: ParametrosSalvar): 
   const [falhou, setFalhou] = useState(false);
 
   const enviar = async (
-    pedido: () => Promise<number>,
+    pedidos: readonly (() => Promise<number>)[],
     acao: AcaoAlteracao,
     data: DataCivil,
   ): Promise<void> => {
     setEtapa({ tipo: "salvando" });
     try {
-      registrar(await pedido(), acao);
+      for (const pedido of pedidos) {
+        registrar(await pedido(), acao);
+      }
     } catch {
       setFalhou(true);
       setEtapa({ tipo: "parado" });
@@ -76,19 +111,30 @@ export function useSalvarEdicao({ alvo, inicial, aoSalvar }: ParametrosSalvar): 
     aoSalvar(data);
   };
 
-  const salvar = (dados: DadosFormulario, repeticao: RepeticaoAoSalvar): void => {
+  /** Manda os pedidos, ou só sai quando não há nenhum. */
+  const enviarEdicao = (pedidos: (() => Promise<number>)[], data: DataCivil): void => {
+    if (pedidos.length === 0) {
+      aoSalvar(data);
+      return;
+    }
+    void enviar(pedidos, "editar", data);
+  };
+
+  const salvar = (
+    dados: DadosFormulario,
+    repeticao: RepeticaoAoSalvar,
+    minutos: number | null,
+  ): void => {
     if (alvo === null || inicial === null) {
-      void enviar(() => tarefaService.criar(dados), "criar", dados.data);
+      void enviar([() => tarefaService.criar(dados)], "criar", dados.data);
       return;
     }
     const mudancas = mudancasEntre(inicial, dados, repeticao.regraDaSerie);
-    if (semMudancas(mudancas)) {
-      aoSalvar(dados.data);
-    } else if (alvo.dataOriginal === null) {
-      void enviar(() => tarefaService.editar(alvo, mudancas, null), "editar", dados.data);
+    if (alvo.dataOriginal === null || semMudancas(mudancas)) {
+      enviarEdicao(pedidosDaEdicao(alvo, mudancas, null, minutos), dados.data);
     } else {
       setEscopos(escoposPara(repeticao.repeticaoMudou));
-      setEtapa({ tipo: "escopo", mudancas, data: dados.data });
+      setEtapa({ tipo: "escopo", mudancas, data: dados.data, minutos });
     }
   };
 
@@ -100,14 +146,10 @@ export function useSalvarEdicao({ alvo, inicial, aoSalvar }: ParametrosSalvar): 
       setEtapa({ tipo: "parado" });
       return;
     }
-    const { data } = etapa;
+    const { data, minutos } = etapa;
     const mudancas =
       resposta === "esta" ? semARepeticao(etapa.mudancas) : etapa.mudancas;
-    if (semMudancas(mudancas)) {
-      aoSalvar(data);
-      return;
-    }
-    void enviar(() => tarefaService.editar(alvo, mudancas, resposta), "editar", data);
+    enviarEdicao(pedidosDaEdicao(alvo, mudancas, resposta, minutos), data);
   };
 
   return { etapa, escopos, falhou, salvar, responderEscopo };

@@ -123,6 +123,27 @@ export class TarefaService {
   }
 
   /**
+   * `PUT /tarefas/:id/tempo-realizado` (fase 55): o tempo em que a concluída
+   * com duração foi feita, em minutos (`null` volta ao planejado), na avulsa
+   * ou só na ocorrência `dataOriginal` da série, sem escopo. A API recusa a
+   * não concluída e a sem duração.
+   */
+  async definirTempoRealizado(
+    alvo: AlvoOcorrencia,
+    minutos: number | null,
+  ): Promise<number> {
+    const corpo =
+      alvo.dataOriginal === null
+        ? { minutos }
+        : { minutos, dataOriginal: alvo.dataOriginal };
+    const res = await requisicaoService.fetch(
+      `/tarefas/${String(alvo.tarefaId)}/tempo-realizado`,
+      { method: "PUT", body: JSON.stringify(corpo) },
+    );
+    return alteracaoIdDa(res, "Não foi possível alterar o tempo.");
+  }
+
+  /**
    * `PATCH /tarefas/:id` de mover (fase 14): só `data` e/ou `hora` (`null` =
    * dia inteiro), o que mudou. Numa ocorrência de série, vai com o `escopo`
    * e a `dataOriginal` (a original, não a mostrada); a API anda a série por

@@ -18,7 +18,8 @@ export const NAO_SE_REPETE = "Não se repete";
  * - "Data" (`AAAA-MM-DD`), "Início" e "Término" (`HH:mm`; somem com "Dia
  *   inteiro", com "(dia seguinte)" e o aviso do término igual ao início, como
  *   no popover rápido) e a caixa "Dia inteiro"; com ela, a "Duração"
- *   (`CampoDuracao`, fase 56);
+ *   (`CampoDuracao`, fase 56); na concluída com duração, o "Feito em" (o
+ *   mesmo campo, fase 58);
  * - "Repetição": um seletor cujas opções são os textos dos atalhos, na ordem
  *   do design §3 ("Não se repete", "Diariamente", "Semanal: cada
  *   terça-feira"… "Personalizar…"); o valor de cada opção é o próprio texto,
@@ -43,6 +44,8 @@ export class PaginaEdicao {
   readonly diaInteiro: Locator;
   /** A duração da de dia inteiro (fase 56). */
   readonly duracao: CampoDuracao;
+  /** O tempo feito, na concluída com duração (fase 58). */
+  readonly feitoEm: CampoDuracao;
   readonly repeticao: Locator;
   readonly categoria: CampoCategoria;
   readonly peso: Locator;
@@ -67,6 +70,7 @@ export class PaginaEdicao {
       exact: true,
     });
     this.duracao = new CampoDuracao(this.pagina, "Duração");
+    this.feitoEm = new CampoDuracao(this.pagina, "Feito em");
     this.repeticao = this.pagina.getByRole("combobox", {
       name: "Repetição",
       exact: true,

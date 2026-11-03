@@ -14,6 +14,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 export type AgendaAberta = { visao: Visao; data: DataCivil };
 
 const CAMINHO_BACKLOG = "/backlog";
+const CAMINHO_METAS = "/metas";
 const CAMINHO_CATEGORIAS = "/categorias";
 const CAMINHO_RAIZ = "/";
 
@@ -22,7 +23,7 @@ function segmentosDe(pathname: string): string[] {
 }
 
 /**
- * A tela de um caminho sob a casca: `/analise/...`, `/backlog`,
+ * A tela de um caminho sob a casca: `/analise/...`, `/backlog`, `/metas`,
  * `/categorias` ou a agenda.
  */
 export function telaDoCaminho(pathname: string): Tela {
@@ -30,6 +31,7 @@ export function telaDoCaminho(pathname: string): Tela {
   if (
     primeiro === "analise" ||
     primeiro === "backlog" ||
+    primeiro === "metas" ||
     primeiro === "categorias"
   ) {
     return primeiro;
@@ -64,6 +66,7 @@ type Situacao = {
  * Para onde cada link da gaveta leva:
  * - Agenda: a agenda aberta agora, ou a última aberta na aba, ou a raiz;
  * - Backlog: `/backlog`;
+ * - Metas: `/metas`;
  * - Análise: a própria, se é ela a aberta; senão a semana do dia ou da
  *   semana da agenda, ou a semana de hoje;
  * - Categorias: `/categorias`.
@@ -80,6 +83,7 @@ export function destinosDaGaveta({
     agenda:
       agenda === null ? CAMINHO_RAIZ : caminhoDaVisao(agenda.visao, agenda.data),
     backlog: CAMINHO_BACKLOG,
+    metas: CAMINHO_METAS,
     analise: tela === "analise" ? pathname : caminhoDaAnalise(periodo),
     categorias: CAMINHO_CATEGORIAS,
   };

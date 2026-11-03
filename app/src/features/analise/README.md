@@ -30,8 +30,9 @@ gaveta também os usam.
 
 ## Segmentos
 
-- `model/`: a data digitada (`lerDataDigitada`, `formatarDataDigitada`), a validação do Personalizado
-  (`validarPeriodo`, `periodoEscolhido`, `camposDizem`, `camposDoPeriodo`), a unidade (`Unidade`,
+- `model/`: o período escolhido no Personalizado (`periodoEscolhido`, `camposDizem`; a data digitada, a
+  validação dos dois campos e o `CampoData` com o seletor estão em `@/entities/visao` desde a fase 59,
+  que os divide com a meta de período fixo), a unidade (`Unidade`,
   `numerosNa`), a parte da fatia na pizza (`parteDoTotal`) e a categoria que fica aberta quando o período
   muda (`categoriaQueFica`).
 - `ui/`: os componentes. Os privados têm `_` e ficam fora do `index.ts`. Os textos (rótulos, detalhes)

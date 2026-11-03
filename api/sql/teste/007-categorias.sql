@@ -12,8 +12,9 @@
 -- Usuario 2: ids 13 a 24 (Saude = 13, Sono = 14).
 -- Usuario 3: ids 25 a 36.
 -- Usuario 4: ids 37 a 48.
--- A 010-tarefas.sql cria mais uma para o usuario 2 (id 49, fase 22); a primeira
--- categoria criada pela API recebe o id 50.
+-- A 010-tarefas.sql cria mais uma para o usuario 2 (id 49, fase 22), e a 050,
+-- a 070 e a 080 dao as dos usuarios 5, 6 e 7 (50 a 88): a primeira categoria
+-- criada pela API recebe o id 89.
 --
 -- Os specs e a massa das fases seguintes acham a categoria pelo usuario e pelo
 -- nome, e nao pelo id:

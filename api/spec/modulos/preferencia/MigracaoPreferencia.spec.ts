@@ -10,8 +10,8 @@ const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
 const env = carregarEnv();
 
-// Os usuarios da massa vao de 1 a 6 (api/sql/teste/005, 006, 050 e 070).
-const usuariosDaMassa = 6;
+// Os usuarios da massa vao de 1 a 7 (api/sql/teste/005, 006, 050, 070 e 080).
+const usuariosDaMassa = 7;
 const usuario1 = 1;
 const usuario2 = 2;
 

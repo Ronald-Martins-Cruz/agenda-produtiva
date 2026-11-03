@@ -22,9 +22,10 @@ select setval(pg_get_serial_sequence('usuario', 'id'), 6, true);
 
 -- A lista inicial (Saude, FAR e Carreira, com as subcategorias), pela mesma
 -- funcao das outras massas: 12 ids seguidos depois dos da 050 (62 a 73). Mais
--- tres raizes: Casa e Lazer, ativas, e Antigos, arquivada (74 a 76). Por isso
--- a primeira categoria criada pela API passa a receber o id 77. A massa acha
--- as categorias pelo usuario e pelo nome, nunca pelo id.
+-- tres raizes: Casa e Lazer, ativas, e Antigos, arquivada (74 a 76). Os
+-- seguintes, 77 a 88, sao os do usuario 7 da 080, e por isso a primeira
+-- categoria criada pela API recebe o id 89. A massa acha as categorias pelo
+-- usuario e pelo nome, nunca pelo id.
 --
 -- Com cinco raizes ativas, as listas do quadro nao cabem lado a lado na
 -- janela de 1440 px dos specs, e o quadro rola na horizontal.

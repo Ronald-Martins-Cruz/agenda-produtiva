@@ -7,8 +7,8 @@
 > O que a versão pede está no [escopo.md](escopo.md); as decisões da
 > montagem, no [decisoes.md](decisoes.md).
 
-**Em andamento:** 59 (vaga 1), 60 (vaga 3) · **Vagas:** 2 livre
-**Última atualização:** 02/11/2026 · **Último commit integrado:** `e5ef3f9` (fase 58)
+**Em andamento:** 59 (vaga 1) · **Vagas:** 2 e 3 livres
+**Última atualização:** 02/11/2026 · **Último commit integrado:** `e756ec3` (fase 60)
 
 ---
 
@@ -46,7 +46,7 @@ estão ✅. Ela começa assim que houver vaga livre, sem esperar as outras.
 | 57  | [API: o progresso das metas](fases/57-api-progresso-metas.md)                          | 54, 55     | ✅ concluída | —    | `93309db` | [57](handoffs/57-api-progresso-metas.md) |
 | 58  | [App: o tempo realizado na tela](fases/58-tempo-realizado-na-tela.md)                  | 55, 56     | ✅ concluída | —    | `e5ef3f9` | [58](handoffs/58-tempo-realizado-na-tela.md) |
 | 59  | [App: a tela Metas](fases/59-tela-metas.md)                                            | 57         | 🔄 em andamento | 1    | —      | —       |
-| 60  | [App: o painel "Metas da semana"](fases/60-painel-metas-da-semana.md)                  | 57         | 🔄 em andamento | 3    | —      | —       |
+| 60  | [App: o painel "Metas da semana"](fases/60-painel-metas-da-semana.md)                  | 57         | ✅ concluída | —    | `e756ec3` | [60](handoffs/60-painel-metas-da-semana.md) |
 | 61  | [Jornada de ponta a ponta e entrega](fases/61-entrega.md)                              | 58, 59, 60 | ⬜ a fazer | —    | —      | —       |
 
 Situações: ⬜ a fazer · 🔄 em andamento (a coluna Vaga diz onde) ·
@@ -90,7 +90,7 @@ máximo três fases ao mesmo tempo, uma por vaga.
 | principal | este repositório    | `agenda_teste`   | 4001         | 4173         | —    |
 | 1         | `../agenda-vagas/1` | `agenda_teste_1` | 4011         | 4183         | 59   |
 | 2         | `../agenda-vagas/2` | `agenda_teste_2` | 4021         | 4193         | —    |
-| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | 60   |
+| 3         | `../agenda-vagas/3` | `agenda_teste_3` | 4031         | 4203         | —    |
 
 ---
 
@@ -152,6 +152,15 @@ foi resolvido, a partir do relatório do subcoordenador)*
   cenário o sumiço dele com "Dia inteiro" e a Duração vazia.
 - **Flaky de rede** (fase 58): `categoria-tarefa.spec.ts:199`, com
   `ERR_NO_BUFFER_SPACE` no `page.goto`.
+- **Painel Metas da semana sem E2E de editar, mover, excluir e virada do
+  dia** (fase 60): passam pelo mesmo gatilho (`versao`) e pela mesma chave
+  (`hoje`) que concluir e desfazer, que têm cenário. A jornada da 61 cobre a
+  correção do tempo.
+- **A 59 e a 60 duplicam partes das metas** (fase 60): em `entities/meta`, o
+  `ProgressoDaMetaDaSemana` com o tipo da 59; a formatação em
+  `features/metas-da-semana/ui/_formatacaoDaMeta.ts`; o hook de carga com o
+  `useConsulta`, que é privado; e o `semRolagemHorizontalDentro` de
+  `suporte/MetasDaSemana.ts`, que pode descer para `painel.ts`.
 
 Vêm da v3.1 e das versões anteriores e continuam valendo, copiadas na
 montagem deste plano.

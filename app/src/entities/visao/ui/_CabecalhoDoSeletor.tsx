@@ -1,8 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
-import { ehDataExibivel } from "@/entities/visao";
 import { mesEAno, somarMeses, type DataCivil } from "@/shared/lib/data-civil";
 import { Button } from "@/shared/shadcn/button";
+
+import { ehDataExibivel } from "../model/limites";
 
 type PropsCabecalhoDoSeletor = {
   idTitulo: string;

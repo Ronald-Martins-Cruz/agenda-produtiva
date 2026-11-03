@@ -4,7 +4,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 import { Input } from "@/shared/shadcn/input";
 import { Label } from "@/shared/shadcn/label";
 
-import { formatarDataDigitada, lerDataDigitada } from "../model";
+import { formatarDataDigitada, lerDataDigitada } from "../model/dataDigitada";
 import { SeletorData } from "./_SeletorData";
 
 type PropsCampoData = {
@@ -17,9 +17,11 @@ type PropsCampoData = {
 };
 
 /**
- * Rótulo, campo de texto dd/mm/aaaa e o botão que abre o seletor de data. No
- * compacto, divide a linha com o outro campo: numa tela estreita, o campo de
- * texto encolhe (o `Input` do shadcn tem `min-w-0`).
+ * Rótulo, campo de texto dd/mm/aaaa e o botão que abre o seletor de data: o
+ * "De" e o "Até" do Personalizado da Análise e da meta de período fixo (fase
+ * 59, que o trouxe da Análise para cá). No compacto, divide a linha com o
+ * outro campo: numa tela estreita, o campo de texto encolhe (o `Input` do
+ * shadcn tem `min-w-0`).
  */
 export function CampoData({ rotulo, valor, hoje, aoMudar }: PropsCampoData) {
   const id = useId();

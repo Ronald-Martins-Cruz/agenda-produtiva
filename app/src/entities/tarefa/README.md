@@ -112,6 +112,10 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
   de maiúsculas e acentos), e não o do cmdk. O clique, as setas e o Enter
   escolhem (cmdk; o Enter não envia o formulário de quem usa); Esc fecha só
   a lista (a camada do Radix). Escolher chama `aoMudar(id)` e fecha a lista.
+  Com `semCategoria` (`{ texto, escolhida, aoEscolher }`, fase 59), a lista
+  ganha no topo uma opção sem categoria, filtrada pelo mesmo trecho: o
+  "Todas as tarefas" do alvo da meta, que o campo mostra sem cor quando
+  `escolhida`.
 - Lê `useCategorias()` (`ativas` e `buscar`): precisa estar sob o
   `ProvedorCategorias`. Não guarda a escolha: quem usa a controla e
   desabilita o Salvar sem ela.

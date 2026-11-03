@@ -25,7 +25,8 @@ dela pelo `NoCabecalho` e pelo `NaGaveta`.
   `@/entities/produtividade`, o `PercentualDoDia` nos dias antes de hoje e o `PlanejadoDoDia` (a carga) de
   hoje em diante, por isso precisa do `ProvedorProdutividade` acima (com a carga, no Dia e na Semana). Na
   Semana compacta (fase 41), o número é menor e o canto desce para baixo dele, só com o % ou os pontos.
-- `TELAS` (`["agenda", "backlog", "analise", "categorias"]`, a ordem dos links da gaveta), `Tela`, `DestinosDaGaveta`.
+- `TELAS` (`["agenda", "backlog", "metas", "analise", "categorias"]`, a ordem dos links da gaveta; as Metas,
+  com o ícone `Target`, desde a fase 59), `Tela`, `DestinosDaGaveta`.
 
 ## Os dois layouts (fase 39)
 

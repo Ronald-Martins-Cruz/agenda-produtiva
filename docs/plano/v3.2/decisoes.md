@@ -395,3 +395,50 @@ o mesmo da Produtividade. A carga é um hook da feature, no desenho do
 formatação e o veredito ficam em `features/metas-da-semana/ui/_formatacaoDaMeta.ts`.
 Quem integrar a segunda das duas fases junta as exportações; o tipo do
 progresso e a formatação ficam em dobro até alguém unificá-los.
+
+## Fase 59 — App: a tela Metas
+
+**Os campos de data do Personalizado foram para `@/entities/visao`.** O
+contrato pedia "os campos de data do Personalizado da Análise", que eram
+privados de `features/analise`: uma feature não importa outra, e `shared` não
+pode depender do `ehDataExibivel` da visão. O construtor os moveu com `git mv`
+(`CampoData`, `lerDataDigitada`/`formatarDataDigitada`,
+`validarPeriodo`/`camposDoPeriodo`), sem mudar o comportamento, e a Análise
+passou a importá-los de lá.
+
+**"Todas as tarefas" vem do próprio `CampoCategoria`,** pela prop opcional
+`semCategoria` (`@/entities/tarefa`), que põe a opção sem categoria no topo da
+lista. Sem a prop, nada muda na tarefa e no backlog.
+
+**O "Encerrar" desabilitado espelha a recusa da API.** A regra (`de` no
+domingo da semana de hoje ou depois) mora em `features/metas/model/acoes.ts`,
+com a mesma comparação do `GestorMeta` e o mesmo `hoje`; cobre também a
+semanal futura (o relógio atrasado), que a API recusa com o mesmo 409. Se as
+duas divergirem um dia, o 409 aparece na confirmação.
+
+**O ano das datas, data a data, como no painel da 60** (decisão do
+subcoordenador, depois da revisão): cada data que não é do ano de hoje leva o
+ano, no intervalo da fixa ("de 01/11 a 31/01/2027"), no "Começa em", no "até"
+e nas semanas do histórico ("20–26 dez. 2026"). O construtor tinha posto o ano
+nas duas datas do intervalo quando uma delas o pedia, e o histórico nunca o
+punha; assim o mesmo 31/01 sairia de dois jeitos entre a tela e a gaveta.
+
+**A semana neutra do histórico escreve o número,** "4–10 out. · — de 80%",
+com a marca "Sem tarefas" do veredito neutro do cartão no lugar do ✓/✗, como
+o painel da 60 escreve a neutra.
+
+**O formulário da meta** abre em Produtividade e Toda semana, sem alvo nem
+valor; trocar a medida esvazia o valor. O valor de horas tem caixas próprias
+(o `CampoDuracao` tem o teto de 23 h 59 dentro dele). Editar só habilita o
+Salvar com uma mudança que vale, e o valor que se edita é o do período atual.
+
+**A massa `080-metas.sql`** (usuário 7) tem também tarefas de setembro, para o
+histórico mostrar ✓ e ✗ com o valor antigo, e uma fixa encerrada a mais
+(Saúde, horas), para as Encerradas mostrarem o resultado final da fixa. A
+primeira categoria criada pela API passa a ser a 89 e a primeira meta, a 9.
+
+**Na integração com a 60**, o `index.ts` de `entities/meta` soma as
+exportações das duas fases. O tipo do progresso (`ProgressoDaMeta` e
+`ProgressoDaMetaDaSemana`, da mesma forma), a barra e a formatação dos
+textos ficam em dobro, uma cópia em cada feature, até alguém unificá-los
+(pendência).

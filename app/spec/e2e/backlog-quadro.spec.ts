@@ -42,6 +42,7 @@ test.describe("a tela na casca", () => {
     expect(await gaveta.nomesDosLinks()).toEqual([
       "Agenda",
       "Backlog",
+      "Metas",
       "Análise",
       "Categorias",
     ]);

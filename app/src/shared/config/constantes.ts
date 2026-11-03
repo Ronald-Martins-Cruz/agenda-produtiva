@@ -149,3 +149,13 @@ export const DIAS_POR_MES_DA_ESPERA = 30;
  * ("há 1 ano"), um ano a cada tantos dias, arredondado para baixo.
  */
 export const DIAS_POR_ANO_DA_ESPERA = 365;
+
+/*
+ * Fase 59: os valores das metas (escopo v3.2 §3.1). Repetem a API
+ * (`api/src/config/constantes.ts`, fase 54), que é a autoridade; a
+ * produtividade vai de 1 a 100%.
+ */
+/** Escopo v3.2 §3.1: a meta de vezes pede no máximo estas tarefas concluídas. */
+export const META_VEZES_MAXIMA = 999;
+/** Escopo v3.2 §3.1: a meta de horas pede no máximo estas horas (a API as grava em minutos). */
+export const META_HORAS_MAXIMAS = 999;

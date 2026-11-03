@@ -6,13 +6,18 @@ import { Button } from "@/shared/shadcn/button";
 import { Label } from "@/shared/shadcn/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/shadcn/popover";
 
-import { ListaCategorias } from "./_ListaCategorias";
+import { ListaCategorias, type OpcaoSemCategoria } from "./_ListaCategorias";
 import { ESCOLHA_A_CATEGORIA, textoDaCategoria } from "./textos";
 
 type PropsCampoCategoria = {
   /** A categoria escolhida, ou `null` (o campo mostra "Escolha a categoria"). */
   categoriaId: number | null;
   aoMudar: (categoriaId: number) => void;
+  /**
+   * Uma opção sem categoria no topo da lista (fase 59: o "Todas as tarefas"
+   * do alvo da meta). Escolhida, o campo a mostra, sem cor.
+   */
+  semCategoria?: OpcaoSemCategoria;
 };
 
 /**
@@ -23,7 +28,7 @@ type PropsCampoCategoria = {
  * que foi arquivada depois aparece como "Saúde › Sono (arquivada)", mas não
  * está na lista. Precisa estar sob o `ProvedorCategorias`.
  */
-export function CampoCategoria({ categoriaId, aoMudar }: PropsCampoCategoria) {
+export function CampoCategoria({ categoriaId, aoMudar, semCategoria }: PropsCampoCategoria) {
   const id = useId();
   const [aberto, setAberto] = useState(false);
   const { ativas, buscar } = useCategorias();
@@ -44,7 +49,9 @@ export function CampoCategoria({ categoriaId, aoMudar }: PropsCampoCategoria) {
             aria-expanded={aberto}
             className="min-w-0 flex-1 justify-start font-normal"
           >
-            {atual === null ? (
+            {semCategoria?.escolhida === true ? (
+              <span className="truncate">{semCategoria.texto}</span>
+            ) : atual === null ? (
               <span className="text-muted-foreground">{ESCOLHA_A_CATEGORIA}</span>
             ) : (
               <>
@@ -63,6 +70,17 @@ export function CampoCategoria({ categoriaId, aoMudar }: PropsCampoCategoria) {
               aoMudar(escolhida);
               setAberto(false);
             }}
+            semCategoria={
+              semCategoria === undefined
+                ? undefined
+                : {
+                    ...semCategoria,
+                    aoEscolher: () => {
+                      semCategoria.aoEscolher();
+                      setAberto(false);
+                    },
+                  }
+            }
           />
         </PopoverContent>
       </Popover>

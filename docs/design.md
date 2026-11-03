@@ -526,9 +526,9 @@ decide, e cruzá-la muda a arrumação na hora, sem recarregar. No compacto, a
 casca se rearruma (§5.2), e a página não rola na horizontal. Texto em pt-BR,
 com acento.
 
-Depois do login (§5.1), as telas são quatro, todas na casca (§5.2): a
-Agenda (§5.3 a §5.9), o Backlog (§5.13, desde a v3.1), a Análise (§5.11) e
-Categorias (§5.10).
+Depois do login (§5.1), as telas são cinco, todas na casca (§5.2): a
+Agenda (§5.3 a §5.9), o Backlog (§5.13, desde a v3.1), as Metas (§5.14,
+desde a v3.2), a Análise (§5.11) e Categorias (§5.10).
 
 O que muda com o **toque** depende do tipo do ponteiro (o dedo), e não da
 largura. O toque simples faz o que o clique faz, e o único gesto do toque é o
@@ -547,9 +547,10 @@ e, depois de entrar, retorna à tela em que estava.
 
 ### 5.2 Casca
 
-A moldura comum das quatro telas, **Agenda**, **Backlog** (§5.13, desde a
-v3.1), **Análise** e **Categorias**: cabeçalho, gaveta de navegação e o
-painel principal. Trocar de tela não a remonta.
+A moldura comum das cinco telas, **Agenda**, **Backlog** (§5.13, desde a
+v3.1), **Metas** (§5.14, desde a v3.2), **Análise** e **Categorias**:
+cabeçalho, gaveta de navegação e o painel principal. Trocar de tela não a
+remonta.
 
 - **Cabeçalho:** em todas as telas, ≡ (recolhe e mostra a gaveta), ícone e
   nome "Agenda" e o menu do usuário (o avatar), com "Preferências" (§5.12) e
@@ -561,22 +562,23 @@ painel principal. Trocar de tela não a remonta.
   "outubro de 2026", "2026", "1 – 6 de out. de 2026"), o indicador de
   produtividade do período e o seletor Semana / Mês / Ano / Personalizado no
   lugar do Dia / Semana; no Personalizado, sem "Hoje" e sem ‹ › (§5.11).
-  No Backlog e em Categorias, só o título da tela ("Backlog",
-  "Categorias"), sem período e sem indicador.
+  No Backlog, nas Metas e em Categorias, só o título da tela ("Backlog",
+  "Metas", "Categorias"), sem período e sem indicador.
 - **Gaveta de navegação:** no lugar da barra lateral do Google. Começa aberta,
   empurrando o conteúdo; o ≡ a recolhe e mostra, e o estado vale para todas
   as telas (trocar de tela, de visão ou de data não o perde; recarregar a
   página a mostra de novo). No topo, os links **Agenda**, **Backlog**,
-  **Análise** e **Categorias**, nessa ordem, com o da tela aberta marcado. Na
-  Agenda, abaixo deles, o painel Produtividade, com a pizza do planejado do
-  período exibido dentro dele, e, abaixo, o painel Metas da semana (§4.3),
-  cada um uma seção que recolhe sozinha; no Backlog, na Análise e em
-  Categorias, só os links.
+  **Metas** (com o ícone de alvo), **Análise** e **Categorias**, nessa ordem,
+  com o da tela aberta marcado. Na Agenda, abaixo deles, o painel
+  Produtividade, com a pizza do planejado do período exibido dentro dele, e,
+  abaixo, o painel Metas da semana (§4.3), cada um uma seção que recolhe
+  sozinha; no Backlog, nas Metas, na Análise e em Categorias, só os links.
   - **Agenda** volta à última visão e data da agenda aberta na aba (em
     memória), ou à raiz;
   - **Backlog** abre `/backlog`;
-  - **Análise** abre a semana do dia ou da semana exibida. Do Backlog e de
-    Categorias, a da última agenda aberta, ou a semana de hoje;
+  - **Metas** abre `/metas`;
+  - **Análise** abre a semana do dia ou da semana exibida. Do Backlog, das
+    Metas e de Categorias, a da última agenda aberta, ou a semana de hoje;
   - **Categorias** abre `/categorias`.
 - **URL:** reflete a tela, a visão e a data. Agenda: `/dia/2026/10/6` e
   `/semana/2026/10/6`; a raiz `/` abre a visão inicial das
@@ -584,7 +586,7 @@ painel principal. Trocar de tela não a remonta.
   `/mes/2026/10/6`, da visão Mês que saiu na v3, leva à semana da mesma
   data (`/semana/2026/10/6`), sem ficar no histórico; sem data, ou com uma
   que não vale, à raiz.
-  Backlog: `/backlog`. Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
+  Backlog: `/backlog`. Metas: `/metas`. Categorias: `/categorias`. Análise: `/analise/semana/2026/10/6`,
   `/analise/mes/2026/10/6` e `/analise/ano/2026/10/6` (a data de referência,
   como na agenda) e `/analise/personalizado/2026-10-01/2026-10-06`; sem
   período, ou com um que não vale (data que não existe, `de` depois de `até`,
@@ -599,7 +601,7 @@ painel principal. Trocar de tela não a remonta.
     primeira linha (a semana que vira o ano, numa tela estreita), é cortado
     com reticências, e o indicador e o avatar continuam nela. Na segunda
     linha, "Hoje", ‹ › e, à direita, o seletor (na Análise, o de período). No
-    Backlog e em Categorias, só a primeira linha;
+    Backlog, nas Metas e em Categorias, só a primeira linha;
   - a **gaveta** é uma folha sobre o conteúdo, pela esquerda, com o fundo
     escurecido, **fechada por padrão**. No topo dela, o ≡ e o nome "Agenda",
     no mesmo lugar em que estariam no cabeçalho. O ≡ a abre e a fecha; tocar
@@ -1328,6 +1330,79 @@ rolagem própria; o toque fora, Esc e "Fechar" a fecham, e o aviso de desfazer
 fica por cima dela, como nas janelas da tarefa (§5.5 e §5.9). Não há gesto
 de deslizar para fechar a folha (decisão 9 da v3).
 
+### 5.14 Metas
+
+`/metas` (escopo v3.2 §4.1, fase 59), com o título "Metas" no cabeçalho, sem
+período e sem indicador de produtividade, como o Backlog e Categorias; a
+gaveta, aqui, só tem os links. A regra (as medidas, o veredito, a situação,
+as vigências do valor, o histórico) é da API (§4.5): a tela mostra, formata e
+pede, e relê a lista (`GET /metas?hoje`) ao abrir, depois de cada ação e na
+virada do dia.
+
+- **"Nova meta",** no topo.
+- **Em andamento,** a lista principal: as metas em andamento e as que ainda
+  não começaram, na ordem de criação. Cada uma é um cartão:
+  - o **alvo**, o círculo na cor da categoria e o caminho ("Saúde ›
+    Atividade física"), ou "Todas as tarefas", sem cor;
+  - o que ela **pede**: "3 vezes por semana", "80% de produtividade por
+    semana", "10 h por semana"; na de período fixo, "80% · de 01/10 a 31/12".
+    Na semanal, o valor é o desta semana;
+  - o **progresso** do período atual: a barra, na cor da categoria (a de
+    destaque em "Todas as tarefas"), cheia quando o número chega ao valor, e
+    o número contra o valor, "2 de 3 vezes", "72% de 80%", "6 h 30 de 10 h"
+    (as horas no formato da Análise, §5.11), "— de 80%" sem nada que conte;
+  - o **veredito** como a API dá: "✓ Atingida", "✗ Não atingida", "Sem
+    tarefas" na neutra, nada em andamento; a que ainda não começou diz
+    "Começa em 01/12";
+  - na semanal com semanas passadas, o **histórico**, recolhido
+    ("Histórico (3 semanas)"): uma linha por semana, da mais recente, com a
+    marca do veredito, nas cores do cartão (✓, ✗ ou, na neutra, "Sem
+    tarefas"), a semana e o número contra o valor que valia nela ("✓ 20–26
+    set. · 2 de 2", "✗ 27 set.–3 out. · 50% de 80%", "Sem tarefas 4–10 out. ·
+    — de 80%"). O período atual não se repete nele;
+  - o **⋮** com Editar, Encerrar (só a semanal) e Excluir. Na semanal que
+    começou nesta semana, "Encerrar" fica desabilitado, e o menu diz "Uma
+    meta desta semana se exclui." (a API recusaria).
+- **Encerradas (N),** abaixo, recolhidas, só quando há alguma: os mesmos
+  cartões, esmaecidos, só com "Excluir" no ⋮. A fixa mostra o resultado
+  final; a semanal, a última semana (o pedido diz "· até 26/09") e, no
+  histórico, as de antes.
+- **O ano** sai em toda data que não é do ano de hoje, data a data, como no
+  painel da gaveta (§4.3): com hoje em 2026, "de 01/11 a 31/01/2027" e "27
+  dez.–2 jan. 2027"; com hoje em 2027, "de 01/12/2026 a 31/01", "20–26 dez.
+  2026" e "27 dez. 2026–2 jan.". As duas pontas de uma semana do mesmo ano o
+  dizem uma vez só, no fim ("29 nov.–5 dez. 2026").
+- **O formulário "Nova meta"** (um diálogo; no compacto, uma folha pela
+  base): o campo "Categoria" da tarefa (§5.5, só as ativas, com o filtro),
+  com "Todas as tarefas" no topo, vazio ao abrir; a **medida**
+  (Produtividade, Vezes, Horas; abre em Produtividade); o **valor**, em %
+  (1 a 100), em vezes (1 a `META_VEZES_MAXIMA`) ou em horas e minutos (de
+  1 min a `META_HORAS_MAXIMAS` h), que avisa a faixa quando sai dela; e o
+  **período**, Toda semana (o padrão) ou Período fixo, com "De" e "Até", os
+  campos de data do Personalizado da Análise (§5.11), com as mesmas
+  validações e os mesmos erros. "Salvar" fica desabilitado até tudo valer.
+  Trocar a medida esvazia o valor.
+- **Editar** abre o mesmo formulário, só com o que se edita: na semanal, o
+  valor, com "Vale a partir desta semana." embaixo; na fixa, o valor e as
+  datas. O alvo, a medida e o período aparecem como texto. "Salvar" só se
+  habilita com uma mudança que vale.
+- **Encerrar** pede confirmação ("Encerrar a meta?": "A meta fica nas
+  encerradas, com o histórico. Não dá para reabrir."); **Excluir** também
+  ("Excluir a meta?": "A meta e o histórico dela saem."). Nenhum dos dois tem
+  desfazer nem aviso no canto, como em Categorias.
+- **Erros:** a carga que falha mostra "Não foi possível carregar as metas."
+  acima da lista, que fica com o último estado carregado; a recusa da API
+  (`A categoria "FAR" está arquivada.`) aparece na janela, que continua
+  aberta, como em Categorias.
+- **Sem nenhuma meta,** "Nenhuma meta ainda." e o "Nova meta"; só com
+  encerradas, "Nenhuma meta em andamento.".
+
+**No compacto** (§5.2), a mesma tela, com 16 px de margem dos lados (24 no
+largo), sem rolar na horizontal; o ⋮ de cada cartão cresce para 40 px; o
+formulário e as confirmações abrem numa folha pela base, de lado a lado, até
+90 % da altura e com rolagem própria, como os detalhes do item do backlog
+(§5.13).
+
 ## 6. Visual
 
 - **Parecido com o Google** em layout, espaçamentos, cores, tipografia,
@@ -1769,7 +1844,7 @@ iguais, e a API é a autoridade.
 | `DESCRICAO_MAXIMA` | 8000 | §2 |
 | `INTERVALO_REPETICAO_MAXIMO` | 99 | §3, Personalizar |
 | `OCORRENCIAS_MAXIMAS` | 999 | §3, "após N" |
-| `META_VEZES_MAXIMA` / `META_HORAS_MAXIMAS` | 999 / 999 | escopo v3.2 §3.1, o maior valor da meta de vezes e o da de horas, em horas (a API grava as horas em minutos, até 999 × 60); a produtividade vai de 1 a 100%. Na API desde a fase 54; o app os repete com a tela Metas |
+| `META_VEZES_MAXIMA` / `META_HORAS_MAXIMAS` | 999 / 999 | escopo v3.2 §3.1, o maior valor da meta de vezes e o da de horas, em horas (a API grava as horas em minutos, até 999 × 60); a produtividade vai de 1 a 100%. Na API desde a fase 54; o app os repete desde a fase 59, no valor do formulário da meta (§5.14) |
 | `PERIODO_MAXIMO_DIAS` | 3660 | consultas e período personalizado (~10 anos); medido na fase 01: de 28 a 79 ms para expandir 300 séries com o laço sobre dias inteiros |
 | `PRIMEIRO_DIA_SEMANA` | domingo | §4.2 |
 | `FATIA_DIARIA_MAXIMA_DIAS` | 14 | §4.4, as barras da Análise fatiam por dia o período de até 14 dias, contando as pontas (a Semana); só na API (fase 29) |
@@ -1812,7 +1887,7 @@ iguais, e a API é a autoridade.
 - **O celular:** os cenários do compacto rodam no Pixel 7 emulado do
   Playwright (412 × 839, `isMobile`, com toque), em specs próprios
   (`*-celular.spec.ts`: a casca, a grade, as janelas da tarefa, a Análise,
-  Categorias, o arraste, o Backlog e a jornada), que começam com
+  Categorias, o arraste, o Backlog, as Metas e a jornada), que começam com
   `test.use(CELULAR)` (de `spec/e2e/suporte/celular.ts`), na mesma suíte e no
   mesmo projeto; a jornada do backlog põe o mesmo aparelho num `describe`,
   sem o `defaultBrowserType`, que lá não vale. Os
@@ -1835,7 +1910,11 @@ iguais, e a API é a autoridade.
   com Trabalho e FAR arquivadas), onde o exemplo do §4.4 é literal. O
   Backlog também (`070-backlog.sql`, o usuário 6, com Casa, Lazer e Antigos,
   arquivada, além da lista inicial), com a entrada dos itens fixa contra o
-  hoje dos specs; por ela, a primeira categoria criada pela API é a 77.
+  hoje dos specs; e as Metas (`080-metas.sql`, o usuário 7, fase 59), com
+  tarefas de setembro e outubro de 2026 (com duração, tempo realizado e "Não
+  fiz") e oito metas das três medidas e dos dois períodos, cujos números o
+  cabeçalho do arquivo conta. Por elas, a primeira categoria criada pela API
+  é a 89.
 - **Prints:** o projeto Playwright `prints`, fora da suíte padrão, gera PNG das
   telas nos dois temas em `app/prints/`, que o git ignora: a página inicial e,
   no Pixel 7, o Dia, a Semana, a Análise e Categorias

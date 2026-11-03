@@ -1,15 +1,14 @@
 import { useState } from "react";
 
-import type { DataCivil } from "@/shared/lib/data-civil";
-
 import {
-  camposDizem,
+  CampoData,
   camposDoPeriodo,
-  periodoEscolhido,
   validarPeriodo,
   type CamposDoPeriodo,
-} from "../model";
-import { CampoData } from "./_CampoData";
+} from "@/entities/visao";
+import type { DataCivil } from "@/shared/lib/data-civil";
+
+import { camposDizem, periodoEscolhido } from "../model";
 
 type PropsPeriodoPersonalizado = {
   /** O período da URL, o que a tela mostra. */

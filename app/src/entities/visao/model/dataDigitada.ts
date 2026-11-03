@@ -1,5 +1,6 @@
-import { ehDataExibivel } from "@/entities/visao";
 import { dePartes, partesDe, type DataCivil } from "@/shared/lib/data-civil";
+
+import { ehDataExibivel } from "./limites";
 
 /** "dd/mm/aaaa", com dia e mês de um ou dois dígitos ("1/9/2026" vale). */
 const PADRAO = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;

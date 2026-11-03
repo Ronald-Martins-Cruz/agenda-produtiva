@@ -14,8 +14,8 @@ import {
 import { useUltimaAgenda } from "./_useUltimaAgenda";
 
 /**
- * A rota de layout das quatro telas (a Agenda, o Backlog, a Análise e
- * Categorias), sob a sessão: desenha a casca uma vez só, e a tela aberta
+ * A rota de layout das cinco telas (a Agenda, o Backlog, as Metas, a
+ * Análise e Categorias), sob a sessão: desenha a casca uma vez só, e a tela aberta
  * entra no `Outlet`.
  * Trocar de tela não remonta a casca, e por isso o estado da gaveta dura.
  *

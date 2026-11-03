@@ -3,6 +3,7 @@ import {
   ChartPieIcon,
   KanbanIcon,
   TagsIcon,
+  TargetIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,6 +19,7 @@ export const NOME_DA_GAVETA = "Gaveta de navegação";
 export const NOME_DA_TELA: Record<Tela, string> = {
   agenda: "Agenda",
   backlog: "Backlog",
+  metas: "Metas",
   analise: "Análise",
   categorias: "Categorias",
 };
@@ -26,6 +28,7 @@ export const NOME_DA_TELA: Record<Tela, string> = {
 export const ICONE_DA_TELA: Record<Tela, LucideIcon> = {
   agenda: CalendarDaysIcon,
   backlog: KanbanIcon,
+  metas: TargetIcon,
   analise: ChartPieIcon,
   categorias: TagsIcon,
 };

@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { Grafico } from "./Grafico";
 
-export type NomeTela = "Agenda" | "Backlog" | "Análise" | "Categorias";
+export type NomeTela = "Agenda" | "Backlog" | "Análise" | "Categorias" | "Metas";
 
 /**
  * A gaveta de navegação (landmark `navigation` "Gaveta de navegação"), que o
@@ -35,7 +35,7 @@ export class Gaveta {
     );
   }
 
-  /** O link de uma tela, pelo nome ("Agenda", "Backlog", "Análise", "Categorias"). */
+  /** O link de uma tela, pelo nome ("Agenda", "Backlog", "Análise", "Categorias", "Metas"). */
   link(nome: NomeTela): Locator {
     return this.regiao.getByRole("link", { name: nome, exact: true });
   }

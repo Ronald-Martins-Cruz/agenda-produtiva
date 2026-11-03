@@ -138,6 +138,13 @@ const consultaComHojeSchema = z.object(
   { error: "Parametros de consulta devem formar um objeto" },
 );
 
+// O painel "Metas da semana" (fase 57): a semana que contem `data`, julgada
+// com o `hoje` do navegador.
+const consultaDaSemanaSchema = z.object(
+  { data: data("data"), hoje: data("hoje") },
+  { error: "Parametros de consulta devem formar um objeto" },
+);
+
 const periodoFixoSchema = z
   .object({ de: data("de"), ate: data("ate") })
   .superRefine(({ de, ate }, contexto) => {
@@ -151,6 +158,7 @@ type DadosCriarMetaEntrada = z.infer<typeof criarMetaSchema>;
 type DadosEditarMeta = z.infer<typeof editarMetaSchema>;
 type ParametrosMeta = z.infer<typeof parametrosMetaSchema>;
 type ConsultaComHoje = z.infer<typeof consultaComHojeSchema>;
+type ConsultaDaSemana = z.infer<typeof consultaDaSemanaSchema>;
 
 export class ValidadorMeta {
   criar(brutos: unknown): DadosCriarMetaEntrada {
@@ -167,6 +175,10 @@ export class ValidadorMeta {
 
   comHoje(brutos: unknown): ConsultaComHoje {
     return parsearEntrada(consultaComHojeSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  daSemana(brutos: unknown): ConsultaDaSemana {
+    return parsearEntrada(consultaDaSemanaSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 
   /** O valor editado, na faixa da medida que a meta ja tem. */

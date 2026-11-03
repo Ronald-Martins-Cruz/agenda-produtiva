@@ -11,7 +11,13 @@ export class MetaControlador {
   constructor(private readonly gestorMeta: GestorMeta) {}
 
   async listar(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
-    const metas = await this.gestorMeta.listar(this.usuarioId(req));
+    const metas = await this.gestorMeta.listar(this.usuarioId(req), req.query);
+
+    return res.json(metas);
+  }
+
+  async daSemana(req: RequisicaoAutenticada, res: Resposta): Promise<Resposta> {
+    const metas = await this.gestorMeta.daSemana(this.usuarioId(req), req.query);
 
     return res.json(metas);
   }

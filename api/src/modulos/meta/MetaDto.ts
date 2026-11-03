@@ -8,8 +8,9 @@ import {
 
 /**
  * A meta como a API a mostra: a definicao inteira e as vigencias do valor, em
- * ordem de `desde`. O progresso do periodo entra na fase 57, ao lado destes
- * campos.
+ * ordem de `desde`. E a resposta de criar, editar e encerrar; a lista e o
+ * painel da semana trazem tambem o progresso, ao lado destes campos
+ * (`MetaComProgresso` e `MetaDaSemana`, em `ProgressoMeta.ts`, fase 57).
  */
 export class MetaDto {
   readonly id: number;

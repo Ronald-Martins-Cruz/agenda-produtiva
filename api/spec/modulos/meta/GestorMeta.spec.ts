@@ -14,6 +14,7 @@ import { MetaDto } from "../../../src/modulos/meta/MetaDto.js";
 import { RepositorioMetaEmBDR } from "../../../src/modulos/meta/RepositorioMetaEmBDR.js";
 import { ValidadorMeta } from "../../../src/modulos/meta/ValidadorMeta.js";
 import { type Relogio } from "../../../src/modulos/relogio/Relogio.js";
+import { RepositorioTarefaEmBDR } from "../../../src/modulos/tarefa/RepositorioTarefaEmBDR.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
@@ -83,6 +84,7 @@ describe("GestorMeta", () => {
     return new GestorMeta(
       new RepositorioMetaEmBDR(exigirPool()),
       new RepositorioCategoriaEmBDR(exigirPool()),
+      new RepositorioTarefaEmBDR(exigirPool()),
       new ValidadorMeta(),
       relogio,
     );
@@ -308,12 +310,13 @@ describe("GestorMeta", () => {
       });
       await criar(usuario2, semanal());
 
-      const metas = await criarGestor().listar(usuario3);
+      const metas = await criarGestor().listar(usuario3, { hoje });
 
       expect(metas).toHaveLength(2);
       expect(metas[0]).toBeInstanceOf(MetaDto);
+      // Fase 57: cada meta traz tambem o progresso (GestorMeta.progresso.spec.ts).
       expect(metas).toEqual([
-        {
+        expect.objectContaining({
           id: primeira.id,
           categoriaId: carreira3,
           medida: "vezes",
@@ -325,8 +328,8 @@ describe("GestorMeta", () => {
             { desde: "2026-10-18", valor: 4 },
             { desde: "2026-11-01", valor: 5 },
           ],
-        },
-        {
+        }),
+        expect.objectContaining({
           id: segunda.id,
           categoriaId: saude3,
           medida: "horas",
@@ -334,7 +337,7 @@ describe("GestorMeta", () => {
           de: "2026-11-01",
           ate: "2026-12-31",
           valores: [{ desde: "2026-11-01", valor: 600 }],
-        },
+        }),
       ]);
     });
   });
@@ -484,7 +487,7 @@ describe("GestorMeta", () => {
 
       await expect(promessa).rejects.toBeInstanceOf(NaoEncontradoException);
       await expect(promessa).rejects.toThrow(MENSAGEM_NAO_ENCONTRADA);
-      const [daLista] = (await criarGestor().listar(usuario2)).filter((m) => m.id === doOutro.id);
+      const [daLista] = (await criarGestor().listar(usuario2, { hoje })).filter((m) => m.id === doOutro.id);
       expect(daLista?.valores).toEqual([{ desde: domingoDeHoje, valor: 3 }]);
     });
 
@@ -615,7 +618,7 @@ describe("GestorMeta", () => {
       const resultado = await criarGestor().excluir(usuario1, { id: String(meta.id) });
 
       expect(resultado).toBeUndefined();
-      expect((await criarGestor().listar(usuario1)).map((m) => m.id)).not.toContain(meta.id);
+      expect((await criarGestor().listar(usuario1, { hoje })).map((m) => m.id)).not.toContain(meta.id);
       const { rows } = await exigirPool().query<{ total: string }>(
         "select count(*) as total from meta_valor where meta_id = $1",
         [meta.id],
@@ -632,7 +635,7 @@ describe("GestorMeta", () => {
       await criarGestor().excluir(usuario1, { id: String(encerrada.id) });
       await criarGestor().excluir(usuario1, { id: String(fixaCriada.id) });
 
-      const ids = (await criarGestor().listar(usuario1)).map((m) => m.id);
+      const ids = (await criarGestor().listar(usuario1, { hoje })).map((m) => m.id);
       expect(ids).not.toContain(encerrada.id);
       expect(ids).not.toContain(fixaCriada.id);
     });
@@ -644,7 +647,7 @@ describe("GestorMeta", () => {
 
       await expect(promessa).rejects.toBeInstanceOf(NaoEncontradoException);
       await expect(promessa).rejects.toThrow(MENSAGEM_NAO_ENCONTRADA);
-      expect((await criarGestor().listar(usuario2)).map((m) => m.id)).toContain(doOutro.id);
+      expect((await criarGestor().listar(usuario2, { hoje })).map((m) => m.id)).toContain(doOutro.id);
     });
 
     it("a meta inexistente responde nao encontrada", async () => {

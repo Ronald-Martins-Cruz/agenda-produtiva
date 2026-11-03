@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Agenda API
-  version: 0.18.0
+  version: 0.19.0
   description: >
     Contrato HTTP da Agenda. Documenta a autenticacao, as tarefas
     (avulsas e repetidas, com hora, termino e categoria), as ocorrencias, a
@@ -1933,23 +1933,31 @@ paths:
       tags:
         - Metas
       operationId: listarMetas
-      summary: Lista as metas do usuario
+      summary: Lista as metas do usuario, com o progresso
       description: >
         Todas as metas do usuario, em andamento e encerradas, na ordem em que
-        foram criadas, cada uma com a definicao e as vigencias do valor.
+        foram criadas, cada uma com a definicao, as vigencias do valor, a
+        situacao, o periodo atual e, na semanal, o historico. O progresso se
+        calcula das tarefas a cada consulta, com o `hoje` do cliente: nada
+        dele se guarda, e concluir depois uma tarefa atrasada muda o veredito
+        da semana dela.
       security:
         - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/Hoje"
       responses:
         "200":
-          description: As metas do usuario.
+          description: As metas do usuario, com o progresso.
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Meta"
+                  $ref: "#/components/schemas/MetaComProgresso"
         "401":
           $ref: "#/components/responses/SessaoInvalida"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaMeta"
         "500":
           $ref: "#/components/responses/ErroInterno"
     post:
@@ -2001,6 +2009,41 @@ paths:
           $ref: "#/components/responses/SessaoInvalida"
         "409":
           $ref: "#/components/responses/ConflitoMeta"
+        "422":
+          $ref: "#/components/responses/EntradaInvalidaMeta"
+        "500":
+          $ref: "#/components/responses/ErroInterno"
+
+  /metas/semana:
+    get:
+      tags:
+        - Metas
+      operationId: listarMetasDaSemana
+      summary: As metas de uma semana, com o progresso nela
+      description: >
+        O painel "Metas da semana": na semana de domingo a sabado que contem
+        `data`, primeiro as semanais que valiam nela (`de` ate o sabado e
+        `ate` nulo ou a partir do domingo), com o numero e o veredito daquela
+        semana e o valor que valia nela; depois as de periodo fixo que cruzam
+        a semana, com o numero e o veredito do periodo inteiro delas, o mesmo
+        de `GET /metas`. Cada grupo na ordem de criacao. A semana sem nenhuma
+        responde a lista vazia.
+      security:
+        - SessaoCookie: []
+      parameters:
+        - $ref: "#/components/parameters/DataDaSemana"
+        - $ref: "#/components/parameters/Hoje"
+      responses:
+        "200":
+          description: As metas da semana.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MetaDaSemana"
+        "401":
+          $ref: "#/components/responses/SessaoInvalida"
         "422":
           $ref: "#/components/responses/EntradaInvalidaMeta"
         "500":
@@ -2187,6 +2230,15 @@ components:
         type: string
         format: date
       example: "2026-10-06"
+    DataDaSemana:
+      name: data
+      in: query
+      required: true
+      description: Um dia qualquer da semana pedida (de domingo a sabado).
+      schema:
+        type: string
+        format: date
+      example: "2026-11-04"
     IdAlteracao:
       name: id
       in: path
@@ -2712,7 +2764,8 @@ components:
     EntradaInvalidaMeta:
       description: >
         Entrada invalida nas rotas das metas: `hoje` ausente ou fora de
-        AAAA-MM-DD, `id` que nao e inteiro positivo, corpo que nao e objeto,
+        AAAA-MM-DD (tambem em `GET /metas`), `data` ausente ou fora de
+        AAAA-MM-DD em `GET /metas/semana`, `id` que nao e inteiro positivo, corpo que nao e objeto,
         `categoriaId` que nao e inteiro positivo nem nulo, ou que nao e uma
         categoria do usuario, `medida` ou `periodo` fora da lista, `valor` que
         nao e inteiro ou fora da faixa da medida (1 a 100, 1 a 999 ou 1 a
@@ -2759,6 +2812,16 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "categoriaId: o alvo da meta nao se edita"
+            semanaSemData:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "data: data deve ser uma data no formato AAAA-MM-DD"
+            dataInvalida:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "data: data deve ser uma data valida no formato AAAA-MM-DD"
     MetaNaoEncontrada:
       description: >
         A meta nao existe ou pertence a outro usuario (as duas situacoes
@@ -4373,6 +4436,105 @@ components:
             e a ultima com `desde` ate o domingo dela. Na fixa, uma so.
           items:
             $ref: "#/components/schemas/VigenciaMeta"
+    VereditoMeta:
+      type: string
+      enum: [atingida, nao_atingida, em_andamento, neutra, futura]
+      description: >
+        `futura` antes de o periodo comecar (`de` depois de `hoje`). Depois
+        de ele acabar (`ate` antes de `hoje`), `atingida` se o numero chegou
+        ao valor, senao `nao_atingida`. Em andamento, vezes e horas que ja
+        chegaram ao valor sao `atingida` (so sobem), e o resto
+        `em_andamento`; a produtividade fica `em_andamento` ate o fim. A
+        produtividade sem nada que conte no alvo (`numero` nulo) e `neutra`,
+        durante e depois.
+    SituacaoMeta:
+      type: string
+      enum: [em_andamento, futura, encerrada]
+      description: >
+        `encerrada`: a semanal com `ate`, ou a fixa com `ate` antes de
+        `hoje`. `futura`: a que comeca depois de `hoje` (a fixa que ainda nao
+        comecou, ou a semanal com `de` depois de `hoje`, quando o relogio do
+        cliente esta atrasado). Senao, `em_andamento`.
+    ProgressoMeta:
+      type: object
+      description: >
+        Um periodo julgado. As ocorrencias do alvo sao as da Analise (sem as
+        excluidas, na data efetiva, a que atravessa a meia-noite inteira no
+        dia do inicio, so as do periodo), na arvore atual das categorias, e
+        contam com o `hoje` do cliente.
+      required:
+        - de
+        - ate
+        - valor
+        - numero
+        - veredito
+      properties:
+        de:
+          type: string
+          format: date
+          example: "2026-11-01"
+        ate:
+          type: string
+          format: date
+          example: "2026-11-07"
+        valor:
+          type: integer
+          minimum: 1
+          description: >
+            O valor que vale no periodo (o da ultima vigencia com `desde` ate
+            `de`), na unidade da medida.
+          example: 3
+        numero:
+          type: [integer, "null"]
+          minimum: 0
+          description: >
+            Produtividade: o cumprimento em pontos do alvo, o mesmo da Analise
+            (inteiro, para baixo, de 0 a 100), ou nulo quando nada conta.
+            Vezes: quantas ocorrencias do alvo estao concluidas (tambem a
+            adiantada e a feita em menos tempo; a "Nao fiz" nao). Horas: os
+            minutos de tempo realizado das concluidas do alvo, sem teto.
+          example: 2
+        veredito:
+          $ref: "#/components/schemas/VereditoMeta"
+    MetaComProgresso:
+      description: >
+        A meta com o progresso. `periodoAtual`: na semanal em andamento, a
+        semana de `hoje`; na encerrada, a ultima semana; na que comeca depois
+        de `hoje`, a primeira; na fixa, o periodo dela. `historico`: na
+        semanal, uma entrada por semana, do domingo de `de` ate a semana
+        anterior a do `periodoAtual` (a de `hoje`, ou a do `ate` na
+        encerrada), da mais recente para a mais antiga; vazio na fixa e
+        quando o `periodoAtual` e a primeira semana (tambem na encerrada de
+        uma semana so). O `periodoAtual` e o `historico` juntos dao
+        todas as semanas da meta, sem repetir nenhuma.
+      allOf:
+        - $ref: "#/components/schemas/Meta"
+        - type: object
+          required:
+            - situacao
+            - periodoAtual
+            - historico
+          properties:
+            situacao:
+              $ref: "#/components/schemas/SituacaoMeta"
+            periodoAtual:
+              $ref: "#/components/schemas/ProgressoMeta"
+            historico:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProgressoMeta"
+    MetaDaSemana:
+      description: >
+        A meta no painel da semana: na semanal, o progresso da semana pedida;
+        na fixa, o do periodo inteiro dela.
+      allOf:
+        - $ref: "#/components/schemas/Meta"
+        - type: object
+          required:
+            - progresso
+          properties:
+            progresso:
+              $ref: "#/components/schemas/ProgressoMeta"
     CriarMeta:
       type: object
       required:

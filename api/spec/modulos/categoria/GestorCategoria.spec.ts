@@ -178,6 +178,7 @@ describe("GestorCategoria", () => {
     return new GestorMeta(
       new RepositorioMetaEmBDR(exigirPool()),
       new RepositorioCategoriaEmBDR(exigirPool()),
+      new RepositorioTarefaEmBDR(exigirPool()),
       new ValidadorMeta(),
       { agora: () => new Date(agoraDoTeste) },
     );

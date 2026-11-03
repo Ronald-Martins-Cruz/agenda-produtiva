@@ -279,3 +279,51 @@ tarefa pelo título.
 carga e na Análise em Horas. Os textos vazios dos gráficos em Horas
 ("Nenhuma tarefa com horário neste período.") não mudaram: continuam
 verdadeiros, porque só aparecem quando nenhuma tarefa tem duração.
+
+## Fase 57 — API: o progresso das metas
+
+**O `hoje` é obrigatório no `GET /metas`** (422 sem ele), porque a situação e
+o período atual dependem dele. Criar, editar e encerrar continuam
+respondendo a `Meta` sem o progresso; depois delas, a tela relê a lista.
+
+**O histórico nunca traz o período atual** (decisão do subcoordenador). O
+contrato dizia que, na semanal encerrada, o histórico vai "até `ate`", e o
+período atual dela é a última semana: a mesma semana sairia duas vezes, e a
+tela Metas (59) teria de tirar uma. Ficou uma regra só, para a em andamento
+e para a encerrada: o período atual mais o histórico dão todas as semanas,
+sem repetir nenhuma. Na encerrada, o histórico vai até a semana anterior à
+do `ate`; a encerrada de uma semana só fica com o histórico vazio. O
+`design.md` §4.5 diz isso.
+
+**A semanal com `de` depois de `hoje`** (o relógio do navegador atrasado) é
+`futura`, com a primeira semana como período atual e o histórico vazio. O
+`futura` vence os outros vereditos: o período que não começou é futuro,
+mesmo com uma adiantada que já chegou ao valor. O primeiro e o último dia do
+período estão em andamento.
+
+**O `PERIODO_MAXIMO_DIAS` é o tamanho de cada leitura, não um corte.** As
+ocorrências de todas as metas do usuário se montam juntas, nos períodos que
+se cruzam, em pedaços de até 3660 dias, e o histórico de uma semanal de mais
+de dez anos vem inteiro. O `hoje` não tem teto: um `hoje` muito adiantado
+no navegador faz ler da criação até ele (o revisor mediu ~180 ms na parte
+pura com 50 leituras de dez anos, mais a expansão no banco). Aceito, por ser
+usuário único e para o histórico não ser cortado.
+
+**Valor e número na unidade gravada:** percentual, vezes ou minutos (a meta
+de 10 h tem `valor: 600`). A tela converte.
+
+**As vezes contam por uma `SomaDoQueConta` por categoria,** ao lado da
+`SomaDaAnalise`, que dá a produtividade e as horas; o módulo `analise/` não
+mudou. O `idsDoAlvo` de `ProgressoMeta.ts` decide as categorias do alvo nas
+vezes, ao lado do `ramosDe` da Análise: hoje são iguais, e o teste de
+referência pega se divergirem. Quem mudar um muda o outro.
+
+**O `GestorMeta` recebe o `RepositorioTarefa`.** O `GestorCategoria.spec.ts`,
+que monta um `GestorMeta`, ganhou o argumento; os testes da 54 do
+`listar` passaram a mandar `hoje` e a comparar a definição com
+`objectContaining`, porque a resposta cresceu (a forma exata é conferida
+pelos testes novos).
+
+**O `design.md`** ganhou o §4.5 (a regra das metas) e mudou o §8.4 (as duas
+rotas), o §8.1 (as metas entre as regras da API) e o §10 (o teste de
+referência das metas).

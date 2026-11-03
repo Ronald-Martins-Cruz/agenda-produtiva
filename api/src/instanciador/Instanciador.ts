@@ -397,8 +397,9 @@ export class Instanciador {
     return this.validadorBacklog;
   }
 
-  // Metas (fase 54; escopo v3.2 3): o cadastro, sem desfazer. Os campos
-  // ficam junto dos metodos, num bloco so.
+  // Metas (fase 54; escopo v3.2 3): o cadastro, sem desfazer, e o progresso
+  // (fase 57), que le as tarefas pelo repositorio delas. Os campos ficam junto
+  // dos metodos, num bloco so.
   private gestorMeta?: GestorMeta;
   private repositorioMeta?: RepositorioMeta;
   private validadorMeta?: ValidadorMeta;
@@ -408,6 +409,7 @@ export class Instanciador {
       this.gestorMeta = new GestorMeta(
         this.getRepositorioMeta(),
         this.getRepositorioCategoria(),
+        this.getRepositorioTarefa(),
         this.getValidadorMeta(),
         this.getRelogio(),
       );

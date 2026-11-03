@@ -153,10 +153,74 @@ describe("MetaControlador", () => {
     it("GET /metas lista as metas do usuario com 200", async () => {
       const meta = await criarSemanal("2026-11-04");
 
-      const { status, corpo } = await chamar("GET", "/metas");
+      // Fase 57: a lista exige o hoje e traz o progresso de cada meta.
+      const { status, corpo } = await chamar("GET", "/metas?hoje=2026-11-04");
 
       expect(status).toBe(200);
-      expect(corpo).toContainEqual(meta);
+      expect(corpo).toContainEqual(
+        expect.objectContaining({
+          ...meta,
+          situacao: "em_andamento",
+          periodoAtual: expect.objectContaining({ de: "2026-11-01", ate: "2026-11-07", valor: 3 }) as unknown,
+          historico: [],
+        }),
+      );
+    });
+
+    it("GET /metas sem hoje responde 422", async () => {
+      const resultado = await chamar("GET", "/metas");
+
+      expect(resultado).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hoje: hoje deve ser uma data no formato AAAA-MM-DD"],
+        },
+      });
+    });
+
+    it("GET /metas/semana?data&hoje responde 200 com as metas da semana; sem sessao, 401; sem data, 422", async () => {
+      const { corpo: criada } = await chamar(
+        "POST",
+        "/metas?hoje=2026-11-04",
+        { categoriaId: null, medida: "vezes", periodo: "semanal", valor: 7 },
+        outroUsuario,
+      );
+
+      const resposta = await chamar(
+        "GET",
+        "/metas/semana?data=2026-11-03&hoje=2026-11-04",
+        undefined,
+        outroUsuario,
+      );
+      const antes = await chamar("GET", "/metas/semana?data=2026-10-28&hoje=2026-11-04", undefined, outroUsuario);
+      const semSessao = await chamar("GET", "/metas/semana?data=2026-11-03&hoje=2026-11-04", undefined, null);
+      const semData = await chamar("GET", "/metas/semana?hoje=2026-11-04");
+
+      expect(resposta).toEqual({
+        status: 200,
+        corpo: [
+          {
+            ...(criada as MetaHttp),
+            progresso: {
+              de: "2026-11-01",
+              ate: "2026-11-07",
+              valor: 7,
+              numero: 0,
+              veredito: "em_andamento",
+            },
+          },
+        ],
+      });
+      expect(antes).toEqual({ status: 200, corpo: [] });
+      expect(semSessao.status).toBe(401);
+      expect(semData).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["data: data deve ser uma data no formato AAAA-MM-DD"],
+        },
+      });
     });
 
     it("PATCH /metas/:id?hoje muda o valor e responde 200", async () => {

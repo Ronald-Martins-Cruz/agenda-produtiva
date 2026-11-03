@@ -427,6 +427,68 @@ na semana, 80 deles até hoje, e 50 concluídos: planejado **100**, concluído
 **50**, cumprimento **62%** (50 de 80). A tarefa de quinta entra no planejado e
 fica fora do cumprimento até chegar o dia ou ser concluída.
 
+### 4.5 As metas (v3.2)
+
+Uma meta (escopo v3.2 §3) combina um alvo (todas as tarefas, uma categoria
+com as subcategorias dela, ou uma subcategoria), uma medida (produtividade,
+vezes ou horas) e um período (toda semana, de domingo a sábado, ou um
+período fixo, `de` e `até`). O progresso é da API (fase 57): sai das
+tarefas a cada consulta, com o hoje do navegador, e nada dele se guarda.
+Por isso uma semana passada muda de veredito quando se conclui depois uma
+tarefa atrasada dela.
+
+- **As ocorrências** são as da Análise (§4.4): sem as excluídas, na data
+  efetiva, a que atravessa a meia-noite inteira no dia do início, só as do
+  período. O alvo filtra na árvore atual: mover uma subcategoria leva o
+  histórico junto.
+- **As medidas**, num período e com o hoje, pelas mesmas somas da Análise:
+  - **produtividade:** o cumprimento em pontos do alvo (§4.1, com os pontos
+    proporcionais ao tempo realizado), inteiro, para baixo, ou nada ("—")
+    quando nada conta;
+  - **vezes:** quantas ocorrências do alvo estão concluídas, também a
+    adiantada e a feita em menos tempo; duas no mesmo dia são duas, e a "Não
+    fiz" não conta;
+  - **horas:** os minutos de tempo realizado das concluídas do alvo, sem
+    teto (o concluído em horas da Análise); a sem duração não soma.
+- **O valor** de um período é o da última vigência que começou até o
+  primeiro dia dele. Na semanal, a primeira vigência é a do `de`; na fixa, há
+  uma só.
+- **O veredito** de um período, contra o valor dele:
+  - **futura**, enquanto o período não começou (`de` depois de hoje);
+  - **depois de acabar** (`até` antes de hoje), **atingida** se o número
+    chega ao valor e **não atingida** se não;
+  - **em andamento**, vezes e horas que já chegaram ao valor são
+    **atingida** (só sobem), e o resto **em andamento**; a produtividade
+    sobe e desce e fica em andamento até o fim;
+  - a produtividade sem nada que conte é **neutra**, durante e depois. Em
+    vezes e horas, zero é zero.
+- **A situação:** encerrada (a semanal com `até`, ou a fixa com o `até`
+  antes de hoje), futura (a que começa depois de hoje) ou em andamento.
+- **O período atual:** na semanal em andamento, a semana de hoje; na
+  encerrada, a última semana; na que começa depois de hoje, a primeira; na
+  fixa, o período dela.
+- **O histórico da semanal:** uma entrada por semana, do domingo do `de` até
+  a semana anterior à do período atual (a de hoje, ou a última, na
+  encerrada), da mais recente para a mais antiga, cada uma com o valor que
+  valia nela. O período atual e o histórico dão juntos todas as semanas da
+  meta, sem repetir nenhuma: a encerrada de uma semana só fica com o
+  histórico vazio.
+- **O painel "Metas da semana"** (escopo v3.2 §4.2): na semana de domingo a
+  sábado que contém o dia pedido, primeiro as semanais que valiam nela (o
+  `de` até o sábado e o `até` vazio ou a partir do domingo), com o número e
+  o veredito daquela semana e o valor que valia nela; depois as fixas que
+  cruzam a semana, com o número e o veredito do período inteiro, contados
+  até hoje, os mesmos da tela Metas. Cada grupo na ordem de criação.
+- **A montagem:** as ocorrências de todas as metas do usuário se montam de
+  uma vez, nos períodos juntos onde se cruzam, em pedaços de no máximo
+  `PERIODO_MAXIMO_DIAS`, e se repartem por semana e por período fixo. A
+  semanal com mais de dez anos traz o histórico inteiro.
+
+**Exemplo** (escopo v3.2 §3.1). "Atividade física · 3 vezes · toda semana",
+na semana de 01 a 07/11/2026: segunda, Corrida e Alongamento concluídas;
+quarta, Corrida concluída em 20 dos 40 min; sexta, Musculação "Não fiz".
+São 3 vezes: a meta está **atingida** desde quarta.
+
 ## 5. Telas
 
 Dois layouts, pela largura da janela (escopo v3 §1): de
@@ -1319,7 +1381,8 @@ de deslizar para fechar a folha (decisão 9 da v3).
 - **API:** validação, repetição (expansão e escopos), produtividade, a
   árvore das categorias (dois níveis, arquivar, excluir), a Análise (as somas
   por categoria e as fatias), o backlog (as listas, a ordem, os números do
-  topo, a situação do item, a marca da agenda e o histórico) e desfazer. É o único lugar com teste de unidade (Vitest), por regra do
+  topo, a situação do item, a marca da agenda e o histórico), as metas (as
+  medidas, as vigências do valor, o veredito e o histórico, §4.5) e desfazer. É o único lugar com teste de unidade (Vitest), por regra do
   `CLAUDE.md`, e por isso toda regra com borda difícil mora aqui.
 - **App:** mostra e pede. Não expande repetição, não calcula produtividade e
   não decide escopo, nem soma a Análise. Faz só cálculo de apresentação:
@@ -1330,7 +1393,8 @@ de deslizar para fechar a folha (decisão 9 da v3).
   reordenar não volta (§5.13).
 - **"Hoje" vem do navegador.** O app manda `hoje` (data civil local) nas
   consultas de produtividade e nas do backlog (a marca da agenda, os
-  detalhes e o "Concluir", §5.13). A API não lê o relógio para decidir regra. Ela
+  detalhes e o "Concluir", §5.13), e nas rotas das metas (criar, mudar o
+  valor e encerrar, a lista e o painel da semana, §4.5). A API não lê o relógio para decidir regra. Ela
   só o lê para carimbar instantes (`concluida_em`, `criado_em`). Nos testes
   E2E, o Playwright fixa o relógio do navegador.
 
@@ -1583,7 +1647,8 @@ repeticao: {
 | `POST /backlog/itens/:id/reagendar-atrasada?hoje` | marca "Não fiz" na ligada atrasada e cria a nova, como o agendar, numa alteração só |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
 | `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista (também `mes`, desde a v3) ou campo desconhecido é 422 |
-| `GET /metas` | as metas do usuário, em andamento e encerradas, em ordem de criação: o alvo (`categoriaId`, nulo = todas), a medida, o período, `de`, `ate` e as vigências do valor (`valores: [{ desde, valor }]`, em ordem) |
+| `GET /metas?hoje` | as metas do usuário, em andamento e encerradas, em ordem de criação: o alvo (`categoriaId`, nulo = todas), a medida, o período, `de`, `ate` e as vigências do valor (`valores: [{ desde, valor }]`, em ordem); e o progresso (§4.5, fase 57): a `situacao` (`em_andamento`, `futura` ou `encerrada`), o `periodoAtual` e, na semanal, o `historico` (vazio na fixa), cada período com `{ de, ate, valor, numero, veredito }` (`atingida`, `nao_atingida`, `em_andamento`, `neutra` ou `futura`; `numero` em percentual, nulo sem nada que conte, em vezes ou em minutos) |
+| `GET /metas/semana?data&hoje` | o painel "Metas da semana" (§4.5): as semanais que valiam na semana de domingo a sábado de `data`, com o `progresso` dela, e depois as fixas que a cruzam, com o do período inteiro; cada uma com a definição e as vigências, como em `GET /metas`, e o `progresso` (`{ de, ate, valor, numero, veredito }`) |
 | `POST /metas?hoje` | cria (`{ categoriaId, medida, periodo, valor, de?, ate? }`): a semanal começa no domingo da semana de `hoje`, sem `ate` e sem aceitar datas; a fixa exige `de` e `ate`, com no máximo `PERIODO_MAXIMO_DIAS` entre eles. O alvo é do usuário e ativo (o arquivado é 409, como na tarefa) |
 | `PATCH /metas/:id?hoje` | na semanal, só `{ valor }`, que vale desde o domingo da semana de `hoje` (as vigências de antes ficam; a encerrada não se edita); na fixa, `{ valor?, de?, ate? }`, com a vigência única desde `de`. Alvo, medida e período são 422 |
 | `POST /metas/:id/encerrar?hoje` | só a semanal em andamento: `ate` vira o sábado da semana anterior à de `hoje`, e a vigência que começaria depois dele sai; a que começou na semana de `hoje`, a fixa e a encerrada são 409 |
@@ -1677,7 +1742,9 @@ iguais, e a API é a autoridade.
 - **API:** Vitest. As regras puras (repetição, produtividade, Análise,
   `DataCivil`) têm testes de exemplo e um **teste de referência**: uma
   implementação ingênua, dia a dia, só nos testes, comparada com a real em
-  dados aleatórios com semente fixa.
+  dados aleatórios com semente fixa. O progresso das metas (§4.5, fase 57)
+  também: a lista e o painel da semana, contra semanas e medidas somadas dia a
+  dia (`spec/modulos/meta/referenciaDoProgresso.ts`).
 - **App:** Playwright E2E, com relógio fixo (`page.clock`), fuso
   `America/Sao_Paulo`, locale `pt-BR` e massa SQL em `api/sql/teste/`,
   ancorada em outubro de 2026. Quatro jornadas usam o sistema de ponta a

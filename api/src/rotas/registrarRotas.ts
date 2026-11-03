@@ -334,6 +334,11 @@ export function registrarRotas(app: Express, instanciador: Instanciador): void {
     await metaControlador.listar(req, res);
   });
 
+  // O painel "Metas da semana" da gaveta (fase 57).
+  app.get("/metas/semana", autenticador, async (req: Requisicao, res: Resposta) => {
+    await metaControlador.daSemana(req, res);
+  });
+
   app.post("/metas", autenticador, async (req: Requisicao, res: Resposta) => {
     await metaControlador.criar(req, res);
   });

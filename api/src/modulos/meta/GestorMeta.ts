@@ -1,11 +1,21 @@
 import { EntradaInvalidaException } from "../../excecoes/EntradaInvalidaException.js";
 import { NaoEncontradoException } from "../../excecoes/NaoEncontradoException.js";
 import { RegraNegocioException } from "../../excecoes/RegraNegocioException.js";
+import { type Categoria } from "../categoria/Categoria.js";
 import { type RepositorioCategoria } from "../categoria/RepositorioCategoria.js";
 import { comparar, inicioDaSemana, somarDias } from "../data-civil/DataCivil.js";
 import { type Relogio } from "../relogio/Relogio.js";
+import { percorrerContaveis } from "../tarefa/MontagemOcorrencias.js";
+import { type RepositorioTarefa } from "../tarefa/RepositorioTarefa.js";
 import { type Meta } from "./Meta.js";
 import { MetaDto } from "./MetaDto.js";
+import {
+  type MetaComProgresso,
+  type MetaDaSemana,
+  MetasDaSemana,
+  ProgressoDasMetas,
+  type SomaDasMetas,
+} from "./ProgressoMeta.js";
 import { type RepositorioMeta } from "./RepositorioMeta.js";
 import { STATUS_ENTRADA_INVALIDA, type ValidadorMeta } from "./ValidadorMeta.js";
 
@@ -30,22 +40,45 @@ function ultimoValor(meta: Meta): number {
 }
 
 /**
- * As metas do usuario (escopo v3.2 3): o cadastro, sem o progresso (fase 57).
- * Nada aqui tem desfazer nem grava no diario `alteracao` (escopo v3.2 3.5).
- * A semana vem do `hoje` do navegador; a API nao le o relogio para decidir.
+ * As metas do usuario (escopo v3.2 3): o cadastro (fase 54) e o progresso
+ * (fase 57), que se calcula das tarefas a cada consulta, pela regra pura de
+ * `ProgressoMeta.ts`. Nada aqui tem desfazer nem grava no diario `alteracao`
+ * (escopo v3.2 3.5). A semana vem do `hoje` do navegador; a API nao le o
+ * relogio para decidir.
  */
 export class GestorMeta {
   constructor(
     private readonly repositorioMeta: RepositorioMeta,
     private readonly repositorioCategoria: RepositorioCategoria,
+    private readonly repositorioTarefa: RepositorioTarefa,
     private readonly validadorMeta: ValidadorMeta,
     private readonly relogio: Relogio,
   ) {}
 
-  /** As metas do usuario, em ordem de criacao, com as vigencias do valor. */
-  async listar(usuarioId: number): Promise<MetaDto[]> {
+  /**
+   * As metas do usuario, em ordem de criacao, com as vigencias do valor, a
+   * situacao, o periodo atual e, na semanal, o historico (fase 57), julgados
+   * com o `hoje` do navegador.
+   */
+  async listar(usuarioId: number, consultaBruta: unknown): Promise<MetaComProgresso[]> {
+    const { hoje } = this.validadorMeta.comHoje(consultaBruta);
     const metas = await this.repositorioMeta.listar(usuarioId);
-    return metas.map((meta) => new MetaDto(meta));
+    const progresso = new ProgressoDasMetas(metas, hoje);
+
+    return progresso.resultado(await this.somarOcorrencias(usuarioId, progresso.soma));
+  }
+
+  /**
+   * O painel "Metas da semana" (escopo v3.2 4.2): as metas que valiam na
+   * semana que contem `data`, com o progresso dela (a fixa, o do periodo
+   * inteiro, contado ate `hoje`).
+   */
+  async daSemana(usuarioId: number, consultaBruta: unknown): Promise<MetaDaSemana[]> {
+    const { data, hoje } = this.validadorMeta.daSemana(consultaBruta);
+    const metas = await this.repositorioMeta.listar(usuarioId);
+    const semana = new MetasDaSemana(metas, data, hoje);
+
+    return semana.resultado(await this.somarOcorrencias(usuarioId, semana.soma));
   }
 
   /**
@@ -180,6 +213,28 @@ export class GestorMeta {
     await this.buscarNo(this.repositorioMeta, usuarioId, id);
 
     await this.repositorioMeta.excluir(usuarioId, id);
+  }
+
+  /**
+   * Monta as ocorrencias dos periodos que a soma pede, pelo mesmo caminho da
+   * Analise (`listarDoPeriodo` e o percurso, so o periodo exato), uma vez
+   * para todas as metas, em pedacos de no maximo `PERIODO_MAXIMO_DIAS`.
+   * Devolve a arvore atual das categorias, que da o alvo.
+   */
+  private async somarOcorrencias(usuarioId: number, soma: SomaDasMetas): Promise<Categoria[]> {
+    for (const { de, ate } of soma.intervalos()) {
+      const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
+      percorrerContaveis(dados, de, ate, {
+        uma: (dia, campos, concluida, naoFeita, minutosRealizados) => {
+          soma.somar(dia, campos, concluida, naoFeita, minutosRealizados);
+        },
+        varias: (datas, campos, concluida, naoFeita) => {
+          soma.somarVarias(datas, campos, concluida, naoFeita);
+        },
+      });
+    }
+
+    return this.repositorioCategoria.listar(usuarioId);
   }
 
   /** A meta do usuario, travada ate o fim da transacao (404 senao). */

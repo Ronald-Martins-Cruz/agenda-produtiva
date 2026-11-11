@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { arrastar } from "./suporte/arrastar";
 import { AvisoDesfazer } from "./suporte/AvisoDesfazer";
@@ -9,13 +9,16 @@ import { PopoverCriacao } from "./suporte/PopoverCriacao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
 import { segurarResposta } from "./suporte/rede";
-import { fixarRelogio } from "./suporte/relogio";
+import { fixarRelogio, QUARTA_10H, TERCA_14H30 } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // A massa (api/sql/teste/010 e 020) e "hoje" = terça, 06/10/2026, 10:00:
 // - D (id 4): avulsa, ter 06/10 às 14:00, peso 2, pendente; C (id 3): ter
-//   06/10 sem hora, peso 8, concluída. A semana de 04 a 10/10 tem 18 de 23
-//   pontos (78%);
+//   06/10 sem hora, peso 8, concluída. Conta só o que já terminou (design
+//   §4.1): para a produtividade mudar com elas, os cenários da D andam o
+//   relógio até as 14:30 de terça (a semana tem 5 de 10 pontos, 50%; sem a
+//   D, 5 de 8, 62%; com ela concluída, 7 de 10, 70%), e o da C, até a quarta
+//   (13 de 18, 72%; com ela desmarcada, 5 de 18, 27%);
 // - Caminhada (id 20): série diária de 30/09 a 03/10, 07:00, peso 3; a de
 //   02/10 está concluída e a de 30/09 foi movida para 02/10.
 // Cada cenário começa da massa, e o arquivo a devolve no fim.
@@ -31,6 +34,12 @@ function minutos(hora: number, minuto = 0): number {
   return hora * 60 + minuto;
 }
 
+/** Entra na semana de 04 a 10/10 com o relógio em `quando`. */
+async function entrarNaSemanaEm(page: Page, quando: Date): Promise<void> {
+  await page.clock.pauseAt(quando);
+  await entrar(page, "/semana/2026/10/6");
+}
+
 test.beforeEach(async ({ page }) => {
   await restaurarMassa();
   await fixarRelogio(page);
@@ -44,7 +53,7 @@ test.describe("as quatro ações", () => {
   test("excluir: o aviso diz \"Tarefa excluída\" e Desfazer devolve a tarefa e a produtividade", async ({
     page,
   }) => {
-    await entrar(page, "/semana/2026/10/6");
+    await entrarNaSemanaEm(page, TERCA_14H30);
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
     const avisos = new AvisoDesfazer(page);
@@ -55,19 +64,19 @@ test.describe("as quatro ações", () => {
 
     await expect(avisos.aviso).toContainText("Tarefa excluída");
     await expect(d).toHaveCount(0);
-    await expect(produtividade.indicador).toHaveText("85%");
+    await expect(produtividade.indicador).toHaveText("62%");
 
     await avisos.desfazer.click();
 
     await expect(avisos.aviso).toHaveCount(0);
     await expect(d).toHaveAccessibleName("D, 14:00");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
   });
 
   test("concluir: o aviso diz \"Tarefa concluída\" e Desfazer a deixa pendente", async ({
     page,
   }) => {
-    await entrar(page, "/semana/2026/10/6");
+    await entrarNaSemanaEm(page, TERCA_14H30);
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
     const avisos = new AvisoDesfazer(page);
@@ -78,19 +87,19 @@ test.describe("as quatro ações", () => {
 
     await expect(avisos.aviso).toContainText("Tarefa concluída");
     await expect(d).toHaveAccessibleName("D, 14:00, concluída");
-    await expect(produtividade.indicador).toHaveText("86%");
+    await expect(produtividade.indicador).toHaveText("70%");
 
     await avisos.desfazer.click();
 
     await expect(avisos.aviso).toHaveCount(0);
     await expect(d).toHaveAccessibleName("D, 14:00");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
   });
 
   test("desmarcar: o aviso diz \"Tarefa marcada como não concluída\" e Desfazer a conclui de novo", async ({
     page,
   }) => {
-    await entrar(page, "/semana/2026/10/6");
+    await entrarNaSemanaEm(page, QUARTA_10H);
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
     const avisos = new AvisoDesfazer(page);
@@ -102,19 +111,19 @@ test.describe("as quatro ações", () => {
 
     await expect(avisos.aviso).toContainText("Tarefa marcada como não concluída");
     await expect(c).toHaveAccessibleName("C");
-    await expect(produtividade.indicador).toHaveText("43%");
+    await expect(produtividade.indicador).toHaveText("27%");
 
     await avisos.desfazer.click();
 
     await expect(avisos.aviso).toHaveCount(0);
     await expect(c).toHaveAccessibleName("C, concluída");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("72%");
   });
 
   test("mover: o aviso diz \"Tarefa movida\" e Desfazer devolve a tarefa ao dia e à hora", async ({
     page,
   }) => {
-    await entrar(page, "/semana/2026/10/6");
+    await entrarNaSemanaEm(page, TERCA_14H30);
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
     const avisos = new AvisoDesfazer(page);
@@ -127,15 +136,15 @@ test.describe("as quatro ações", () => {
 
     await expect(avisos.aviso).toContainText("Tarefa movida");
     await expect(grade.tarefa(grade.coluna(QUI_08), "D")).toHaveAccessibleName("D, 16:30");
-    // Futura e pendente, D sai da conta: 18 de 21 pontos.
-    await expect(produtividade.indicador).toHaveText("85%");
+    // Na quinta, ainda não terminou: D sai da conta, 5 de 8 pontos.
+    await expect(produtividade.indicador).toHaveText("62%");
 
     await avisos.desfazer.click();
 
     await expect(avisos.aviso).toHaveCount(0);
     await expect(grade.tarefa(grade.coluna(TER_06), "D")).toHaveAccessibleName("D, 14:00");
     await expect(grade.tarefa(grade.coluna(QUI_08), "D")).toHaveCount(0);
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
   });
 });
 

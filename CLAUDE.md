@@ -12,8 +12,8 @@ comportamento, restrita a **tarefas**. A diferenca e o **calculo de
 produtividade**, sempre exposto na tela. Cada tarefa tem um peso (1 a 10). A
 produtividade de um periodo e uma media ponderada: a soma dos pesos das tarefas
 concluidas dividida pela soma dos pesos de todas as tarefas do periodo. Contam
-as tarefas ate hoje e as futuras ja concluidas ou marcadas "Nao fiz". O
-periodo e o da visao exibida (Dia ou Semana) ou, na Analise, a Semana,
+so as tarefas que ja terminaram, em qualquer estado: a com hora no termino, a
+sem hora no fim do dia dela. O periodo e o da visao exibida (Dia ou Semana) ou, na Analise, a Semana,
 o Mes, o Ano ou um periodo personalizado escolhido pelo usuario.
 
 Cada tarefa fica numa **categoria** ou subcategoria (dois niveis,

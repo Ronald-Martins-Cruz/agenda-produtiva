@@ -5,6 +5,7 @@ import {
 } from "../categoria/Categoria.js";
 import { type DataCivil } from "../data-civil/DataCivil.js";
 import {
+  type Agora,
   emPontos,
   percentual,
   pontosEmMilesimos,
@@ -19,8 +20,8 @@ import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
 /**
  * A Analise por categoria (design 4.4), pura: recebe as ocorrencias ja
  * montadas (as excluidas fora, a movida na data nova, so as do periodo exato,
- * sem a vespera) e a arvore atual das categorias, com o "hoje" do navegador
- * por parametro. Nenhuma leitura de relogio.
+ * sem a vespera) e a arvore atual das categorias, com o "agora" do navegador
+ * (o dia e a hora) por parametro. Nenhuma leitura de relogio.
  *
  * O que conta e a regra da produtividade (design 4.1), pela mesma soma
  * (`SomaDoQueConta`): nada aqui decide de novo o que conta. Os pontos se
@@ -37,7 +38,6 @@ export type OcorrenciaDaAnalise = Pick<
   | "horaFim"
   | "duracaoMinutos"
   | "concluida"
-  | "naoFeita"
   | "minutosRealizados"
 >;
 
@@ -90,17 +90,11 @@ export function analisar(
   categorias: readonly Categoria[],
   de: DataCivil,
   ate: DataCivil,
-  hoje: DataCivil,
+  agora: Agora,
 ): Analise {
-  const soma = new SomaDaAnalise(de, ate, hoje);
+  const soma = new SomaDaAnalise(de, ate, agora);
   for (const ocorrencia of ocorrencias) {
-    soma.somar(
-      ocorrencia.data,
-      ocorrencia,
-      ocorrencia.concluida,
-      ocorrencia.naoFeita,
-      ocorrencia.minutosRealizados,
-    );
+    soma.somar(ocorrencia.data, ocorrencia, ocorrencia.concluida, ocorrencia.minutosRealizados);
   }
   return soma.resultado(categorias);
 }
@@ -145,27 +139,21 @@ export class SomaDaAnalise {
   constructor(
     private readonly de: DataCivil,
     private readonly ate: DataCivil,
-    private readonly hoje: DataCivil,
+    private readonly agora: Agora,
   ) {}
 
   somar(
     data: DataCivil,
     campos: CamposContaveis,
     concluida: boolean,
-    naoFeita: boolean,
     minutosRealizados: number | null,
   ): void {
-    this.daCategoria(campos.categoriaId).somar(data, campos, concluida, naoFeita, minutosRealizados);
+    this.daCategoria(campos.categoriaId).somar(data, campos, concluida, minutosRealizados);
   }
 
   /** Como `somar` em cada uma; as `datas` vem em ordem crescente. */
-  somarVarias(
-    datas: readonly DataCivil[],
-    campos: CamposContaveis,
-    concluida: boolean,
-    naoFeita: boolean,
-  ): void {
-    this.daCategoria(campos.categoriaId).somarVarias(datas, campos, concluida, naoFeita);
+  somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
+    this.daCategoria(campos.categoriaId).somarVarias(datas, campos, concluida);
   }
 
   resultado(categorias: readonly Categoria[]): Analise {
@@ -206,7 +194,7 @@ export class SomaDaAnalise {
   private daCategoria(categoriaId: number): SomaDaCategoria {
     let soma = this.porCategoria.get(categoriaId);
     if (soma === undefined) {
-      soma = new SomaDaCategoria(this.de, this.ate, this.hoje);
+      soma = new SomaDaCategoria(this.de, this.ate, this.agora);
       this.porCategoria.set(categoriaId, soma);
     }
     return soma;
@@ -230,13 +218,13 @@ const UMA_OCORRENCIA: Valor = { inteiro: 1, feito: 1 };
 class SomaDaCategoria {
   private readonly pontos: SomaDeUmaGrandeza;
   private readonly minutos: SomaDeUmaGrandeza;
-  /** Com o hoje no fim do periodo, tudo conta: a contagem e de todas do periodo. */
+  /** Sem o agora, tudo conta: a contagem e de todas do periodo. */
   private readonly diaInteiro: SomaDoQueConta;
 
-  constructor(de: DataCivil, ate: DataCivil, hoje: DataCivil) {
-    this.pontos = new SomaDeUmaGrandeza(de, ate, hoje);
-    this.minutos = new SomaDeUmaGrandeza(de, ate, hoje);
-    this.diaInteiro = new SomaDoQueConta(de, ate, ate);
+  constructor(de: DataCivil, ate: DataCivil, agora: Agora) {
+    this.pontos = new SomaDeUmaGrandeza(de, ate, agora);
+    this.minutos = new SomaDeUmaGrandeza(de, ate, agora);
+    this.diaInteiro = new SomaDoQueConta(de, ate, null);
   }
 
   /** Com o tempo realizado (fase 55): os pontos proporcionais e os minutos feitos. */
@@ -244,31 +232,25 @@ class SomaDaCategoria {
     data: DataCivil,
     campos: CamposContaveis,
     concluida: boolean,
-    naoFeita: boolean,
     minutosRealizados: number | null,
   ): void {
     const tempo = tempoDe(campos, minutosRealizados);
-    this.pontos.somar(data, pontosEmMilesimos(campos.peso, tempo), concluida, naoFeita);
+    this.pontos.somar(data, campos, pontosEmMilesimos(campos.peso, tempo), concluida);
     if (tempo.planejado === null) {
-      this.diaInteiro.somar(data, UMA_OCORRENCIA, concluida, naoFeita);
+      this.diaInteiro.somar(data, campos, UMA_OCORRENCIA, concluida);
     } else {
-      this.minutos.somar(data, minutosFeitos(tempo.planejado, tempo.realizado), concluida, naoFeita);
+      this.minutos.somar(data, campos, minutosFeitos(tempo.planejado, tempo.realizado), concluida);
     }
   }
 
-  somarVarias(
-    datas: readonly DataCivil[],
-    campos: CamposContaveis,
-    concluida: boolean,
-    naoFeita: boolean,
-  ): void {
+  somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
     // As de uma serie sem linha nao tem tempo informado: o planejado.
     const tempo = tempoDe(campos, null);
-    this.pontos.somarVarias(datas, pontosEmMilesimos(campos.peso, tempo), concluida, naoFeita);
+    this.pontos.somarVarias(datas, campos, pontosEmMilesimos(campos.peso, tempo), concluida);
     if (tempo.planejado === null) {
-      this.diaInteiro.somarVarias(datas, UMA_OCORRENCIA, concluida, naoFeita);
+      this.diaInteiro.somarVarias(datas, campos, UMA_OCORRENCIA, concluida);
     } else {
-      this.minutos.somarVarias(datas, minutosFeitos(tempo.planejado, null), concluida, naoFeita);
+      this.minutos.somarVarias(datas, campos, minutosFeitos(tempo.planejado, null), concluida);
     }
   }
 
@@ -283,36 +265,36 @@ class SomaDaCategoria {
 
 /**
  * Os tres numeros de uma grandeza pela soma da produtividade, sem outra copia
- * do que conta: com o hoje do navegador, ela da o concluido e o que conta;
- * com o hoje no fim do periodo, tudo o que esta nele conta, e o total e o
+ * do que conta: com o agora do navegador, ela da o concluido e o que conta (o
+ * que ja terminou); sem ele, tudo o que esta no periodo conta, e o total e o
  * planejado (inclusive as futuras pendentes).
  */
 class SomaDeUmaGrandeza {
-  private readonly ateHoje: SomaDoQueConta;
+  private readonly terminadas: SomaDoQueConta;
   private readonly todas: SomaDoQueConta;
 
-  constructor(de: DataCivil, ate: DataCivil, hoje: DataCivil) {
-    this.ateHoje = new SomaDoQueConta(de, ate, hoje);
-    this.todas = new SomaDoQueConta(de, ate, ate);
+  constructor(de: DataCivil, ate: DataCivil, agora: Agora) {
+    this.terminadas = new SomaDoQueConta(de, ate, agora);
+    this.todas = new SomaDoQueConta(de, ate, null);
   }
 
-  somar(data: DataCivil, valor: Valor, concluida: boolean, naoFeita: boolean): void {
-    this.ateHoje.somar(data, valor, concluida, naoFeita);
-    this.todas.somar(data, valor, concluida, naoFeita);
+  somar(data: DataCivil, campos: CamposContaveis, valor: Valor, concluida: boolean): void {
+    this.terminadas.somar(data, campos, valor, concluida);
+    this.todas.somar(data, campos, valor, concluida);
   }
 
   somarVarias(
     datas: readonly DataCivil[],
+    campos: CamposContaveis,
     valor: Valor,
     concluida: boolean,
-    naoFeita: boolean,
   ): void {
-    this.ateHoje.somarVarias(datas, valor, concluida, naoFeita);
-    this.todas.somarVarias(datas, valor, concluida, naoFeita);
+    this.terminadas.somarVarias(datas, campos, valor, concluida);
+    this.todas.somarVarias(datas, campos, valor, concluida);
   }
 
   somas(): Somas {
-    const { concluido, contam } = this.ateHoje.total();
+    const { concluido, contam } = this.terminadas.total();
     return { planejado: this.todas.total().contam, concluido, contam };
   }
 }

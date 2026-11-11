@@ -8,7 +8,8 @@ Produtividade), que começa aberta e recolhe sozinha. Os números e os vereditos
 ## Interface pública (`@/features/metas-da-semana`)
 
 - `<PainelMetasDaSemana data hoje />`: as metas da semana que contém `data` (a da visão; no Dia, a semana do
-  dia), julgadas com o `hoje` do navegador. Precisa do `ProvedorOcorrencias` acima (lê a `versao` dele e
+  dia), julgadas com o `hoje` do navegador e contadas com o que já terminou na hora do relógio da tela
+  (`useAgora`). Precisa do `ProvedorOcorrencias` acima (lê a `versao` dele e
   pede de novo a cada `recarregar`: criar, concluir, corrigir o tempo, editar, mover, excluir, desfazer) e das
   categorias da sessão (`useCategorias`: o nome e a cor do alvo, pelo `categoriaId`).
 
@@ -32,6 +33,6 @@ escreve o mesmo progresso; a fase 61 pode juntar as duas formatações.
 
 A chave é o domingo da semana e o `hoje`: trocar de semana (ou virar o dia) descarta as metas anteriores na
 hora, e nada de outra semana aparece, nem na falha; andar de um dia para outro na mesma semana não pede de
-novo. A `versao` das ocorrências pede de novo pela mesma chave, e as metas de antes ficam até as novas
-chegarem. Enquanto nada chegou, a seção fica vazia; sem metas, "Nenhuma meta nesta semana."; na falha, "Não
+novo. A `versao` das ocorrências e o minuto do relógio pedem de novo pela mesma chave, e as metas de antes
+ficam até as novas chegarem. Enquanto nada chegou, a seção fica vazia; sem metas, "Nenhuma meta nesta semana."; na falha, "Não
 foi possível carregar as metas.".

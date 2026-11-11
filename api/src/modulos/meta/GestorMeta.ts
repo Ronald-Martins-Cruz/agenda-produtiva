@@ -58,12 +58,12 @@ export class GestorMeta {
   /**
    * As metas do usuario, em ordem de criacao, com as vigencias do valor, a
    * situacao, o periodo atual e, na semanal, o historico (fase 57), julgados
-   * com o `hoje` do navegador.
+   * com o `hoje` do navegador e contados com o que ja terminou na `hora`.
    */
   async listar(usuarioId: number, consultaBruta: unknown): Promise<MetaComProgresso[]> {
-    const { hoje } = this.validadorMeta.comHoje(consultaBruta);
+    const agora = this.validadorMeta.comAgora(consultaBruta);
     const metas = await this.repositorioMeta.listar(usuarioId);
-    const progresso = new ProgressoDasMetas(metas, hoje);
+    const progresso = new ProgressoDasMetas(metas, agora);
 
     return progresso.resultado(await this.somarOcorrencias(usuarioId, progresso.soma));
   }
@@ -71,12 +71,12 @@ export class GestorMeta {
   /**
    * O painel "Metas da semana" (escopo v3.2 4.2): as metas que valiam na
    * semana que contem `data`, com o progresso dela (a fixa, o do periodo
-   * inteiro, contado ate `hoje`).
+   * inteiro, contado com o que ja terminou em `hoje` e `hora`).
    */
   async daSemana(usuarioId: number, consultaBruta: unknown): Promise<MetaDaSemana[]> {
-    const { data, hoje } = this.validadorMeta.daSemana(consultaBruta);
+    const { data, hoje, hora } = this.validadorMeta.daSemana(consultaBruta);
     const metas = await this.repositorioMeta.listar(usuarioId);
-    const semana = new MetasDaSemana(metas, data, hoje);
+    const semana = new MetasDaSemana(metas, data, { hoje, hora });
 
     return semana.resultado(await this.somarOcorrencias(usuarioId, semana.soma));
   }
@@ -225,11 +225,11 @@ export class GestorMeta {
     for (const { de, ate } of soma.intervalos()) {
       const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
       percorrerContaveis(dados, de, ate, {
-        uma: (dia, campos, concluida, naoFeita, minutosRealizados) => {
-          soma.somar(dia, campos, concluida, naoFeita, minutosRealizados);
+        uma: (dia, campos, concluida, minutosRealizados) => {
+          soma.somar(dia, campos, concluida, minutosRealizados);
         },
-        varias: (datas, campos, concluida, naoFeita) => {
-          soma.somarVarias(datas, campos, concluida, naoFeita);
+        varias: (datas, campos, concluida) => {
+          soma.somarVarias(datas, campos, concluida);
         },
       });
     }

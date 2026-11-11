@@ -34,7 +34,8 @@ import { segurarEArrastar } from "./suporte/toque";
 //    um livro" em Lazer (peso 5);
 // 2. arrasta "Ler um livro" para o topo de Lazer e "Visitar o museu" para Casa
 //    (a tarefa dele, depois, é de Casa);
-// 3. agenda "Visitar o museu" para hoje, 14:00 – 15:00;
+// 3. agenda "Visitar o museu" para hoje, 08:00 – 09:00 (já passou: a
+//    produtividade conta só o que já terminou, design §4.1);
 // 4. no Dia de hoje, a tarefa diz que veio do backlog;
 // 5. conclui a tarefa na agenda: o item vai para os concluídos;
 // 6. desfaz pelo aviso, já no Backlog: o item volta ao quadro, e a tarefa, a
@@ -42,7 +43,8 @@ import { segurarEArrastar } from "./suporte/toque";
 // 7. na quarta, a tarefa de terça está atrasada: "Não fiz e agendar de novo"
 //    para sex, 09/10, 18:00 – 19:00;
 // 8. "Concluir" direto em "Consertar a torneira" cria a tarefa concluída hoje,
-//    que conta, e o Desfazer, na agenda, a apaga;
+//    sem hora, que entra na carga do dia (e só conta na produtividade quando
+//    o dia acaba), e o Desfazer, na agenda, a apaga;
 // 9. exclui "Visitar o museu" e desfaz: ele volta no lugar, com o histórico.
 //
 // No celular (o Pixel 7), o mesmo caminho, mais curto e pelo toque: criar,
@@ -174,9 +176,9 @@ async function passo3Agendar(j: Jornada): Promise<void> {
   // O formulário abre em hoje, no dia inteiro.
   await expect(j.detalhes.data).toHaveValue("2026-10-06");
   await expect(j.detalhes.diaInteiro).toBeChecked();
-  await j.detalhes.agendarPara("2026-10-06", { inicio: "14:00", termino: "15:00" });
+  await j.detalhes.agendarPara("2026-10-06", { inicio: "08:00", termino: "09:00" });
 
-  await expect(museu.marca).toHaveText("ter, 06/10 · 14:00");
+  await expect(museu.marca).toHaveText("ter, 06/10 · 08:00");
   // O item continua no quadro, no mesmo lugar.
   expect(await j.casa.titulos()).toEqual(["Consertar a torneira", "Visitar o museu"]);
 }
@@ -191,6 +193,7 @@ async function passo4NaAgenda(j: Jornada): Promise<Locator> {
 
   const tarefa = j.grade.tarefa(j.grade.coluna(TER_06), "Visitar o museu");
   await expect(j.grade.iconePendente(tarefa)).toBeVisible();
+  // A visita (08:00 – 09:00) já terminou: conta, pendente, como qualquer tarefa.
   await j.conferirIndicador("0%", "0 de 3 pontos");
   await tarefa.click();
   await expect(j.popover.titulo).toHaveText("Visitar o museu");
@@ -221,7 +224,7 @@ async function passo6Desfazer(j: Jornada, tarefa: Locator): Promise<void> {
   await expect(j.aviso.aviso).toHaveCount(0);
   await expect(j.casa.concluidos).toHaveText("Concluídos (0)");
   expect(await j.casa.titulos()).toEqual(["Consertar a torneira", "Visitar o museu"]);
-  await expect(j.casa.cartao("Visitar o museu").marca).toHaveText("ter, 06/10 · 14:00");
+  await expect(j.casa.cartao("Visitar o museu").marca).toHaveText("ter, 06/10 · 08:00");
 
   // Na agenda, a tarefa voltou a pendente.
   await j.irPelaGaveta("Agenda");
@@ -236,7 +239,7 @@ async function passo7Atrasada(j: Jornada): Promise<void> {
   const museu = j.casa.cartao("Visitar o museu");
   await expect(museu.marca).toHaveText("Atrasado desde ter, 06/10");
 
-  await j.conferirHistorico(j.casa, "Visitar o museu", ["ter, 06/10 · 14:00 às 15:00 · atrasado"]);
+  await j.conferirHistorico(j.casa, "Visitar o museu", ["ter, 06/10 · 08:00 às 09:00 · atrasado"]);
   await expect(j.detalhes.agendar).toBeDisabled();
   await j.detalhes.naoFizEAgendar.click();
   await expect(j.detalhes.formulario).toHaveAccessibleName("Não fiz e agendar de novo");
@@ -245,7 +248,7 @@ async function passo7Atrasada(j: Jornada): Promise<void> {
   await expect(museu.marca).toHaveText("sex, 09/10 · 18:00");
   await j.conferirHistorico(j.casa, "Visitar o museu", [
     "sex, 09/10 · 18:00 às 19:00 · agendado",
-    "ter, 06/10 · 14:00 às 15:00 · Não fiz",
+    "ter, 06/10 · 08:00 às 09:00 · Não fiz",
   ]);
   await expect(j.detalhes.naoFizEAgendar).toHaveCount(0);
   await j.fecharDetalhes();
@@ -259,18 +262,25 @@ async function passo8ConcluirDireto(j: Jornada): Promise<void> {
   await expect(j.casa.concluidos).toHaveText("Concluídos (1)");
   await expect(j.casa.resumo).toHaveText("1 item · 3 pts");
 
-  // Na agenda, a tarefa concluída hoje, sem hora, e ela conta: na semana, a
-  // "Não fiz" de terça (3) e ela (8); a de sexta ainda não conta.
+  // Na agenda, a tarefa concluída hoje, sem hora: ela entra na carga de hoje
+  // (8 pontos, sem horas), mas só conta na produtividade quando o dia
+  // acabar. Na semana, conta só a "Não fiz" de terça (3); a de sexta ainda
+  // não terminou.
   await j.irPelaGaveta("Agenda");
   await j.backlog.casca.esperarCaminho("/semana/2026/10/7");
   const torneira = j.grade.tarefa(j.grade.diaInteiro(QUA_07), "Consertar a torneira");
+  const cargaDeHoje = j.produtividade.planejadoDoDia(
+    j.backlog.casca.areaPrincipal.coluna(QUA_07),
+  );
   await expect(j.grade.iconeConcluida(torneira)).toBeVisible();
-  await j.conferirIndicador("72%", "8 de 11 pontos");
+  await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 8 pts");
+  await j.conferirIndicador("0%", "0 de 3 pontos");
 
   await expect(j.aviso.aviso).toContainText("Item concluído");
   await j.aviso.desfazer.click();
   await expect(j.aviso.aviso).toHaveCount(0);
   await expect(torneira).toHaveCount(0);
+  await expect(cargaDeHoje).toHaveCount(0);
   await j.conferirIndicador("0%", "0 de 3 pontos");
 
   await j.irPelaGaveta("Backlog");
@@ -296,7 +306,7 @@ async function passo9Excluir(j: Jornada): Promise<void> {
   // Voltou com o histórico: as tarefas se religaram ao item.
   await j.conferirHistorico(j.casa, "Visitar o museu", [
     "sex, 09/10 · 18:00 às 19:00 · agendado",
-    "ter, 06/10 · 14:00 às 15:00 · Não fiz",
+    "ter, 06/10 · 08:00 às 09:00 · Não fiz",
   ]);
   await j.fecharDetalhes();
 }

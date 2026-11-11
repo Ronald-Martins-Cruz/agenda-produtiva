@@ -93,9 +93,9 @@ function baseDaColuna(coluna: Coluna, doPeriodo: string): string {
     case "planejado":
       return `Todas as tarefas ${doPeriodo}, inclusive as futuras.`;
     case "concluido":
-      return `As tarefas concluídas ${doPeriodo}, inclusive as adiantadas.`;
+      return `As tarefas concluídas ${doPeriodo} que já terminaram.`;
     case "cumprimento":
-      return "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'.";
+      return "O concluído sobre o que conta: só as tarefas que já terminaram, em qualquer estado.";
   }
 }
 

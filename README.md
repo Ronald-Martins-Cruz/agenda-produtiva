@@ -397,9 +397,12 @@ Cada tarefa vale **pontos**: o peso dela, de 1 a 10 (5 se você não mudar). A
 produtividade de um período é **quantos pontos você concluiu, dividido pelos
 pontos que contam** no período.
 
-- **Contam** as tarefas de hoje para trás, concluídas ou não, e as futuras que
-  você **já concluiu**. Uma tarefa futura ainda pendente não conta: ela não
-  derruba a sua produtividade antes do dia dela.
+- **Contam** só as tarefas que **já terminaram**, concluídas ou não: a com
+  horário quando passa a hora do término (a das 14:00 às 14:30 conta a partir
+  das 14:30), e a sem horário quando o dia dela acaba. Uma tarefa que ainda
+  não terminou não derruba a sua produtividade, e também não a sobe: concluir
+  cedo só aparece no % quando o término chega. A tela atualiza sozinha, em até
+  um minuto.
 - Uma tarefa atrasada que você conclui depois conta normalmente no dia dela.
   Por isso a produtividade de uma semana passada sobe quando você limpa as
   pendências dela.
@@ -407,7 +410,7 @@ pontos que contam** no período.
   planejada para 5 h e feita em 4 h, vale 4 pontos. Feita em mais tempo, vale
   o peso, sem passar dele. Os pontos aparecem com uma casa, para baixo ("17,6
   de 23 pontos"), e o % continua inteiro.
-- Uma tarefa marcada "Não fiz" conta como não concluída, também a futura.
+- Uma tarefa marcada "Não fiz" conta como não concluída, quando termina.
 - O período é o da visão: o dia ou a semana (de domingo a sábado). Para o
   mês (do dia 1 ao último), o ano ou qualquer outro período (de / até, no
   **Personalizado**), use a Análise.
@@ -417,19 +420,20 @@ pontos que contam** no período.
   gaveta (com os pontos: "18 de 23 pontos") e, discreto, em cada dia das
   grades até hoje.
 
-**Exemplo.** Semana de 04 a 10/10/2026, hoje é terça, 06/10:
+**Exemplo.** Semana de 04 a 10/10/2026, terça, 06/10, às 10:00:
 
 | Dia | Tarefa | Peso | Situação | Conta? |
 |---|---|---|---|---|
 | dom 04 | A | 5 | concluída | sim |
 | seg 05 | B | 3 | pendente (atrasada) | sim |
-| ter 06 | C | 8 | concluída | sim |
-| ter 06 | D | 2 | pendente | sim |
-| qua 07 | E | 5 | concluída (adiantada) | sim |
+| ter 06 | C | 8 | concluída, sem horário | não (o dia não acabou) |
+| ter 06 | D | 2 | pendente, 14:00–14:30 | não (termina às 14:30) |
+| qua 07 | E | 5 | concluída (adiantada) | não |
 | qui 08 | F | 10 | pendente | não (futura) |
 
-Concluídas 5 + 8 + 5 = 18 pontos; contam 5 + 3 + 8 + 2 + 5 = 23 pontos;
-18 ÷ 23 = 78,26%, e a tela mostra **78%**.
+Concluídos 5 pontos; contam 5 + 3 = 8 pontos; 5 ÷ 8 = 62,5%, e a tela mostra
+**62%**. Às 14:30, a D passa a contar (5 de 10, **50%**); na quarta, a C
+(13 de 18, **72%**); na quinta, a E (18 de 23, **78%**).
 
 ## O que fica de fora
 

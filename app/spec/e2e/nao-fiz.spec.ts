@@ -16,18 +16,22 @@ import { PaginaCategorias, type CorDaPaleta } from "./suporte/PaginaCategorias";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
 import { segurarResposta } from "./suporte/rede";
-import { fixarRelogio } from "./suporte/relogio";
+import { andarAte, fixarRelogio, QUARTA_10H } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // O "Não fiz" na tela (fase 34; escopo v2.1 §1). A API já o grava (fase 33).
 // A massa (api/sql/teste/007 a 040) e "hoje" = terça, 06/10/2026, 10:00. As
 // tarefas que estes cenários usam, todas do usuário ativo:
-// - o exemplo do design §4.1, semana de 04 a 10/10, 18 de 23 pontos (78%):
+// - o exemplo do design §4.1, semana de 04 a 10/10, 5 de 8 pontos (62%) às
+//   10:00 de terça (conta só o que já terminou, em qualquer estado, design
+//   §4.1):
 //   B (seg 05, sem hora, peso 3, pendente, atrasada; Saúde › Atividade
 //   física, verde), C (ter 06, sem hora, peso 8, concluída; FAR ›
 //   Habilidades sociais, rosa), D (ter 06, 14:00 – 14:30, peso 2, pendente;
 //   FAR › Habilidades sociais, rosa) e F (qui 08, sem hora, peso 10,
-//   pendente, futura; FAR › Aparência, rosa). O dia 06/10 tem 8 de 10 (80%);
+//   pendente, futura; FAR › Aparência, rosa). Os cenários do % que mexem na
+//   C e na D andam o relógio até a quarta, 10:00, quando as duas já
+//   terminaram: o dia 06/10 tem 8 de 10 (80%), e a semana, 13 de 18 (72%);
 // - seg 12/10: Zeta (sem hora; FAR › Aparência, rosa) e Água nas plantas
 //   (08:00, série de seg, qua e sex de 12 a 30/10; Saúde direto, verde), entre
 //   as seis do dia;
@@ -38,6 +42,8 @@ const SEG_05 = "segunda-feira, 5 de outubro de 2026";
 const TER_06 = "terça-feira, 6 de outubro de 2026";
 const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
+/** Sexta, 09/10, 00:00: a F (quinta, sem hora) acabou de terminar. */
+const SEXTA_0H = new Date("2026-10-09T00:00:00-03:00");
 const SEG_12 = "segunda-feira, 12 de outubro de 2026";
 const QUA_14 = "quarta-feira, 14 de outubro de 2026";
 const SEX_16 = "sexta-feira, 16 de outubro de 2026";
@@ -372,24 +378,30 @@ test.describe("os detalhes", () => {
 });
 
 test.describe("a produtividade", () => {
-  test("a futura F marcada \"Não fiz\" passa a contar e leva a semana de 78% a 54%; a B, atrasada, já contava", async ({
+  test("a futura F marcada \"Não fiz\" só passa a contar quando termina, e na sexta leva a semana a 54%; a B, atrasada, já contava", async ({
     page,
   }) => {
     await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("62%");
 
     const b = grade.tarefa(grade.diaInteiro(SEG_05), "B");
     await marcarNaoFiz(page, b);
     await expect(b).toHaveAccessibleName("B, não feita");
-    await expect(produtividade.indicador).toHaveText("78%");
-    await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
+    await expect(produtividade.indicador).toHaveText("62%");
+    await expect(produtividade.pontosDoPainel).toHaveText("5 de 8 pontos");
 
+    // A F é de quinta: fechada antes, continua fora até o fim do dia dela.
     const f = grade.tarefa(grade.diaInteiro(QUI_08), "F");
     await marcarNaoFiz(page, f);
     await expect(f).toHaveAccessibleName("F, não feita");
-    // 18 de 33 pontos: 54,5%, arredondado para baixo (design §4.1).
+    await expect(produtividade.indicador).toHaveText("62%");
+    await expect(produtividade.pontosDoPainel).toHaveText("5 de 8 pontos");
+
+    // Na sexta, a semana inteira até a F já terminou: 18 de 33 pontos,
+    // 54,5%, arredondado para baixo (design §4.1).
+    await andarAte(page, SEXTA_0H);
     await expect(produtividade.indicador).toHaveText("54%");
     await expect(produtividade.percentualDoPainel).toHaveText("54%");
     await expect(produtividade.pontosDoPainel).toHaveText("18 de 33 pontos");
@@ -398,8 +410,9 @@ test.describe("a produtividade", () => {
   test("o % do dia atualiza na hora: a C, concluída, marcada \"Não fiz\" leva o dia de 80% a 0%", async ({
     page,
   }) => {
-    // No Dia, o indicador do cabeçalho é o % do dia (o cabeçalho da coluna
-    // de hoje mostra a carga, fase 36).
+    // No Dia, o indicador do cabeçalho é o % do dia. Na quarta, a terça já
+    // acabou: a C (8, sem hora) e a D (2, 14:00 – 14:30) contam.
+    await page.clock.pauseAt(QUARTA_10H);
     await entrar(page, "/dia/2026/10/6");
     const grade = new GradeHorarios(page);
     const avisos = new AvisoDesfazer(page);
@@ -456,7 +469,9 @@ test.describe("o desfazer", () => {
   test("concluir uma \"Não fiz\" a deixa riscada, com o aviso da conclusão, e o Desfazer a devolve à \"Não fiz\"", async ({
     page,
   }) => {
-    // No Dia, o indicador do cabeçalho é o % do dia.
+    // No Dia, o indicador do cabeçalho é o % do dia. Na quarta, a terça já
+    // acabou: a C (8, concluída) e a D (2) contam.
+    await page.clock.pauseAt(QUARTA_10H);
     await entrar(page, "/dia/2026/10/6");
     const grade = new GradeHorarios(page);
     const detalhes = new PopoverDetalhes(page);
@@ -486,6 +501,8 @@ test.describe("o desfazer", () => {
   test("\"Não fiz\" numa concluída tira a conclusão, e o Desfazer a conclui de novo", async ({
     page,
   }) => {
+    // Na quarta, a C (terça, sem hora) já terminou: a semana tem 13 de 18.
+    await page.clock.pauseAt(QUARTA_10H);
     await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
     const avisos = new AvisoDesfazer(page);
@@ -498,12 +515,12 @@ test.describe("o desfazer", () => {
     await expect(avisos.aviso).toContainText("Tarefa marcada como não feita");
     await expect(c).toHaveAccessibleName("C, não feita");
     expect(await grade.traco(c)).toBe("none");
-    // 10 de 23 pontos: 43,4%.
-    await expect(produtividade.indicador).toHaveText("43%");
+    // 5 de 18 pontos: 27,8%.
+    await expect(produtividade.indicador).toHaveText("27%");
 
     await avisos.desfazer.click();
     await expect(c).toHaveAccessibleName("C, concluída");
     expect(await grade.traco(c)).toBe("line-through");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("72%");
   });
 });

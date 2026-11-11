@@ -28,18 +28,20 @@ tags:
   - name: Produtividade
     description: >
       Produtividade de um periodo: a soma dos pesos das ocorrencias concluidas
-      dividida pela soma dos pesos de todas as que contam. Contam as
-      ocorrencias com data ate hoje, inclusive, e as futuras ja fechadas
-      (concluidas ou marcadas "Nao fiz"); o "hoje" e o do cliente, enviado na
-      consulta.
+      dividida pela soma dos pesos de todas as que contam. Conta a ocorrencia
+      que ja terminou, em qualquer estado (pendente, concluida ou "Nao fiz"):
+      a com hora no termino (`horaFim`, no dia seguinte quando ele vem antes
+      da hora), a sem hora no fim do dia dela. O agora e o do cliente, o dia
+      (`hoje`) e a hora (`hora`), enviados na consulta.
   - name: Analise
     description: >
       A produtividade separada por categoria e subcategoria, em pontos (pesos)
       e em minutos (duracao das tarefas com hora e das de dia inteiro com
       duracao), com o planejado (todas as
       ocorrencias do periodo, inclusive as futuras pendentes), o concluido, o
-      que conta e o cumprimento; e o concluido fatiado pelo periodo, para as
-      barras. Usa sempre a arvore atual das categorias.
+      que conta e o cumprimento (so o que ja terminou no agora do cliente, como
+      na produtividade); e o concluido fatiado pelo periodo, para as barras.
+      Usa sempre a arvore atual das categorias.
   - name: Alteracoes
     description: >
       O diario do desfazer: a ultima alteracao do usuario volta exatamente ao
@@ -67,8 +69,9 @@ tags:
       vezes ou horas) e um periodo (toda semana, de domingo a sabado, ou um
       periodo fixo). O valor e um inteiro na unidade da medida: percentual de
       1 a 100, vezes de 1 a 999, ou minutos de 1 a 59940 (999 h). A semana
-      vem do `hoje` do cliente. Nada nas metas tem desfazer, e nenhuma rota
-      responde `alteracaoId`.
+      vem do `hoje` do cliente; o progresso conta so o que ja terminou no
+      agora dele (`hoje` e `hora`). Nada nas metas tem desfazer, e nenhuma
+      rota responde `alteracaoId`.
 
 paths:
   /login:
@@ -619,8 +622,8 @@ paths:
       summary: Marca ou desmarca o "Nao fiz" de uma tarefa ou de uma ocorrencia
       description: >
         O "Nao fiz" fecha a tarefa sem conclui-la: ela fica no dia dela e
-        conta como nao concluida; futura, ja conta na produtividade e no
-        `contam` da Analise, como a futura concluida. Espelha
+        conta como nao concluida, como a pendente: so entra na produtividade
+        e no `contam` da Analise quando termina. Espelha
         `PUT /tarefas/{id}/conclusao`, com as mesmas regras de `dataOriginal`
         e os mesmos erros. Idempotente: marcar de novo preserva o instante
         original. `naoFeita: true` marca e, se a tarefa ou a ocorrencia estava
@@ -878,10 +881,14 @@ paths:
         Considera as mesmas ocorrencias de `GET /ocorrencias` no periodo de
         `de` a `ate` (os dois inclusos): as avulsas e as ocorrencias das
         series, sem as excluidas, cada uma na sua data efetiva (a movida conta
-        no dia novo, nao no original). Contam as de data ate `hoje`, inclusive,
-        e as futuras ja fechadas, concluidas ou marcadas "Nao fiz"; as
-        pendentes futuras nao contam. `pontosConcluidos` so soma as
-        concluidas, cada uma com o peso inteiro ou, com o tempo realizado
+        no dia novo, nao no original). Conta so a que ja terminou no agora do
+        cliente (`hoje` e `hora`), em qualquer estado: a com hora no termino
+        (no dia seguinte, quando `horaFim` vem antes de `hora`; o termino igual
+        a `hora` do agora ja conta), a sem hora, com ou sem duracao, no fim do
+        dia dela (conta a partir do dia seguinte, a 00:00). A concluida antes
+        de terminar, a "Nao fiz" e a pendente esperam o termino do mesmo
+        jeito. `pontosConcluidos` so soma as concluidas que contam, cada uma
+        com o peso inteiro ou, com o tempo realizado
         informado (`PUT /tarefas/{id}/tempo-realizado`), o peso x realizado /
         planejado, com teto no peso, em milesimos arredondados para baixo: por
         isso ele tem ate tres casas (`4.166`). O `percentual` e
@@ -894,6 +901,7 @@ paths:
         - $ref: "#/components/parameters/PeriodoDe"
         - $ref: "#/components/parameters/PeriodoAte"
         - $ref: "#/components/parameters/Hoje"
+        - $ref: "#/components/parameters/Hora"
       responses:
         "200":
           description: Produtividade do periodo.
@@ -903,11 +911,11 @@ paths:
                 $ref: "#/components/schemas/Produtividade"
               examples:
                 semana:
-                  summary: Algo conta
+                  summary: Algo conta (a semana de 04 a 10/10, as 10:00 de terca, 06/10)
                   value:
-                    pontosConcluidos: 18
-                    pontosTotais: 23
-                    percentual: 78
+                    pontosConcluidos: 5
+                    pontosTotais: 8
+                    percentual: 62
                 vazio:
                   summary: Nada conta
                   value:
@@ -928,11 +936,12 @@ paths:
       operationId: calcularProdutividadePorDia
       summary: Calcula a produtividade de cada dia de um periodo
       description: >
-        Uma entrada por dia do periodo, de `de` ate `hoje` (ou ate `ate`, se
-        vier antes), em ordem de data, so para os dias que tem alguma
-        ocorrencia que conta. Os dias depois de `hoje` nunca aparecem, nem com
-        uma tarefa concluida ou marcada "Nao fiz" (que conta no periodo de
-        `GET /produtividade`). Cada dia segue a mesma regra de
+        Uma entrada por dia do periodo, de `de` a `ate`, em ordem de data, so
+        para os dias que tem alguma ocorrencia que ja terminou no agora do
+        cliente (`hoje` e `hora`), cada uma no dia dela (a que atravessa a
+        meia-noite, no dia do inicio, quando termina na manha seguinte). Os
+        dias depois de `hoje` nunca aparecem, e o de `hoje` so aparece com o
+        que ja terminou nele. Cada dia segue a mesma regra de
         `GET /produtividade`.
       security:
         - SessaoCookie: []
@@ -940,6 +949,7 @@ paths:
         - $ref: "#/components/parameters/PeriodoDe"
         - $ref: "#/components/parameters/PeriodoAte"
         - $ref: "#/components/parameters/Hoje"
+        - $ref: "#/components/parameters/Hora"
       responses:
         "200":
           description: >
@@ -960,10 +970,6 @@ paths:
                   pontosConcluidos: 0
                   pontosTotais: 3
                   percentual: 0
-                - data: "2026-10-06"
-                  pontosConcluidos: 8
-                  pontosTotais: 10
-                  percentual: 80
         "401":
           $ref: "#/components/responses/SessaoInvalida"
         "422":
@@ -982,10 +988,11 @@ paths:
         `de` a `ate`: sem as excluidas, cada uma na sua data efetiva, e sem a
         da vespera que atravessa a meia-noite (a tarefa pertence ao dia do
         inicio, inteira). Para cada grandeza, `planejado` soma todas as
-        ocorrencias do periodo, inclusive as futuras pendentes; `concluido`, as
-        concluidas; `contam`, as que contam na produtividade (data ate `hoje`
-        e as futuras ja concluidas ou marcadas "Nao fiz", que ficam fora do
-        `concluido`); e `cumprimento` e `concluido` / `contam`
+        ocorrencias do periodo, inclusive as futuras e as que ainda nao
+        terminaram; `contam`, as que contam na produtividade (as que ja
+        terminaram no agora do cliente, `hoje` e `hora`, em qualquer estado);
+        `concluido`, as concluidas entre elas (a concluida que ainda nao
+        terminou fica fora); e `cumprimento` e `concluido` / `contam`
         em inteiro arredondado para baixo, ou nulo quando nada conta. Em
         `minutos`, entram as tarefas com hora, com a duracao inteira no dia
         do inicio, e as de dia inteiro com `duracaoMinutos`, no dia delas;
@@ -1003,6 +1010,7 @@ paths:
         - $ref: "#/components/parameters/PeriodoDe"
         - $ref: "#/components/parameters/PeriodoAte"
         - $ref: "#/components/parameters/Hoje"
+        - $ref: "#/components/parameters/Hora"
       responses:
         "200":
           description: A Analise do periodo.
@@ -1016,7 +1024,7 @@ paths:
                     nome: Saúde
                     cor: verde
                     arquivada: false
-                    pontos: { planejado: 13, concluido: 10, contam: 13, cumprimento: 76 }
+                    pontos: { planejado: 13, concluido: 5, contam: 8, cumprimento: 62 }
                     minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
                     diaInteiro: 3
                     subcategorias:
@@ -1024,7 +1032,7 @@ paths:
                         nome: Saúde
                         geral: true
                         arquivada: false
-                        pontos: { planejado: 5, concluido: 5, contam: 5, cumprimento: 100 }
+                        pontos: { planejado: 5, concluido: 0, contam: 0, cumprimento: null }
                         minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
                         diaInteiro: 1
                       - id: 4
@@ -1042,7 +1050,7 @@ paths:
                         minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
                         diaInteiro: 1
                 total:
-                  pontos: { planejado: 13, concluido: 10, contam: 13, cumprimento: 76 }
+                  pontos: { planejado: 13, concluido: 5, contam: 8, cumprimento: 62 }
                   minutos: { planejado: 0, concluido: 0, contam: 0, cumprimento: null }
                   diaInteiro: 3
         "401":
@@ -1067,12 +1075,15 @@ paths:
         que concluiram algo nela, na ordem de `GET /analise` (em minutos, as
         com hora e as de dia inteiro com duracao). Com `categoria`,
         traz o de cada subcategoria dela e, com o id da propria, o que esta
-        direto nela (a `geral`). O concluido nao depende do dia de hoje.
+        direto nela (a `geral`). Como o `concluido` de `GET /analise`, so entra
+        a concluida que ja terminou no agora do cliente (`hoje` e `hora`).
       security:
         - SessaoCookie: []
       parameters:
         - $ref: "#/components/parameters/PeriodoDe"
         - $ref: "#/components/parameters/PeriodoAte"
+        - $ref: "#/components/parameters/Hoje"
+        - $ref: "#/components/parameters/Hora"
         - $ref: "#/components/parameters/CategoriaDoDetalhe"
       responses:
         "200":
@@ -1092,8 +1103,7 @@ paths:
                   - de: "2026-10-04"
                     ate: "2026-10-10"
                     concluido:
-                      - { id: 6, pontos: 8, minutos: 0 }
-                      - { id: 1, pontos: 10, minutos: 0 }
+                      - { id: 1, pontos: 5, minutos: 0 }
                   - de: "2026-10-11"
                     ate: "2026-10-17"
                     concluido: []
@@ -1124,8 +1134,8 @@ paths:
         as que nao tem duracao (as de dia inteiro sem ela), que entram nos
         pontos e ficam fora dos minutos. No mesmo periodo, os dias somam o `planejado`
         do `total` de `GET /analise`, em pontos e em minutos, e o `diaInteiro`
-        dele. O planejado nao depende do dia de hoje: `hoje` nao e pedido (se
-        vier, e ignorado).
+        dele. O planejado nao depende do agora: `hoje` e `hora` nao sao
+        pedidos (se vierem, sao ignorados).
       security:
         - SessaoCookie: []
       parameters:
@@ -1854,8 +1864,9 @@ paths:
       description: >
         Com uma tarefa ligada pendente, conclui essa tarefa, no dia dela. Sem
         ela, cria a tarefa ligada ja concluida em `hoje`, sem hora, com o
-        titulo, a descricao, o peso e a categoria do item; ela conta no
-        planejado e no concluido de hoje. Nos dois casos o item fica
+        titulo, a descricao, o peso e a categoria do item; ela entra no
+        planejado de hoje e, como toda sem hora, no concluido quando o dia
+        acaba. Nos dois casos o item fica
         concluido, e o `alteracaoId` desfaz tudo: apaga a tarefa criada (ou
         devolve a pendente) e devolve o item ao quadro, no lugar em que
         estava. So o item do quadro (409 senao). Quando o "Concluir" cria a
@@ -1938,13 +1949,15 @@ paths:
         Todas as metas do usuario, em andamento e encerradas, na ordem em que
         foram criadas, cada uma com a definicao, as vigencias do valor, a
         situacao, o periodo atual e, na semanal, o historico. O progresso se
-        calcula das tarefas a cada consulta, com o `hoje` do cliente: nada
-        dele se guarda, e concluir depois uma tarefa atrasada muda o veredito
-        da semana dela.
+        calcula das tarefas a cada consulta, com o agora do cliente: os
+        periodos (a situacao e o veredito) se julgam pelo `hoje`, e as medidas
+        contam so o que ja terminou em `hoje` e `hora`. Nada dele se guarda, e
+        concluir depois uma tarefa atrasada muda o veredito da semana dela.
       security:
         - SessaoCookie: []
       parameters:
         - $ref: "#/components/parameters/Hoje"
+        - $ref: "#/components/parameters/Hora"
       responses:
         "200":
           description: As metas do usuario, com o progresso.
@@ -2027,12 +2040,15 @@ paths:
         semana e o valor que valia nela; depois as de periodo fixo que cruzam
         a semana, com o numero e o veredito do periodo inteiro delas, o mesmo
         de `GET /metas`. Cada grupo na ordem de criacao. A semana sem nenhuma
-        responde a lista vazia.
+        responde a lista vazia. Os vereditos se julgam pelo `hoje`, e os
+        numeros contam so o que ja terminou em `hoje` e `hora`, como em
+        `GET /metas`.
       security:
         - SessaoCookie: []
       parameters:
         - $ref: "#/components/parameters/DataDaSemana"
         - $ref: "#/components/parameters/Hoje"
+        - $ref: "#/components/parameters/Hora"
       responses:
         "200":
           description: As metas da semana.
@@ -2230,6 +2246,17 @@ components:
         type: string
         format: date
       example: "2026-10-06"
+    Hora:
+      name: hora
+      in: query
+      required: true
+      description: >
+        A hora do relogio do cliente, `HH:mm` (de `00:00` a `23:59`, com os
+        dois digitos). Com `hoje`, e o agora: so conta o que ja terminou nele.
+      schema:
+        type: string
+        pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+      example: "10:00"
     DataDaSemana:
       name: data
       in: query
@@ -2419,9 +2446,10 @@ components:
     EntradaInvalidaProdutividade:
       description: >
         Consulta invalida: `de`, `ate` ou `hoje` ausentes, repetidos ou que nao
-        sao datas validas `AAAA-MM-DD`, `de` depois de `ate`, ou periodo acima
-        de 3660 dias entre `de` e `ate`. Cada problema vem numa mensagem; as do
-        periodo saem sem o nome do campo.
+        sao datas validas `AAAA-MM-DD`, `hora` ausente, repetida ou fora de
+        `HH:mm`, `de` depois de `ate`, ou periodo acima de 3660 dias entre `de`
+        e `ate`. Cada problema vem numa mensagem; as do periodo saem sem o nome
+        do campo.
       content:
         application/json:
           schema:
@@ -2432,6 +2460,16 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "hoje: hoje deve ser uma data no formato AAAA-MM-DD"
+            semHora:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "hora: hora deve ser um texto no formato HH:mm"
+            horaInvalida:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "hora: hora deve estar no formato HH:mm"
             periodo:
               value:
                 codigo: EntradaInvalidaException
@@ -2439,15 +2477,22 @@ components:
                   - "de deve ser anterior ou igual a ate"
     EntradaInvalidaFatias:
       description: >
-        Consulta invalida: `de` ou `ate` ausentes, repetidos ou que nao sao
-        datas validas `AAAA-MM-DD`, `de` depois de `ate`, periodo acima de
-        3660 dias entre `de` e `ate`, `categoria` que nao e um inteiro maior
-        que zero, ou que e uma subcategoria. Cada problema vem numa mensagem.
+        Consulta invalida: `de`, `ate` ou `hoje` ausentes, repetidos ou que nao
+        sao datas validas `AAAA-MM-DD`, `hora` ausente, repetida ou fora de
+        `HH:mm`, `de` depois de `ate`, periodo acima de 3660 dias entre `de` e
+        `ate`, `categoria` que nao e um inteiro maior que zero, ou que e uma
+        subcategoria. Cada problema vem numa mensagem.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Erro"
           examples:
+            semAgora:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "hoje: hoje deve ser uma data no formato AAAA-MM-DD"
+                  - "hora: hora deve ser um texto no formato HH:mm"
             categoria:
               value:
                 codigo: EntradaInvalidaException
@@ -2764,7 +2809,8 @@ components:
     EntradaInvalidaMeta:
       description: >
         Entrada invalida nas rotas das metas: `hoje` ausente ou fora de
-        AAAA-MM-DD (tambem em `GET /metas`), `data` ausente ou fora de
+        AAAA-MM-DD (tambem em `GET /metas`), `hora` ausente ou fora de `HH:mm`
+        em `GET /metas` e `GET /metas/semana`, `data` ausente ou fora de
         AAAA-MM-DD em `GET /metas/semana`, `id` que nao e inteiro positivo, corpo que nao e objeto,
         `categoriaId` que nao e inteiro positivo nem nulo, ou que nao e uma
         categoria do usuario, `medida` ou `periodo` fora da lista, `valor` que
@@ -2782,6 +2828,11 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "valor: valor deve ser entre 1 e 100"
+            semHora:
+              value:
+                codigo: EntradaInvalidaException
+                errors:
+                  - "hora: hora deve ser um texto no formato HH:mm"
             datasNaSemanal:
               value:
                 codigo: EntradaInvalidaException
@@ -2965,15 +3016,17 @@ components:
           type: number
           minimum: 0
           description: >
-            As ocorrencias concluidas do periodo. Em pontos, o peso ou o
-            proporcional ao tempo realizado, com teto no peso, com ate tres
-            casas; em minutos, o tempo realizado, sem teto (o planejado, sem
-            tempo informado).
+            As ocorrencias concluidas do periodo que ja terminaram no agora do
+            cliente. Em pontos, o peso ou o proporcional ao tempo realizado,
+            com teto no peso, com ate tres casas; em minutos, o tempo
+            realizado, sem teto (o planejado, sem tempo informado).
           example: 50
         contam:
           type: integer
           minimum: 0
-          description: As que contam na produtividade (ate hoje e as futuras concluidas ou "Nao fiz").
+          description: >
+            As que contam na produtividade: as que ja terminaram no agora do
+            cliente (`hoje` e `hora`), em qualquer estado.
           example: 80
         cumprimento:
           type:
@@ -3552,8 +3605,8 @@ components:
           type: boolean
           description: >
             Marcada "Nao fiz": fechada sem ser concluida. Nunca verdadeira
-            junto com `concluida`. Conta como nao concluida e, futura, ja conta
-            na produtividade.
+            junto com `concluida`. Conta como nao concluida, como a pendente:
+            so entra na produtividade quando termina.
           example: false
         minutosRealizados:
           type:
@@ -4460,8 +4513,9 @@ components:
       description: >
         Um periodo julgado. As ocorrencias do alvo sao as da Analise (sem as
         excluidas, na data efetiva, a que atravessa a meia-noite inteira no
-        dia do inicio, so as do periodo), na arvore atual das categorias, e
-        contam com o `hoje` do cliente.
+        dia do inicio, so as do periodo), na arvore atual das categorias. O
+        periodo se julga pelo `hoje` do cliente, e so contam as ocorrencias
+        que ja terminaram no agora dele (`hoje` e `hora`).
       required:
         - de
         - ate
@@ -4490,9 +4544,10 @@ components:
           description: >
             Produtividade: o cumprimento em pontos do alvo, o mesmo da Analise
             (inteiro, para baixo, de 0 a 100), ou nulo quando nada conta.
-            Vezes: quantas ocorrencias do alvo estao concluidas (tambem a
-            adiantada e a feita em menos tempo; a "Nao fiz" nao). Horas: os
-            minutos de tempo realizado das concluidas do alvo, sem teto.
+            Vezes: quantas ocorrencias do alvo que ja terminaram estao
+            concluidas (tambem a feita em menos tempo; a "Nao fiz" nao; a
+            adiantada, quando termina). Horas: os minutos de tempo realizado
+            das concluidas do alvo que ja terminaram, sem teto.
           example: 2
         veredito:
           $ref: "#/components/schemas/VereditoMeta"

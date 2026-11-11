@@ -16,12 +16,13 @@ import { entrar } from "./suporte/sessao";
 // outra, as barras e a tabela na largura da tela, as colunas só com o nome
 // (o período fica no título do cabeçalho) e os campos do Personalizado numa
 // linha própria. A massa é a da Análise (api/sql/teste/050-analise.sql), a
-// mesma do analise.spec.ts, com os mesmos números, e "hoje" = terça,
-// 06/10/2026. Nenhum cenário altera tarefas.
+// mesma do analise.spec.ts, com os mesmos números, e o agora = terça,
+// 06/10/2026, 10:00: o concluído e o cumprimento contam só o que já
+// terminou (design §4.4). Nenhum cenário altera tarefas.
 //
-// Semana de 04 a 10/10, em pontos: Carreira 100, 50, 62%; Saúde 9, 9, 100%;
-// Total 114, 59, 66%. Em horas: Carreira 22 h 30, 11 h 30, 63%; Total
-// 25 h 45, 13 h 45, 67%. De 01 a 06/10: Total 87, 57, 65%.
+// Semana de 04 a 10/10, em pontos: Carreira 100, 40, 80% (40 de 50); Saúde
+// 9, 7, 100%; Total 114, 47, 82%. Em horas: Carreira 22 h 30, 9 h 30, 100%;
+// Total 25 h 45, 11 h 45, 100%. De 01 a 06/10: Total 87, 47, 82%.
 test.use(CELULAR);
 
 const USUARIO_ANALISE = {
@@ -39,13 +40,18 @@ const PLANEJADO_DA_SEMANA = [
   "Saúde: 9 pontos, 8%",
 ] as const;
 const CONCLUIDO_DA_SEMANA = [
-  "Carreira: 50 pontos, 85%",
-  "Saúde: 9 pontos, 15%",
+  "Carreira: 40 pontos, 85%",
+  "Saúde: 7 pontos, 15%",
 ] as const;
 const PLANEJADO_DE_SAUDE = [
   "Saúde (geral): 2 pontos, 22%",
   "Atividade física: 3 pontos, 33%",
   "Sono: 4 pontos, 44%",
+] as const;
+/** O Exames (a geral), concluído adiantado, ainda não terminou: só 7 pontos. */
+const CONCLUIDO_DE_SAUDE = [
+  "Atividade física: 3 pontos, 43%",
+  "Sono: 4 pontos, 57%",
 ] as const;
 const MESES = [
   "jan.",
@@ -107,7 +113,7 @@ test.describe("as pizzas no celular", () => {
       "FAR5",
       "Saúde9",
     ]);
-    await expect(concluido.itensDaLegenda()).toHaveText(["Carreira50", "Saúde9"]);
+    await expect(concluido.itensDaLegenda()).toHaveText(["Carreira40", "Saúde7"]);
     await esperarUmaAbaixoDaOutra(planejado.figura, concluido.figura);
     await semRolagem(page);
 
@@ -134,17 +140,17 @@ test.describe("a tabela no celular", () => {
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'.",
+      "O concluído sobre o que conta: só as tarefas que já terminaram, em qualquer estado.",
     );
-    await analise.esperarValores("Carreira", ["100", "50", "62%"]);
+    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
     await expect(analise.celula("Carreira", "Cumprimento")).toHaveAttribute(
       "title",
-      "50 de 80 pontos",
+      "40 de 50 pontos",
     );
     await analise.esperarValores("Atividade física", ["3", "3", "100%"]);
-    await analise.esperarValores("Saúde", ["9", "9", "100%"]);
-    await analise.esperarValores("Total", ["114", "59", "66%"]);
-    await expect(new Produtividade(page).indicador).toHaveText("66%");
+    await analise.esperarValores("Saúde", ["9", "7", "100%"]);
+    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await expect(new Produtividade(page).indicador).toHaveText("82%");
     const tabela = await caixaDe(analise.tabela);
     expect(tabela.x).toBe(MARGEM_DO_COMPACTO);
     expect(tabela.x + tabela.width).toBe(CELULAR.viewport.width - MARGEM_DO_COMPACTO);
@@ -160,13 +166,13 @@ test.describe("a tabela no celular", () => {
     page,
   }) => {
     const { analise } = await entrarNaAnalise(page);
-    await analise.esperarValores("Carreira", ["100", "50", "62%"]);
+    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
 
     await analise.unidade("Horas").tap();
 
     await expect(analise.unidade("Horas")).toHaveAttribute("aria-checked", "true");
-    await analise.esperarValores("Carreira", ["22 h 30", "11 h 30", "63%"]);
-    await analise.esperarValores("Total", ["25 h 45", "13 h 45", "67%"]);
+    await analise.esperarValores("Carreira", ["22 h 30", "9 h 30", "100%"]);
+    await analise.esperarValores("Total", ["25 h 45", "11 h 45", "100%"]);
     await expect(analise.coluna("Planejado")).toHaveText("Planejado");
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
@@ -186,7 +192,7 @@ test.describe("o detalhe no celular", () => {
     await analise.pizza("Planejado").marca("Saúde: 9 pontos, 8%").tap();
 
     await analise.pizza("Planejado").esperarMarcas("img", PLANEJADO_DE_SAUDE);
-    await analise.pizza("Concluído").esperarMarcas("img", PLANEJADO_DE_SAUDE);
+    await analise.pizza("Concluído").esperarMarcas("img", CONCLUIDO_DE_SAUDE);
     await expect(analise.linha("Saúde")).toHaveAttribute("aria-current", "true");
     await semRolagem(page);
 
@@ -229,8 +235,8 @@ test.describe("o Personalizado no celular", () => {
     await analise.de.fill("01/10/2026");
     await analise.ate.fill("06/10/2026");
     await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-10-06");
-    await analise.esperarValores("Total", ["87", "57", "65%"]);
-    await expect(new Produtividade(page).indicador).toHaveText("65%");
+    await analise.esperarValores("Total", ["87", "47", "82%"]);
+    await expect(new Produtividade(page).indicador).toHaveText("82%");
 
     await analise.ate.fill("01/09/2026");
     await expect(analise.erro).toHaveText(
@@ -262,12 +268,12 @@ test.describe("sem rolagem horizontal na Análise do celular", () => {
     page,
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
-    await analise.esperarValores("Total", ["114", "59", "66%"]);
+    await analise.esperarValores("Total", ["114", "47", "82%"]);
     await expect(analise.barras.figura).toBeVisible();
     await semRolagem(page);
 
     await casca.abrir("/analise/mes/2026/10/6");
-    await analise.esperarValores("Total", ["122", "59", "66%"]);
+    await analise.esperarValores("Total", ["122", "47", "82%"]);
     await expect(analise.barras.texto("Concluído por semana · out. 2026")).toBeVisible();
     await semRolagem(page);
 

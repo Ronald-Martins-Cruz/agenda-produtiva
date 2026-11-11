@@ -25,12 +25,13 @@ import {
   type TarefaGerada,
 } from "../produtividade/massaGerada.js";
 import { sortearTemposRealizados } from "../produtividade/cenariosAleatorios.js";
-import { feitasEmOutroTempo } from "../produtividade/referenciaIngenua.js";
+import { feitasEmOutroTempo, terminamNoAgora } from "../produtividade/referenciaIngenua.js";
 import {
   analiseIngenua,
   cargaIngenua,
   type CenarioDaAnalise,
   comDuracaoNoPeriodo,
+  concluidasNoPeriodo,
   fatiasIngenuas,
   gerarCenarioDaAnalise,
   gravarDuracoes,
@@ -40,9 +41,14 @@ const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
 const env = carregarEnv();
 
-// Ancorado na massa de api/sql/teste/ (usuario 1; "hoje" = 06/10/2026).
+// Ancorado na massa de api/sql/teste/ (usuario 1; o agora e terca,
+// 06/10/2026, as 10:00, o relogio do E2E).
 const usuario = 1;
-const semana = "de=2026-10-04&ate=2026-10-10&hoje=2026-10-06";
+const periodoDaSemana = "de=2026-10-04&ate=2026-10-10";
+const agora = "hoje=2026-10-06&hora=10:00";
+const semana = `${periodoDaSemana}&${agora}`;
+/** As 14:30 de terca: a D (14:00 - 14:30) acabou de terminar. */
+const semanaAs1430 = `${periodoDaSemana}&hoje=2026-10-06&hora=14:30`;
 
 // Teste de referencia: usuarios 1001 a 1050, tarefas a partir do id 20000
 // (os mesmos da produtividade; o seed deste arquivo limpa o banco antes).
@@ -53,6 +59,8 @@ const PRIMEIRA_TAREFA_GERADA = 20_000;
 const IDS_POR_CENARIO = 100;
 // Fase 55: o tempo realizado vem de outro sorteio, e os cenarios de antes nao mudam.
 const SEMENTE_DO_TEMPO = SEMENTE + 55;
+// A hora do agora tambem vem de outro sorteio, pelo mesmo motivo.
+const SEMENTE_DA_HORA = SEMENTE + 1440;
 const ARQUIVADA_EM = "2026-10-01T12:00:00.000Z";
 
 // Custo: o mesmo da produtividade (fase 06), com o mesmo alvo.
@@ -118,11 +126,13 @@ describe("AnaliseControlador", () => {
     // de cada um mexida como a tela Categorias mexe.
     const sorteio = criarPrng(SEMENTE);
     const sorteioDoTempo = criarPrng(SEMENTE_DO_TEMPO);
+    const sorteioDaHora = criarPrng(SEMENTE_DA_HORA);
     for (let i = 0; i < CENARIOS; i++) {
       const cenario = gerarCenarioDaAnalise(
         sorteio,
         PRIMEIRO_USUARIO_GERADO + i,
         PRIMEIRA_TAREFA_GERADA + i * IDS_POR_CENARIO,
+        sorteioDaHora,
       );
       sortearTemposRealizados(sorteioDoTempo, cenario);
       cenarios.push(cenario);
@@ -231,19 +241,37 @@ describe("AnaliseControlador", () => {
       const analise = corpo as CorpoAnalise;
 
       expect(status).toBe(200);
+      // As 10:00 de terca so terminaram a A (Saude, concluida) e a B (Saude):
+      // de FAR, nada conta ainda (a C e sem hora, a D termina as 14:30).
       expect(analise.categorias.map((c) => [c.nome, c.pontos])).toEqual([
-        ["FAR", { planejado: 20, concluido: 8, contam: 10, cumprimento: 80 }],
-        ["Saúde", { planejado: 13, concluido: 10, contam: 13, cumprimento: 76 }],
+        ["FAR", { planejado: 20, concluido: 0, contam: 0, cumprimento: null }],
+        ["Saúde", { planejado: 13, concluido: 5, contam: 8, cumprimento: 62 }],
       ]);
       expect(analise.total).toEqual({
-        pontos: { planejado: 33, concluido: 18, contam: 23, cumprimento: 78 },
+        pontos: { planejado: 33, concluido: 5, contam: 8, cumprimento: 62 },
+        minutos: { planejado: 30, concluido: 0, contam: 0, cumprimento: null },
+        diaInteiro: 5,
+      });
+    });
+
+    it("a hora muda o resultado: as 14:30 de terca, a D entra no contam de FAR, em pontos e em horas", async () => {
+      const { status, corpo } = await chamar(`/analise?${semanaAs1430}`);
+      const analise = corpo as CorpoAnalise;
+
+      expect(status).toBe(200);
+      expect(analise.categorias.map((c) => [c.nome, c.pontos])).toEqual([
+        ["FAR", { planejado: 20, concluido: 0, contam: 2, cumprimento: 0 }],
+        ["Saúde", { planejado: 13, concluido: 5, contam: 8, cumprimento: 62 }],
+      ]);
+      expect(analise.total).toEqual({
+        pontos: { planejado: 33, concluido: 5, contam: 10, cumprimento: 50 },
         minutos: { planejado: 30, concluido: 0, contam: 30, cumprimento: 0 },
         diaInteiro: 5,
       });
     });
 
     it("responde 422 no envelope de erro", async () => {
-      const { status, corpo } = await chamar("/analise?de=2026-01-01&ate=2036-01-10&hoje=2026-10-06");
+      const { status, corpo } = await chamar(`/analise?de=2026-01-01&ate=2036-01-10&${agora}`);
 
       expect(status).toBe(422);
       expect(corpo).toEqual({
@@ -252,11 +280,31 @@ describe("AnaliseControlador", () => {
       });
     });
 
+    it("responde 422 sem a hora e com a hora fora do formato HH:mm", async () => {
+      const semHora = await chamar(`/analise?${periodoDaSemana}&hoje=2026-10-06`);
+      const foraDoFormato = await chamar(`/analise?${periodoDaSemana}&hoje=2026-10-06&hora=10:60`);
+
+      expect(semHora).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve ser um texto no formato HH:mm"],
+        },
+      });
+      expect(foraDoFormato).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve estar no formato HH:mm"],
+        },
+      });
+    });
+
     it(`confere com a referencia ingenua em ${String(CENARIOS)} cenarios aleatorios`, async () => {
       const divergencias: Divergencia[] = [];
       for (const cenario of cenarios) {
         const { status, corpo } = await chamar(
-          `/analise?de=${cenario.de}&ate=${cenario.ate}&hoje=${cenario.hoje}`,
+          `/analise?de=${cenario.de}&ate=${cenario.ate}&hoje=${cenario.hoje}&hora=${cenario.hora}`,
           cenario.usuarioId,
         );
         const esperado = analiseIngenua(cenario, idsDoCenario(cenario));
@@ -279,6 +327,14 @@ describe("AnaliseControlador", () => {
       ).toBeGreaterThan(0);
       expect(cenarios.filter((c) => c.movida !== null).length).toBeGreaterThan(0);
       expect(cenarios.filter((c) => c.hoje < c.ate && c.hoje >= c.de).length).toBeGreaterThan(0);
+      // Ha concluidas do periodo que ja terminaram no agora, e outras que nao
+      // (e por isso ficam fora do concluido e do que conta).
+      const concluidas = cenarios.map((c) => concluidasNoPeriodo(c));
+      expect(concluidas.filter((n) => n.terminadas > 0).length).toBeGreaterThan(CENARIOS / 10);
+      expect(concluidas.filter((n) => n.porTerminar > 0).length).toBeGreaterThan(CENARIOS / 4);
+      // O agora cai exatamente no termino de alguma ocorrencia do periodo.
+      const noTermino = cenarios.filter((c) => terminamNoAgora(c, c.de, c.ate, c.hoje, c.hora, c.limite) > 0);
+      expect(noTermino.length).toBeGreaterThan(3);
       // Fase 55: ha concluidas feitas em menos e em mais tempo que o planejado,
       // e categorias com o cumprimento em horas acima de 100.
       const tempos = cenarios.map((c) => feitasEmOutroTempo(c, c.de, c.ate, c.limite));
@@ -292,7 +348,7 @@ describe("AnaliseControlador", () => {
     it(`as categorias somam o painel do mesmo periodo nos ${String(CENARIOS)} cenarios`, async () => {
       const divergencias: Divergencia[] = [];
       for (const cenario of cenarios) {
-        const consulta = `de=${cenario.de}&ate=${cenario.ate}&hoje=${cenario.hoje}`;
+        const consulta = `de=${cenario.de}&ate=${cenario.ate}&hoje=${cenario.hoje}&hora=${cenario.hora}`;
         const analise = (await chamar(`/analise?${consulta}`, cenario.usuarioId)).corpo as CorpoAnalise;
         const painel = (await chamar(`/produtividade?${consulta}`, cenario.usuarioId)).corpo;
         // Fase 55: os pontos concluidos tem ate tres casas; a soma e em
@@ -318,7 +374,7 @@ describe("AnaliseControlador", () => {
       }
       const de = dataCivil("2026-01-01");
       const ate = somarDias(de, PERIODO_MAXIMO_DIAS);
-      const caminho = `/analise?de=${de}&ate=${ate}&hoje=2026-10-06`;
+      const caminho = `/analise?de=${de}&ate=${ate}&${agora}`;
       const series: TarefaGerada[] = criarSeriesDeCusto(de).map((serie, i) => ({
         id: PRIMEIRA_SERIE_DE_CUSTO + i,
         usuarioId: usuario,
@@ -375,8 +431,10 @@ describe("AnaliseControlador", () => {
             `ocorrencia: ${comExcecoes.ms.toFixed(1)} ms`,
         );
 
-        // A massa conclui 34 pontos; as series de custo, sem linhas, nenhum.
-        expect((semExcecoes.corpo as CorpoAnalise).total.pontos.concluido).toBe(34);
+        // A massa conclui 34 pontos, mas as 10:00 de 06/10 so terminaram a 7
+        // (4), a Caminhada de 02/10 (3) e a A (5): 12. As series de custo,
+        // sem linhas, nenhum.
+        expect((semExcecoes.corpo as CorpoAnalise).total.pontos.concluido).toBe(12);
         expect(semExcecoes.ms).toBeLessThan(CUSTO_MAXIMO_MS);
         expect(comExcecoes.ms).toBeLessThan(CUSTO_MAXIMO_MS);
       } finally {
@@ -390,13 +448,14 @@ describe("AnaliseControlador", () => {
 
   describe("dasFatias", () => {
     it("GET /analise/fatias sem sessao responde 401", async () => {
-      const { status } = await chamar("/analise/fatias?de=2026-10-04&ate=2026-10-10", null);
+      const { status } = await chamar(`/analise/fatias?${semana}`, null);
 
       expect(status).toBe(401);
     });
 
     it("responde 200 com o tipo e as fatias do periodo", async () => {
-      const { status, corpo } = await chamar("/analise/fatias?de=2026-10-01&ate=2026-10-31");
+      // De 01 a 03/10, tudo ja terminou as 10:00 de 06/10.
+      const { status, corpo } = await chamar(`/analise/fatias?de=2026-10-01&ate=2026-10-31&${agora}`);
 
       expect(status).toBe(200);
       expect(corpo).toEqual(
@@ -409,9 +468,51 @@ describe("AnaliseControlador", () => {
       );
     });
 
+    it("a hora muda o resultado: a Caminhada de 02/10, concluida, so entra as 07:30, quando termina", async () => {
+      const dia = "de=2026-10-02&ate=2026-10-02&hoje=2026-10-02";
+      const antes = await chamar(`/analise/fatias?${dia}&hora=07:29`);
+      const depois = await chamar(`/analise/fatias?${dia}&hora=07:30`);
+
+      expect(antes).toEqual({
+        status: 200,
+        corpo: { tipo: "dia", fatias: [{ de: "2026-10-02", ate: "2026-10-02", concluido: [] }] },
+      });
+      // Atividade fisica e de Saude (id 1): 3 pontos e os 30 min dela.
+      expect(depois).toEqual({
+        status: 200,
+        corpo: {
+          tipo: "dia",
+          fatias: [{ de: "2026-10-02", ate: "2026-10-02", concluido: [{ id: 1, pontos: 3, minutos: 30 }] }],
+        },
+      });
+    });
+
+    it("responde 422 sem o hoje e a hora do navegador, e com a hora fora do formato", async () => {
+      const semAgora = await chamar(`/analise/fatias?${periodoDaSemana}`);
+      const foraDoFormato = await chamar(`/analise/fatias?${periodoDaSemana}&hoje=2026-10-06&hora=1000`);
+
+      expect(semAgora).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: [
+            "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+            "hora: hora deve ser um texto no formato HH:mm",
+          ],
+        },
+      });
+      expect(foraDoFormato).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve estar no formato HH:mm"],
+        },
+      });
+    });
+
     it("responde 404 e 422 no envelope de erro", async () => {
-      const outro = await chamar("/analise/fatias?de=2026-10-04&ate=2026-10-10&categoria=13");
-      const sub = await chamar("/analise/fatias?de=2026-10-04&ate=2026-10-10&categoria=2");
+      const outro = await chamar(`/analise/fatias?${semana}&categoria=13`);
+      const sub = await chamar(`/analise/fatias?${semana}&categoria=2`);
 
       expect(outro).toEqual({
         status: 404,
@@ -430,7 +531,7 @@ describe("AnaliseControlador", () => {
       const divergencias: Divergencia[] = [];
       for (const cenario of cenarios) {
         const ids = idsDoCenario(cenario);
-        const consulta = `de=${cenario.de}&ate=${cenario.ate}`;
+        const consulta = `de=${cenario.de}&ate=${cenario.ate}&hoje=${cenario.hoje}&hora=${cenario.hora}`;
         const todas = await chamar(`/analise/fatias?${consulta}`, cenario.usuarioId);
         const detalhe = await chamar(
           `/analise/fatias?${consulta}&categoria=${String(ids.get(cenario.detalhe))}`,
@@ -510,8 +611,8 @@ describe("AnaliseControlador", () => {
       const divergencias: Divergencia[] = [];
       for (const cenario of cenarios) {
         const periodo = `de=${cenario.de}&ate=${cenario.ate}`;
-        const analise = (await chamar(`/analise?${periodo}&hoje=${cenario.hoje}`, cenario.usuarioId))
-          .corpo as CorpoAnalise;
+        const consulta = `${periodo}&hoje=${cenario.hoje}&hora=${cenario.hora}`;
+        const analise = (await chamar(`/analise?${consulta}`, cenario.usuarioId)).corpo as CorpoAnalise;
         const { status, corpo } = await chamar(`/analise/dias?${periodo}`, cenario.usuarioId);
         const dias = status === 200 ? (corpo as CargaDoDia[]) : [];
         const somados = {

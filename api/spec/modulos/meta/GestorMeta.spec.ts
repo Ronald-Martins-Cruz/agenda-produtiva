@@ -36,6 +36,8 @@ const idInexistente = 999_999;
 
 // 01/11/2026 e um domingo. A semana de "hoje" vai de 01/11 a 07/11.
 const hoje = "2026-11-04";
+/** A hora do agora: a lista das metas (fase 57) a pede junto com o hoje. */
+const hora = "10:00";
 const domingoDeHoje = "2026-11-01";
 const sabadoAnterior = "2026-10-31";
 
@@ -310,7 +312,7 @@ describe("GestorMeta", () => {
       });
       await criar(usuario2, semanal());
 
-      const metas = await criarGestor().listar(usuario3, { hoje });
+      const metas = await criarGestor().listar(usuario3, { hoje, hora });
 
       expect(metas).toHaveLength(2);
       expect(metas[0]).toBeInstanceOf(MetaDto);
@@ -487,7 +489,7 @@ describe("GestorMeta", () => {
 
       await expect(promessa).rejects.toBeInstanceOf(NaoEncontradoException);
       await expect(promessa).rejects.toThrow(MENSAGEM_NAO_ENCONTRADA);
-      const [daLista] = (await criarGestor().listar(usuario2, { hoje })).filter((m) => m.id === doOutro.id);
+      const [daLista] = (await criarGestor().listar(usuario2, { hoje, hora })).filter((m) => m.id === doOutro.id);
       expect(daLista?.valores).toEqual([{ desde: domingoDeHoje, valor: 3 }]);
     });
 
@@ -618,7 +620,7 @@ describe("GestorMeta", () => {
       const resultado = await criarGestor().excluir(usuario1, { id: String(meta.id) });
 
       expect(resultado).toBeUndefined();
-      expect((await criarGestor().listar(usuario1, { hoje })).map((m) => m.id)).not.toContain(meta.id);
+      expect((await criarGestor().listar(usuario1, { hoje, hora })).map((m) => m.id)).not.toContain(meta.id);
       const { rows } = await exigirPool().query<{ total: string }>(
         "select count(*) as total from meta_valor where meta_id = $1",
         [meta.id],
@@ -635,7 +637,7 @@ describe("GestorMeta", () => {
       await criarGestor().excluir(usuario1, { id: String(encerrada.id) });
       await criarGestor().excluir(usuario1, { id: String(fixaCriada.id) });
 
-      const ids = (await criarGestor().listar(usuario1, { hoje })).map((m) => m.id);
+      const ids = (await criarGestor().listar(usuario1, { hoje, hora })).map((m) => m.id);
       expect(ids).not.toContain(encerrada.id);
       expect(ids).not.toContain(fixaCriada.id);
     });
@@ -647,7 +649,7 @@ describe("GestorMeta", () => {
 
       await expect(promessa).rejects.toBeInstanceOf(NaoEncontradoException);
       await expect(promessa).rejects.toThrow(MENSAGEM_NAO_ENCONTRADA);
-      expect((await criarGestor().listar(usuario2, { hoje })).map((m) => m.id)).toContain(doOutro.id);
+      expect((await criarGestor().listar(usuario2, { hoje, hora })).map((m) => m.id)).toContain(doOutro.id);
     });
 
     it("a meta inexistente responde nao encontrada", async () => {

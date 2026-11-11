@@ -12,20 +12,26 @@ import {
 } from "./suporte/MetasDaSemana";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
-import { fixarRelogio } from "./suporte/relogio";
+import { andarAte, fixarRelogio, QUARTA_10H, TERCA_14H30 } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // O painel "Metas da semana" da gaveta da Agenda (escopo v3.2 §4.2, fase 60).
 // "Hoje" = terça, 06/10/2026; a semana exibida vai de 04 a 10/10. A massa não
 // tem metas: cada cenário cria as suas pela API, no usuário 1 (010-tarefas):
 // - FAR › Habilidades sociais: C (ter 06/10, dia inteiro, concluída), D (ter
-//   06/10, 14:00, pendente), a Reunião com a equipe (sex 02/10, pendente) e o
-//   Entregar o relatorio (ter 20/10, concluído adiantado, em 06/10).
-// Os números são os da API; a tela só os escreve. Os cenários gravam: cada um
-// começa da massa, e o arquivo a devolve no fim.
+//   06/10, 14:00 – 14:30, pendente), a Reunião com a equipe (sex 02/10,
+//   pendente) e o Entregar o relatorio (ter 20/10, 15:00 – 15:30, concluído
+//   adiantado, em 06/10).
+// As vezes contam só as concluídas que já terminaram (design §4.5): às 10:00
+// de terça, nem a C (sem hora, termina com o dia) nem a D terminaram, e a
+// semanal de Habilidades sociais está em 0. Os números são os da API; a
+// tela só os escreve. Os cenários gravam: cada um começa da massa, e o
+// arquivo a devolve no fim.
 const HOJE = "2026-10-06";
 const HABILIDADES = "FAR › Habilidades sociais";
 const TER_06 = "terça-feira, 6 de outubro de 2026";
+/** Quarta, 21/10, 10:00: a C e o relatório de 20/10 já terminaram. */
+const QUARTA_21_10H = new Date("2026-10-21T10:00:00-03:00");
 
 const SEMANAL_DE_HABILIDADES: NovaMeta = {
   alvo: "Habilidades sociais",
@@ -64,6 +70,8 @@ test.describe("as metas da semana exibida", () => {
   test("uma semanal de vezes mostra o número da semana; concluir uma tarefa da subcategoria o aumenta na hora, e desfazer o devolve", async ({
     page,
   }) => {
+    // Na quarta, a terça acabou: a C conta, e a D, concluída, conta também.
+    await page.clock.pauseAt(QUARTA_10H);
     const { metas } = await entrarComMetas(page, "/semana/2026/10/6", [
       SEMANAL_DE_HABILIDADES,
     ]);
@@ -83,6 +91,8 @@ test.describe("as metas da semana exibida", () => {
   test("uma fixa que cruza a semana mostra o número do período inteiro e o fim, também no Dia", async ({
     page,
   }) => {
+    // Na quarta, 21/10, a C (06/10) e o relatório (20/10) já terminaram.
+    await page.clock.pauseAt(QUARTA_21_10H);
     const { casca, metas } = await entrarComMetas(page, "/semana/2026/10/6", [
       {
         alvo: "Habilidades sociais",
@@ -108,7 +118,7 @@ test.describe("as metas da semana exibida", () => {
     const { casca, metas } = await entrarComMetas(page, "/semana/2026/10/6", [
       SEMANAL_DE_HABILIDADES,
     ]);
-    await expect(metas.naLinha(HABILIDADES, "1 de 3 vezes")).toBeVisible();
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
 
     await casca.cabecalho.anterior.click();
     await casca.esperarCaminho("/semana/2026/9/29");
@@ -117,7 +127,7 @@ test.describe("as metas da semana exibida", () => {
 
     await casca.cabecalho.proximo.click();
     await casca.esperarCaminho("/semana/2026/10/6");
-    await expect(metas.naLinha(HABILIDADES, "1 de 3 vezes")).toBeVisible();
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
     await expect(metas.texto("Nenhuma meta nesta semana.")).toHaveCount(0);
   });
 
@@ -131,10 +141,10 @@ test.describe("as metas da semana exibida", () => {
       [SEMANAL_DE_HABILIDADES],
       "2026-09-29",
     );
-    await expect(metas.naLinha(HABILIDADES, "1 de 3 vezes")).toBeVisible();
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
     await api.mudarValor(ids[0] ?? 0, 5, HOJE);
     await casca.abrir("/semana/2026/10/6");
-    await expect(metas.naLinha(HABILIDADES, "1 de 5 vezes")).toBeVisible();
+    await expect(metas.naLinha(HABILIDADES, "0 de 5 vezes")).toBeVisible();
 
     // A semana de 27/09 a 03/10 acabou sem nenhuma (a Reunião ficou pendente).
     await casca.cabecalho.anterior.click();
@@ -143,6 +153,30 @@ test.describe("as metas da semana exibida", () => {
     await expect(metas.naLinha(HABILIDADES, "✗")).toBeVisible();
   });
 
+});
+
+test.describe("o que termina com a tela aberta", () => {
+  test("a tarefa concluída antes de terminar só entra na meta quando termina, sem recarregar a página", async ({
+    page,
+  }) => {
+    const { metas } = await entrarComMetas(page, "/semana/2026/10/6", [
+      SEMANAL_DE_HABILIDADES,
+    ]);
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
+
+    // A D (14:00 – 14:30), concluída às 10:00, ainda não terminou.
+    const grade = new GradeHorarios(page);
+    const d = grade.tarefa(grade.coluna(TER_06), "D");
+    await d.click();
+    await new PopoverDetalhes(page).concluir.click();
+    await expect(d).toHaveAccessibleName("D, 14:00, concluída");
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
+
+    // A tela fica aberta até as 14:30, quando a D termina.
+    await andarAte(page, TERCA_14H30);
+    await expect(metas.naLinha(HABILIDADES, "1 de 3 vezes")).toBeVisible();
+    await expect(metas.barra(HABILIDADES)).toHaveAttribute("aria-valuenow", "33");
+  });
 });
 
 test.describe("a seção", () => {
@@ -158,7 +192,7 @@ test.describe("a seção", () => {
     await metas.alternar.click();
     await expect(metas.alternar).toHaveAttribute("aria-expanded", "false");
     await expect(metas.texto("Nenhuma meta nesta semana.")).toBeHidden();
-    await expect(produtividade.percentualDoPainel).toHaveText("78%");
+    await expect(produtividade.percentualDoPainel).toHaveText("62%");
 
     await produtividade.alternarPainel.click();
     await expect(produtividade.percentualDoPainel).toBeHidden();
@@ -233,7 +267,7 @@ test.describe("os textos e a carga", () => {
     const { casca, metas } = await entrarComMetas(page, "/semana/2026/10/6", [
       SEMANAL_DE_HABILIDADES,
     ]);
-    await expect(metas.naLinha(HABILIDADES, "1 de 3 vezes")).toBeVisible();
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
 
     await page.route("**/metas/semana?**", (rota) => rota.abort());
     await casca.cabecalho.proximo.click();
@@ -288,7 +322,7 @@ test.describe("no celular", () => {
     ]);
     await casca.cabecalho.menuPrincipal.tap();
     await expect(casca.gaveta.folha).toBeVisible();
-    await expect(metas.naLinha(HABILIDADES, "1 de 3 vezes")).toBeVisible();
+    await expect(metas.naLinha(HABILIDADES, "0 de 3 vezes")).toBeVisible();
 
     await metas.secao.scrollIntoViewIfNeeded();
     const painel = await caixaDe(new Produtividade(page).painel);

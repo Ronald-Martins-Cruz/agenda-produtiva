@@ -7,7 +7,7 @@ import {
   inicioDaSemana,
   somarDias,
 } from "../data-civil/DataCivil.js";
-import { SomaDoQueConta, type Valor } from "../produtividade/Produtividade.js";
+import { type Agora, SomaDoQueConta, type Valor } from "../produtividade/Produtividade.js";
 import { type CamposContaveis } from "../tarefa/MontagemOcorrencias.js";
 import { type MedidaMeta, type Meta } from "./Meta.js";
 import { MetaDto } from "./MetaDto.js";
@@ -16,9 +16,10 @@ import { MetaDto } from "./MetaDto.js";
  * O progresso das metas (escopo v3.2 3), puro: recebe as metas, as
  * ocorrencias ja montadas (como na Analise: sem as excluidas, na data
  * efetiva, a que atravessa a meia-noite inteira no dia do inicio, so as do
- * periodo exato) e a arvore atual das categorias, com o "hoje" do navegador
- * por parametro. Nenhuma leitura de relogio, e nada se guarda: tudo sai das
- * tarefas, a cada consulta.
+ * periodo exato) e a arvore atual das categorias, com o "agora" do navegador
+ * (o dia e a hora) por parametro. Nenhuma leitura de relogio, e nada se
+ * guarda: tudo sai das tarefas, a cada consulta. O dia julga os periodos (a
+ * situacao, o veredito); o que conta e o que ja terminou no agora.
  *
  * As medidas sao as somas da Analise (`SomaDaAnalise`), para o alvo e o
  * periodo da meta: a produtividade e o cumprimento em pontos, as horas sao o
@@ -180,7 +181,7 @@ const chaveDe = ({ de, ate }: Periodo): string => `${de}|${ate}`;
 
 /**
  * Os numeros de um periodo, uma ocorrencia por vez: a Analise (os pontos e os
- * minutos de cada categoria, com o "hoje") e as vezes de cada categoria. O
+ * minutos de cada categoria, com o "agora") e as vezes de cada categoria. O
  * alvo so entra no fim, com a arvore atual.
  */
 class SomaDoPeriodo {
@@ -190,30 +191,24 @@ class SomaDoPeriodo {
 
   constructor(
     private readonly periodo: Periodo,
-    private readonly hoje: DataCivil,
+    private readonly agora: Agora,
   ) {
-    this.analise = new SomaDaAnalise(periodo.de, periodo.ate, hoje);
+    this.analise = new SomaDaAnalise(periodo.de, periodo.ate, agora);
   }
 
   somar(
     data: DataCivil,
     campos: CamposContaveis,
     concluida: boolean,
-    naoFeita: boolean,
     minutosRealizados: number | null,
   ): void {
-    this.analise.somar(data, campos, concluida, naoFeita, minutosRealizados);
-    this.vezesDe(campos.categoriaId).somar(data, UMA_VEZ, concluida, naoFeita);
+    this.analise.somar(data, campos, concluida, minutosRealizados);
+    this.vezesDe(campos.categoriaId).somar(data, campos, UMA_VEZ, concluida);
   }
 
-  somarVarias(
-    datas: readonly DataCivil[],
-    campos: CamposContaveis,
-    concluida: boolean,
-    naoFeita: boolean,
-  ): void {
-    this.analise.somarVarias(datas, campos, concluida, naoFeita);
-    this.vezesDe(campos.categoriaId).somarVarias(datas, UMA_VEZ, concluida, naoFeita);
+  somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
+    this.analise.somarVarias(datas, campos, concluida);
+    this.vezesDe(campos.categoriaId).somarVarias(datas, campos, UMA_VEZ, concluida);
   }
 
   /** O numero da medida no alvo (`null` = todas as tarefas). */
@@ -236,7 +231,7 @@ class SomaDoPeriodo {
   private vezesDe(categoriaId: number): SomaDoQueConta {
     let soma = this.vezes.get(categoriaId);
     if (soma === undefined) {
-      soma = new SomaDoQueConta(this.periodo.de, this.periodo.ate, this.hoje);
+      soma = new SomaDoQueConta(this.periodo.de, this.periodo.ate, this.agora);
       this.vezes.set(categoriaId, soma);
     }
     return soma;
@@ -280,12 +275,12 @@ export class SomaDasMetas {
 
   constructor(
     periodos: readonly Periodo[],
-    private readonly hoje: DataCivil,
+    private readonly agora: Agora,
   ) {
     for (const periodo of periodos) {
       const chave = chaveDe(periodo);
       if (this.porChave.has(chave)) continue;
-      const soma = new SomaDoPeriodo(periodo, hoje);
+      const soma = new SomaDoPeriodo(periodo, agora);
       this.porChave.set(chave, soma);
       this.periodos.push(periodo);
       if (this.ehSemana(periodo)) this.porSemana.set(periodo.de, soma);
@@ -325,24 +320,18 @@ export class SomaDasMetas {
     data: DataCivil,
     campos: CamposContaveis,
     concluida: boolean,
-    naoFeita: boolean,
     minutosRealizados: number | null,
   ): void {
-    this.porSemana.get(this.domingoDe(data))?.somar(data, campos, concluida, naoFeita, minutosRealizados);
+    this.porSemana.get(this.domingoDe(data))?.somar(data, campos, concluida, minutosRealizados);
     for (const { periodo, soma } of this.outros) {
       if (periodo.de <= data && data <= periodo.ate) {
-        soma.somar(data, campos, concluida, naoFeita, minutosRealizados);
+        soma.somar(data, campos, concluida, minutosRealizados);
       }
     }
   }
 
   /** Como `somar` em cada uma; as `datas` vem em ordem crescente. */
-  somarVarias(
-    datas: readonly DataCivil[],
-    campos: CamposContaveis,
-    concluida: boolean,
-    naoFeita: boolean,
-  ): void {
+  somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
     if (this.porSemana.size > 0) {
       const porDomingo = new Map<DataCivil, DataCivil[]>();
       for (const data of datas) {
@@ -352,11 +341,11 @@ export class SomaDasMetas {
         else daSemana.push(data);
       }
       for (const [domingo, daSemana] of porDomingo) {
-        this.porSemana.get(domingo)?.somarVarias(daSemana, campos, concluida, naoFeita);
+        this.porSemana.get(domingo)?.somarVarias(daSemana, campos, concluida);
       }
     }
     // A soma do periodo deixa de fora as datas que nao sao dele.
-    for (const { soma } of this.outros) soma.somarVarias(datas, campos, concluida, naoFeita);
+    for (const { soma } of this.outros) soma.somarVarias(datas, campos, concluida);
   }
 
   /** O periodo julgado para a meta: o valor da vigencia, o numero e o veredito. */
@@ -372,7 +361,7 @@ export class SomaDasMetas {
       ate: periodo.ate,
       valor,
       numero,
-      veredito: veredito(meta.medida, numero, valor, periodo, this.hoje),
+      veredito: veredito(meta.medida, numero, valor, periodo, this.agora.hoje),
     };
   }
 
@@ -390,16 +379,16 @@ export class SomaDasMetas {
   }
 }
 
-/** `GET /metas?hoje`: cada meta com a situacao, o periodo atual e o historico. */
+/** `GET /metas?hoje&hora`: cada meta com a situacao, o periodo atual e o historico. */
 export class ProgressoDasMetas {
   readonly soma: SomaDasMetas;
   private readonly planos: PlanoDaMeta[];
 
-  constructor(metas: readonly Meta[], hoje: DataCivil) {
-    this.planos = metas.map((meta) => planoDaMeta(meta, hoje));
+  constructor(metas: readonly Meta[], agora: Agora) {
+    this.planos = metas.map((meta) => planoDaMeta(meta, agora.hoje));
     this.soma = new SomaDasMetas(
       this.planos.flatMap(({ atual, historico }) => [atual, ...historico]),
-      hoje,
+      agora,
     );
   }
 
@@ -417,7 +406,7 @@ export class ProgressoDasMetas {
 }
 
 /**
- * `GET /metas/semana?data&hoje`, o painel da gaveta: na semana de domingo a
+ * `GET /metas/semana?data&hoje&hora`, o painel da gaveta: na semana de domingo a
  * sabado que contem `data`, as semanais que valiam nela (com o numero da
  * semana) e depois as fixas que a cruzam (com o do periodo inteiro), cada
  * grupo na ordem das metas (a de criacao).
@@ -426,7 +415,7 @@ export class MetasDaSemana {
   readonly soma: SomaDasMetas;
   private readonly itens: { meta: Meta; periodo: Periodo }[];
 
-  constructor(metas: readonly Meta[], data: DataCivil, hoje: DataCivil) {
+  constructor(metas: readonly Meta[], data: DataCivil, agora: Agora) {
     const semana = semanaDe(data);
     const naSemana = (meta: Meta) => {
       const periodo = periodoNaSemana(meta, semana);
@@ -438,7 +427,7 @@ export class MetasDaSemana {
     ];
     this.soma = new SomaDasMetas(
       this.itens.map(({ periodo }) => periodo),
-      hoje,
+      agora,
     );
   }
 
@@ -454,9 +443,9 @@ export function progressoDasMetas(
   ocorrencias: readonly OcorrenciaDaAnalise[],
   metas: readonly Meta[],
   categorias: readonly Categoria[],
-  hoje: DataCivil,
+  agora: Agora,
 ): MetaComProgresso[] {
-  const progresso = new ProgressoDasMetas(metas, hoje);
+  const progresso = new ProgressoDasMetas(metas, agora);
   somarTodas(progresso.soma, ocorrencias);
   return progresso.resultado(categorias);
 }
@@ -467,15 +456,15 @@ export function metasDaSemana(
   metas: readonly Meta[],
   categorias: readonly Categoria[],
   data: DataCivil,
-  hoje: DataCivil,
+  agora: Agora,
 ): MetaDaSemana[] {
-  const semana = new MetasDaSemana(metas, data, hoje);
+  const semana = new MetasDaSemana(metas, data, agora);
   somarTodas(semana.soma, ocorrencias);
   return semana.resultado(categorias);
 }
 
 function somarTodas(soma: SomaDasMetas, ocorrencias: readonly OcorrenciaDaAnalise[]): void {
   for (const o of ocorrencias) {
-    soma.somar(o.data, o, o.concluida, o.naoFeita, o.minutosRealizados);
+    soma.somar(o.data, o, o.concluida, o.minutosRealizados);
   }
 }

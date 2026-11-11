@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Analise, analisar, type Numeros } from "../../../src/modulos/analise/Analise.js";
+import { type Agora } from "../../../src/modulos/produtividade/Produtividade.js";
 import {
   ALIMENTACAO,
   APARENCIA,
@@ -15,10 +16,15 @@ import {
   TRABALHO,
 } from "./arvoreDeExemplo.js";
 
-// Escopo v2 2: semana de dom 04 a sab 10/10/2026, hoje e terca, 06/10.
+// Escopo v2 2: semana de dom 04 a sab 10/10/2026. Conta o que ja terminou no
+// agora do navegador (o dia e a hora).
 const de = d("2026-10-04");
 const ate = d("2026-10-10");
-const hoje = d("2026-10-06");
+const agora = (hoje: string, hora: string): Agora => ({ hoje: d(hoje), hora });
+/** Terca, 06/10, 10:00: o "agora" dos specs. */
+const terca10h = agora("2026-10-06", "10:00");
+/** Quarta, 07/10, 00:00: a terca inteira ja terminou. */
+const quarta = agora("2026-10-07", "00:00");
 
 const n = (planejado: number, concluido: number, contam: number, cumprimento: number | null): Numeros => ({
   planejado,
@@ -29,7 +35,7 @@ const n = (planejado: number, concluido: number, contam: number, cumprimento: nu
 const SEM_HORAS = n(0, 0, 0, null);
 
 /**
- * Carreira com 100 pontos na semana, 80 deles ate hoje e 50 concluidos. A
+ * Carreira com 100 pontos na semana, 80 deles ate terca e 50 concluidos. A
  * tarefa de quinta (08/10) entra no planejado e fica fora do cumprimento.
  */
 const carreira = [
@@ -51,8 +57,8 @@ const sono = [
 
 describe("Analise", () => {
   describe("analisar", () => {
-    it("da planejado 100, concluido 50 e cumprimento 62 no exemplo do escopo", () => {
-      const analise = analisar(carreira, arvore(), de, ate, hoje);
+    it("da planejado 100, concluido 50 e cumprimento 62 no exemplo do escopo, com a terca terminada", () => {
+      const analise = analisar(carreira, arvore(), de, ate, quarta);
 
       expect(analise).toBeInstanceOf(Analise);
       expect(analise.categorias).toEqual([
@@ -75,8 +81,20 @@ describe("Analise", () => {
       expect(analise.total).toEqual({ pontos: n(100, 50, 80, 62), minutos: SEM_HORAS, diaInteiro: 6 });
     });
 
+    it("as 10:00 de terca, as de terca ainda nao terminaram: ficam fora do concluido e do que conta", () => {
+      const analise = analisar(carreira, arvore(), de, ate, terca10h);
+
+      expect(analise.total.pontos).toEqual(n(100, 30, 40, 75));
+      expect(analise.categorias[0]?.subcategorias.map((s) => [s.nome, s.pontos])).toEqual([
+        ["Carreira", n(20, 0, 0, null)],
+        ["Concursos", n(30, 10, 10, 100)],
+        ["Faculdade", n(20, 20, 20, 100)],
+        ["Trabalho", n(30, 0, 10, 0)],
+      ]);
+    });
+
     it("num periodo que ja passou, o planejado e o que conta sao iguais", () => {
-      const analise = analisar(carreira, arvore(), de, ate, d("2026-10-20"));
+      const analise = analisar(carreira, arvore(), de, ate, agora("2026-10-20", "10:00"));
 
       expect(analise.total.pontos).toEqual(n(100, 50, 100, 50));
       expect(analise.categorias[0]?.subcategorias.map((s) => s.pontos)).toEqual([
@@ -87,16 +105,17 @@ describe("Analise", () => {
       ]);
     });
 
-    it("antes do periodo, so a futura ja concluida conta", () => {
-      const analise = analisar(carreira, arvore(), de, ate, d("2026-10-01"));
+    it("antes do periodo, nada conta, nem a futura ja concluida: so o planejado", () => {
+      const analise = analisar(carreira, arvore(), de, ate, agora("2026-10-01", "10:00"));
 
-      expect(analise.total.pontos).toEqual(n(100, 50, 50, 100));
+      expect(analise.total.pontos).toEqual(n(100, 0, 0, null));
     });
 
     it("soma as horas so das com horario, conta as de dia inteiro e poe a noite inteira no dia do inicio", () => {
-      const analise = analisar(sono, arvore(), de, ate, hoje);
+      const analise = analisar(sono, arvore(), de, ate, quarta);
 
-      // 480 + 60 + 480 min planejados; 480 concluidos; 540 ate hoje.
+      // 480 + 60 + 480 min planejados; 480 concluidos; 540 terminados (a das
+      // 23:00 de terca termina a 00:00 de quarta).
       expect(analise.categorias).toEqual([
         {
           id: SAUDE,
@@ -114,6 +133,13 @@ describe("Analise", () => {
       ]);
     });
 
+    it("a das 23:00 de terca so conta quando termina, a 00:00 de quarta", () => {
+      const analise = analisar(sono, arvore(), de, ate, agora("2026-10-06", "23:59"));
+
+      expect(analise.total.pontos).toEqual(n(15, 5, 5, 100));
+      expect(analise.total.minutos).toEqual(n(1020, 480, 480, 100));
+    });
+
     it("a de dia inteiro com duracao entra nas horas, e o dia inteiro conta so a sem duracao", () => {
       // Fase 53: Concursos, 2 h na terca (concluida) e 1 h 30 na quinta
       // (futura); Faculdade sem duracao na segunda.
@@ -123,7 +149,7 @@ describe("Analise", () => {
         o("2026-10-05", FACULDADE, 4, true),
       ];
 
-      const analise = analisar(estudos, arvore(), de, ate, hoje);
+      const analise = analisar(estudos, arvore(), de, ate, quarta);
 
       expect(analise.total).toEqual({
         pontos: n(9, 7, 7, 100),
@@ -137,7 +163,7 @@ describe("Analise", () => {
     });
 
     it("a noite de sabado nao entra na semana seguinte, onde fica a manha", () => {
-      const analise = analisar(sono, arvore(), d("2026-10-11"), d("2026-10-17"), hoje);
+      const analise = analisar(sono, arvore(), d("2026-10-11"), d("2026-10-17"), quarta);
 
       expect(analise.categorias).toEqual([]);
       expect(analise.total).toEqual({ pontos: n(0, 0, 0, null), minutos: SEM_HORAS, diaInteiro: 0 });
@@ -150,7 +176,7 @@ describe("Analise", () => {
         o("2026-10-20", ALIMENTACAO, 9, true),
       ];
 
-      const analise = analisar(ocorrencias, arvore({ arquivadas: [FAR, APARENCIA] }), de, ate, hoje);
+      const analise = analisar(ocorrencias, arvore({ arquivadas: [FAR, APARENCIA] }), de, ate, terca10h);
 
       expect(analise.categorias.map((c) => [c.nome, c.arquivada, c.subcategorias.map((s) => [s.nome, s.geral, s.arquivada])])).toEqual([
         ["FAR", true, [["Aparência", false, true]]],
@@ -161,8 +187,8 @@ describe("Analise", () => {
     it("usa a arvore atual: a subcategoria movida leva o historico junto", () => {
       const ocorrencias = [o("2026-10-04", SONO, 3, true), o("2026-10-05", SAUDE, 2, true)];
 
-      const antes = analisar(ocorrencias, arvore(), de, ate, hoje);
-      const depois = analisar(ocorrencias, arvore({ paiDe: { [SONO]: FAR } }), de, ate, hoje);
+      const antes = analisar(ocorrencias, arvore(), de, ate, terca10h);
+      const depois = analisar(ocorrencias, arvore({ paiDe: { [SONO]: FAR } }), de, ate, terca10h);
 
       expect(antes.categorias.map((c) => [c.nome, c.pontos.planejado])).toEqual([["Saúde", 5]]);
       expect(depois.categorias.map((c) => [c.nome, c.pontos.planejado, c.subcategorias.map((s) => s.nome)])).toEqual([
@@ -180,7 +206,8 @@ describe("Analise", () => {
         o("2026-10-06", TRABALHO, 5, true, "09:00-10:00", 50),
       ];
 
-      const analise = analisar(comTempo, arvore(), de, ate, hoje);
+      // A de terca terminou as 10:00 em ponto.
+      const analise = analisar(comTempo, arvore(), de, ate, terca10h);
       const [linha] = analise.categorias;
 
       expect(linha?.pontos).toEqual(n(15, 13.166, 15, 87));
@@ -200,7 +227,7 @@ describe("Analise", () => {
         o("2026-10-06", FAR, 10, true),
       ];
 
-      expect(analisar(inteiras, arvore(), de, ate, hoje).total.pontos).toEqual(n(20, 20, 20, 100));
+      expect(analisar(inteiras, arvore(), de, ate, quarta).total.pontos).toEqual(n(20, 20, 20, 100));
     });
   });
 });

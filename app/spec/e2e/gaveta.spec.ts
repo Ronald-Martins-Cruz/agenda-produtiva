@@ -181,7 +181,7 @@ test.describe("o que cada tela põe na casca", () => {
     const produtividade = new Produtividade(page);
 
     await expect(produtividade.painel).toBeVisible();
-    await expect(produtividade.percentualDoPainel).toHaveText("78%");
+    await expect(produtividade.percentualDoPainel).toHaveText("62%");
     const ultimoLink = await gaveta.link("Categorias").boundingBox();
     const painel = await produtividade.painel.boundingBox();
     expect(painel?.y).toBeGreaterThan(ultimoLink?.y ?? Infinity);
@@ -227,7 +227,7 @@ test.describe("o que cada tela põe na casca", () => {
     await expect(cabecalho.hoje).toBeVisible();
     await expect(cabecalho.anterior).toBeVisible();
     await expect(cabecalho.proximo).toBeVisible();
-    await expect(new Produtividade(page).indicador).toHaveText("78%");
+    await expect(new Produtividade(page).indicador).toHaveText("62%");
     await expect(new PaginaAnalise(page).seletorPeriodo).toHaveText("Semana");
     await expect(cabecalho.seletorVisao).toHaveCount(0);
   });

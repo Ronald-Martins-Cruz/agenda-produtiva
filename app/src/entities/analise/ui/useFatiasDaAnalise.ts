@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+import { useAgora } from "@/shared/hooks";
+import { horaDosMinutos } from "@/shared/lib/hora";
+
 import { analiseService } from "../api";
 import type { FatiasDaAnalise } from "../model";
 import { useAnalise } from "./useAnalise";
@@ -19,19 +22,22 @@ export type ValorFatias = {
 type Carga = { chave: string; valor: FatiasDaAnalise | null };
 
 /**
- * Carrega `GET /analise/fatias` do mesmo período do `ProvedorAnalise` (e de
- * novo quando a `versao` dele muda), por categoria (`categoria` nula) ou
- * pelas subcategorias de uma. Como o provedor: uma carga nova cancela a
- * anterior, e nada do que chega fora de hora entra no estado.
+ * Carrega `GET /analise/fatias` do mesmo período e do mesmo agora do
+ * `ProvedorAnalise` (e de novo quando a `versao` dele muda, o dia vira ou o
+ * minuto anda), por categoria (`categoria` nula) ou pelas subcategorias de
+ * uma. Como o provedor: uma carga nova cancela a anterior, nada do que chega
+ * fora de hora entra no estado, e numa recarga as fatias antigas ficam até as
+ * novas chegarem.
  */
 export function useFatiasDaAnalise(categoria: number | null): ValorFatias {
-  const { de, ate, versao } = useAnalise();
+  const { de, ate, hoje, versao } = useAnalise();
+  const hora = horaDosMinutos(useAgora().minutos);
   const [carga, setCarga] = useState<Carga | null>(null);
   const chave = `${de}/${ate}/${String(categoria)}`;
 
   useEffect(() => {
     const controle = new AbortController();
-    void analiseService.fatias(de, ate, categoria, controle.signal).then(
+    void analiseService.fatias(de, ate, hoje, hora, categoria, controle.signal).then(
       (valor) => {
         if (!controle.signal.aborted) {
           setCarga({ chave, valor });
@@ -46,7 +52,7 @@ export function useFatiasDaAnalise(categoria: number | null): ValorFatias {
     return () => {
       controle.abort();
     };
-  }, [de, ate, categoria, versao, chave]);
+  }, [de, ate, hoje, hora, categoria, versao, chave]);
 
   const atual = carga?.chave === chave ? carga : null;
   return {

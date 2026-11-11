@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 
 import { metasDaSemanaService, type MetaDaSemana } from "@/entities/meta";
 import { useOcorrencias } from "@/entities/ocorrencia";
+import { useAgora } from "@/shared/hooks";
 import { inicioDaSemana, type DataCivil } from "@/shared/lib/data-civil";
+import { horaDosMinutos } from "@/shared/lib/hora";
 
 /** O resultado de uma carga, com a chave da semana e do `hoje` que a pediram. */
 type Carga = { chave: string; metas: readonly MetaDaSemana[] | null };
@@ -17,8 +19,10 @@ type MetasCarregadas = {
 
 /**
  * Carrega `GET /metas/semana` da semana que contém `data` (pelo domingo
- * dela: no Dia, andar dentro da mesma semana não pede de novo), com o `hoje`
- * do navegador. Pendura-se no ponto único de recarregar, como a
+ * dela: no Dia, andar dentro da mesma semana não pede de novo), com o agora
+ * do navegador (o `hoje` e a hora do relógio da tela, que diz o que já
+ * terminou; a cada minuto, as metas são pedidas de novo). Pendura-se no
+ * ponto único de recarregar, como a
  * produtividade: a `versao` do `useOcorrencias` muda a cada `recarregar`
  * (criar, concluir, corrigir o tempo, editar, mover, excluir, desfazer), e as
  * metas são pedidas de novo; a virada do dia muda o `hoje` e também. Trocar
@@ -28,13 +32,14 @@ type MetasCarregadas = {
  */
 export function useMetasDaSemana(data: DataCivil, hoje: DataCivil): MetasCarregadas {
   const { versao } = useOcorrencias();
+  const hora = horaDosMinutos(useAgora().minutos);
   const domingo = inicioDaSemana(data);
   const chave = `${domingo}/${hoje}`;
   const [carga, setCarga] = useState<Carga | null>(null);
 
   useEffect(() => {
     const controle = new AbortController();
-    void metasDaSemanaService.daSemana(domingo, hoje, controle.signal).then(
+    void metasDaSemanaService.daSemana(domingo, hoje, hora, controle.signal).then(
       (metas) => {
         if (!controle.signal.aborted) {
           setCarga({ chave, metas });
@@ -49,7 +54,7 @@ export function useMetasDaSemana(data: DataCivil, hoje: DataCivil): MetasCarrega
     return () => {
       controle.abort();
     };
-  }, [domingo, hoje, versao, chave]);
+  }, [domingo, hoje, hora, versao, chave]);
 
   const atual = carga?.chave === chave ? carga : null;
   return {

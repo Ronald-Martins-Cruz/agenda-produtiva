@@ -1,14 +1,18 @@
 import { z } from "zod";
 import { parsearEntrada } from "../../validacao/entrada.js";
-import { consultaProdutividadeSchema } from "../produtividade/ValidadorProdutividade.js";
+import {
+  agoraSchema,
+  consultaProdutividadeSchema,
+} from "../produtividade/ValidadorProdutividade.js";
 import {
   ocorrenciasSchema,
   STATUS_ENTRADA_INVALIDA,
 } from "../tarefa/ValidadorTarefa.js";
 
 // A Analise usa o periodo da produtividade, com as mesmas regras e mensagens
-// (de <= ate, no maximo PERIODO_MAXIMO_DIAS, e o `hoje` do navegador). As
-// fatias so tem o concluido, que nao depende de `hoje`.
+// (de <= ate, no maximo PERIODO_MAXIMO_DIAS, e o agora do navegador: `hoje` e
+// `hora`). As fatias tambem levam o agora: o concluido delas e so o que ja
+// terminou, como o da tabela.
 const categoria = z.coerce
   .number({ error: "categoria deve ser um numero" })
   .int({ error: "categoria deve ser um numero inteiro" })
@@ -16,7 +20,7 @@ const categoria = z.coerce
   .max(Number.MAX_SAFE_INTEGER, { error: "categoria deve ser um numero valido" })
   .optional();
 
-const fatiasSchema = z.intersection(ocorrenciasSchema, z.object({ categoria }));
+const fatiasSchema = z.intersection(ocorrenciasSchema, agoraSchema.extend({ categoria }));
 
 type ConsultaAnalise = z.infer<typeof consultaProdutividadeSchema>;
 type ConsultaFatias = z.infer<typeof fatiasSchema>;

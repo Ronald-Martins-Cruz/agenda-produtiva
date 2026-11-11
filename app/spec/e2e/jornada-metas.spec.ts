@@ -14,13 +14,15 @@ import { semRolagemHorizontalNoPainel } from "./suporte/painel";
 import { PopoverCriacao } from "./suporte/PopoverCriacao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
-import { fixarRelogio } from "./suporte/relogio";
+import { andarAte, fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // A jornada da v3.2 (fase 61): do planejar ao cumprir uma meta, com o usuário
 // da jornada (`api/sql/teste/006-usuario-jornada.sql`, o 4), que não tem
 // tarefa nenhuma nem meta, só a lista inicial de categorias. "Hoje" começa na
-// terça, 06/10/2026, às 10:00, e anda para a terça seguinte, 13/10.
+// terça, 06/10/2026, às 10:00, anda para a quinta, 08/10, às 08:00, e para a
+// terça seguinte, 13/10. A produtividade e as metas contam só o que já
+// terminou, em qualquer estado (design §4.1 e §4.5).
 //
 // As metas, criadas na tela Metas:
 // - "Saúde › Atividade física · 3 vezes por semana" (vezes, subcategoria);
@@ -35,15 +37,17 @@ import { entrar } from "./suporte/sessao";
 //
 // Os passos, no computador (1440 × 900, com a gaveta aberta):
 // 1. as duas metas, na tela Metas;
-// 2. a semana planejada: contam a Corrida e a Musculação (0 de 10 pontos), e o
-//    painel "Metas da semana" diz 0 de 3 vezes e 0 min de 4 h;
-// 3. a Corrida concluída pelo ícone (5 de 10) e feita em 40 min, corrigida
-//    nos detalhes: 5 × 40 ÷ 60 = 3,333… → "3,3 de 10 pontos", 33%; ela
+// 2. a semana planejada: conta a Corrida, que já terminou (0 de 5 pontos), e
+//    o painel "Metas da semana" diz 0 de 3 vezes e 0 min de 4 h;
+// 3. a Corrida concluída pelo ícone (5 de 5) e feita em 40 min, corrigida
+//    nos detalhes: 5 × 40 ÷ 60 = 3,333… → "3,3 de 5 pontos", 66%; ela
 //    continua sendo uma vez ("1 de 3 vezes"), e as horas são as feitas ("40
 //    min de 4 h");
-// 4. o Desfazer do aviso devolve 1 h a ela: 5 de 10, "1 h de 4 h";
-// 5. a Musculação e a Natação (adiantada) concluídas pelo ícone: 3 de 3
-//    vezes, com o ✓ no painel e na tela Metas; 14 de 14 pontos, 3 h de 4 h;
+// 4. o Desfazer do aviso devolve 1 h a ela: 5 de 5, "1 h de 4 h";
+// 5. a Musculação e a Natação (adiantada) concluídas pelo ícone, que só
+//    contam quando terminam: com a agenda aberta até quinta, às 08:00, 3 de 3
+//    vezes, com o ✓ no painel e na tela Metas; 14 de 20 pontos (a
+//    Fisioterapia de quarta, pendente, também terminou), 3 h de 4 h;
 // 6. a Fisioterapia concluída e feita em 2 h 30: 6 pontos (o teto no peso),
 //    20 de 20; nas horas, "5 h 30 de 4 h", com o ✓. Na Análise, em Horas,
 //    Saúde tem 5 h planejadas, 5 h 30 concluídas (o realizado) e 110%;
@@ -63,6 +67,7 @@ const USUARIO_JORNADA = {
   senha: "senha-correta",
 } as const;
 
+const QUINTA_8H = new Date("2026-10-08T08:00:00-03:00");
 const TERCA_13 = new Date("2026-10-13T10:00:00-03:00");
 
 const SEG_05 = "segunda-feira, 5 de outubro de 2026";
@@ -243,8 +248,9 @@ async function passo2Planejar(j: Jornada): Promise<void> {
     j.produtividade.planejadoDoDia(j.casca.areaPrincipal.coluna(QUA_07)),
   ).toHaveAccessibleName("Planejado do dia: 6 pts · 2 h");
 
-  // Contam a Corrida e a Musculação (até hoje); as futuras pendentes, não.
-  await j.conferirProdutividade("0%", "0 de 10 pontos");
+  // Conta a Corrida (segunda), que já terminou; a Musculação (hoje, 18:00 –
+  // 19:00) e as futuras, não.
+  await j.conferirProdutividade("0%", "0 de 5 pontos");
   await j.conferirPainel(ATIVIDADE_FISICA, "0 de 3 vezes");
   await j.conferirPainel(SAUDE, "0 min de 4 h");
 }
@@ -255,13 +261,13 @@ async function passo3ConcluirECorrigir(j: Jornada): Promise<void> {
   await grade.alternador(corrida).click();
   await expect(j.aviso.aviso).toContainText("Tarefa concluída");
   await expect(grade.iconeConcluida(corrida)).toBeVisible();
-  await j.conferirProdutividade("50%", "5 de 10 pontos");
+  await j.conferirProdutividade("100%", "5 de 5 pontos");
   await j.conferirPainel(ATIVIDADE_FISICA, "1 de 3 vezes");
   await j.conferirPainel(SAUDE, "1 h de 4 h");
 
   await j.corrigirTempo(corrida, "Feito em 1 h de 1 h", ["0", "40"]);
   // 5 × 40 ÷ 60 = 3,333…: uma casa, para baixo; o %, inteiro e para baixo.
-  await j.conferirProdutividade("33%", "3,3 de 10 pontos");
+  await j.conferirProdutividade("66%", "3,3 de 5 pontos");
   const doDia = j.produtividade.doDia(j.casca.areaPrincipal.coluna(SEG_05));
   await expect(doDia).toHaveAccessibleName("Produtividade do dia: 66%");
   await expect(doDia).toHaveAttribute("title", "3,3 de 5 pontos");
@@ -276,7 +282,7 @@ async function passo4DesfazerCorrecao(j: Jornada): Promise<void> {
   await expect(j.aviso.aviso).toContainText("Tempo alterado");
   await j.aviso.desfazer.click();
   await expect(j.aviso.aviso).toHaveCount(0);
-  await j.conferirProdutividade("50%", "5 de 10 pontos");
+  await j.conferirProdutividade("100%", "5 de 5 pontos");
   await j.conferirPainel(SAUDE, "1 h de 4 h");
   await j.conferirPainel(ATIVIDADE_FISICA, "1 de 3 vezes");
   await expect(j.grade.iconeConcluida(corrida)).toBeVisible();
@@ -285,18 +291,31 @@ async function passo4DesfazerCorrecao(j: Jornada): Promise<void> {
 
 async function passo5TresVezes(j: Jornada): Promise<void> {
   const { grade, painel, metas } = j;
-  await grade.alternador(j.naColuna(TER_06, "Musculação")).click();
-  await j.conferirPainel(ATIVIDADE_FISICA, "2 de 3 vezes");
+  // A Musculação (18:00 – 19:00) ainda não terminou: concluída, fica fora.
+  const musculacao = j.naColuna(TER_06, "Musculação");
+  await grade.alternador(musculacao).click();
+  await expect(grade.iconeConcluida(musculacao)).toBeVisible();
+  await j.conferirPainel(ATIVIDADE_FISICA, "1 de 3 vezes");
   await expect(painel.naLinha(ATIVIDADE_FISICA, "✓")).toHaveCount(0);
 
-  // A de quinta, adiantada: conta já.
-  await grade.alternador(j.naColuna(QUI_08, "Natação")).click();
+  // A de quinta, adiantada: também só conta quando terminar.
+  const natacao = j.naColuna(QUI_08, "Natação");
+  await grade.alternador(natacao).click();
+  await expect(grade.iconeConcluida(natacao)).toBeVisible();
+  await j.conferirPainel(ATIVIDADE_FISICA, "1 de 3 vezes");
+  await j.conferirPainel(SAUDE, "1 h de 4 h");
+  await j.conferirProdutividade("100%", "5 de 5 pontos");
+
+  // A agenda fica aberta até quinta, às 08:00, quando a Natação termina: as
+  // três já terminaram, e a Fisioterapia de quarta (6, pendente) também.
+  await andarAte(j.page, QUINTA_8H);
   await j.conferirPainel(ATIVIDADE_FISICA, "3 de 3 vezes");
   await expect(painel.naLinha(ATIVIDADE_FISICA, "✓")).toBeVisible();
   await expect(painel.barra(ATIVIDADE_FISICA)).toHaveAttribute("aria-valuenow", "100");
   await j.conferirPainel(SAUDE, "3 h de 4 h");
   await expect(painel.naLinha(SAUDE, "✓")).toHaveCount(0);
-  await j.conferirProdutividade("100%", "14 de 14 pontos");
+  // 5 + 5 + 4 = 14 de 5 + 5 + 4 + 6 = 20: 70%.
+  await j.conferirProdutividade("70%", "14 de 20 pontos");
 
   await j.irPelaGaveta("Metas", "/metas");
   // Na tela Metas, a gaveta só tem os links (decisão 27).
@@ -319,7 +338,8 @@ async function passo6Analise(j: Jornada): Promise<void> {
   await grade.alternador(fisioterapia).click();
   await expect(grade.iconeConcluida(fisioterapia)).toBeVisible();
   await j.corrigirTempo(fisioterapia, "Feito em 2 h de 2 h", ["2", "30"]);
-  // Nos pontos, o teto no peso: feita em mais tempo, vale os 6.
+  // A de quarta já terminou, e conta. Nos pontos, o teto no peso: feita em
+  // mais tempo, vale os 6.
   await j.conferirProdutividade("100%", "20 de 20 pontos");
   // Nas horas, sem teto.
   await j.conferirPainel(SAUDE, "5 h 30 de 4 h");

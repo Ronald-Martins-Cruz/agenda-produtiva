@@ -9,12 +9,14 @@ import { PopoverCriacao } from "./suporte/PopoverCriacao";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
 import { proximoPatch } from "./suporte/rede";
-import { fixarRelogio } from "./suporte/relogio";
+import { fixarRelogio, TERCA_14H30 } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // A massa (api/sql/teste/010 e 020) e "hoje" = terça, 06/10/2026, 10:00:
 // - D (id 4): avulsa, ter 06/10 às 14:00, peso 2, pendente, descrição
-//   "ter 06, pendente". A semana de 04 a 10/10 tem 18 de 23 pontos (78%);
+//   "ter 06, pendente". Às 14:30 de terça, quando ela já terminou, a semana
+//   de 04 a 10/10 tem 5 de 10 pontos (50%; conta só o que já terminou,
+//   design §4.1);
 // - Caminhada (id 20): diária, 4 vezes, de 30/09 a 03/10, 07:00, peso 3; a
 //   de 30/09 foi movida para 02/10 (descrição "Movida de 30/09"), a de 01/10
 //   foi excluída e a de 02/10 está concluída;
@@ -80,10 +82,11 @@ test.describe("a página de edição", () => {
   test("abre a avulsa com os campos dela, salva direto e volta à visão de onde veio, com a produtividade recalculada", async ({
     page,
   }) => {
+    await page.clock.pauseAt(TERCA_14H30);
     const casca = await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
 
     const edicao = await editarDaColuna(page, TER_06, "D");
     await expect(page).toHaveURL((url) => url.pathname === "/tarefas/4/editar");
@@ -104,8 +107,8 @@ test.describe("a página de edição", () => {
     await expect(grade.tarefa(grade.coluna(TER_06), "D revisada")).toHaveAccessibleName(
       "D revisada, 14:00",
     );
-    // 18 de 31 pontos: 58% (arredondado para baixo).
-    await expect(produtividade.indicador).toHaveText("58%");
+    // 5 de 18 pontos: 27% (arredondado para baixo).
+    await expect(produtividade.indicador).toHaveText("27%");
   });
 
   test("volta à visão de onde veio na data nova da tarefa", async ({ page }) => {

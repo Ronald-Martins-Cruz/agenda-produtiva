@@ -14,10 +14,11 @@ import { entrar } from "./suporte/sessao";
 // a "Não fiz" de volta a pendente, sem abrir os detalhes. A massa (api/sql/
 // teste/007 a 040) e "hoje" = terça, 06/10/2026, 10:00. As tarefas que estes
 // cenários usam, todas do usuário ativo:
-// - o exemplo do design §4.1, semana de 04 a 10/10, 18 de 23 pontos (78%):
-//   B (seg 05, sem hora, peso 3, pendente, atrasada), C (ter 06, sem hora,
-//   peso 8, concluída) e D (ter 06, 14:00 – 14:30, peso 2, pendente; a
-//   tarefa 4);
+// - o exemplo do design §4.1, semana de 04 a 10/10, 5 de 8 pontos (62%) às
+//   10:00 de terça (conta só o que já terminou: a A e a B): B (seg 05, sem
+//   hora, peso 3, pendente, atrasada), C (ter 06, sem hora, peso 8,
+//   concluída; só conta quando a terça acaba) e D (ter 06, 14:00 – 14:30,
+//   peso 2, pendente; a tarefa 4);
 // - seg 12/10: Água nas plantas (08:00, série de seg, qua e sex de 12 a
 //   30/10), entre as seis do dia.
 // Cada cenário começa da massa, e o arquivo a devolve no fim.
@@ -85,7 +86,7 @@ test("clicar fora do ícone continua abrindo os detalhes", async ({ page }) => {
   await expect(d).toHaveAccessibleName("D, 14:00");
 });
 
-test("na faixa \"dia inteiro\", concluir pelo ícone leva a semana de 78% a 91%, e o Desfazer a devolve", async ({
+test("na faixa \"dia inteiro\", concluir pelo ícone leva a semana de 62% a 100%, e o Desfazer a devolve", async ({
   page,
 }) => {
   await entrar(page, "/semana/2026/10/6");
@@ -94,7 +95,7 @@ test("na faixa \"dia inteiro\", concluir pelo ícone leva a semana de 78% a 91%,
   const produtividade = new Produtividade(page);
   const b = grade.tarefa(grade.diaInteiro(SEG_05), "B");
   const c = grade.tarefa(grade.diaInteiro(TER_06), "C");
-  await expect(produtividade.indicador).toHaveText("78%");
+  await expect(produtividade.indicador).toHaveText("62%");
   await expect(grade.iconePendente(b)).toBeVisible();
   await expect(grade.iconeConcluida(c)).toBeVisible();
   await expect(grade.alternador(c)).toHaveAccessibleName("Marcar como não feita");
@@ -102,14 +103,14 @@ test("na faixa \"dia inteiro\", concluir pelo ícone leva a semana de 78% a 91%,
   await grade.alternador(b).click();
 
   await expect(b).toHaveAccessibleName("B, concluída");
-  // 21 de 23 pontos: 91,3%, arredondado para baixo (design §4.1).
-  await expect(produtividade.indicador).toHaveText("91%");
-  await expect(produtividade.pontosDoPainel).toHaveText("21 de 23 pontos");
+  // A B já terminou (é de segunda): 8 de 8 pontos (design §4.1).
+  await expect(produtividade.indicador).toHaveText("100%");
+  await expect(produtividade.pontosDoPainel).toHaveText("8 de 8 pontos");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await avisos.desfazer.click();
   await expect(b).toHaveAccessibleName("B");
-  await expect(produtividade.indicador).toHaveText("78%");
+  await expect(produtividade.indicador).toHaveText("62%");
 });
 
 test("numa repetida, o ícone vale só para a ocorrência, sem perguntar o escopo", async ({

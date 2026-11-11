@@ -73,7 +73,6 @@ export function o(
     categoriaId,
     peso,
     concluida,
-    naoFeita: false,
     hora,
     horaFim,
     duracaoMinutos,

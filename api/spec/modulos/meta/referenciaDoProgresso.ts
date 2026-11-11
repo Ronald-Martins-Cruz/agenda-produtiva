@@ -11,8 +11,9 @@ import { indiceDe, milesimosIngenuos, textoDe } from "../produtividade/referenci
  * Teste de referencia do progresso das metas (fase 57), so no spec. Sorteia
  * ocorrencias e series pendentes sobre a lista inicial do usuario 1 (as vezes
  * com uma subcategoria movida), metas (alvo, medida, periodo e vigencias) e
- * um hoje. A conta e a do escopo v3.2 3 ao pe da letra: as semanas andando um
- * dia por vez, e cada medida somada dia a dia, so com o que e do alvo.
+ * um agora (o dia e a hora). A conta e a do escopo v3.2 3 ao pe da letra: as
+ * semanas andando um dia por vez, e cada medida somada dia a dia, so com o que
+ * e do alvo e ja terminou no agora (o fim em minutos corridos do calendario).
  */
 
 const INICIO = indiceDe("2026-01-01");
@@ -33,24 +34,30 @@ const ehDomingo = (indice: number): boolean => indice % 7 === 1;
 /** Uma serie sem linha de `ocorrencia`: todas pendentes, como o `varias` da montagem. */
 type SerieGerada = { campos: CamposContaveis; datas: DataCivil[] };
 
+/** A ocorrencia sorteada guarda o "Nao fiz": para a conta, ele e uma nao concluida. */
+type OcorrenciaSorteada = OcorrenciaDaAnalise & { naoFeita: boolean };
+
 export type CenarioDasMetas = {
-  ocorrencias: OcorrenciaDaAnalise[];
+  ocorrencias: OcorrenciaSorteada[];
   series: SerieGerada[];
   /** A subcategoria movida, e para qual categoria, se houver. */
   movida: { subcategoria: number; para: number } | null;
   categorias: Categoria[];
   metas: Meta[];
   hoje: DataCivil;
+  /** A hora do agora, `HH:mm`: com o `hoje`, diz o que ja terminou. */
+  hora: string;
   /** A data do painel "Metas da semana". */
   data: DataCivil;
 };
 
 type Horario = Pick<CamposContaveis, "hora" | "horaFim" | "duracaoMinutos">;
 
+const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+
 /** A duracao, contando da hora ao termino (passando da meia-noite), ou a da de dia inteiro. */
 function minutosIngenuos({ hora, horaFim, duracaoMinutos }: Horario): number | null {
   if (hora === null || horaFim === null) return duracaoMinutos;
-  const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
   const inicio = emMinutos(hora);
   const fim = emMinutos(horaFim);
   return fim > inicio ? fim - inicio : fim + MINUTOS_NO_DIA - inicio;
@@ -80,7 +87,7 @@ export function gerarCenarioDasMetas(sorteio: () => number): CenarioDasMetas {
     ...horario(),
   });
 
-  const ocorrencias = Array.from({ length: inteiro(0, 120) }, (): OcorrenciaDaAnalise => {
+  const ocorrencias = Array.from({ length: inteiro(0, 120) }, (): OcorrenciaSorteada => {
     const daOcorrencia = campos();
     const estado = sorteio();
     const concluida = estado < 0.45;
@@ -164,6 +171,8 @@ export function gerarCenarioDasMetas(sorteio: () => number): CenarioDasMetas {
     categorias,
     metas,
     hoje: dia(inteiro(INICIO, FIM)),
+    // No passo dos horarios: o agora cai muitas vezes num termino.
+    hora: hhmm(inteiro(0, MINUTOS_NO_DIA / PASSO_MINUTOS - 1) * PASSO_MINUTOS),
     data: dia(inteiro(INICIO, FIM)),
   };
 }
@@ -174,10 +183,10 @@ export function alimentar(
   cenario: CenarioDasMetas,
 ): void {
   for (const o of cenario.ocorrencias) {
-    soma.somar(o.data, o, o.concluida, o.naoFeita, o.minutosRealizados);
+    soma.somar(o.data, o, o.concluida, o.minutosRealizados);
   }
   for (const serie of cenario.series) {
-    soma.somarVarias(serie.datas, serie.campos, false, false);
+    soma.somarVarias(serie.datas, serie.campos, false);
   }
 }
 
@@ -188,10 +197,21 @@ type Ingenua = {
   categoriaId: number;
   peso: number;
   concluida: boolean;
-  naoFeita: boolean;
   minutos: number | null;
   realizado: number | null;
+  /** O fim, em minutos corridos desde o comeco do calendario ingenuo. */
+  fim: number;
 };
+
+/**
+ * Quando a ocorrencia termina, em minutos corridos: a com hora, no inicio
+ * mais a duracao (passando da meia-noite); a sem hora, no fim do dia dela.
+ */
+function fimIngenuo(data: string, horario: Horario): number {
+  const comeco = indiceDe(data) * MINUTOS_NO_DIA;
+  if (horario.hora === null || horario.horaFim === null) return comeco + MINUTOS_NO_DIA;
+  return comeco + emMinutos(horario.hora) + (minutosIngenuos({ ...horario, duracaoMinutos: null }) ?? 0);
+}
 
 function porDia(cenario: CenarioDasMetas): Map<string, Ingenua[]> {
   const mapa = new Map<string, Ingenua[]>();
@@ -201,9 +221,9 @@ function porDia(cenario: CenarioDasMetas): Map<string, Ingenua[]> {
       categoriaId: o.categoriaId,
       peso: o.peso,
       concluida: o.concluida,
-      naoFeita: o.naoFeita,
       minutos: minutosIngenuos(o),
       realizado: o.minutosRealizados,
+      fim: fimIngenuo(o.data, o),
     });
   }
   for (const { campos, datas } of cenario.series) {
@@ -212,9 +232,9 @@ function porDia(cenario: CenarioDasMetas): Map<string, Ingenua[]> {
         categoriaId: campos.categoriaId,
         peso: campos.peso,
         concluida: false,
-        naoFeita: false,
         minutos: minutosIngenuos(campos),
         realizado: null,
+        fim: fimIngenuo(data, campos),
       });
     }
   }
@@ -242,12 +262,14 @@ function numeroIngenuo(
   let concluido = 0;
   let vezes = 0;
   let minutos = 0;
+  const agora = indiceDe(cenario.hoje) * MINUTOS_NO_DIA + emMinutos(cenario.hora);
   for (let i = de; i <= ate; i++) {
     const dia = textoDe(i);
     for (const o of doDia.get(dia) ?? []) {
       if (!noAlvo(cenario, meta.categoriaId, o.categoriaId)) continue;
-      // Conta: ate hoje, e as futuras ja fechadas (concluidas ou "Nao fiz").
-      if (dia <= cenario.hoje || o.concluida || o.naoFeita) contam += MILESIMOS * o.peso;
+      // Conta: so o que ja terminou no agora, em qualquer estado.
+      if (o.fim > agora) continue;
+      contam += MILESIMOS * o.peso;
       if (!o.concluida) continue;
       concluido += milesimosIngenuos(o.peso, o.minutos, o.realizado);
       vezes += 1;
@@ -319,7 +341,7 @@ const definicao = (meta: Meta) => ({
   valores: meta.valores.map(({ desde, valor }) => ({ desde, valor })),
 });
 
-/** O que `GET /metas?hoje` deve responder. */
+/** O que `GET /metas?hoje&hora` deve responder. */
 export function listaIngenua(cenario: CenarioDasMetas): unknown[] {
   const doDia = porDia(cenario);
   const hoje = indiceDe(cenario.hoje);
@@ -367,7 +389,7 @@ export function listaIngenua(cenario: CenarioDasMetas): unknown[] {
   });
 }
 
-/** O que `GET /metas/semana?data&hoje` deve responder. */
+/** O que `GET /metas/semana?data&hoje&hora` deve responder. */
 export function semanaIngenua(cenario: CenarioDasMetas): unknown[] {
   const doDia = porDia(cenario);
   let domingo = indiceDe(cenario.data);

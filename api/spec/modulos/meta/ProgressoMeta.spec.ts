@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type OcorrenciaDaAnalise } from "../../../src/modulos/analise/Analise.js";
 import { type MedidaMeta, Meta, type PeriodoMeta } from "../../../src/modulos/meta/Meta.js";
+import { type Agora } from "../../../src/modulos/produtividade/Produtividade.js";
 import {
   MetaComProgresso,
   MetaDaSemana,
@@ -71,7 +72,7 @@ function meta({
   });
 }
 
-const naoFeita = (ocorrencia: OcorrenciaDaAnalise): OcorrenciaDaAnalise => ({
+const naoFeita = (ocorrencia: OcorrenciaDaAnalise): OcorrenciaDaAnalise & { naoFeita: boolean } => ({
   ...ocorrencia,
   naoFeita: true,
 });
@@ -84,22 +85,31 @@ const p = (
   veredito: Veredito,
 ): Progresso => ({ de: d(de), ate: d(ate), valor, numero, veredito });
 
+/**
+ * O agora do navegador: "AAAA-MM-DD HH:mm", ou so o dia, as 10:00 (a hora dos
+ * specs). Conta o que ja terminou nele (design 4.1, 2).
+ */
+function agoraDe(quando: string): Agora {
+  const [hoje = quando, hora = "10:00"] = quando.split(" ");
+  return { hoje: d(hoje), hora };
+}
+
 function listar(
   ocorrencias: readonly OcorrenciaDaAnalise[],
   metas: readonly Meta[],
-  hoje: string,
+  quando: string,
   categorias = arvore(),
 ): MetaComProgresso[] {
-  return progressoDasMetas(ocorrencias, metas, categorias, d(hoje));
+  return progressoDasMetas(ocorrencias, metas, categorias, agoraDe(quando));
 }
 
 function daSemana(
   ocorrencias: readonly OcorrenciaDaAnalise[],
   metas: readonly Meta[],
   data: string,
-  hoje: string,
+  quando: string,
 ): MetaDaSemana[] {
-  return metasDaSemana(ocorrencias, metas, arvore(), d(data), d(hoje));
+  return metasDaSemana(ocorrencias, metas, arvore(), d(data), agoraDe(quando));
 }
 
 /** Duas concluidas de Atividade fisica em cada semana, de 11/10 a 07/11. */
@@ -250,6 +260,30 @@ describe("ProgressoMeta", () => {
       ]);
     });
 
+    it("a vez so conta quando a concluida termina: a corrida no termino, o alongamento no dia seguinte", () => {
+      const segunda = [
+        o("2026-11-02", ATIVIDADE_FISICA, 3, true, "07:00-07:30"), // Corrida
+        o("2026-11-02", ATIVIDADE_FISICA, 2, true), // Alongamento, sem hora
+      ];
+      const atividade = meta({ categoriaId: ATIVIDADE_FISICA, de: "2026-11-01", valores: [["2026-11-01", 3]] });
+      const vezes = (quando: string) => listar(segunda, [atividade], quando)[0]?.periodoAtual.numero;
+
+      expect(vezes("2026-11-02 07:29")).toBe(0);
+      expect(vezes("2026-11-02 07:30")).toBe(1);
+      expect(vezes("2026-11-02 23:59")).toBe(1);
+      expect(vezes("2026-11-03 00:00")).toBe(2);
+    });
+
+    it("as horas so somam a concluida que ja terminou, mesmo feita antes do termino", () => {
+      const estudo = [o("2026-11-02", CONCURSOS, 5, true, "14:00-16:00", 60)]; // 2 h feita em 1 h
+      const horas = meta({ categoriaId: CONCURSOS, medida: "horas", de: "2026-11-01", valores: [["2026-11-01", 60]] });
+      const [antes] = listar(estudo, [horas], "2026-11-02 15:59");
+      const [depois] = listar(estudo, [horas], "2026-11-02 16:00");
+
+      expect(antes?.periodoAtual).toEqual(p("2026-11-01", "2026-11-07", 60, 0, "em_andamento"));
+      expect(depois?.periodoAtual).toEqual(p("2026-11-01", "2026-11-07", 60, 60, "atingida"));
+    });
+
     it("o alvo categoria soma as subcategorias, a subcategoria so ela e todas as tarefas tudo, na arvore atual", () => {
       const ocorrencias = [
         o("2026-11-02", SAUDE, 1, true),
@@ -263,8 +297,9 @@ describe("ProgressoMeta", () => {
         meta({ id: i + 1, categoriaId, de: "2026-11-01", valores: [["2026-11-01", 9]] }),
       );
 
-      const naArvoreDaMassa = listar(ocorrencias, metas, "2026-11-04");
-      const comSonoMovido = listar(ocorrencias, metas, "2026-11-04", arvore({ paiDe: { [SONO]: FAR } }));
+      // Na quinta, tudo o que e de ate quarta ja terminou.
+      const naArvoreDaMassa = listar(ocorrencias, metas, "2026-11-05");
+      const comSonoMovido = listar(ocorrencias, metas, "2026-11-05", arvore({ paiDe: { [SONO]: FAR } }));
 
       expect(naArvoreDaMassa.map((m) => m.periodoAtual.numero)).toEqual([4, 2, 5, 1]);
       expect(comSonoMovido.map((m) => m.periodoAtual.numero)).toEqual([2, 2, 5, 3]);
@@ -345,8 +380,9 @@ describe("ProgressoMeta", () => {
     });
 
     it("a de periodo fixo esta em andamento ate o ate e encerrada depois, com o resultado final", () => {
-      // Em 20/10 contam 4 + 1 + 5 (a adiantada), 9 concluidos: 90%. Depois do
-      // periodo, a pendente de 25/10 tambem conta: 9 de 12, 75%.
+      // As 10:00 de 20/10 so a de 05/10 terminou: 4 de 4, 100%. Depois do
+      // periodo, tudo terminou, a adiantada de 28/10 e as pendentes de 20 e
+      // 25/10: 9 de 12, 75%.
       const ocorrencias = [
         o("2026-10-05", SAUDE, 4, true),
         o("2026-10-20", SONO, 1, false),
@@ -369,7 +405,7 @@ describe("ProgressoMeta", () => {
       expect(noMeio).toEqual(
         expect.objectContaining({
           situacao: "em_andamento",
-          periodoAtual: p("2026-10-01", "2026-10-31", 80, 90, "em_andamento"),
+          periodoAtual: p("2026-10-01", "2026-10-31", 80, 100, "em_andamento"),
           historico: [],
         }),
       );
@@ -382,7 +418,7 @@ describe("ProgressoMeta", () => {
       );
     });
 
-    it("a de periodo fixo que ainda nao comecou e futura, mesmo com uma adiantada", () => {
+    it("a de periodo fixo que ainda nao comecou e futura, e a adiantada so conta quando termina", () => {
       const fixa = meta({
         periodo: "fixo",
         de: "2026-12-01",
@@ -395,14 +431,15 @@ describe("ProgressoMeta", () => {
       expect(resultado).toEqual(
         expect.objectContaining({
           situacao: "futura",
-          periodoAtual: p("2026-12-01", "2026-12-31", 3, 1, "futura"),
+          periodoAtual: p("2026-12-01", "2026-12-31", 3, 0, "futura"),
           historico: [],
         }),
       );
     });
 
     it("o periodo esta em andamento do primeiro ao ultimo dia: nem futuro no dia em que comeca, nem acabado no dia em que termina", () => {
-      const ocorrencias = [o("2026-11-01", SAUDE, 5, true)];
+      // Terminou as 09:00 de domingo: as 10:00 ja conta.
+      const ocorrencias = [o("2026-11-01", SAUDE, 5, true, "08:00-09:00")];
       const metas = [
         meta({ id: 1, medida: "produtividade", de: "2026-11-01", valores: [["2026-11-01", 80]] }),
         meta({
@@ -448,7 +485,7 @@ describe("ProgressoMeta", () => {
 
       for (let i = 0; i < CENARIOS; i++) {
         const cenario = gerarCenarioDasMetas(sorteio);
-        const progresso = new ProgressoDasMetas(cenario.metas, cenario.hoje);
+        const progresso = new ProgressoDasMetas(cenario.metas, { hoje: cenario.hoje, hora: cenario.hora });
         alimentar(progresso.soma, cenario);
         const obtido = emJson(progresso.resultado(cenario.categorias));
         const esperado = listaIngenua(cenario);
@@ -475,7 +512,8 @@ describe("ProgressoMeta", () => {
   });
 
   describe("metasDaSemana", () => {
-    // FAR: concluidas em 06/10, 28/10, 03/11 e 20/11 (adiantada).
+    // FAR: concluidas em 06/10, 28/10, 03/11 e 20/11 (adiantada, que so conta
+    // quando terminar).
     const deFar = ["2026-10-06", "2026-10-28", "2026-11-03", "2026-11-20"].map((data) =>
       o(data, FAR, 1, true),
     );
@@ -512,7 +550,7 @@ describe("ProgressoMeta", () => {
       valores: [["2026-10-11", 60]],
     });
     const metas = [fixa, semanal, outraFixa, encerrada];
-    const fixaInteira = p("2026-10-01", "2026-12-31", 5, 4, "em_andamento");
+    const fixaInteira = p("2026-10-01", "2026-12-31", 5, 3, "em_andamento");
 
     it("numa semana anterior a criacao, a semanal nao entra; a fixa entra com o numero do periodo inteiro", () => {
       const resultado = daSemana(deFar, metas, "2026-10-28", "2026-11-04");
@@ -549,9 +587,9 @@ describe("ProgressoMeta", () => {
       const resultado = daSemana(deFar, metas, "2026-11-18", "2026-11-04");
 
       expect(resultado.map((m) => [m.id, m.progresso])).toEqual([
-        [2, p("2026-11-15", "2026-11-21", 3, 1, "futura")],
+        [2, p("2026-11-15", "2026-11-21", 3, 0, "futura")],
         [1, fixaInteira],
-        [3, p("2026-11-10", "2026-11-20", 50, 100, "futura")],
+        [3, p("2026-11-10", "2026-11-20", 50, null, "futura")],
       ]);
     });
 
@@ -567,7 +605,7 @@ describe("ProgressoMeta", () => {
 
       for (let i = 0; i < CENARIOS; i++) {
         const cenario = gerarCenarioDasMetas(sorteio);
-        const semana = new MetasDaSemana(cenario.metas, cenario.data, cenario.hoje);
+        const semana = new MetasDaSemana(cenario.metas, cenario.data, { hoje: cenario.hoje, hora: cenario.hora });
         alimentar(semana.soma, cenario);
         const real = semana.resultado(cenario.categorias);
         const esperado = semanaIngenua(cenario);
@@ -594,7 +632,7 @@ describe("ProgressoMeta", () => {
             { de: d("2026-12-06"), ate: d("2026-12-12") },
             { de: d("2000-01-01"), ate: d("2020-12-31") },
           ],
-          d("2026-11-04"),
+          { hoje: d("2026-11-04"), hora: "10:00" },
         );
 
         expect(soma.intervalos()).toEqual([
@@ -635,14 +673,14 @@ describe("ProgressoMeta", () => {
           }),
         ];
         const concluida = o("2026-11-02", SAUDE, 5, true);
-        const hoje = d("2026-11-09");
+        const hoje = agoraDe("2026-11-09");
 
         const deUmaVez = new ProgressoDasMetas(metas, hoje);
-        deUmaVez.soma.somarVarias(datas, campos, false, false);
-        deUmaVez.soma.somar(concluida.data, concluida, true, false, null);
+        deUmaVez.soma.somarVarias(datas, campos, false);
+        deUmaVez.soma.somar(concluida.data, concluida, true, null);
         const umaAUma = new ProgressoDasMetas(metas, hoje);
-        for (const data of datas) umaAUma.soma.somar(data, campos, false, false, null);
-        umaAUma.soma.somar(concluida.data, concluida, true, false, null);
+        for (const data of datas) umaAUma.soma.somar(data, campos, false, null);
+        umaAUma.soma.somar(concluida.data, concluida, true, null);
 
         const resultado = deUmaVez.resultado(arvore());
         expect(resultado).toEqual(umaAUma.resultado(arvore()));

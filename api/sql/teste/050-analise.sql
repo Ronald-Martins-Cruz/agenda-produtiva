@@ -47,7 +47,11 @@ update categoria
 -- continua em 100: a primeira tarefa criada pela API ainda e a 101). Toda
 -- tarefa tem categoria. Nenhuma e repetida.
 --
--- Semana de 04 a 10/10 (o exemplo do escopo v2 2):
+-- Semana de 04 a 10/10 (o exemplo do escopo v2 2). Os numeros do concluido e
+-- do contam abaixo sao os da regra de antes do ajuste de 11/11/2026 (contavam
+-- as de ate hoje e as futuras fechadas); agora conta so o que ja terminou, e
+-- os numeros das 10:00 de terca estao no GestorAnalise.spec.ts. O planejado
+-- nao mudou:
 --   Carreira      planejado 100, concluido 50, contam 80 -> 62%
 --     (geral)       20, 10, 20 -> 50%   (a de dia inteiro: Atualizar o curriculo)
 --     Concursos     30, 20, 20 -> 100%  (a de sexta e futura)

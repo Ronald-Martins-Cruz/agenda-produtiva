@@ -7,6 +7,7 @@ import {
 import { EntradaInvalidaException } from "../../excecoes/EntradaInvalidaException.js";
 import { parsearEntrada } from "../../validacao/entrada.js";
 import { type DataCivil, diasEntre, ehDataCivil } from "../data-civil/DataCivil.js";
+import { horaDoAgora } from "../produtividade/ValidadorProdutividade.js";
 import { MEDIDAS_META, type MedidaMeta, PERIODOS_META } from "./Meta.js";
 
 export const STATUS_ENTRADA_INVALIDA = 422;
@@ -138,10 +139,17 @@ const consultaComHojeSchema = z.object(
   { error: "Parametros de consulta devem formar um objeto" },
 );
 
+// O progresso (fase 57): os periodos se julgam pelo `hoje` do navegador, e
+// contam as tarefas que ja terminaram em `hoje` e `hora` (design 4.1, 2).
+const consultaComAgoraSchema = z.object(
+  { hoje: data("hoje"), hora: horaDoAgora },
+  { error: "Parametros de consulta devem formar um objeto" },
+);
+
 // O painel "Metas da semana" (fase 57): a semana que contem `data`, julgada
-// com o `hoje` do navegador.
+// com o agora do navegador.
 const consultaDaSemanaSchema = z.object(
-  { data: data("data"), hoje: data("hoje") },
+  { data: data("data"), hoje: data("hoje"), hora: horaDoAgora },
   { error: "Parametros de consulta devem formar um objeto" },
 );
 
@@ -158,6 +166,7 @@ type DadosCriarMetaEntrada = z.infer<typeof criarMetaSchema>;
 type DadosEditarMeta = z.infer<typeof editarMetaSchema>;
 type ParametrosMeta = z.infer<typeof parametrosMetaSchema>;
 type ConsultaComHoje = z.infer<typeof consultaComHojeSchema>;
+type ConsultaComAgora = z.infer<typeof consultaComAgoraSchema>;
 type ConsultaDaSemana = z.infer<typeof consultaDaSemanaSchema>;
 
 export class ValidadorMeta {
@@ -175,6 +184,10 @@ export class ValidadorMeta {
 
   comHoje(brutos: unknown): ConsultaComHoje {
     return parsearEntrada(consultaComHojeSchema, brutos, STATUS_ENTRADA_INVALIDA);
+  }
+
+  comAgora(brutos: unknown): ConsultaComAgora {
+    return parsearEntrada(consultaComAgoraSchema, brutos, STATUS_ENTRADA_INVALIDA);
   }
 
   daSemana(brutos: unknown): ConsultaDaSemana {

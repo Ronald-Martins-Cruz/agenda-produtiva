@@ -19,13 +19,15 @@ valor, o histórico) é toda da API (fases 54 e 57, design §4.5): aqui nada se 
   neutra, futura), `ehMedidaMeta`, `ehPeriodoMeta`.
 - `DadosNovaMeta` (o corpo do `POST /metas`: `{ categoriaId, medida, periodo: "semanal", valor }` ou, na fixa,
   com `de` e `ate`) e `MudancasMeta` (o do `PATCH`: `{ valor?, de?, ate? }`).
-- `cadastroDeMetasService`: `listar(hoje, signal?)` → `MetaComProgresso[]`; `criar(hoje, dados)`,
+- `cadastroDeMetasService`: `listar(hoje, hora, signal?)` → `MetaComProgresso[]` (a `hora`, "HH:mm", diz o
+  que já terminou); `criar(hoje, dados)`,
   `editar(id, hoje, mudancas)`, `encerrar(id, hoje)` e `excluir(id)` → `void` (criar, editar e encerrar
   respondem a meta sem o progresso: quem pede relê a lista). Toda resposta não-ok vira `Error`; no 409, a
   mensagem é a da API (pt-BR: `A categoria "FAR" está arquivada.`), para mostrar como veio; no resto, "Não
   foi possível carregar as metas." / "...salvar a meta." / "...encerrar a meta." / "...excluir a meta.".
 - `useListaDeMetas()` → `ListaDeMetas` (`{ metas, carregando, falhou, recarregar }`): carrega a lista ao
-  montar, de novo a cada `recarregar` e na virada do dia (o `hoje` do navegador). **`recarregar()` é o ponto
+  montar, de novo a cada `recarregar` e a cada minuto do relógio da tela (`useAgora`: a situação depende do
+  `hoje`, e o progresso conta o que já terminou na hora). **`recarregar()` é o ponto
   único** depois de toda ação nas metas: estável, cancela a carga anterior e nunca rejeita (a falha vai para
   `falhou`, e as metas de antes ficam). É da tela que a usa: não há provedor.
 

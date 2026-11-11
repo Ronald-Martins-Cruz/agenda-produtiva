@@ -36,8 +36,10 @@ const concursos3 = 35;
 const usuario4 = 4;
 const far4 = 42;
 
-// 01/11/2026 e um domingo.
+// 01/11/2026 e um domingo. O agora das consultas e quarta, 04/11, as 10:00: o
+// periodo se julga pelo dia, e conta o que ja terminou no agora.
 const hoje = "2026-11-04";
+const hora = "10:00";
 
 type DadosTarefa = {
   usuarioId: number;
@@ -148,8 +150,12 @@ describe("GestorMeta", () => {
     );
   }
 
-  async function listar(usuarioId: number, hojeDaConsulta = hoje): Promise<MetaComProgresso[]> {
-    return criarGestor().listar(usuarioId, { hoje: hojeDaConsulta });
+  async function listar(
+    usuarioId: number,
+    hojeDaConsulta = hoje,
+    horaDaConsulta = hora,
+  ): Promise<MetaComProgresso[]> {
+    return criarGestor().listar(usuarioId, { hoje: hojeDaConsulta, hora: horaDaConsulta });
   }
 
   async function esperarEntradaInvalida(
@@ -166,13 +172,20 @@ describe("GestorMeta", () => {
   }
 
   describe("listar", () => {
-    it("exige o hoje do navegador", async () => {
+    it("exige o hoje e a hora do navegador", async () => {
       await esperarEntradaInvalida(criarGestor().listar(usuario3, {}), [
         "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+        "hora: hora deve ser um texto no formato HH:mm",
+      ]);
+      await esperarEntradaInvalida(criarGestor().listar(usuario3, { hoje }), [
+        "hora: hora deve ser um texto no formato HH:mm",
+      ]);
+      await esperarEntradaInvalida(criarGestor().listar(usuario3, { hoje, hora: "24:00" }), [
+        "hora: hora deve estar no formato HH:mm",
       ]);
     });
 
-    it("Atividade fisica (escopo 3.1): as concluidas da tarefa e da ocorrencia, com o tempo realizado; a Nao fiz nao e uma vez", async () => {
+    it("Atividade fisica (escopo 3.1): as concluidas da tarefa e da ocorrencia, com o tempo realizado; a Nao fiz nao e uma vez, e so conta na produtividade quando termina", async () => {
       const vezes = await criarMeta(usuario3, {
         categoriaId: atividadeFisica3,
         medida: "vezes",
@@ -229,7 +242,10 @@ describe("GestorMeta", () => {
       });
       await inserirTarefa({ usuarioId: usuario3, categoriaId: far3, data: "2026-11-03", concluida: true });
 
-      const metas = await listar(usuario3, "2026-11-06");
+      // As 19:00 de sexta, a Musculacao "Nao fiz" (18:00 - 19:00) acabou de
+      // terminar; o resto da semana ate sexta tambem ja terminou.
+      const metas = await listar(usuario3, "2026-11-06", "19:00");
+      const as10h = await listar(usuario3, "2026-11-06", "10:00");
 
       const doId = (id: number) => metas.find((meta) => meta.id === id);
       expect(doId(vezes)).toBeInstanceOf(MetaComProgresso);
@@ -248,6 +264,10 @@ describe("GestorMeta", () => {
       // Contam 3 + 2 + 2 + 2 + 3 + 4 = 16 pontos; concluidos 3 + 2 + 1,5 = 6,5: 40%.
       expect(doId(produtividade)?.periodoAtual).toEqual(
         p("2026-11-01", "2026-11-07", 50, 40, "em_andamento"),
+      );
+      // As 10:00, a Musculacao ainda nao terminou: contam 12, e os 6,5 dao 54%.
+      expect(as10h.find((meta) => meta.id === produtividade)?.periodoAtual).toEqual(
+        p("2026-11-01", "2026-11-07", 50, 54, "em_andamento"),
       );
       // 30 min da primeira Corrida e os 20 realizados da segunda.
       expect(doId(horas)?.periodoAtual).toEqual(p("2026-11-01", "2026-11-07", 60, 50, "em_andamento"));
@@ -299,14 +319,19 @@ describe("GestorMeta", () => {
   });
 
   describe("daSemana", () => {
-    it("exige uma data e o hoje do navegador", async () => {
+    it("exige uma data, o hoje e a hora do navegador", async () => {
       await esperarEntradaInvalida(criarGestor().daSemana(usuario4, {}), [
         "data: data deve ser uma data no formato AAAA-MM-DD",
         "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+        "hora: hora deve ser um texto no formato HH:mm",
       ]);
       await esperarEntradaInvalida(
-        criarGestor().daSemana(usuario4, { data: "2026-02-30", hoje }),
+        criarGestor().daSemana(usuario4, { data: "2026-02-30", hoje, hora }),
         ["data: data deve ser uma data valida no formato AAAA-MM-DD"],
+      );
+      await esperarEntradaInvalida(
+        criarGestor().daSemana(usuario4, { data: "2026-11-03", hoje, hora: "18h" }),
+        ["hora: hora deve estar no formato HH:mm"],
       );
     });
 
@@ -329,8 +354,10 @@ describe("GestorMeta", () => {
       for (const data of ["2026-10-06", "2026-10-28", "2026-11-03", "2026-11-20"]) {
         await inserirTarefa({ usuarioId: usuario4, categoriaId: far4, data, concluida: true });
       }
-      const fixaInteira = p("2026-10-01", "2026-12-31", 5, 4, "em_andamento");
-      const daSemana = (data: string) => criarGestor().daSemana(usuario4, { data, hoje });
+      // A fixa conta o periodo inteiro, mas so o que ja terminou: a de 20/11,
+      // concluida e futura, ainda nao (3 de 5).
+      const fixaInteira = p("2026-10-01", "2026-12-31", 5, 3, "em_andamento");
+      const daSemana = (data: string) => criarGestor().daSemana(usuario4, { data, hoje, hora });
 
       const anterior = await daSemana("2026-10-28");
       const atual = await daSemana("2026-11-03");
@@ -352,10 +379,35 @@ describe("GestorMeta", () => {
         [semanal, p("2026-11-01", "2026-11-07", 2, 1, "em_andamento")],
         [fixa, fixaInteira],
       ]);
+      // Na semana futura, a concluida de 20/11 ainda nao terminou: 0 de 3.
       expect(futura.map((m) => [m.id, m.progresso])).toEqual([
-        [semanal, p("2026-11-15", "2026-11-21", 3, 1, "futura")],
+        [semanal, p("2026-11-15", "2026-11-21", 3, 0, "futura")],
         [fixa, fixaInteira],
       ]);
+    });
+
+    it("conta so o que ja terminou na hora do navegador: a concluida das 14:00 as 14:30 entra as 14:30", async () => {
+      const fixa = await criarMeta(usuario4, {
+        categoriaId: far4,
+        medida: "vezes",
+        periodo: "fixo",
+        valor: 1,
+        de: "2027-01-03",
+        ate: "2027-01-09",
+      });
+      await inserirTarefa({
+        usuarioId: usuario4,
+        categoriaId: far4,
+        data: "2027-01-05",
+        horario: ["14:00", "14:30"],
+        concluida: true,
+      });
+      const progresso = async (horaDoAgora: string) =>
+        (await criarGestor().daSemana(usuario4, { data: "2027-01-05", hoje: "2027-01-05", hora: horaDoAgora }))
+          .find((m) => m.id === fixa)?.progresso;
+
+      expect(await progresso("14:29")).toEqual(p("2027-01-03", "2027-01-09", 1, 0, "em_andamento"));
+      expect(await progresso("14:30")).toEqual(p("2027-01-03", "2027-01-09", 1, 1, "atingida"));
     });
   });
 });

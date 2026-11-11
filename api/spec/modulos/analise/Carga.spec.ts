@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analisar } from "../../../src/modulos/analise/Analise.js";
 import { CargaDoDia, cargaDosDias } from "../../../src/modulos/analise/Carga.js";
+import { type Agora } from "../../../src/modulos/produtividade/Produtividade.js";
 import {
   APARENCIA,
   arvore,
@@ -13,12 +14,13 @@ import {
   TRABALHO,
 } from "./arvoreDeExemplo.js";
 
-// Escopo v2.1 2: a semana de dom 04 a sab 10/10/2026, hoje e terca, 06/10. As
-// ocorrencias ja montadas pelo percurso da Analise (so as do periodo, as
-// excluidas fora, a movida na data nova), fora de ordem e de qualquer estado.
+// Escopo v2.1 2: a semana de dom 04 a sab 10/10/2026, o agora e terca, 06/10,
+// as 10:00. As ocorrencias ja montadas pelo percurso da Analise (so as do
+// periodo, as excluidas fora, a movida na data nova), fora de ordem e de
+// qualquer estado. O planejado nao depende do agora.
 const de = d("2026-10-04");
 const ate = d("2026-10-10");
-const hoje = d("2026-10-06");
+const agora: Agora = { hoje: d("2026-10-06"), hora: "10:00" };
 
 const semana = [
   o("2026-10-08", TRABALHO, 4, false, "09:00-11:30"),
@@ -63,7 +65,7 @@ describe("Carga", () => {
 
     it("os dias somam o planejado da Analise do mesmo periodo", () => {
       const ocorrencias = [...semana, o("2026-10-10", SONO, 5, false, "23:00-07:00")];
-      const { total } = analisar(ocorrencias, arvore(), de, ate, hoje);
+      const { total } = analisar(ocorrencias, arvore(), de, ate, agora);
 
       const dias = cargaDosDias(ocorrencias);
 
@@ -95,7 +97,7 @@ describe("Carga", () => {
 
     it("os dias somam o planejado da Analise com as de dia inteiro com duracao", () => {
       const ocorrencias = [...semana, o("2026-10-07", CONCURSOS, 4, true, 150)];
-      const { total } = analisar(ocorrencias, arvore(), de, ate, hoje);
+      const { total } = analisar(ocorrencias, arvore(), de, ate, agora);
 
       const dias = cargaDosDias(ocorrencias);
 

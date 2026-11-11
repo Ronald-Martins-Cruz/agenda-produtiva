@@ -11,13 +11,19 @@ import {
   ultimoDoMes,
 } from "../data-civil/DataCivil.js";
 import { type CamposContaveis } from "../tarefa/MontagemOcorrencias.js";
-import { emPontos, pontosEmMilesimos, tempoDe } from "../produtividade/Produtividade.js";
+import {
+  type Agora,
+  emPontos,
+  pontosEmMilesimos,
+  tempoDe,
+  Terminadas,
+} from "../produtividade/Produtividade.js";
 import { minutosFeitos, type OcorrenciaDaAnalise, ramosDe } from "./Analise.js";
 
 /**
  * As fatias das barras da Analise (design 4.4), puras: o concluido de cada
- * categoria em cada fatia do periodo. O concluido nao depende de "hoje" (toda
- * concluida conta, design 4.1), e por isso as fatias nao o recebem.
+ * categoria em cada fatia do periodo. Como na tabela, so a concluida que ja
+ * terminou no "agora" do navegador (design 4.1, 2).
  */
 
 type TipoDeFatia = "dia" | "semana" | "mes";
@@ -86,17 +92,12 @@ export function fatiarConcluido(
   categorias: readonly Categoria[],
   de: DataCivil,
   ate: DataCivil,
+  agora: Agora,
   pedida: Categoria | null,
 ): FatiasDaAnalise {
-  const soma = new SomaDasFatias(de, ate);
+  const soma = new SomaDasFatias(de, ate, agora);
   for (const ocorrencia of ocorrencias) {
-    soma.somar(
-      ocorrencia.data,
-      ocorrencia,
-      ocorrencia.concluida,
-      ocorrencia.naoFeita,
-      ocorrencia.minutosRealizados,
-    );
+    soma.somar(ocorrencia.data, ocorrencia, ocorrencia.concluida, ocorrencia.minutosRealizados);
   }
   return soma.resultado(categorias, pedida);
 }
@@ -113,26 +114,28 @@ export class SomaDasFatias {
   private readonly periodos: Periodo[];
   /** Por fatia, o concluido de cada categoria da ocorrencia. */
   private readonly somas: Map<number, Concluido>[];
+  private readonly terminadas: Terminadas;
 
-  constructor(de: DataCivil, ate: DataCivil) {
+  constructor(de: DataCivil, ate: DataCivil, agora: Agora) {
     const { tipo, fatias } = fatiar(de, ate);
     this.tipo = tipo;
     this.periodos = fatias;
     this.somas = fatias.map(() => new Map<number, Concluido>());
+    this.terminadas = new Terminadas(agora);
   }
 
   /**
    * Com o tempo realizado (fase 55): os pontos proporcionais, com teto no peso,
-   * e os minutos realizados, sem teto. O "Nao fiz" nao entra: so a concluida.
+   * e os minutos realizados, sem teto. O "Nao fiz" nao entra: so a concluida,
+   * e so depois que termina.
    */
   somar(
     data: DataCivil,
     campos: CamposContaveis,
     concluida: boolean,
-    _naoFeita: boolean,
     minutosRealizados: number | null,
   ): void {
-    if (!concluida) return;
+    if (!concluida || data > this.terminadas.ultimoDia(campos)) return;
     const daFatia = this.somas[this.indiceDa(data) ?? -1];
     if (daFatia === undefined) return;
     const soma = daFatia.get(campos.categoriaId) ?? { pontos: 0, minutos: 0 };
@@ -147,7 +150,7 @@ export class SomaDasFatias {
   /** Como `somar` em cada uma, sem tempo informado (o planejado). */
   somarVarias(datas: readonly DataCivil[], campos: CamposContaveis, concluida: boolean): void {
     if (!concluida) return;
-    for (const data of datas) this.somar(data, campos, concluida, false, null);
+    for (const data of datas) this.somar(data, campos, concluida, null);
   }
 
   /**

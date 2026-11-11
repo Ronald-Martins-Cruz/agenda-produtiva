@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useHoje } from "@/shared/hooks";
+import { useAgora } from "@/shared/hooks";
+import type { Agora } from "@/shared/lib/data-civil";
+import { horaDosMinutos } from "@/shared/lib/hora";
 
 import { cadastroDeMetasService } from "../api";
 import type { MetaComProgresso } from "../model";
@@ -26,28 +28,30 @@ type Carga = { metas: readonly MetaComProgresso[]; falhou: boolean };
 const NENHUMA: readonly MetaComProgresso[] = [];
 
 /**
- * As metas do usuário com o progresso (`GET /metas?hoje`), carregadas ao
- * montar, de novo a cada `recarregar` e quando o dia vira (o progresso e a
- * situação dependem do hoje do navegador). É da tela que as mostra: abrir a
- * tela busca a lista de novo.
+ * As metas do usuário com o progresso (`GET /metas?hoje&hora`), carregadas
+ * ao montar, de novo a cada `recarregar` e a cada minuto do relógio da tela
+ * (a situação depende do hoje do navegador, e o progresso conta o que já
+ * terminou no agora; as metas de antes ficam até as novas chegarem). É da
+ * tela que as mostra: abrir a tela busca a lista de novo.
  */
 export function useListaDeMetas(): ListaDeMetas {
   const [carga, setCarga] = useState<Carga | null>(null);
   const pedido = useRef<AbortController | null>(null);
-  const hoje = useHoje();
-  const hojeDaCarga = useRef(hoje);
+  const agora = useAgora();
+  const agoraDaCarga = useRef<Agora>(agora);
 
-  // Antes dos efeitos comuns: a carga da virada do dia já lê o hoje novo.
+  // Antes dos efeitos comuns: a carga do minuto novo já lê o agora novo.
   useLayoutEffect(() => {
-    hojeDaCarga.current = hoje;
-  }, [hoje]);
+    agoraDaCarga.current = agora;
+  }, [agora]);
 
   const recarregar = useCallback((): Promise<void> => {
     pedido.current?.abort();
     const controle = new AbortController();
     pedido.current = controle;
 
-    return cadastroDeMetasService.listar(hojeDaCarga.current, controle.signal).then(
+    const { data, minutos } = agoraDaCarga.current;
+    return cadastroDeMetasService.listar(data, horaDosMinutos(minutos), controle.signal).then(
       (metas) => {
         if (!controle.signal.aborted) {
           setCarga({ metas, falhou: false });
@@ -67,7 +71,7 @@ export function useListaDeMetas(): ListaDeMetas {
     return () => {
       pedidos.current?.abort();
     };
-  }, [recarregar, hoje]);
+  }, [recarregar, agora]);
 
   return {
     metas: carga?.metas ?? NENHUMA,

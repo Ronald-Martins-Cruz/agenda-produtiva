@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
+import { useAgora } from "@/shared/hooks";
 import type { DataCivil } from "@/shared/lib/data-civil";
+import { horaDosMinutos } from "@/shared/lib/hora";
 
 import { analiseService } from "../api";
 import type { Analise } from "../model";
@@ -24,8 +26,10 @@ type PropsProvedorAnalise = {
 type Carga = { chave: string; valor: Analise | null };
 
 /**
- * Carrega `GET /analise` do período, sempre com o `hoje` do navegador, e o
- * refaz quando o período, o `hoje` ou a `versao` mudam. Uma carga nova cancela
+ * Carrega `GET /analise` do período, sempre com o agora do navegador (o
+ * `hoje` e a hora do relógio da tela), e o refaz quando o período, o `hoje`
+ * ou a `versao` mudam, e a cada minuto, quando uma tarefa pode ter terminado
+ * (o número antigo fica até o novo chegar). Uma carga nova cancela
  * a anterior; nada do que chega fora de hora entra no estado. Depois de
  * trocar de período, nada do anterior aparece (como a produtividade). A
  * falha não vira promessa rejeitada: fica `falhou`, sem Análise.
@@ -39,10 +43,11 @@ export function ProvedorAnalise({
 }: PropsProvedorAnalise) {
   const [carga, setCarga] = useState<Carga | null>(null);
   const chave = `${de}/${ate}/${hoje}`;
+  const hora = horaDosMinutos(useAgora().minutos);
 
   useEffect(() => {
     const controle = new AbortController();
-    void analiseService.doPeriodo(de, ate, hoje, controle.signal).then(
+    void analiseService.doPeriodo(de, ate, hoje, hora, controle.signal).then(
       (valor) => {
         if (!controle.signal.aborted) {
           setCarga({ chave, valor });
@@ -57,7 +62,7 @@ export function ProvedorAnalise({
     return () => {
       controle.abort();
     };
-  }, [de, ate, hoje, versao, chave]);
+  }, [de, ate, hoje, hora, versao, chave]);
 
   const atual = carga?.chave === chave ? carga : null;
   const valor = useMemo<ValorAnalise>(

@@ -3,10 +3,10 @@ import type { Locator, Page } from "@playwright/test";
 /**
  * A produtividade na tela:
  * - o indicador do cabeçalho (`status` "Produtividade do período"), com o
- *   percentual como texto ("78%" ou "—") e a dica ("18 de 23 pontos") no
+ *   percentual como texto ("62%" ou "—") e a dica ("5 de 8 pontos") no
  *   `title`, na Agenda e na Análise;
  * - o painel "Produtividade" da gaveta, na Agenda (região recolhível): o
- *   percentual, a barra (`progressbar`) e "18 de 23 pontos" do período
+ *   percentual, a barra (`progressbar`) e "5 de 8 pontos" do período
  *   exibido (grupo "Período exibido") e, abaixo deles, a pizza do planejado
  *   (`Gaveta.planejado`), que recolhe com o painel (fase 60). A calculadora
  *   de período saiu dele na fase 30 e virou o Personalizado da Análise (page

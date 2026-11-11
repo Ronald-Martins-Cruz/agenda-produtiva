@@ -25,12 +25,19 @@ import { ValidadorTarefa } from "../../../src/modulos/tarefa/ValidadorTarefa.js"
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
 
-// Ancorado na massa de api/sql/teste/ (usuario 1; "hoje" = terca, 06/10/2026):
-// a semana do design 4.1 (010-tarefas.sql), as series (020) e a semana da
-// duracao (040-grade-duracao.sql, junho de 2026). Ids da lista inicial (007).
+// Ancorado na massa de api/sql/teste/ (usuario 1; o agora e terca, 06/10/2026,
+// as 10:00, o relogio do E2E): a semana do design 4.1 (010-tarefas.sql), as
+// series (020) e a semana da duracao (040-grade-duracao.sql, junho de 2026).
+// Ids da lista inicial (007). O concluido e o que conta sao so o que ja
+// terminou no agora (design 4.1, 2); o planejado, tudo do periodo.
 const usuario = 1;
 const hoje = "2026-10-06";
-const semana = { de: "2026-10-04", ate: "2026-10-10", hoje };
+const hora = "10:00";
+const semana = { de: "2026-10-04", ate: "2026-10-10", hoje, hora };
+/** Depois da semana do design: tudo dela ja terminou. */
+const depoisDaSemana = { hoje: "2026-10-11", hora: "00:00" };
+/** Depois de outubro: tudo dele ja terminou. */
+const emNovembro = { hoje: "2026-11-01", hora: "00:00" };
 const SAUDE = 1;
 const SONO = 2;
 const TRATAMENTO_DA_DOR = 3;
@@ -51,10 +58,11 @@ const n = (planejado: number, concluido: number, contam: number, cumprimento: nu
 });
 const SEM_HORAS = n(0, 0, 0, null);
 
-// Fase 53: a semana de dom 02 a sab 08/05/2027, hoje terca, 04/05, sem nada na
-// massa. Na terca, 2 h de Concursos sem hora (concluida) e Saude sem hora nem
-// duracao; na quarta, Concursos das 09:00 as 10:30 (futura).
-const semanaDaDuracao = { de: "2027-05-02", ate: "2027-05-08", hoje: "2027-05-04" };
+// Fase 53: a semana de dom 02 a sab 08/05/2027, sem nada na massa. Na terca,
+// 04/05, 2 h de Concursos sem hora (concluida) e Saude sem hora nem duracao; na
+// quarta, Concursos das 09:00 as 10:30. O agora e quarta, a 00:00: as de
+// terca, sem hora, acabaram de terminar, e a de quarta ainda nao.
+const semanaDaDuracao = { de: "2027-05-02", ate: "2027-05-08", hoje: "2027-05-05", hora: "00:00" };
 
 describe("GestorAnalise", () => {
   let pool: Pool | undefined;
@@ -154,6 +162,9 @@ describe("GestorAnalise", () => {
     it("da os numeros por categoria e subcategoria na semana do design 4.1", async () => {
       const analise = await criarGestor().doPeriodo(usuario, semana);
 
+      // As 10:00 de terca so terminaram a A (Tratamento da dor, concluida) e a
+      // B (Atividade fisica). A C (sem hora) e a D (ate 14:30), de terca, e a
+      // E e a F, futuras, so ficam no planejado.
       expect(analise).toBeInstanceOf(Analise);
       expect(analise.categorias).toEqual([
         {
@@ -161,12 +172,12 @@ describe("GestorAnalise", () => {
           nome: "FAR",
           cor: "rosa",
           arquivada: false,
-          pontos: n(20, 8, 10, 80),
-          minutos: n(30, 0, 30, 0),
+          pontos: n(20, 0, 0, null),
+          minutos: n(30, 0, 0, null),
           diaInteiro: 2,
           subcategorias: [
             { id: APARENCIA, nome: "Aparência", geral: false, arquivada: false, pontos: n(10, 0, 0, null), minutos: SEM_HORAS, diaInteiro: 1 },
-            { id: HABILIDADES_SOCIAIS, nome: "Habilidades sociais", geral: false, arquivada: false, pontos: n(10, 8, 10, 80), minutos: n(30, 0, 30, 0), diaInteiro: 1 },
+            { id: HABILIDADES_SOCIAIS, nome: "Habilidades sociais", geral: false, arquivada: false, pontos: n(10, 0, 0, null), minutos: n(30, 0, 0, null), diaInteiro: 1 },
           ],
         },
         {
@@ -174,24 +185,41 @@ describe("GestorAnalise", () => {
           nome: "Saúde",
           cor: "verde",
           arquivada: false,
-          pontos: n(13, 10, 13, 76),
+          pontos: n(13, 5, 8, 62),
           minutos: SEM_HORAS,
           diaInteiro: 3,
           subcategorias: [
-            { id: SAUDE, nome: "Saúde", geral: true, arquivada: false, pontos: n(5, 5, 5, 100), minutos: SEM_HORAS, diaInteiro: 1 },
+            { id: SAUDE, nome: "Saúde", geral: true, arquivada: false, pontos: n(5, 0, 0, null), minutos: SEM_HORAS, diaInteiro: 1 },
             { id: ATIVIDADE_FISICA, nome: "Atividade física", geral: false, arquivada: false, pontos: n(3, 0, 3, 0), minutos: SEM_HORAS, diaInteiro: 1 },
             { id: TRATAMENTO_DA_DOR, nome: "Tratamento da dor", geral: false, arquivada: false, pontos: n(5, 5, 5, 100), minutos: SEM_HORAS, diaInteiro: 1 },
           ],
         },
       ]);
-      expect(analise.total).toEqual({ pontos: n(33, 18, 23, 78), minutos: n(30, 0, 30, 0), diaInteiro: 5 });
+      expect(analise.total).toEqual({ pontos: n(33, 5, 8, 62), minutos: n(30, 0, 0, null), diaInteiro: 5 });
+    });
+
+    it("a hora muda o resultado: a D entra as 14:30, em pontos e em horas, e a semana inteira depois dela", async () => {
+      const as1430 = await criarGestor().doPeriodo(usuario, { ...semana, hora: "14:30" });
+      const depois = await criarGestor().doPeriodo(usuario, { ...semana, ...depoisDaSemana });
+
+      const habilidades = (analise: Analise) =>
+        analise.categorias.find((c) => c.id === FAR)?.subcategorias.find((s) => s.id === HABILIDADES_SOCIAIS);
+      expect(habilidades(as1430)).toEqual(expect.objectContaining({ pontos: n(10, 0, 2, 0), minutos: n(30, 0, 30, 0) }));
+      expect(as1430.total).toEqual({ pontos: n(33, 5, 10, 50), minutos: n(30, 0, 30, 0), diaInteiro: 5 });
+      // Depois do sabado, tudo conta, e a C (concluida) entra: 8 de 10 em Habilidades sociais.
+      expect(habilidades(depois)).toEqual(expect.objectContaining({ pontos: n(10, 8, 10, 80), minutos: n(30, 0, 30, 0) }));
+      expect(depois.categorias.map((c) => [c.nome, c.pontos])).toEqual([
+        ["FAR", n(20, 8, 20, 40)],
+        ["Saúde", n(13, 10, 13, 76)],
+      ]);
+      expect(depois.total).toEqual({ pontos: n(33, 18, 33, 54), minutos: n(30, 0, 30, 0), diaInteiro: 5 });
     });
 
     it("soma o mesmo que o painel, com as series, a movida para dentro e as futuras no planejado", async () => {
       if (!pool) {
         throw new Error("Pool PostgreSQL nao inicializado");
       }
-      const outubro = { de: "2026-10-01", ate: "2026-10-31", hoje };
+      const outubro = { de: "2026-10-01", ate: "2026-10-31", hoje, hora };
       const painel = await new GestorProdutividade(
         new RepositorioTarefaEmBDR(pool),
         new ValidadorProdutividade(),
@@ -199,16 +227,18 @@ describe("GestorAnalise", () => {
 
       const analise = await criarGestor().doPeriodo(usuario, outubro);
 
-      expect(painel).toEqual({ pontosConcluidos: 34, pontosTotais: 51, percentual: 66 });
-      expect(analise.total.pontos).toEqual(n(114, 34, 51, 66));
-      expect(analise.categorias.reduce((soma, c) => soma + c.pontos.concluido, 0)).toBe(34);
-      expect(analise.categorias.reduce((soma, c) => soma + c.pontos.contam, 0)).toBe(51);
+      // As 10:00 de 06/10, de outubro so terminou o que e de 01 a 05/10 (12 de
+      // 27); o planejado e o mes inteiro.
+      expect(painel).toEqual({ pontosConcluidos: 12, pontosTotais: 27, percentual: 44 });
+      expect(analise.total.pontos).toEqual(n(114, 12, 27, 44));
+      expect(analise.categorias.reduce((soma, c) => soma + c.pontos.concluido, 0)).toBe(12);
+      expect(analise.categorias.reduce((soma, c) => soma + c.pontos.contam, 0)).toBe(27);
     });
 
     it("conta inteira no dia do inicio a tarefa que atravessa a meia-noite, e nao conta a vespera", async () => {
       // A Viagem de onibus (040): sabado 27/06, 23:00 - 07:00, em Aparencia.
-      const daSemana = await criarGestor().doPeriodo(usuario, { de: "2026-06-21", ate: "2026-06-27", hoje });
-      const daSeguinte = await criarGestor().doPeriodo(usuario, { de: "2026-06-28", ate: "2026-07-04", hoje });
+      const daSemana = await criarGestor().doPeriodo(usuario, { de: "2026-06-21", ate: "2026-06-27", hoje, hora });
+      const daSeguinte = await criarGestor().doPeriodo(usuario, { de: "2026-06-28", ate: "2026-07-04", hoje, hora });
 
       expect(daSemana.total).toEqual({ pontos: n(55, 0, 55, 0), minutos: n(1645, 0, 1645, 0), diaInteiro: 0 });
       expect(daSemana.categorias.map((c) => [c.nome, c.pontos.planejado, c.minutos.planejado])).toEqual([
@@ -236,12 +266,24 @@ describe("GestorAnalise", () => {
       ]);
     });
 
+    it("a que atravessa a meia-noite so entra no contam quando termina, na manha seguinte", async () => {
+      // A Viagem de onibus (040), sabado 27/06, 23:00 - 07:00 (5 pontos, 480
+      // min), termina as 07:00 de domingo, 28/06; o resto da semana ja terminou.
+      const semanaDeJunho = { de: "2026-06-21", ate: "2026-06-27", hoje: "2026-06-28" };
+
+      const antes = await criarGestor().doPeriodo(usuario, { ...semanaDeJunho, hora: "06:59" });
+      const depois = await criarGestor().doPeriodo(usuario, { ...semanaDeJunho, hora: "07:00" });
+
+      expect(antes.total).toEqual({ pontos: n(55, 0, 50, 0), minutos: n(1645, 0, 1165, 0), diaInteiro: 0 });
+      expect(depois.total).toEqual({ pontos: n(55, 0, 55, 0), minutos: n(1645, 0, 1645, 0), diaInteiro: 0 });
+    });
+
     it("mover uma subcategoria muda a analise de um periodo passado", async () => {
       const categorias = criarGestorCategoria();
       try {
         await categorias.editar(usuario, { id: String(APARENCIA) }, { paiId: SAUDE });
 
-        const analise = await criarGestor().doPeriodo(usuario, { ...semana, hoje: "2026-10-20" });
+        const analise = await criarGestor().doPeriodo(usuario, { ...semana, hoje: "2026-10-20", hora });
 
         expect(analise.categorias.map((c) => [c.nome, c.pontos.planejado, c.subcategorias.map((s) => s.nome)])).toEqual([
           ["FAR", 10, ["Habilidades sociais"]],
@@ -268,7 +310,7 @@ describe("GestorAnalise", () => {
       }
     });
 
-    it("a futura nao feita entra no contam e fica fora do concluido; o planejado nao muda", async () => {
+    it("a futura nao feita so entra no contam quando termina, como a pendente, e fica fora do concluido; o planejado nao muda", async () => {
       if (!pool) {
         throw new Error("Pool PostgreSQL nao inicializado");
       }
@@ -282,14 +324,28 @@ describe("GestorAnalise", () => {
       const painel = new GestorProdutividade(new RepositorioTarefaEmBDR(pool), new ValidadorProdutividade());
       try {
         await gestorTarefa.definirNaoFeita(usuario, { id: "6" }, { naoFeita: true });
+        // Na sexta, a 00:00, a F (qui 08, sem hora) terminou.
+        const naSexta = { ...semana, hoje: "2026-10-09", hora: "00:00" };
 
         const analise = await criarGestor().doPeriodo(usuario, semana);
+        const analiseNaSexta = await criarGestor().doPeriodo(usuario, naSexta);
 
+        // As 10:00 de terca, a F ainda nao terminou: so o planejado a tem.
         const far = analise.categorias.find((c) => c.id === FAR);
-        expect(far?.pontos).toEqual(n(20, 8, 20, 40));
-        expect(far?.subcategorias.find((s) => s.id === APARENCIA)?.pontos).toEqual(n(10, 0, 10, 0));
-        expect(analise.total.pontos).toEqual(n(33, 18, 33, 54));
+        expect(far?.pontos).toEqual(n(20, 0, 0, null));
+        expect(far?.subcategorias.find((s) => s.id === APARENCIA)?.pontos).toEqual(n(10, 0, 0, null));
+        expect(analise.total.pontos).toEqual(n(33, 5, 8, 62));
         expect(await painel.doPeriodo(usuario, semana)).toEqual({
+          pontosConcluidos: 5,
+          pontosTotais: 8,
+          percentual: 62,
+        });
+        // Na sexta, ela entra no contam, e nao no concluido.
+        const farNaSexta = analiseNaSexta.categorias.find((c) => c.id === FAR);
+        expect(farNaSexta?.pontos).toEqual(n(20, 8, 20, 40));
+        expect(farNaSexta?.subcategorias.find((s) => s.id === APARENCIA)?.pontos).toEqual(n(10, 0, 10, 0));
+        expect(analiseNaSexta.total.pontos).toEqual(n(33, 18, 33, 54));
+        expect(await painel.doPeriodo(usuario, naSexta)).toEqual({
           pontosConcluidos: 18,
           pontosTotais: 33,
           percentual: 54,
@@ -323,13 +379,18 @@ describe("GestorAnalise", () => {
       expect(erro).toEqual([
         "de deve ser anterior ou igual a ate",
         "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+        "hora: hora deve ser um texto no formato HH:mm",
+      ]);
+      expect(await mensagensDe(criarGestor().doPeriodo(usuario, { ...semana, hora: "25:00" }))).toEqual([
+        "hora: hora deve estar no formato HH:mm",
       ]);
     });
   });
 
   describe("dasFatias", () => {
     it("fatia a semana por dia, com o concluido de cada categoria", async () => {
-      const fatias = await criarGestor().dasFatias(usuario, { de: semana.de, ate: semana.ate });
+      // Depois da semana, todas as concluidas dela (A, C e E) ja terminaram.
+      const fatias = await criarGestor().dasFatias(usuario, { de: semana.de, ate: semana.ate, ...depoisDaSemana });
 
       expect(fatias).toBeInstanceOf(FatiasDaAnalise);
       expect(fatias).toEqual({
@@ -346,10 +407,39 @@ describe("GestorAnalise", () => {
       });
     });
 
+    it("so entra a concluida que ja terminou: as 10:00 de terca, so a A, de domingo", async () => {
+      const fatias = await criarGestor().dasFatias(usuario, semana);
+
+      // A C (terca, sem hora) so termina no fim do dia, e a E (quarta), depois.
+      expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
+        ["2026-10-04", [{ id: SAUDE, pontos: 5, minutos: 0 }]],
+        ["2026-10-05", []],
+        ["2026-10-06", []],
+        ["2026-10-07", []],
+        ["2026-10-08", []],
+        ["2026-10-09", []],
+        ["2026-10-10", []],
+      ]);
+    });
+
+    it("a hora muda o resultado: a Caminhada de 02/10, concluida, entra as 07:30, quando termina", async () => {
+      const dia = { de: "2026-10-02", ate: "2026-10-02", hoje: "2026-10-02" };
+
+      const antes = await criarGestor().dasFatias(usuario, { ...dia, hora: "07:29" });
+      const depois = await criarGestor().dasFatias(usuario, { ...dia, hora: "07:30" });
+
+      expect(antes.fatias).toEqual([{ de: "2026-10-02", ate: "2026-10-02", concluido: [] }]);
+      expect(depois.fatias).toEqual([
+        { de: "2026-10-02", ate: "2026-10-02", concluido: [{ id: SAUDE, pontos: 3, minutos: 30 }] },
+      ]);
+    });
+
     it("com uma categoria pedida, fatia o mes por semana e por subcategoria dela", async () => {
+      // Em novembro, tudo de outubro ja terminou.
       const fatias = await criarGestor().dasFatias(usuario, {
         de: "2026-10-01",
         ate: "2026-10-31",
+        ...emNovembro,
         categoria: String(SAUDE),
       });
 
@@ -374,10 +464,7 @@ describe("GestorAnalise", () => {
     it("a concluida de dia inteiro com duracao da os minutos dela, no dia dela", async () => {
       await prepararSemanaDaDuracao();
 
-      const fatias = await criarGestor().dasFatias(usuario, {
-        de: semanaDaDuracao.de,
-        ate: semanaDaDuracao.ate,
-      });
+      const fatias = await criarGestor().dasFatias(usuario, semanaDaDuracao);
 
       expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
         ["2027-05-02", []],
@@ -406,9 +493,19 @@ describe("GestorAnalise", () => {
       expect(await mensagensDe(criarGestor().dasFatias(usuario, { ...semana, categoria: "Saude" }))).toEqual([
         "categoria: categoria deve ser um numero",
       ]);
-      expect(await mensagensDe(criarGestor().dasFatias(usuario, { de: "2026-10-04", categoria: "0" }))).toEqual([
+      expect(await mensagensDe(criarGestor().dasFatias(usuario, { de: "2026-10-04", hoje, hora, categoria: "0" }))).toEqual([
         "ate: ate deve ser uma data no formato AAAA-MM-DD",
         "categoria: categoria deve ser maior que zero",
+      ]);
+    });
+
+    it("responde 422 sem o hoje e a hora do navegador, e com a hora fora do formato", async () => {
+      expect(await mensagensDe(criarGestor().dasFatias(usuario, { de: semana.de, ate: semana.ate }))).toEqual([
+        "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+        "hora: hora deve ser um texto no formato HH:mm",
+      ]);
+      expect(await mensagensDe(criarGestor().dasFatias(usuario, { ...semana, hora: "7:30" }))).toEqual([
+        "hora: hora deve estar no formato HH:mm",
       ]);
     });
   });
@@ -465,7 +562,7 @@ describe("GestorAnalise", () => {
 
     it("soma o planejado da Analise do mesmo periodo, com as series e as futuras", async () => {
       const outubro = { de: "2026-10-01", ate: "2026-10-31" };
-      const { total } = await criarGestor().doPeriodo(usuario, { ...outubro, hoje });
+      const { total } = await criarGestor().doPeriodo(usuario, { ...outubro, hoje, hora });
 
       const dias = await criarGestor().dosDias(usuario, outubro);
 

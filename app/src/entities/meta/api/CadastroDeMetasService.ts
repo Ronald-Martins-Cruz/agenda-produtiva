@@ -43,9 +43,13 @@ async function falhaDa(res: Response, generica: string): Promise<Error> {
  * já foi tratado pelo `requisicaoService`.
  */
 export class CadastroDeMetasService {
-  /** `GET /metas?hoje`: as metas do usuário, em ordem de criação, com o progresso. */
-  async listar(hoje: DataCivil, signal?: AbortSignal): Promise<MetaComProgresso[]> {
-    const res = await requisicaoService.fetch(comHoje("/metas", hoje), {
+  /**
+   * `GET /metas?hoje&hora`: as metas do usuário, em ordem de criação, com o
+   * progresso, contado com o que já terminou na `hora` ("HH:mm") de hoje.
+   */
+  async listar(hoje: DataCivil, hora: string, signal?: AbortSignal): Promise<MetaComProgresso[]> {
+    const consulta = new URLSearchParams({ hoje, hora }).toString();
+    const res = await requisicaoService.fetch(`/metas?${consulta}`, {
       signal: signal ?? null,
     });
     if (!res.ok) {

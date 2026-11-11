@@ -20,7 +20,10 @@
 -- Alimentação; a do usuario 2 numa categoria propria (bloco 5).
 --
 -- Bloco 1 (ids 1 a 6): o exemplo do design 4.1, semana de 04 a 10/10/2026
--- (domingo a sabado). Concluidas: A, C e E (5 + 8 + 5 = 18 de 23 -> 78%).
+-- (domingo a sabado). Concluidas: A, C e E. Conta so o que ja terminou
+-- (ajuste de 11/11/2026): as 10:00 de terca, A e B (5 de 8 -> 62%); as 14:30,
+-- tambem a D (5 de 10 -> 50%); na quarta, a C (13 de 18 -> 72%); na quinta, a
+-- E (18 de 23 -> 78%). A descricao da F ("nao conta") e de antes do ajuste.
 -- Sem hora, de proposito, exceto D (14:00): na terca, C (sem hora) vem antes.
 insert into tarefa (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, concluida_em, categoria_id)
 values

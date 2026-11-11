@@ -3,9 +3,10 @@ import {
   FATIA_DIARIA_MAXIMA_DIAS,
   FATIA_SEMANAL_MAXIMA_DIAS,
 } from "../../../src/config/constantes.js";
-import { type Cenario, gerarCenario } from "../produtividade/cenariosAleatorios.js";
+import { type Cenario, gerarCenario, sortearHora } from "../produtividade/cenariosAleatorios.js";
 import { type ExcecaoGerada, type TarefaGerada } from "../produtividade/massaGerada.js";
 import {
+  agoraIngenuo,
   expandirIngenuo,
   indiceDe,
   milesimosIngenuos,
@@ -18,7 +19,10 @@ import {
  * lista inicial e um horario (atravessando a meia-noite ou nao), e a arvore
  * mexida (uma subcategoria movida, uma categoria arquivada). A conta e a do
  * escopo v2 2 ao pe da letra, um dia por vez. Desde a fase 53, metade das de
- * dia inteiro tem duracao, que entra nas horas (`gravarDuracoes`).
+ * dia inteiro tem duracao, que entra nas horas (`gravarDuracoes`). O
+ * concluido e o que conta sao so o que ja terminou no agora (o dia e a hora
+ * do navegador; o fim em minutos corridos do calendario ingenuo); o planejado
+ * e tudo do periodo.
  */
 
 /** A lista inicial (fase 20): cada subcategoria e a categoria dela. */
@@ -60,10 +64,12 @@ export type CenarioDaAnalise = Omit<Cenario, "tarefas" | "excecoes"> & {
 const MINUTOS_NO_DIA = 1440;
 const PASSO_MINUTOS = 5;
 
+/** `sorteioDaHora` da a hora do agora, depois dos horarios (`sortearHora`). */
 export function gerarCenarioDaAnalise(
   sorteio: () => number,
   usuarioId: number,
   primeiroId: number,
+  sorteioDaHora: () => number,
 ): CenarioDaAnalise {
   const cenario = gerarCenario(sorteio, usuarioId, primeiroId);
   const inteiro = (a: number, b: number) => a + Math.floor(sorteio() * (b - a + 1));
@@ -100,8 +106,9 @@ export function gerarCenarioDaAnalise(
     movida = { subcategoria, para };
   }
   const arquivada = chance(0.2) ? umDe(CATEGORIAS) : null;
+  const hora = sortearHora(sorteioDaHora, cenario, PASSO_MINUTOS);
 
-  return { ...cenario, movida, arquivada, detalhe: umDe(CATEGORIAS) };
+  return { ...cenario, hora, movida, arquivada, detalhe: umDe(CATEGORIAS) };
 }
 
 /**
@@ -147,6 +154,8 @@ type OcorrenciaIngenua = {
   diaInteiroComDuracao: boolean;
   /** Fase 55: o tempo realizado da concluida; nulo = o planejado. */
   realizado: number | null;
+  /** Quando termina, em minutos corridos desde o comeco do calendario ingenuo. */
+  fim: number;
 };
 
 /** O pai de cada categoria na arvore do cenario (nulo na categoria). */
@@ -156,6 +165,8 @@ function arvoreDo(cenario: CenarioDaAnalise): Map<string, string | null> {
   return arvore;
 }
 
+const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
+
 /** Anda um minuto por vez do inicio ate o termino, passando da meia-noite. */
 const minutosCalculados = new Map<string, number>();
 function minutosIngenuos(hora: string | null, horaFim: string | null): number | null {
@@ -163,7 +174,6 @@ function minutosIngenuos(hora: string | null, horaFim: string | null): number | 
   const chave = `${hora}-${horaFim}`;
   const pronto = minutosCalculados.get(chave);
   if (pronto !== undefined) return pronto;
-  const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
   let atual = emMinutos(hora);
   let minutos = 0;
   do {
@@ -172,6 +182,18 @@ function minutosIngenuos(hora: string | null, horaFim: string | null): number | 
   } while (atual !== emMinutos(horaFim));
   minutosCalculados.set(chave, minutos);
   return minutos;
+}
+
+/**
+ * Quando a ocorrencia termina, em minutos corridos: a com hora, no inicio
+ * mais a duracao ate o termino (passando da meia-noite, se for o caso); a sem
+ * hora, com ou sem duracao, no fim do dia dela.
+ */
+function fimIngenuo(data: string, hora: string | null, horaFim: string | null): number {
+  const comeco = indiceDe(data) * MINUTOS_NO_DIA;
+  const ateOTermino = minutosIngenuos(hora, horaFim);
+  if (hora === null || ateOTermino === null) return comeco + MINUTOS_NO_DIA;
+  return comeco + emMinutos(hora) + ateOTermino;
 }
 
 /**
@@ -194,6 +216,7 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
         concluida: tarefa.concluida,
         naoFeita: tarefa.naoFeita ?? false,
         realizado: tarefa.minutosRealizados ?? null,
+        fim: fimIngenuo(tarefa.data, tarefa.hora, tarefa.horaFim ?? null),
         ...daTarefa,
       });
       continue;
@@ -205,11 +228,14 @@ function ocorrenciasDoCenario(cenario: CenarioDaAnalise): OcorrenciaIngenua[] {
       );
       if (excecao?.excluida) continue;
       const edicao = excecao?.edicao;
+      const data = edicao?.data ?? dataOriginal;
+      const horario = edicao ?? tarefa;
       saida.push({
-        data: edicao?.data ?? dataOriginal,
+        data,
         concluida: excecao?.concluida ?? false,
         naoFeita: excecao?.naoFeita ?? false,
         realizado: excecao?.minutosRealizados ?? null,
+        fim: fimIngenuo(data, horario.hora, horario.horaFim ?? null),
         ...(edicao
           ? {
               peso: edicao.peso,
@@ -229,6 +255,18 @@ export function comDuracaoNoPeriodo(cenario: CenarioDaAnalise): number {
   return ocorrenciasDoCenario(cenario).filter(
     (o) => o.diaInteiroComDuracao && cenario.de <= o.data && o.data <= cenario.ate,
   ).length;
+}
+
+/** Quantas concluidas do periodo ja terminaram no agora e quantas ainda nao. */
+export function concluidasNoPeriodo(cenario: CenarioDaAnalise): { terminadas: number; porTerminar: number } {
+  const agora = agoraIngenuo(cenario.hoje, cenario.hora);
+  const concluidas = ocorrenciasDoCenario(cenario).filter(
+    (o) => o.concluida && cenario.de <= o.data && o.data <= cenario.ate,
+  );
+  return {
+    terminadas: concluidas.filter((o) => o.fim <= agora).length,
+    porTerminar: concluidas.filter((o) => o.fim > agora).length,
+  };
 }
 
 function porDia(cenario: CenarioDaAnalise): Map<string, OcorrenciaIngenua[]> {
@@ -259,10 +297,11 @@ function somar(linha: Linha, o: OcorrenciaIngenua, conta: boolean): void {
   if (o.minutos === null) linha.diaInteiro += 1;
   else grandezas.push([linha.minutos, o.minutos, o.realizado ?? o.minutos]);
   for (const [somas, valor, feito] of grandezas) {
-    // Planejado: todas do periodo. Contam: ate hoje e as futuras fechadas
-    // (concluidas ou "Nao fiz").
+    // Planejado: todas do periodo. Contam: as que ja terminaram no agora, em
+    // qualquer estado; o concluido, so as concluidas entre elas.
     somas.planejado += valor;
-    if (conta) somas.contam += valor;
+    if (!conta) continue;
+    somas.contam += valor;
     if (o.concluida) somas.concluido += feito;
   }
 }
@@ -299,10 +338,11 @@ export function analiseIngenua(cenario: CenarioDaAnalise, ids: Map<string, numbe
   const doDia = porDia(cenario);
   const linhas = new Map<string, Linha>();
   const total = novaLinha();
+  const agora = agoraIngenuo(cenario.hoje, cenario.hora);
   for (let i = indiceDe(cenario.de); i <= indiceDe(cenario.ate); i++) {
     const dia = textoDe(i);
     for (const o of doDia.get(dia) ?? []) {
-      const conta = dia <= cenario.hoje || o.concluida || o.naoFeita;
+      const conta = o.fim <= agora;
       const linha = linhas.get(o.categoria) ?? novaLinha();
       linhas.set(o.categoria, linha);
       somar(linha, o, conta);
@@ -371,6 +411,7 @@ export function fatiasIngenuas(
 
   type FatiaIngenua = { de: string; ate: string; somas: Map<string, { pontos: number; minutos: number }> };
   const fatias: FatiaIngenua[] = [];
+  const agora = agoraIngenuo(cenario.hoje, cenario.hora);
   for (let i = iDe; i <= iAte; i++) {
     const dia = textoDe(i);
     // 01/01/2000 (indice 0) foi um sabado: o domingo e o indice 1, 8, 15...
@@ -385,7 +426,8 @@ export function fatiasIngenuas(
     const fatia = fatias.at(-1);
     for (const o of doDia.get(dia) ?? []) {
       const chave = chaveDe(o.categoria);
-      if (!o.concluida || chave === null || fatia === undefined) continue;
+      // So a concluida que ja terminou no agora.
+      if (!o.concluida || o.fim > agora || chave === null || fatia === undefined) continue;
       const soma = fatia.somas.get(chave) ?? { pontos: 0, minutos: 0 };
       soma.pontos += milesimosIngenuos(o.peso, o.minutos, o.realizado);
       soma.minutos += o.minutos === null ? 0 : (o.realizado ?? o.minutos);

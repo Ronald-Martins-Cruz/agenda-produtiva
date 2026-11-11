@@ -6,13 +6,14 @@ import { restaurarMassa } from "./suporte/massa";
 import { PopoverDetalhes } from "./suporte/PopoverDetalhes";
 import { Produtividade } from "./suporte/Produtividade";
 import { segurarResposta } from "./suporte/rede";
-import { fixarRelogio } from "./suporte/relogio";
+import { fixarRelogio, TERCA_14H30 } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // A massa (api/sql/teste/010 e 020) e "hoje" = terça, 06/10/2026, 10:00:
 // - D (id 4): avulsa, ter 06/10 às 14:00, peso 2, pendente, descrição
-//   "ter 06, pendente". A semana de 04 a 10/10 tem 18 de 23 pontos (78%) e o
-//   dia 06/10, 8 de 10 (80%);
+//   "ter 06, pendente". Conta só o que já terminou (design §4.1): os
+//   cenários da produtividade andam o relógio até as 14:30 de terça, quando a
+//   D já terminou, e a semana de 04 a 10/10 tem 5 de 10 pontos (50%);
 // - Caminhada (id 20): diária, 4 vezes, de 30/09 a 03/10, 07:00, peso 3;
 // - Água nas plantas (id 21): seg, qua e sex às 08:00, de 12 a 30/10;
 // - Revisar as financas (id 22): mensal na última sexta, 2 vezes (30/10, 27/11).
@@ -96,6 +97,7 @@ test.describe("concluir e desmarcar", () => {
   test("concluir risca a tarefa e a produtividade sobe; desmarcar desfaz", async ({
     page,
   }) => {
+    await page.clock.pauseAt(TERCA_14H30);
     const casca = await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
     const detalhes = new PopoverDetalhes(page);
@@ -104,7 +106,7 @@ test.describe("concluir e desmarcar", () => {
     // concluídas: concluir e desmarcar não a mudam.
     const cargaDeHoje = produtividade.planejadoDoDia(casca.areaPrincipal.coluna(TER_06));
     const tarefa = grade.tarefa(grade.coluna(TER_06), "D");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
     await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
 
     await tarefa.click();
@@ -113,8 +115,8 @@ test.describe("concluir e desmarcar", () => {
     await expect(detalhes.dialogo).toHaveCount(0);
     await expect(tarefa).toHaveAccessibleName("D, 14:00, concluída");
     expect(await grade.traco(tarefa)).toBe("line-through");
-    // 20 de 23 pontos: 86,9%, arredondado para baixo (design §4.1).
-    await expect(produtividade.indicador).toHaveText("86%");
+    // 7 de 10 pontos: 70% (design §4.1).
+    await expect(produtividade.indicador).toHaveText("70%");
     await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
 
     await tarefa.click();
@@ -122,7 +124,7 @@ test.describe("concluir e desmarcar", () => {
 
     await expect(tarefa).toHaveAccessibleName("D, 14:00");
     expect(await grade.traco(tarefa)).toBe("none");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
     await expect(cargaDeHoje).toHaveAccessibleName("Planejado do dia: 10 pts · 30 min");
   });
 
@@ -147,19 +149,20 @@ test.describe("excluir", () => {
   test("a avulsa sai direto, sem perguntar o escopo, e a produtividade acompanha", async ({
     page,
   }) => {
+    await page.clock.pauseAt(TERCA_14H30);
     await entrar(page, "/semana/2026/10/6");
     const grade = new GradeHorarios(page);
     const detalhes = new PopoverDetalhes(page);
     const produtividade = new Produtividade(page);
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("50%");
 
     await grade.tarefa(grade.coluna(TER_06), "D").click();
     await detalhes.excluir.click();
 
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(grade.tarefa(grade.main, "D")).toHaveCount(0);
-    // 18 de 21 pontos: 85,7%, arredondado para baixo (design §4.1).
-    await expect(produtividade.indicador).toHaveText("85%");
+    // 5 de 8 pontos: 62,5%, arredondado para baixo (design §4.1).
+    await expect(produtividade.indicador).toHaveText("62%");
   });
 
   test("numa ocorrência, \"Esta tarefa\" tira só ela", async ({ page }) => {

@@ -153,8 +153,8 @@ describe("MetaControlador", () => {
     it("GET /metas lista as metas do usuario com 200", async () => {
       const meta = await criarSemanal("2026-11-04");
 
-      // Fase 57: a lista exige o hoje e traz o progresso de cada meta.
-      const { status, corpo } = await chamar("GET", "/metas?hoje=2026-11-04");
+      // Fase 57: a lista exige o agora (o hoje e a hora) e traz o progresso de cada meta.
+      const { status, corpo } = await chamar("GET", "/metas?hoje=2026-11-04&hora=10:00");
 
       expect(status).toBe(200);
       expect(corpo).toContainEqual(
@@ -167,19 +167,76 @@ describe("MetaControlador", () => {
       );
     });
 
-    it("GET /metas sem hoje responde 422", async () => {
+    it("GET /metas sem hoje e sem hora responde 422", async () => {
       const resultado = await chamar("GET", "/metas");
 
       expect(resultado).toEqual({
         status: 422,
         corpo: {
           codigo: "EntradaInvalidaException",
-          errors: ["hoje: hoje deve ser uma data no formato AAAA-MM-DD"],
+          errors: [
+            "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+            "hora: hora deve ser um texto no formato HH:mm",
+          ],
         },
       });
     });
 
-    it("GET /metas/semana?data&hoje responde 200 com as metas da semana; sem sessao, 401; sem data, 422", async () => {
+    it("GET /metas sem a hora, ou com a hora fora do formato HH:mm, responde 422", async () => {
+      const semHora = await chamar("GET", "/metas?hoje=2026-11-04");
+      const foraDoFormato = await chamar("GET", "/metas?hoje=2026-11-04&hora=10:5");
+
+      expect(semHora).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve ser um texto no formato HH:mm"],
+        },
+      });
+      expect(foraDoFormato).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve estar no formato HH:mm"],
+        },
+      });
+    });
+
+    it("GET /metas e GET /metas/semana contam so o que ja terminou na hora: a semana do design 4.1 as 10:00 e as 14:30 de terca", async () => {
+      // Todas as tarefas do usuario 1, na semana do design 4.1 (010-tarefas.sql).
+      const { corpo: criada } = await chamar("POST", "/metas?hoje=2026-10-06", {
+        categoriaId: null,
+        medida: "produtividade",
+        periodo: "fixo",
+        valor: 80,
+        de: "2026-10-04",
+        ate: "2026-10-10",
+      });
+      const id = (criada as MetaHttp).id;
+      type ComProgresso = { id: number; periodoAtual?: unknown; progresso?: unknown };
+      const daLista = async (consulta: string) =>
+        ((await chamar("GET", `/metas?${consulta}`)).corpo as ComProgresso[]).find((m) => m.id === id);
+      const daSemana = async (consulta: string) =>
+        ((await chamar("GET", `/metas/semana?data=2026-10-06&${consulta}`)).corpo as ComProgresso[]).find(
+          (m) => m.id === id,
+        );
+      const progresso = (numero: number) => ({
+        de: "2026-10-04",
+        ate: "2026-10-10",
+        valor: 80,
+        numero,
+        veredito: "em_andamento",
+      });
+
+      // As 10:00 so terminaram a A (concluida) e a B: 5 de 8, 62%. As 14:30, a
+      // D tambem: 5 de 10, 50%.
+      expect((await daLista("hoje=2026-10-06&hora=10:00"))?.periodoAtual).toEqual(progresso(62));
+      expect((await daLista("hoje=2026-10-06&hora=14:30"))?.periodoAtual).toEqual(progresso(50));
+      expect((await daSemana("hoje=2026-10-06&hora=10:00"))?.progresso).toEqual(progresso(62));
+      expect((await daSemana("hoje=2026-10-06&hora=14:30"))?.progresso).toEqual(progresso(50));
+    });
+
+    it("GET /metas/semana?data&hoje&hora responde 200 com as metas da semana; sem sessao, 401; sem data ou sem hora, 422", async () => {
       const { corpo: criada } = await chamar(
         "POST",
         "/metas?hoje=2026-11-04",
@@ -189,13 +246,25 @@ describe("MetaControlador", () => {
 
       const resposta = await chamar(
         "GET",
-        "/metas/semana?data=2026-11-03&hoje=2026-11-04",
+        "/metas/semana?data=2026-11-03&hoje=2026-11-04&hora=10:00",
         undefined,
         outroUsuario,
       );
-      const antes = await chamar("GET", "/metas/semana?data=2026-10-28&hoje=2026-11-04", undefined, outroUsuario);
-      const semSessao = await chamar("GET", "/metas/semana?data=2026-11-03&hoje=2026-11-04", undefined, null);
-      const semData = await chamar("GET", "/metas/semana?hoje=2026-11-04");
+      const antes = await chamar(
+        "GET",
+        "/metas/semana?data=2026-10-28&hoje=2026-11-04&hora=10:00",
+        undefined,
+        outroUsuario,
+      );
+      const semSessao = await chamar(
+        "GET",
+        "/metas/semana?data=2026-11-03&hoje=2026-11-04&hora=10:00",
+        undefined,
+        null,
+      );
+      const semData = await chamar("GET", "/metas/semana?hoje=2026-11-04&hora=10:00");
+      const semHora = await chamar("GET", "/metas/semana?data=2026-11-03&hoje=2026-11-04");
+      const horaForaDoFormato = await chamar("GET", "/metas/semana?data=2026-11-03&hoje=2026-11-04&hora=25:00");
 
       expect(resposta).toEqual({
         status: 200,
@@ -219,6 +288,20 @@ describe("MetaControlador", () => {
         corpo: {
           codigo: "EntradaInvalidaException",
           errors: ["data: data deve ser uma data no formato AAAA-MM-DD"],
+        },
+      });
+      expect(semHora).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve ser um texto no formato HH:mm"],
+        },
+      });
+      expect(horaForaDoFormato).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve estar no formato HH:mm"],
         },
       });
     });

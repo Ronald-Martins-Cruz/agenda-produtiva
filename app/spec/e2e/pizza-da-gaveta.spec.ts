@@ -120,8 +120,9 @@ test.describe("a pizza do planejado na gaveta", () => {
       "FAR: 5 pontos, 4%",
       "Saúde: 14 pontos, 12%",
     ]);
+    // A de sexta ainda não terminou: o painel continua em 47 de 57.
     await expect(new Produtividade(page).pontosDoPainel).toHaveText(
-      "59 de 89 pontos",
+      "47 de 57 pontos",
     );
   });
 });

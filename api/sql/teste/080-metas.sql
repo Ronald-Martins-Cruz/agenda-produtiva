@@ -3,7 +3,8 @@
 -- lista inicial de categorias. Nenhum outro arquivo da massa cria tarefa nem
 -- meta para ele, e nenhum spec das categorias mexe nas dele: os numeros
 -- abaixo valem do jeito que estao. O progresso das metas e da API (fase 57),
--- calculado das tarefas com o "hoje" do navegador; aqui so ha a definicao.
+-- calculado das tarefas com o agora do navegador (o dia e a hora: conta so o
+-- que ja terminou, ajuste de 11/11/2026); aqui so ha a definicao.
 --
 -- O hash e o mesmo do usuario 1 (`senha-correta`), publicado pelo seed em
 -- `app.senha_hash_usuario_teste` (ver `005-usuarios-login.sql`).
@@ -53,9 +54,10 @@ select criar_categorias_iniciais(7);
 -- As semanas de "Todas as tarefas" (produtividade, os pontos proporcionais ao
 -- tempo realizado, design 4.1):
 --   27/09-03/10: 90 e 92, 3 + 4 = 7 de 14 (90, 91, 92 e 93) -> 50%
---   04 a 10/10, ate hoje: 94, 95, 96 (1,5: 20 de 40 min) e 97, 6 + 5 + 1,5 +
---     2 = 14,5 de 20 (com a 99, "Nao fiz") -> 72%; a 98 e futura e pendente,
---     e nao conta
+--   04 a 10/10, as 10:00 de 06/10: 94, 95, 96 (1,5: 20 de 40 min) e 97,
+--     6 + 5 + 1,5 + 2 = 14,5 de 16 -> 90%; a 99 ("Nao fiz", sem hora, de
+--     06/10) so conta quando o dia dela acaba (14,5 de 20 -> 72%, na quarta),
+--     e a 98 e futura
 insert into tarefa (id, usuario_id, titulo, descricao, data, hora, hora_fim, peso, concluida_em, nao_feita_em, duracao_minutos, minutos_realizados, categoria_id)
 values
   (86, 7, 'Corrida', '', '2026-09-15', '07:00', '07:40', 3, '2026-09-15 10:40:00+00', null, null, null,
@@ -89,7 +91,8 @@ values
 
 -- As metas, em ordem de criacao (a da tela). Ids explicitos de 1 a 8; o
 -- setval abaixo faz a primeira meta criada pela API receber o 9. O valor esta
--- na unidade gravada (percentual, vezes ou minutos). Com "hoje" em 06/10:
+-- na unidade gravada (percentual, vezes ou minutos). Com o agora em 06/10, as
+-- 10:00:
 --
 -- Em andamento
 --   1 Atividade fisica, vezes, toda semana, desde 13/09; 2 vezes ate 26/09 e
@@ -97,7 +100,7 @@ values
 --     do mais recente: 27/09-03/10 2 de 3 (x; a 91 e "Nao fiz"), 20-26/09
 --     2 de 2 (v, com o valor antigo), 13-19/09 1 de 2 (x).
 --   2 Todas as tarefas, produtividade, 80%, toda semana, desde 27/09. Esta
---     semana: 72% de 80%, em andamento. Historico: 27/09-03/10 50% (x).
+--     semana: 90% de 80%, em andamento. Historico: 27/09-03/10 50% (x).
 --   3 Concursos, horas, 10 h (600), toda semana, desde 04/10 (esta semana:
 --     nao se encerra). 94 e 95: 180 + 210 = 390 min, 6 h 30 de 10 h.
 --   5 Atividade fisica, horas, 1 h (60), de 01 a 31/10: 92, 96 e 97, 60 + 20 +

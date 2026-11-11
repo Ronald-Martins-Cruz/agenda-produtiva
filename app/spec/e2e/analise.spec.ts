@@ -5,26 +5,35 @@ import type { Grafico } from "./suporte/Grafico";
 import { PaginaAnalise } from "./suporte/PaginaAnalise";
 import { PaginaCategorias } from "./suporte/PaginaCategorias";
 import { Produtividade } from "./suporte/Produtividade";
-import { fixarRelogio } from "./suporte/relogio";
+import { andarAte, fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
 // A massa da Análise (api/sql/teste/050-analise.sql), num usuário só dela, e
-// "hoje" = terça, 06/10/2026. Nenhum cenário altera tarefas.
+// o agora = terça, 06/10/2026, 10:00. Nenhum cenário altera tarefas.
+//
+// O planejado soma tudo do período; o concluído e o que conta, só o que já
+// terminou (design §4.1 e §4.4). Às 10:00 de terça, de terça só terminou a
+// Caminhada (07:00 – 07:45, Atividade física, concluída): a Reunião de
+// entrega (08:00 – 12:00, Trabalho), o Revisar português (14:00 – 16:00,
+// Concursos, concluído) e a Aula de física (19:00 – 21:30, Faculdade) ainda
+// não, nem o Exames (quarta, sem hora, concluído adiantado).
 //
 // Semana de 04 a 10/10 (o exemplo do escopo v2 §2), em pontos:
-//   Carreira 100, 50 de 80 (62%): (geral) 20, 10, 50%; Concursos 30, 20,
-//     100%; Faculdade 30, 10, 50%; Trabalho (arquivada) 20, 10, 50%
+//   Carreira 100, 40 de 50 (80%): (geral) 20, 10 de 20, 50%; Concursos 30,
+//     10 de 10, 100%; Faculdade 30, 10 de 10, 100%; Trabalho (arquivada)
+//     20, 10 de 10, 100%
 //   FAR (arquivada) 5, 0, "—": Aparência 5, 0, "—"
-//   Saúde 9, 9, 100%: (geral) 2; Atividade física 3; Sono 4
-//   Total 114, 59 de 89 (66%), o painel da mesma semana
+//   Saúde 9, 7 de 7, 100%: (geral) 2, 0, "—"; Atividade física 3, 3;
+//     Sono 4, 4
+//   Total 114, 47 de 57 (82%), o painel da mesma semana
 // Em horas (2 sem duração fora, de dia inteiro: Atualizar o currículo e Exames):
-//   Carreira 22 h 30, 11 h 30 de 18 h (63%); (geral) 1 h, 1 h, 100%;
-//   Faculdade 7 h 30, 2 h 30, 50%; FAR 1 h, 0 min, "—"; Saúde (geral)
-//   0 min, 0 min, "—"; Atividade física 45 min; Total 25 h 45, 13 h 45 de
-//   20 h 15 (67%)
-// Outubro: 122 planejados (Carreira 108). 2026: 128, 65 de 95 (68%),
-// Carreira 114, 56 de 86 (65%). De 01 a 06/10: Carreira 80, 50, 62%; Total
-// 87, 57, 65%. De 11 a 17/10 e em 2025: nada.
+//   Carreira 22 h 30, 9 h 30 de 9 h 30 (100%); (geral) 1 h, 1 h, 100%;
+//   Faculdade 7 h 30, 2 h 30, 100%; FAR 1 h, 0 min, "—"; Saúde (geral)
+//   0 min, 0 min, "—"; Atividade física 45 min; Total 25 h 45, 11 h 45 de
+//   11 h 45 (100%)
+// Outubro: 122 planejados (Carreira 108), 47 de 57. 2026: 128, 53 de 63
+// (84%), Carreira 114, 46 de 56 (82%). De 01 a 06/10: Carreira 80, 40, 80%;
+// Total 87, 47, 82%. De 11 a 17/10 e em 2025: nada.
 const USUARIO_ANALISE = {
   email: "usuario.analise@example.com",
   senha: "senha-correta",
@@ -32,6 +41,8 @@ const USUARIO_ANALISE = {
 
 const SEMANA_DE_HOJE = "/analise/semana/2026/10/6";
 const TER_06 = "terça-feira, 6 de outubro de 2026";
+/** Terça, 16:00: terminaram a Reunião de entrega (12:00) e o Revisar português. */
+const TERCA_16H = new Date("2026-10-06T16:00:00-03:00");
 
 test.beforeEach(async ({ page }) => {
   await fixarRelogio(page);
@@ -77,37 +88,38 @@ test.describe("a tabela", () => {
       "Sono",
       "Total",
     ]);
-    await analise.esperarValores("Carreira", ["100", "50", "62%"]);
+    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
     await expect(analise.celula("Carreira", "Cumprimento")).toHaveAttribute(
       "title",
-      "50 de 80 pontos",
+      "40 de 50 pontos",
     );
     await analise.esperarValores("Carreira (geral)", ["20", "10", "50%"]);
-    await analise.esperarValores("Concursos", ["30", "20", "100%"]);
-    await analise.esperarValores("Faculdade", ["30", "10", "50%"]);
-    await analise.esperarValores("Trabalho", ["20", "10", "50%"]);
+    await analise.esperarValores("Concursos", ["30", "10", "100%"]);
+    await analise.esperarValores("Faculdade", ["30", "10", "100%"]);
+    await analise.esperarValores("Trabalho", ["20", "10", "100%"]);
     await analise.esperarValores("FAR", ["5", "0", "—"]);
     await analise.esperarValores("Aparência", ["5", "0", "—"]);
-    await analise.esperarValores("Saúde", ["9", "9", "100%"]);
-    await analise.esperarValores("Saúde (geral)", ["2", "2", "100%"]);
+    await analise.esperarValores("Saúde", ["9", "7", "100%"]);
+    // O Exames, concluído adiantado, só conta quando a quarta acaba.
+    await analise.esperarValores("Saúde (geral)", ["2", "0", "—"]);
     await analise.esperarValores("Atividade física", ["3", "3", "100%"]);
     await analise.esperarValores("Sono", ["4", "4", "100%"]);
-    await analise.esperarValores("Total", ["114", "59", "66%"]);
+    await analise.esperarValores("Total", ["114", "47", "82%"]);
     await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
       "title",
-      "59 de 89 pontos",
+      "47 de 57 pontos",
     );
-    await expect(produtividade.indicador).toHaveText("66%");
+    await expect(produtividade.indicador).toHaveText("82%");
     await expect(produtividade.indicador).toHaveAttribute(
       "title",
-      "59 de 89 pontos",
+      "47 de 57 pontos",
     );
 
     // A mesma semana na Agenda (sem agenda antes, "Agenda" vai à de hoje).
     await casca.gaveta.link("Agenda").click();
     await casca.esperarCaminho("/semana/2026/10/6");
-    await expect(produtividade.pontosDoPainel).toHaveText("59 de 89 pontos");
-    await expect(produtividade.percentualDoPainel).toHaveText("66%");
+    await expect(produtividade.pontosDoPainel).toHaveText("47 de 57 pontos");
+    await expect(produtividade.percentualDoPainel).toHaveText("82%");
   });
 });
 
@@ -117,7 +129,7 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
   }) => {
     const { analise } = await entrarNaAnalise(page);
     const categorias = new PaginaCategorias(page);
-    await analise.esperarValores("Carreira", ["100", "50", "62%"]);
+    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
 
     expect(await analise.corDaLinha("Carreira")).toBe(
       (await categorias.lerToken("azul")).fundo,
@@ -150,14 +162,14 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
     await expect(analise.coluna("Concluído")).toHaveText("Concluído · 4–10 out.");
     await expect(analise.coluna("Concluído")).toHaveAttribute(
       "title",
-      "As tarefas concluídas da semana, inclusive as adiantadas.",
+      "As tarefas concluídas da semana que já terminaram.",
     );
     await expect(analise.coluna("Cumprimento")).toHaveText(
       "Cumprimento · 4–10 out.",
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'.",
+      "O concluído sobre o que conta: só as tarefas que já terminaram, em qualquer estado.",
     );
 
     await analise.escolherPeriodo("Ano");
@@ -166,6 +178,47 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
       "title",
       "Todas as tarefas do ano, inclusive as futuras.",
     );
+  });
+});
+
+test.describe("o que termina com a tela aberta", () => {
+  test("a tabela, as barras e o indicador contam a tarefa quando ela termina, sem recarregar a página", async ({
+    page,
+  }) => {
+    const { analise } = await entrarNaAnalise(page);
+    const produtividade = new Produtividade(page);
+    await analise.esperarValores("Concursos", ["30", "10", "100%"]);
+    await analise.esperarValores("Trabalho", ["20", "10", "100%"]);
+    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await expect(produtividade.indicador).toHaveText("82%");
+    await analise.barras.esperarMarcas("button", [
+      "Carreira, dom 4: 20 pontos",
+      "Carreira, seg 5: 20 pontos",
+      "Saúde, dom 4: 4 pontos",
+      "Saúde, ter 6: 3 pontos",
+    ]);
+
+    // Às 16:00, a Reunião de entrega (Trabalho, 08:00 – 12:00, pendente) e o
+    // Revisar português (Concursos, 14:00 – 16:00, concluído) já terminaram:
+    // Carreira 50 de 70, e o Total 57 de 77 (74,03%).
+    await andarAte(page, TERCA_16H);
+
+    await analise.esperarValores("Concursos", ["30", "20", "100%"]);
+    await analise.esperarValores("Trabalho", ["20", "10", "50%"]);
+    await analise.esperarValores("Carreira", ["100", "50", "71%"]);
+    await analise.esperarValores("Total", ["114", "57", "74%"]);
+    await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
+      "title",
+      "57 de 77 pontos",
+    );
+    await expect(produtividade.indicador).toHaveText("74%");
+    await analise.barras.esperarMarcas("button", [
+      "Carreira, dom 4: 20 pontos",
+      "Carreira, seg 5: 20 pontos",
+      "Carreira, ter 6: 10 pontos",
+      "Saúde, dom 4: 4 pontos",
+      "Saúde, ter 6: 3 pontos",
+    ]);
   });
 });
 
@@ -184,7 +237,7 @@ test.describe("a tabela sem números", () => {
     page,
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
-    await analise.esperarValores("Total", ["114", "59", "66%"]);
+    await analise.esperarValores("Total", ["114", "47", "82%"]);
 
     await page.route("**/analise?**", (rota) => rota.abort());
     await casca.cabecalho.proximo.click();
@@ -200,38 +253,40 @@ test.describe("Pontos e Horas", () => {
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
     await expect(analise.unidade("Pontos")).toHaveAttribute("aria-checked", "true");
-    await analise.esperarValores("Carreira", ["100", "50", "62%"]);
+    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
 
     await analise.mostrar("Horas");
 
-    await analise.esperarValores("Carreira", ["22 h 30", "11 h 30", "63%"]);
+    // Das que já terminaram, as com duração estão todas concluídas: a única
+    // pendente que conta, Atualizar o currículo, é de dia inteiro.
+    await analise.esperarValores("Carreira", ["22 h 30", "9 h 30", "100%"]);
     await expect(analise.celula("Carreira", "Cumprimento")).toHaveAttribute(
       "title",
-      "11 h 30 de 18 h",
+      "9 h 30 de 9 h 30",
     );
     // A de dia inteiro (10 pontos) fica fora das horas.
     await analise.esperarValores("Carreira (geral)", ["1 h", "1 h", "100%"]);
-    await analise.esperarValores("Faculdade", ["7 h 30", "2 h 30", "50%"]);
+    await analise.esperarValores("Faculdade", ["7 h 30", "2 h 30", "100%"]);
     await analise.esperarValores("FAR", ["1 h", "0 min", "—"]);
     await analise.esperarValores("Saúde (geral)", ["0 min", "0 min", "—"]);
     await analise.esperarValores("Atividade física", ["45 min", "45 min", "100%"]);
-    await analise.esperarValores("Total", ["25 h 45", "13 h 45", "67%"]);
+    await analise.esperarValores("Total", ["25 h 45", "11 h 45", "100%"]);
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
       "Todas as tarefas da semana, inclusive as futuras. Só tarefas com duração (2 sem duração fora).",
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
-      "O concluído sobre o que conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não fiz'. Só tarefas com duração (2 sem duração fora).",
+      "O concluído sobre o que conta: só as tarefas que já terminaram, em qualquer estado. Só tarefas com duração (2 sem duração fora).",
     );
     // O alternador fica fora da URL, e trocar de período não o desfaz.
     await casca.esperarCaminho(SEMANA_DE_HOJE);
     await analise.escolherPeriodo("Mês");
-    await analise.esperarValores("Total", ["28 h 45", "13 h 45", "67%"]);
+    await analise.esperarValores("Total", ["28 h 45", "11 h 45", "100%"]);
     await expect(analise.unidade("Horas")).toHaveAttribute("aria-checked", "true");
 
     await analise.mostrar("Pontos");
-    await analise.esperarValores("Total", ["122", "59", "66%"]);
+    await analise.esperarValores("Total", ["122", "47", "82%"]);
   });
 });
 
@@ -246,17 +301,17 @@ test.describe("o período: Mês, Ano e Personalizado", () => {
     await casca.esperarCaminho("/analise/mes/2026/10/6");
     await expect(cabecalho.titulo).toHaveText("outubro de 2026");
     await expect(analise.seletorPeriodo).toHaveText("Mês");
-    await analise.esperarValores("Carreira", ["108", "50", "62%"]);
-    await analise.esperarValores("Total", ["122", "59", "66%"]);
+    await analise.esperarValores("Carreira", ["108", "40", "80%"]);
+    await analise.esperarValores("Total", ["122", "47", "82%"]);
 
     await analise.escolherPeriodo("Ano");
     await casca.esperarCaminho("/analise/ano/2026/10/6");
     await expect(cabecalho.titulo).toHaveText("2026");
-    await analise.esperarValores("Carreira", ["114", "56", "65%"]);
-    await analise.esperarValores("Total", ["128", "65", "68%"]);
+    await analise.esperarValores("Carreira", ["114", "46", "82%"]);
+    await analise.esperarValores("Total", ["128", "53", "84%"]);
     await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
       "title",
-      "65 de 95 pontos",
+      "53 de 63 pontos",
     );
 
     // O Personalizado começa no período que estava na tela.
@@ -271,8 +326,8 @@ test.describe("o período: Mês, Ano e Personalizado", () => {
     await analise.ate.fill("06/10/2026");
     await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-10-06");
     await expect(cabecalho.titulo).toHaveText("1 – 6 de out. de 2026");
-    await analise.esperarValores("Carreira", ["80", "50", "62%"]);
-    await analise.esperarValores("Total", ["87", "57", "65%"]);
+    await analise.esperarValores("Carreira", ["80", "40", "80%"]);
+    await analise.esperarValores("Total", ["87", "47", "82%"]);
 
     await page.goBack();
     await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-12-31");
@@ -289,7 +344,7 @@ test.describe("o período: Mês, Ano e Personalizado", () => {
     await expect(cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
     await page.goForward();
     await casca.esperarCaminho("/analise/mes/2026/10/6");
-    await analise.esperarValores("Total", ["122", "59", "66%"]);
+    await analise.esperarValores("Total", ["122", "47", "82%"]);
   });
 });
 
@@ -337,7 +392,7 @@ test.describe("o período: Hoje e ‹ ›", () => {
     await expect(cabecalho.hoje).toHaveCount(0);
     await expect(cabecalho.anterior).toHaveCount(0);
     await expect(cabecalho.proximo).toHaveCount(0);
-    await expect(new Produtividade(page).indicador).toHaveText("68%");
+    await expect(new Produtividade(page).indicador).toHaveText("84%");
 
     // Do Personalizado para a Semana: a semana do começo do período.
     await analise.escolherPeriodo("Semana");
@@ -356,7 +411,7 @@ test.describe("a entrada pela gaveta", () => {
     await gaveta.link("Análise").click();
     await casca.esperarCaminho(SEMANA_DE_HOJE);
     await expect(cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
-    await analise.esperarValores("Total", ["114", "59", "66%"]);
+    await analise.esperarValores("Total", ["114", "47", "82%"]);
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/dia/2026/10/6");
 
@@ -372,8 +427,11 @@ test.describe("a entrada pela gaveta", () => {
 
 // A calculadora de período saiu do painel e virou o Personalizado da Análise
 // (fase 30). Estes cenários vieram do `produtividade.spec.ts` e afirmam o
-// mesmo, sobre a massa do usuário 1 (api/sql/teste/010, 020 e 030):
-//   01/09 a 06/10 -> 20 de 42 (47%); semana 04 a 10/10 -> 18 de 23 (78%).
+// mesmo, sobre a massa do usuário 1 (api/sql/teste/010, 020 e 030), às 10:00
+// de terça, contando só o que já terminou:
+//   01/09 a 06/10 -> 12 de 32 (37%): a C (8, concluída, sem hora) e a D (2,
+//     14:00 – 14:30), de terça, ainda não terminaram;
+//   semana 04 a 10/10 -> 5 de 8 (62%).
 test.describe("o Personalizado, a calculadora que saiu do painel", () => {
   test("de 01/09 a 06/10 mostra os números do período", async ({ page }) => {
     const casca = await entrar(page, SEMANA_DE_HOJE);
@@ -386,15 +444,15 @@ test.describe("o Personalizado, a calculadora que saiu do painel", () => {
     await analise.ate.fill("06/10/2026");
 
     await casca.esperarCaminho("/analise/personalizado/2026-09-01/2026-10-06");
-    await expect(produtividade.indicador).toHaveText("47%");
+    await expect(produtividade.indicador).toHaveText("37%");
     await expect(produtividade.indicador).toHaveAttribute(
       "title",
-      "20 de 42 pontos",
+      "12 de 32 pontos",
     );
-    await expect(analise.celula("Total", "Cumprimento")).toHaveText("47%");
+    await expect(analise.celula("Total", "Cumprimento")).toHaveText("37%");
     await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
       "title",
-      "20 de 42 pontos",
+      "12 de 32 pontos",
     );
     await expect(analise.erro).toHaveCount(0);
   });
@@ -421,7 +479,7 @@ test.describe("o Personalizado, a calculadora que saiu do painel", () => {
     await expect(analise.ate).toHaveValue("06/10/2026");
 
     await casca.esperarCaminho("/analise/personalizado/2026-09-01/2026-10-06");
-    await expect(new Produtividade(page).indicador).toHaveText("47%");
+    await expect(new Produtividade(page).indicador).toHaveText("37%");
   });
 });
 
@@ -434,9 +492,10 @@ test.describe("o Personalizado: o período que não vale não é consultado", ()
     await analise.escolherPeriodo("Personalizado");
     await analise.de.fill("06/10/2026");
     await casca.esperarCaminho("/analise/personalizado/2026-10-06/2026-10-10");
-    // C (8, concluída), D (2), E (5, adiantada) e F (10, futura): 13 de 15.
-    await analise.esperarValores("Total", ["25", "13", "86%"]);
-    await expect(new Produtividade(page).indicador).toHaveText("86%");
+    // C (8, concluída, sem hora), D (2, 14:00 – 14:30), E (5, adiantada) e
+    // F (10, futura): nenhuma terminou às 10:00 de terça, e nada conta.
+    await analise.esperarValores("Total", ["25", "0", "—"]);
+    await expect(new Produtividade(page).indicador).toHaveText("—");
     const chamadas = espiarConsultas(page);
 
     await analise.ate.fill("01/09/2026");
@@ -454,9 +513,10 @@ test.describe("o Personalizado: o período que não vale não é consultado", ()
     const casca = await entrar(page, "/analise/personalizado/2026-10-04/2026-10-06");
     const analise = new PaginaAnalise(page);
     await expect(analise.de).toHaveValue("04/10/2026");
-    // A (5, concluída), B (3), C (8, concluída) e D (2): 13 de 18.
-    await analise.esperarValores("Total", ["18", "13", "72%"]);
-    await expect(new Produtividade(page).indicador).toHaveText("72%");
+    // A (5, concluída) e B (3) já terminaram; C (8, concluída, sem hora) e
+    // D (2, 14:00 – 14:30), de terça, ainda não: 5 de 8.
+    await analise.esperarValores("Total", ["18", "5", "62%"]);
+    await expect(new Produtividade(page).indicador).toHaveText("62%");
     const chamadas = espiarConsultas(page);
 
     // De 27/09/2016 a 06/10/2026 são 3661 dias de diferença: um a mais.
@@ -508,7 +568,7 @@ test.describe("o Personalizado: datas que não existem ou que a tela não exibe"
       await expect(
         analise.seletor().getByRole("heading", { name: "outubro de 2026" }),
       ).toBeVisible();
-      await expect(new Produtividade(page).indicador).toHaveText("78%");
+      await expect(new Produtividade(page).indicador).toHaveText("62%");
     });
   }
 });
@@ -516,20 +576,22 @@ test.describe("o Personalizado: datas que não existem ou que a tela não exibe"
 // Os gráficos (fase 31), sobre a mesma massa. A parte de cada fatia é o
 // valor dela sobre o total da pizza, arredondada ao inteiro mais próximo:
 // Planejado 114 (Carreira 100 = 88%, FAR 5 = 4%, Saúde 9 = 8%); Concluído
-// 59 (Carreira 50 = 85%, Saúde 9 = 15%). Em horas, Planejado 25 h 45
-// (Carreira 22 h 30 = 87%, FAR 1 h = 4%, Saúde 2 h 15 = 9%) e Concluído
-// 13 h 45 (Carreira 11 h 30 = 84%, Saúde 2 h 15 = 16%).
-// O concluído por dia da semana: dom 4 Carreira 20 (3 h) e Saúde 4 (1 h 30);
-// seg 5 Carreira 20 (6 h 30); ter 6 Carreira 10 (2 h) e Saúde 3 (45 min);
-// qua 7 Saúde 2 (Exames, de dia inteiro: 0 min); de qui 8 a sáb 10, nada.
+// 47, só o que já terminou (Carreira 40 = 85%, Saúde 7 = 15%). Em horas,
+// Planejado 25 h 45 (Carreira 22 h 30 = 87%, FAR 1 h = 4%, Saúde 2 h 15 =
+// 9%) e Concluído 11 h 45 (Carreira 9 h 30 = 81%, Saúde 2 h 15 = 19%).
+// O concluído por dia da semana, também só o que já terminou: dom 4
+// Carreira 20 (3 h) e Saúde 4 (1 h 30); seg 5 Carreira 20 (6 h 30); ter 6
+// Saúde 3 (45 min; o Revisar português, concluído, só termina às 16:00); de
+// qua 7 a sáb 10, nada (o Exames, concluído adiantado, só quando a quarta
+// acaba).
 const PLANEJADO_DA_SEMANA = [
   "Carreira: 100 pontos, 88%",
   "FAR: 5 pontos, 4%",
   "Saúde: 9 pontos, 8%",
 ] as const;
 const CONCLUIDO_DA_SEMANA = [
-  "Carreira: 50 pontos, 85%",
-  "Saúde: 9 pontos, 15%",
+  "Carreira: 40 pontos, 85%",
+  "Saúde: 7 pontos, 15%",
 ] as const;
 const DIAS_DA_SEMANA = /^(dom|seg|ter|qua|qui|sex|sáb) \d+$/;
 
@@ -550,14 +612,14 @@ test.describe("as pizzas", () => {
     );
     await expect(concluido.texto("Concluído · 4–10 out.")).toHaveAttribute(
       "title",
-      "As tarefas concluídas da semana, inclusive as adiantadas.",
+      "As tarefas concluídas da semana que já terminaram.",
     );
     await expect(planejado.itensDaLegenda()).toHaveText([
       "Carreira100",
       "FAR5",
       "Saúde9",
     ]);
-    await expect(concluido.itensDaLegenda()).toHaveText(["Carreira50", "Saúde9"]);
+    await expect(concluido.itensDaLegenda()).toHaveText(["Carreira40", "Saúde7"]);
 
     // Lado a lado: o concluído à direita do planejado, na mesma altura.
     const caixaDoPlanejado = await planejado.figura.boundingBox();
@@ -598,7 +660,7 @@ test.describe("as pizzas", () => {
       ]);
     await analise
       .pizza("Concluído")
-      .esperarMarcas("button", ["Carreira: 11 h 30, 84%", "Saúde: 2 h 15, 16%"]);
+      .esperarMarcas("button", ["Carreira: 9 h 30, 81%", "Saúde: 2 h 15, 19%"]);
     await expect(analise.pizza("Planejado").itensDaLegenda()).toHaveText([
       "Carreira22 h 30",
       "FAR1 h",
@@ -638,11 +700,11 @@ test.describe("as pizzas: sem nada e o tooltip", () => {
     const { analise } = await entrarNaAnalise(page);
     const concluido = analise.pizza("Concluído");
     await concluido.esperarMarcas("button", CONCLUIDO_DA_SEMANA);
-    await expect(concluido.texto("Saúde: 9 pontos, 15%")).toHaveCount(0);
+    await expect(concluido.texto("Saúde: 7 pontos, 15%")).toHaveCount(0);
 
-    await concluido.marca("Saúde: 9 pontos, 15%").hover();
+    await concluido.marca("Saúde: 7 pontos, 15%").hover();
 
-    await expect(concluido.texto("Saúde: 9 pontos, 15%")).toBeVisible();
+    await expect(concluido.texto("Saúde: 7 pontos, 15%")).toBeVisible();
   });
 });
 
@@ -666,10 +728,8 @@ test.describe("as barras: a Semana", () => {
     await barras.esperarMarcas("button", [
       "Carreira, dom 4: 20 pontos",
       "Carreira, seg 5: 20 pontos",
-      "Carreira, ter 6: 10 pontos",
       "Saúde, dom 4: 4 pontos",
       "Saúde, ter 6: 3 pontos",
-      "Saúde, qua 7: 2 pontos",
     ]);
     await expect(barras.itensDaLegenda()).toHaveText(["Carreira", "Saúde"]);
     const fundoDoPainel = await lerCor(page, "var(--background)");
@@ -684,11 +744,9 @@ test.describe("as barras: a Semana", () => {
 
     await analise.mostrar("Horas");
 
-    // Exames é de dia inteiro: em Horas, o segmento de quarta some.
     await barras.esperarMarcas("button", [
       "Carreira, dom 4: 3 h",
       "Carreira, seg 5: 6 h 30",
-      "Carreira, ter 6: 2 h",
       "Saúde, dom 4: 1 h 30",
       "Saúde, ter 6: 45 min",
     ]);
@@ -719,8 +777,8 @@ test.describe("as barras: o Mês e o Ano", () => {
       "25–31 out.",
     ]);
     await barras.esperarMarcas("button", [
-      "Carreira, 4–10 out.: 50 pontos",
-      "Saúde, 4–10 out.: 9 pontos",
+      "Carreira, 4–10 out.: 40 pontos",
+      "Saúde, 4–10 out.: 7 pontos",
     ]);
 
     await analise.escolherPeriodo("Ano");
@@ -742,8 +800,8 @@ test.describe("as barras: o Mês e o Ano", () => {
     ]);
     await barras.esperarMarcas("button", [
       "Carreira, mar.: 6 pontos",
-      "Carreira, out.: 50 pontos",
-      "Saúde, out.: 9 pontos",
+      "Carreira, out.: 40 pontos",
+      "Saúde, out.: 7 pontos",
     ]);
   });
 
@@ -771,12 +829,18 @@ test.describe("as barras: o Mês e o Ano", () => {
 });
 
 // O detalhe de Carreira na semana: (geral) 20, Concursos 30, Faculdade 30 e
-// Trabalho 20 planejados (de 100); 10, 20, 10 e 10 concluídos (de 50). O de
-// Saúde: (geral) 2, Atividade física 3 e Sono 4, tudo concluído (de 9).
+// Trabalho 20 planejados (de 100); 10 concluídos em cada um (de 40, só o que
+// já terminou). O de Saúde: (geral) 2, Atividade física 3 e Sono 4
+// planejados (de 9); concluídos, Atividade física 3 e Sono 4 (de 7: o
+// Exames, da geral, ainda não terminou).
 const PLANEJADO_DE_SAUDE = [
   "Saúde (geral): 2 pontos, 22%",
   "Atividade física: 3 pontos, 33%",
   "Sono: 4 pontos, 44%",
+] as const;
+const CONCLUIDO_DE_SAUDE = [
+  "Atividade física: 3 pontos, 43%",
+  "Sono: 4 pontos, 57%",
 ] as const;
 const PLANEJADO_DE_CARREIRA = [
   "Carreira (geral): 20 pontos, 20%",
@@ -796,14 +860,12 @@ test.describe("o detalhe de uma categoria: pela fatia", () => {
     await analise.pizza("Planejado").marca("Saúde: 9 pontos, 8%").click();
 
     await analise.pizza("Planejado").esperarMarcas("img", PLANEJADO_DE_SAUDE);
-    await analise.pizza("Concluído").esperarMarcas("img", PLANEJADO_DE_SAUDE);
+    await analise.pizza("Concluído").esperarMarcas("img", CONCLUIDO_DE_SAUDE);
     await analise.barras.esperarMarcas("img", [
-      "Saúde (geral), qua 7: 2 pontos",
       "Atividade física, ter 6: 3 pontos",
       "Sono, dom 4: 4 pontos",
     ]);
     await expect(analise.barras.itensDaLegenda()).toHaveText([
-      "Saúde (geral)",
       "Atividade física",
       "Sono",
     ]);
@@ -834,15 +896,14 @@ test.describe("o detalhe de uma categoria: pelo segmento e pela tabela", () => {
     await analise
       .pizza("Concluído")
       .esperarMarcas("img", [
-        "Carreira (geral): 10 pontos, 20%",
-        "Concursos: 20 pontos, 40%",
-        "Faculdade: 10 pontos, 20%",
-        "Trabalho: 10 pontos, 20%",
+        "Carreira (geral): 10 pontos, 25%",
+        "Concursos: 10 pontos, 25%",
+        "Faculdade: 10 pontos, 25%",
+        "Trabalho: 10 pontos, 25%",
       ]);
     await analise.barras.esperarMarcas("img", [
       "Carreira (geral), dom 4: 10 pontos",
       "Concursos, dom 4: 10 pontos",
-      "Concursos, ter 6: 10 pontos",
       "Faculdade, seg 5: 10 pontos",
       "Trabalho, seg 5: 10 pontos",
     ]);
@@ -872,10 +933,10 @@ test.describe("o detalhe de uma categoria: pelo segmento e pela tabela", () => {
     await analise
       .pizza("Concluído")
       .esperarMarcas("img", [
-        "Carreira (geral): 1 h, 9%",
-        "Concursos: 4 h, 35%",
-        "Faculdade: 2 h 30, 22%",
-        "Trabalho: 4 h, 35%",
+        "Carreira (geral): 1 h, 11%",
+        "Concursos: 2 h, 21%",
+        "Faculdade: 2 h 30, 26%",
+        "Trabalho: 4 h, 42%",
       ]);
     await analise.mostrar("Pontos");
 

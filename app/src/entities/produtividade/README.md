@@ -12,4 +12,7 @@ O provedor recebe o período exibido, o `hoje` e a `versao` (a do `useOcorrencia
 `recarregar`) e, opcionais, o intervalo dos % por dia (`dias`) e o da carga (`carga`): sem eles, não os pede.
 A Agenda passa os dois, com o período da visão; a Análise não passa nenhum. As consultas
 passam por `_useConsulta` (a chave dos parâmetros, o gatilho que pede de novo, a carga nova que cancela a
-anterior). A carga não leva o `hoje` à API, mas é pedida de novo na virada do dia, como o resto.
+anterior). O período e os % por dia levam também a hora do relógio da tela (`useAgora`), porque a API só
+conta o que já terminou (design §4.1): são pedidos de novo a cada minuto, pela mesma chave, e o número de
+antes fica até o novo chegar. A carga não leva o `hoje` nem a hora à API, mas é pedida de novo na virada do
+dia, como o resto.

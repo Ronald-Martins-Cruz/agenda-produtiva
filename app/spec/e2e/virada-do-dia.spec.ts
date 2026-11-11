@@ -14,10 +14,12 @@ import { mudarVisibilidade } from "./suporte/visibilidade";
 // nenhuma série cai de 04 a 10/10 (020):
 //   A dom 04 (5, concluída), B seg 05 (3), C ter 06 (8, concluída),
 //   D ter 06 (2), E qua 07 (5, concluída adiantada), F qui 08 (10, pendente).
-// Com hoje = quarta 07/10, a semana dá 18 de 23 (78%), e a quinta não mostra
-// %. Com hoje = quinta 08/10, a F passa a contar: 18 de 33 (54%). No Dia e
-// na Semana, o % fica nos dias antes de hoje, e hoje e os futuros mostram a
-// carga planejada (fase 36): a quarta passa a mostrar 100% quando acaba.
+// Conta só o que já terminou (design §4.1): a sem hora, no fim do dia dela.
+// Na quarta 07/10, à noite, contam A, B, C e D (a terça acabou): 13 de 18
+// (72%); a E, de quarta, ainda não. Na quinta 08/10, a E passa a contar: 18
+// de 23 (78%); a F, de quinta, só na sexta. No Dia e na Semana, o % fica nos
+// dias antes de hoje, e hoje e os futuros mostram a carga planejada (fase
+// 36): a quarta passa a mostrar 100% quando acaba.
 const DOM_04 = "domingo, 4 de outubro de 2026";
 const QUA_07 = "quarta-feira, 7 de outubro de 2026";
 const QUI_08 = "quinta-feira, 8 de outubro de 2026";
@@ -55,12 +57,12 @@ test("à meia-noite no meio da semana, o hoje passa para a quinta sem recarregar
   await expect(grade.linhaDaHoraEm(QUA_07)).toHaveAccessibleName(
     "Hora atual, 23:59",
   );
-  await expect(produtividade.indicador).toHaveText("78%");
+  await expect(produtividade.indicador).toHaveText("72%");
   await expect(produtividade.indicador).toHaveAttribute(
     "title",
-    "18 de 23 pontos",
+    "13 de 18 pontos",
   );
-  await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
+  await expect(produtividade.pontosDoPainel).toHaveText("13 de 18 pontos");
   await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveCount(0);
   await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveCount(0);
   await expect(casca.cabecalho.hoje).toHaveAttribute("title", QUA_07);
@@ -75,13 +77,14 @@ test("à meia-noite no meio da semana, o hoje passa para a quinta sem recarregar
     "Hora atual, 00:00",
   );
   await expect(grade.linhaDaHoraAtual).toHaveCount(1);
-  // A F (quinta, peso 10, pendente) passa a contar.
-  await expect(produtividade.indicador).toHaveText("54%");
+  // A E (quarta, peso 5, concluída adiantada) terminou com a quarta e passa a
+  // contar; a F (quinta) só conta na sexta.
+  await expect(produtividade.indicador).toHaveText("78%");
   await expect(produtividade.indicador).toHaveAttribute(
     "title",
-    "18 de 33 pontos",
+    "18 de 23 pontos",
   );
-  await expect(produtividade.pontosDoPainel).toHaveText("18 de 33 pontos");
+  await expect(produtividade.pontosDoPainel).toHaveText("18 de 23 pontos");
   await expect(produtividade.doDia(area.coluna(QUA_07))).toHaveText("100%");
   await expect(produtividade.doDia(area.coluna(QUI_08))).toHaveCount(0);
   await expect(casca.cabecalho.hoje).toHaveAttribute("title", QUI_08);
@@ -157,7 +160,7 @@ test.describe("a máquina dormiu", () => {
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
     await expect(area.colunaDeHoje).toHaveAccessibleName(QUA_07);
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("72%");
 
     // O `fastForward` pula o tempo de uma vez e dispara só uma vez os timers
     // vencidos, como quem abre a tampa do notebook de manhã.
@@ -167,7 +170,7 @@ test.describe("a máquina dormiu", () => {
     await expect(grade.linhaDaHoraEm(QUI_08)).toHaveAccessibleName(
       "Hora atual, 08:00",
     );
-    await expect(produtividade.indicador).toHaveText("54%");
+    await expect(produtividade.indicador).toHaveText("78%");
   });
 
   test("ao voltar a ficar visível, a página relê o relógio na hora, sem esperar o minuto", async ({
@@ -179,7 +182,7 @@ test.describe("a máquina dormiu", () => {
     const grade = new GradeHorarios(page);
     const produtividade = new Produtividade(page);
     await expect(area.colunaDeHoje).toHaveAccessibleName(QUA_07);
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("72%");
 
     // Com a aba escondida, o navegador segura os timers: o relógio muda sem
     // disparar nenhum (o `setSystemTime` não dispara timers), e nenhum timer
@@ -192,7 +195,7 @@ test.describe("a máquina dormiu", () => {
     await expect(grade.linhaDaHoraEm(QUI_08)).toHaveAccessibleName(
       "Hora atual, 08:00",
     );
-    await expect(produtividade.indicador).toHaveText("54%");
+    await expect(produtividade.indicador).toHaveText("78%");
   });
 });
 
@@ -209,14 +212,14 @@ test("o Personalizado da Análise com um período que inclui o dia novo recalcul
 
   await analise.de.fill("4/10/2026");
   await analise.ate.fill("10/10/2026");
-  await expect(total).toHaveText("78%");
-  await expect(total).toHaveAttribute("title", "18 de 23 pontos");
+  await expect(total).toHaveText("72%");
+  await expect(total).toHaveAttribute("title", "13 de 18 pontos");
 
   await page.clock.runFor(UM_MINUTO_MS);
 
-  await expect(total).toHaveText("54%");
-  await expect(total).toHaveAttribute("title", "18 de 33 pontos");
-  await expect(new Produtividade(page).indicador).toHaveText("54%");
+  await expect(total).toHaveText("78%");
+  await expect(total).toHaveAttribute("title", "18 de 23 pontos");
+  await expect(new Produtividade(page).indicador).toHaveText("78%");
   await analise.abrirSeletor("De");
   await expect(analise.hojeNoSeletor()).toHaveAccessibleName(QUI_08);
 });

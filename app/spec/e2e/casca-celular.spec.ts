@@ -96,7 +96,7 @@ test.describe("o cabeçalho no celular", () => {
 
     await casca.esperarCaminho("/semana/2026/10/6");
     await expect(cabecalho.titulo).toHaveText("out. de 2026");
-    await expect(indicador).toHaveText("78%");
+    await expect(indicador).toHaveText("62%");
     await expect(cabecalho.banner.getByText("Agenda", { exact: true })).toBeHidden();
 
     // A primeira linha: ≡, o título, o indicador e o avatar, lado a lado.
@@ -219,7 +219,7 @@ test.describe("a gaveta no celular", () => {
     await expect(gaveta.link("Análise")).toBeVisible();
     await expect(gaveta.link("Categorias")).toBeVisible();
     await expect(produtividade.painel).toBeVisible();
-    await expect(produtividade.percentualDoPainel).toHaveText("78%");
+    await expect(produtividade.percentualDoPainel).toHaveText("62%");
     await expect(gaveta.planejado.figura).toBeVisible();
 
     // Sobre o conteúdo: o painel principal não saiu do lugar, e a folha o cobre.

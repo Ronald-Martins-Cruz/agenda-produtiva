@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from "react";
 
+import { useAgora } from "@/shared/hooks";
 import type { DataCivil } from "@/shared/lib/data-civil";
+import { horaDosMinutos } from "@/shared/lib/hora";
 
 import { produtividadeService } from "../api";
 import { ContextoProdutividade } from "./_contextoProdutividade";
@@ -41,9 +43,11 @@ function porData<T extends { data: DataCivil }>(
 /**
  * Carrega `GET /produtividade` (o período exibido), `GET /produtividade/dias`
  * (o intervalo dos % por dia, se houver) e `GET /analise/dias` (a carga
- * planejada, se houver). As duas primeiras levam o `hoje` do navegador; a
- * carga não, porque o planejado não depende dele. Todas são pedidas de novo
- * quando o intervalo delas, o `hoje` ou a `versao` mudam (`useConsulta`):
+ * planejada, se houver). As duas primeiras levam o agora do navegador (o
+ * `hoje` e a hora do relógio da tela): contam o que já terminou nele. A carga
+ * não, porque o planejado não depende dele. Todas são pedidas de novo quando
+ * o intervalo delas, o `hoje` ou a `versao` mudam (`useConsulta`), e as duas
+ * primeiras também a cada minuto, quando uma tarefa pode ter terminado:
  * depois de navegar, nada do período anterior aparece; numa recarga do mesmo
  * período, o número antigo fica até o novo chegar (a carga também na virada
  * do dia, que não muda o que ela soma). A falha não vira promessa rejeitada:
@@ -58,14 +62,16 @@ export function ProvedorProdutividade({
   versao,
   children,
 }: PropsProvedorProdutividade) {
+  const hora = horaDosMinutos(useAgora().minutos);
   const gatilho = String(versao);
+  const aCadaMinuto = `${gatilho}/${hora}`;
   const periodo = useConsulta(
     {
       chave: `${de}/${ate}/${hoje}`,
       consultar: (sinal) =>
-        produtividadeService.doPeriodo(de, ate, hoje, sinal),
+        produtividadeService.doPeriodo(de, ate, hoje, hora, sinal),
     },
-    gatilho,
+    aCadaMinuto,
   );
   const percentuais = useConsulta(
     dias === undefined
@@ -73,9 +79,9 @@ export function ProvedorProdutividade({
       : {
           chave: `${dias.de}/${dias.ate}/${hoje}`,
           consultar: (sinal) =>
-            produtividadeService.dosDias(dias.de, dias.ate, hoje, sinal),
+            produtividadeService.dosDias(dias.de, dias.ate, hoje, hora, sinal),
         },
-    gatilho,
+    aCadaMinuto,
   );
   const planejado = useConsulta(
     carga === undefined

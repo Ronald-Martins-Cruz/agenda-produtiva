@@ -15,7 +15,13 @@ import { Instanciador } from "../../../src/instanciador/Instanciador.js";
 import { dataCivil, somarDias } from "../../../src/modulos/data-civil/DataCivil.js";
 import { expandir } from "../../../src/modulos/repeticao/MotorRepeticao.js";
 import { registrarRotas } from "../../../src/rotas/registrarRotas.js";
-import { type Cenario, gerarCenario, sortearTemposRealizados } from "./cenariosAleatorios.js";
+import {
+  type Cenario,
+  gerarCenario,
+  PASSO_DOS_HORARIOS_MINUTOS,
+  sortearHora,
+  sortearTemposRealizados,
+} from "./cenariosAleatorios.js";
 import {
   criarPrng,
   criarSeriesDeCusto,
@@ -28,17 +34,22 @@ import {
 import {
   diasIngenuos,
   feitasEmOutroTempo,
-  futurasNaoFeitas,
+  naoFeitasNoPeriodo,
   produtividadeIngenua,
+  terminamNoAgora,
 } from "./referenciaIngenua.js";
 
 const execFileAsync = promisify(execFile);
 const raizApi = path.resolve(__dirname, "../../..");
 const env = carregarEnv();
 
-// Ancorado na massa de api/sql/teste/ (usuario 1; "hoje" = 06/10/2026).
+// Ancorado na massa de api/sql/teste/ (usuario 1; o agora e terca,
+// 06/10/2026, as 10:00, o relogio do E2E).
 const usuario = 1;
-const semana = "de=2026-10-04&ate=2026-10-10&hoje=2026-10-06";
+const periodoDaSemana = "de=2026-10-04&ate=2026-10-10";
+const semana = `${periodoDaSemana}&hoje=2026-10-06&hora=10:00`;
+/** As 14:30 de terca: a D (14:00 - 14:30) acabou de terminar. */
+const semanaAs1430 = `${periodoDaSemana}&hoje=2026-10-06&hora=14:30`;
 
 // Teste de referencia: usuarios 1001 a 1050, tarefas a partir do id 20000.
 const SEMENTE = 20261006;
@@ -48,6 +59,8 @@ const PRIMEIRA_TAREFA_GERADA = 20_000;
 const IDS_POR_CENARIO = 100;
 // Fase 55: o tempo realizado vem de outro sorteio, e os cenarios de antes nao mudam.
 const SEMENTE_DO_TEMPO = SEMENTE + 55;
+// A hora do agora tambem vem de outro sorteio, pelo mesmo motivo.
+const SEMENTE_DA_HORA = SEMENTE + 1440;
 
 // Custo: 300 series do usuario 1, ids 10000 a 10299, apagadas no fim do teste.
 const PRIMEIRA_SERIE_DE_CUSTO = 10_000;
@@ -99,6 +112,7 @@ describe("ProdutividadeControlador", () => {
     // Os cenarios do teste de referencia, gravados de uma vez.
     const sorteio = criarPrng(SEMENTE);
     const sorteioDoTempo = criarPrng(SEMENTE_DO_TEMPO);
+    const sorteioDaHora = criarPrng(SEMENTE_DA_HORA);
     for (let i = 0; i < CENARIOS; i++) {
       const cenario = gerarCenario(
         sorteio,
@@ -106,7 +120,10 @@ describe("ProdutividadeControlador", () => {
         PRIMEIRA_TAREFA_GERADA + i * IDS_POR_CENARIO,
       );
       sortearTemposRealizados(sorteioDoTempo, cenario);
-      cenarios.push(cenario);
+      cenarios.push({
+        ...cenario,
+        hora: sortearHora(sorteioDaHora, cenario, PASSO_DOS_HORARIOS_MINUTOS),
+      });
     }
     await gravarUsuarios(pool, cenarios.map((c) => c.usuarioId));
     await gravarTarefas(pool, cenarios.flatMap((c) => c.tarefas));
@@ -140,8 +157,8 @@ describe("ProdutividadeControlador", () => {
     };
   }
 
-  function consulta({ de, ate, hoje }: Cenario): string {
-    return `de=${de}&ate=${ate}&hoje=${hoje}`;
+  function consulta({ de, ate, hoje, hora }: Cenario): string {
+    return `de=${de}&ate=${ate}&hoje=${hoje}&hora=${hora}`;
   }
 
   /** Igualdade profunda, sem depender da ordem das chaves. */
@@ -180,12 +197,20 @@ describe("ProdutividadeControlador", () => {
       const { status, corpo } = await chamar(`/produtividade?${semana}`);
 
       expect(status).toBe(200);
-      expect(corpo).toEqual({ pontosConcluidos: 18, pontosTotais: 23, percentual: 78 });
+      // As 10:00 de terca so terminaram a A (concluida) e a B: 5 de 8.
+      expect(corpo).toEqual({ pontosConcluidos: 5, pontosTotais: 8, percentual: 62 });
+    });
+
+    it("a hora muda o resultado: as 14:30 de terca, a D terminou e a semana vai a 5 de 10", async () => {
+      const { status, corpo } = await chamar(`/produtividade?${semanaAs1430}`);
+
+      expect(status).toBe(200);
+      expect(corpo).toEqual({ pontosConcluidos: 5, pontosTotais: 10, percentual: 50 });
     });
 
     it("responde 200 com percentual nulo quando nada conta", async () => {
       const { status, corpo } = await chamar(
-        "/produtividade?de=2026-12-01&ate=2026-12-31&hoje=2026-10-06",
+        "/produtividade?de=2026-12-01&ate=2026-12-31&hoje=2026-10-06&hora=10:00",
       );
 
       expect(status).toBe(200);
@@ -201,7 +226,28 @@ describe("ProdutividadeControlador", () => {
         errors: [
           "de deve ser anterior ou igual a ate",
           "hoje: hoje deve ser uma data no formato AAAA-MM-DD",
+          "hora: hora deve ser um texto no formato HH:mm",
         ],
+      });
+    });
+
+    it("responde 422 sem a hora e com a hora fora do formato HH:mm", async () => {
+      const semHora = await chamar(`/produtividade?${periodoDaSemana}&hoje=2026-10-06`);
+      const foraDoFormato = await chamar(`/produtividade?${periodoDaSemana}&hoje=2026-10-06&hora=24:00`);
+
+      expect(semHora).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve ser um texto no formato HH:mm"],
+        },
+      });
+      expect(foraDoFormato).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve estar no formato HH:mm"],
+        },
       });
     });
 
@@ -217,6 +263,7 @@ describe("ProdutividadeControlador", () => {
           cenario.de,
           cenario.ate,
           cenario.hoje,
+          cenario.hora,
           cenario.limite,
         );
         if (status !== 200 || !iguais(corpo, esperado)) {
@@ -227,15 +274,19 @@ describe("ProdutividadeControlador", () => {
       semDivergencias(divergencias);
       // O gerador cobre o que importa: algo conta, nada conta, e as excecoes.
       const resultados = cenarios.map((c) =>
-        produtividadeIngenua(c, c.de, c.ate, c.hoje, c.limite),
+        produtividadeIngenua(c, c.de, c.ate, c.hoje, c.hora, c.limite),
       );
       expect(resultados.filter((r) => r.percentual === null).length).toBeGreaterThan(0);
       expect(resultados.filter((r) => r.percentual !== null).length).toBeGreaterThan(CENARIOS / 2);
-      // Fase 33: ha futuras "Nao fiz" no periodo, que contam por estarem fechadas.
-      const comFuturaNaoFeita = cenarios.filter(
-        (c) => futurasNaoFeitas(c, c.de, c.ate, c.hoje, c.limite) > 0,
-      );
-      expect(comFuturaNaoFeita.length).toBeGreaterThan(3);
+      // Fase 33: ha "Nao fiz" no periodo que ainda nao terminaram, e que por
+      // isso nao contam, e outras que ja terminaram e contam.
+      const naoFeitas = cenarios.map((c) => naoFeitasNoPeriodo(c, c.de, c.ate, c.hoje, c.hora, c.limite));
+      expect(naoFeitas.filter((n) => n.porTerminar > 0).length).toBeGreaterThan(3);
+      expect(naoFeitas.filter((n) => n.terminadas > 0).length).toBeGreaterThan(3);
+      // O agora cai exatamente no termino de alguma ocorrencia do periodo, que
+      // ja conta.
+      const noTermino = cenarios.filter((c) => terminamNoAgora(c, c.de, c.ate, c.hoje, c.hora, c.limite) > 0);
+      expect(noTermino.length).toBeGreaterThan(5);
       // Fase 55: ha concluidas feitas em menos e em mais tempo que o planejado
       // (aqui so as series com hora e as movidas com hora tem duracao).
       const tempos = cenarios.map((c) => feitasEmOutroTempo(c, c.de, c.ate, c.limite));
@@ -249,7 +300,7 @@ describe("ProdutividadeControlador", () => {
       }
       const de = dataCivil("2026-01-01");
       const ate = somarDias(de, PERIODO_MAXIMO_DIAS);
-      const caminho = `/produtividade?de=${de}&ate=${ate}&hoje=2026-10-06`;
+      const caminho = `/produtividade?de=${de}&ate=${ate}&hoje=2026-10-06&hora=10:00`;
       const series: TarefaGerada[] = criarSeriesDeCusto(de).map((serie, i) => ({
         id: PRIMEIRA_SERIE_DE_CUSTO + i,
         usuarioId: usuario,
@@ -307,8 +358,10 @@ describe("ProdutividadeControlador", () => {
             `ocorrencia: ${comExcecoes.ms.toFixed(1)} ms`,
         );
 
-        // A massa conclui 34 pontos; as series de custo somam os delas.
-        expect(semExcecoes.corpo).toEqual(expect.objectContaining({ pontosConcluidos: 34 }));
+        // A massa conclui 34 pontos, mas as 10:00 de 06/10 so terminaram a 7
+        // (4), a Caminhada de 02/10 (3) e a A (5): 12. As series de custo,
+        // sem linhas, nenhum.
+        expect(semExcecoes.corpo).toEqual(expect.objectContaining({ pontosConcluidos: 12 }));
         expect(semExcecoes.ms).toBeLessThan(CUSTO_MAXIMO_MS);
         expect(comExcecoes.ms).toBeLessThan(CUSTO_MAXIMO_MS);
       } finally {
@@ -327,26 +380,58 @@ describe("ProdutividadeControlador", () => {
       expect(status).toBe(401);
     });
 
-    it("responde 200 com um item por dia ate hoje com algo que conta", async () => {
+    it("responde 200 com um item por dia com algo que ja terminou", async () => {
       const { status, corpo } = await chamar(`/produtividade/dias?${semana}`);
+
+      expect(status).toBe(200);
+      // As 10:00, a terca nao tem nada terminado: a C e sem hora (so termina no
+      // fim do dia) e a D termina as 14:30.
+      expect(corpo).toEqual([
+        { data: "2026-10-04", pontosConcluidos: 5, pontosTotais: 5, percentual: 100 },
+        { data: "2026-10-05", pontosConcluidos: 0, pontosTotais: 3, percentual: 0 },
+      ]);
+    });
+
+    it("a hora muda o resultado: as 14:30 de terca, a terca entra, so com a D", async () => {
+      const { status, corpo } = await chamar(`/produtividade/dias?${semanaAs1430}`);
 
       expect(status).toBe(200);
       expect(corpo).toEqual([
         { data: "2026-10-04", pontosConcluidos: 5, pontosTotais: 5, percentual: 100 },
         { data: "2026-10-05", pontosConcluidos: 0, pontosTotais: 3, percentual: 0 },
-        { data: "2026-10-06", pontosConcluidos: 8, pontosTotais: 10, percentual: 80 },
+        { data: "2026-10-06", pontosConcluidos: 0, pontosTotais: 2, percentual: 0 },
       ]);
     });
 
     it("responde 422 no envelope de erro", async () => {
       const { status, corpo } = await chamar(
-        "/produtividade/dias?de=2026-01-01&ate=2036-01-10&hoje=2026-10-06",
+        "/produtividade/dias?de=2026-01-01&ate=2036-01-10&hoje=2026-10-06&hora=10:00",
       );
 
       expect(status).toBe(422);
       expect(corpo).toEqual({
         codigo: "EntradaInvalidaException",
         errors: ["o periodo deve ter no maximo 3660 dias"],
+      });
+    });
+
+    it("responde 422 sem a hora e com a hora fora do formato HH:mm", async () => {
+      const semHora = await chamar(`/produtividade/dias?${periodoDaSemana}&hoje=2026-10-06`);
+      const foraDoFormato = await chamar(`/produtividade/dias?${periodoDaSemana}&hoje=2026-10-06&hora=9:00`);
+
+      expect(semHora).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve ser um texto no formato HH:mm"],
+        },
+      });
+      expect(foraDoFormato).toEqual({
+        status: 422,
+        corpo: {
+          codigo: "EntradaInvalidaException",
+          errors: ["hora: hora deve estar no formato HH:mm"],
+        },
       });
     });
 
@@ -362,6 +447,7 @@ describe("ProdutividadeControlador", () => {
           cenario.de,
           cenario.ate,
           cenario.hoje,
+          cenario.hora,
           cenario.limite,
         );
         if (status !== 200 || !iguais(corpo, esperado)) {

@@ -1,31 +1,34 @@
-import { type DataCivil } from "../data-civil/DataCivil.js";
+import { type DataCivil, somarDias } from "../data-civil/DataCivil.js";
 import { duracaoDoHorario } from "../tarefa/Horario.js";
 import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
 
 /**
  * A regra da produtividade (design 4.1), pura: recebe as ocorrencias ja
- * montadas (as excluidas fora, a movida na data nova) e o "hoje" do navegador
- * por parametro. Nenhuma leitura de relogio.
+ * montadas (as excluidas fora, a movida na data nova) e o "agora" do
+ * navegador (o dia e a hora) por parametro. Nenhuma leitura de relogio.
  *
- * As datas sao `AAAA-MM-DD`: de largura fixa, a ordem do texto e a do
- * calendario, e os `<`/`>` abaixo comparam datas.
+ * As datas sao `AAAA-MM-DD` e as horas `HH:mm`: de largura fixa, a ordem do
+ * texto e a do calendario e a do relogio, e os `<`/`>` abaixo as comparam.
  */
 
 /**
- * O que a regra le de uma ocorrencia (design 4.1): com o horario, que da o
- * tempo planejado, e o tempo realizado (fase 55).
+ * O agora do navegador (restricao 3 do CLAUDE.md): o dia e a hora, `HH:mm`.
+ * Uma ocorrencia conta quando ja terminou nele (design 4.1, 2).
  */
-export type OcorrenciaContavel = Pick<
-  Ocorrencia,
-  | "data"
-  | "peso"
-  | "hora"
-  | "horaFim"
-  | "duracaoMinutos"
-  | "concluida"
-  | "naoFeita"
-  | "minutosRealizados"
->;
+export type Agora = { hoje: DataCivil; hora: string };
+
+/** O horario de uma ocorrencia, que diz quando ela termina. */
+type Termino = Pick<Ocorrencia, "hora" | "horaFim">;
+
+/** O que a soma le de uma ocorrencia, alem da data e da conclusao. */
+type CamposDaSoma = Pick<Ocorrencia, "peso" | "hora" | "horaFim" | "duracaoMinutos">;
+
+/**
+ * O que a regra le de uma ocorrencia (design 4.1): com o horario, que da o
+ * termino e o tempo planejado, e o tempo realizado (fase 55).
+ */
+export type OcorrenciaContavel = Pick<Ocorrencia, "data" | "concluida" | "minutosRealizados"> &
+  CamposDaSoma;
 
 export type Produtividade = {
   /** Ate tres casas (fase 55): o concluido e proporcional ao tempo realizado. */
@@ -52,9 +55,6 @@ const MILESIMOS_POR_PONTO = 1000;
  * duracao, e o realizado, nulo quando nao foi informado (vale o planejado).
  */
 type Tempo = { planejado: number | null; realizado: number | null };
-
-/** O tempo da ocorrencia sem tempo informado: vale o planejado. */
-const TEMPO_PLANEJADO: Tempo = { planejado: null, realizado: null };
 
 /**
  * O que uma ocorrencia soma numa grandeza (milesimos de ponto, minutos ou
@@ -94,37 +94,63 @@ export function emPontos(milesimos: number): number {
 }
 
 /**
- * Soma o que conta em `[de, ate]`: as ocorrencias de data ate `hoje`,
- * inclusive, e as futuras ja fechadas (concluidas ou "Nao fiz").
+ * O que ja terminou em `agora` (design 4.1, 2), decidido num lugar so: a
+ * ocorrencia com hora termina no termino, que cai no dia seguinte quando ele
+ * vem antes da hora (a que atravessa a meia-noite, e a que termina a 00:00);
+ * a sem hora termina no fim do dia dela. Em qualquer estado: a concluida e a
+ * "Nao fiz" tambem esperam o termino.
  */
+export class Terminadas {
+  private readonly hoje: DataCivil;
+  private readonly ontem: DataCivil;
+  private readonly anteontem: DataCivil;
+
+  constructor(private readonly agora: Agora) {
+    this.hoje = agora.hoje;
+    this.ontem = somarDias(agora.hoje, -1);
+    this.anteontem = somarDias(agora.hoje, -2);
+  }
+
+  /**
+   * O ultimo dia em que uma ocorrencia com este horario ja terminou: as de
+   * data ate ele terminaram, e as depois dele, nao.
+   */
+  ultimoDia({ hora, horaFim }: Termino): DataCivil {
+    if (hora === null || horaFim === null) return this.ontem;
+    const oTerminoDeHojeChegou = horaFim <= this.agora.hora;
+    if (horaFim < hora) return oTerminoDeHojeChegou ? this.ontem : this.anteontem;
+    return oTerminoDeHojeChegou ? this.hoje : this.ontem;
+  }
+}
+
+/** Soma o que conta em `[de, ate]`: as ocorrencias que ja terminaram em `agora`. */
 export function calcular(
   ocorrencias: readonly OcorrenciaContavel[],
   de: DataCivil,
   ate: DataCivil,
-  hoje: DataCivil,
+  agora: Agora,
 ): Produtividade {
-  const soma = new SomaDoPeriodo(de, ate, hoje);
+  const soma = new SomaDoPeriodo(de, ate, agora);
   for (const o of ocorrencias) {
-    soma.somar(o.data, o.peso, o.concluida, o.naoFeita, tempoDe(o, o.minutosRealizados));
+    soma.somar(o.data, o, o.concluida, o.minutosRealizados);
   }
   return soma.resultado();
 }
 
 /**
- * Uma entrada por dia de `[de, ate]` ate `hoje`, inclusive, que tenha algo que
- * conte, em ordem de data. Os dias futuros nunca entram, nem com uma
- * concluida ou uma "Nao fiz" (o percentual por dia so aparece ate hoje,
- * design 4.3).
+ * Uma entrada por dia de `[de, ate]` que tenha algo que ja terminou em
+ * `agora`, em ordem de data. Os dias futuros nunca entram: nada neles
+ * terminou.
  */
 export function porDia(
   ocorrencias: readonly OcorrenciaContavel[],
   de: DataCivil,
   ate: DataCivil,
-  hoje: DataCivil,
+  agora: Agora,
 ): ProdutividadeDoDia[] {
-  const soma = new SomaPorDia(de, ate, hoje);
+  const soma = new SomaPorDia(de, ate, agora);
   for (const o of ocorrencias) {
-    soma.somar(o.data, o.peso, o.concluida, o.naoFeita, tempoDe(o, o.minutosRealizados));
+    soma.somar(o.data, o, o.concluida, o.minutosRealizados);
   }
   return soma.resultado();
 }
@@ -134,24 +160,24 @@ export function porDia(
  * sem guardar a lista: quem percorre centenas de milhares de ocorrencias (um
  * periodo de 10 anos) soma direto. A produtividade soma milesimos de ponto; a
  * Analise, tambem minutos e ocorrencias. O que conta e decidido num lugar so
- * (`ultimoDiaQueConta`), para uma ocorrencia e para varias.
+ * (`Terminadas`), para uma ocorrencia e para varias.
  */
 export class SomaDoQueConta {
   private concluido = 0;
   private contam = 0;
-  /** Ate onde a pendente conta: hoje, ou o fim do periodo, se vier antes. */
-  private readonly ultimoDiaDaPendente: DataCivil;
+  private readonly terminadas: Terminadas | null;
 
+  /** Com `agora` nulo, tudo o que esta no periodo conta: e o planejado da Analise. */
   constructor(
     private readonly de: DataCivil,
     private readonly ate: DataCivil,
-    hoje: DataCivil,
+    agora: Agora | null,
   ) {
-    this.ultimoDiaDaPendente = hoje < ate ? hoje : ate;
+    this.terminadas = agora === null ? null : new Terminadas(agora);
   }
 
-  somar(data: DataCivil, { inteiro, feito }: Valor, concluida: boolean, naoFeita: boolean): void {
-    if (data < this.de || data > this.ultimoDiaQueConta(concluida, naoFeita)) return;
+  somar(data: DataCivil, termino: Termino, { inteiro, feito }: Valor, concluida: boolean): void {
+    if (data < this.de || data > this.ultimoDiaQueConta(termino)) return;
     this.contam += inteiro;
     if (concluida) this.concluido += feito;
   }
@@ -159,11 +185,11 @@ export class SomaDoQueConta {
   /** Como `somar` em cada uma, com o mesmo valor; as `datas` vem em ordem crescente. */
   somarVarias(
     datas: readonly DataCivil[],
+    termino: Termino,
     { inteiro, feito }: Valor,
     concluida: boolean,
-    naoFeita: boolean,
   ): void {
-    const ultimoDia = this.ultimoDiaQueConta(concluida, naoFeita);
+    const ultimoDia = this.ultimoDiaQueConta(termino);
     let contam = 0;
     for (const data of datas) {
       if (data > ultimoDia) break;
@@ -178,12 +204,12 @@ export class SomaDoQueConta {
   }
 
   /**
-   * O que conta (design 4.1, 2): a fechada (concluida ou "Nao fiz", fase 33)
-   * conta no periodo inteiro; a pendente, so ate hoje. O numerador continua
-   * so com as concluidas.
+   * O que conta (design 4.1, 2): a que ja terminou, ate o fim do periodo. O
+   * numerador continua so com as concluidas.
    */
-  private ultimoDiaQueConta(concluida: boolean, naoFeita: boolean): DataCivil {
-    return concluida || naoFeita ? this.ate : this.ultimoDiaDaPendente;
+  private ultimoDiaQueConta(termino: Termino): DataCivil {
+    const ultimo = this.terminadas?.ultimoDia(termino) ?? this.ate;
+    return ultimo < this.ate ? ultimo : this.ate;
   }
 }
 
@@ -195,22 +221,24 @@ export class SomaDoQueConta {
 export class SomaDoPeriodo {
   private readonly soma: SomaDoQueConta;
 
-  constructor(de: DataCivil, ate: DataCivil, hoje: DataCivil) {
-    this.soma = new SomaDoQueConta(de, ate, hoje);
+  constructor(de: DataCivil, ate: DataCivil, agora: Agora) {
+    this.soma = new SomaDoQueConta(de, ate, agora);
   }
 
-  somar(data: DataCivil, peso: number, concluida: boolean, naoFeita: boolean, tempo: Tempo): void {
-    this.soma.somar(data, pontosEmMilesimos(peso, tempo), concluida, naoFeita);
+  somar(
+    data: DataCivil,
+    campos: CamposDaSoma,
+    concluida: boolean,
+    minutosRealizados: number | null,
+  ): void {
+    const tempo = tempoDe(campos, minutosRealizados);
+    this.soma.somar(data, campos, pontosEmMilesimos(campos.peso, tempo), concluida);
   }
 
   /** Como `somar` em cada uma, com o tempo planejado; as `datas` vem em ordem crescente. */
-  somarVarias(
-    datas: readonly DataCivil[],
-    peso: number,
-    concluida: boolean,
-    naoFeita: boolean,
-  ): void {
-    this.soma.somarVarias(datas, pontosEmMilesimos(peso, TEMPO_PLANEJADO), concluida, naoFeita);
+  somarVarias(datas: readonly DataCivil[], campos: CamposDaSoma, concluida: boolean): void {
+    const tempo = tempoDe(campos, null);
+    this.soma.somarVarias(datas, campos, pontosEmMilesimos(campos.peso, tempo), concluida);
   }
 
   resultado(): Produtividade {
@@ -219,25 +247,29 @@ export class SomaDoPeriodo {
 }
 
 /**
- * `porDia` uma ocorrencia por vez, como `SomaDoPeriodo`, em milesimos. So ate
- * hoje: ali tudo conta, e o "Nao fiz" nao muda nada (a futura nao aparece por
- * dia).
+ * `porDia` uma ocorrencia por vez, como `SomaDoPeriodo`, em milesimos: so as
+ * que ja terminaram (`Terminadas`), cada uma no dia dela.
  */
 export class SomaPorDia {
   private readonly somas = new Map<DataCivil, Total>();
-  private readonly ultimoDia: DataCivil;
+  private readonly terminadas: Terminadas;
 
   constructor(
     private readonly de: DataCivil,
-    ate: DataCivil,
-    hoje: DataCivil,
+    private readonly ate: DataCivil,
+    agora: Agora,
   ) {
-    this.ultimoDia = hoje < ate ? hoje : ate;
+    this.terminadas = new Terminadas(agora);
   }
 
-  somar(data: DataCivil, peso: number, concluida: boolean, _naoFeita: boolean, tempo: Tempo): void {
-    if (data < this.de || data > this.ultimoDia) return;
-    const { inteiro, feito } = pontosEmMilesimos(peso, tempo);
+  somar(
+    data: DataCivil,
+    campos: CamposDaSoma,
+    concluida: boolean,
+    minutosRealizados: number | null,
+  ): void {
+    if (data < this.de || data > this.ate || data > this.terminadas.ultimoDia(campos)) return;
+    const { inteiro, feito } = pontosEmMilesimos(campos.peso, tempoDe(campos, minutosRealizados));
     const soma = this.somas.get(data) ?? { concluido: 0, contam: 0 };
     soma.contam += inteiro;
     if (concluida) soma.concluido += feito;
@@ -245,15 +277,11 @@ export class SomaPorDia {
   }
 
   /** Como `somar` em cada uma, com o tempo planejado; as `datas` vem em ordem crescente. */
-  somarVarias(
-    datas: readonly DataCivil[],
-    peso: number,
-    concluida: boolean,
-    naoFeita: boolean,
-  ): void {
+  somarVarias(datas: readonly DataCivil[], campos: CamposDaSoma, concluida: boolean): void {
+    const ultimoDia = this.terminadas.ultimoDia(campos);
     for (const data of datas) {
-      if (data > this.ultimoDia) break;
-      this.somar(data, peso, concluida, naoFeita, TEMPO_PLANEJADO);
+      if (data > ultimoDia) break;
+      this.somar(data, campos, concluida, null);
     }
   }
 

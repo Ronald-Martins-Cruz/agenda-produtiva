@@ -115,28 +115,34 @@ type OcorrenciaIngenua = {
   data: string;
   peso: number;
   concluida: boolean;
+  /** Fase 33: para a conta, a "Nao fiz" e uma nao concluida; fica para a cobertura. */
   naoFeita: boolean;
   /** Fase 55: os minutos planejados (nulo sem duracao) e os realizados (nulo = o planejado). */
   planejado: number | null;
   realizado: number | null;
+  /** Quando termina, em minutos corridos desde o comeco do calendario ingenuo. */
+  fim: number;
 };
 
 const MINUTOS_NO_DIA = 1440;
 /** O termino padrao da massa gerada: a hora mais 30 min. */
 const DURACAO_GERADA = 30;
 
+type HorarioIngenuo = {
+  hora: string | null;
+  horaFim?: string | null;
+  duracaoMinutos?: number | null;
+};
+
+const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+
 /**
  * Fase 55: o planejado ao pe da letra, um minuto por vez do inicio ao termino
  * (sem termino, os 30 min da massa), ou a duracao da de dia inteiro.
  */
-function planejadoIngenuo(horario: {
-  hora: string | null;
-  horaFim?: string | null;
-  duracaoMinutos?: number | null;
-}): number | null {
+function planejadoIngenuo(horario: HorarioIngenuo): number | null {
   if (horario.hora === null) return horario.duracaoMinutos ?? null;
   if (!horario.horaFim) return DURACAO_GERADA;
-  const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
   const fim = emMinutos(horario.horaFim);
   let atual = emMinutos(horario.hora);
   let minutos = 0;
@@ -145,6 +151,23 @@ function planejadoIngenuo(horario: {
     minutos += 1;
   } while (atual !== fim);
   return minutos;
+}
+
+/**
+ * Quando a ocorrencia termina, em minutos corridos: a com hora, no inicio
+ * mais a duracao do inicio ao termino (passando da meia-noite, se for o
+ * caso); a sem hora, com ou sem duracao, no fim do dia dela.
+ */
+function fimIngenuo(data: string, horario: HorarioIngenuo): number {
+  const comeco = indiceDe(data) * MINUTOS_NO_DIA;
+  if (horario.hora === null) return comeco + MINUTOS_NO_DIA;
+  const doInicioAoTermino = planejadoIngenuo({ hora: horario.hora, horaFim: horario.horaFim ?? null });
+  return comeco + emMinutos(horario.hora) + (doInicioAoTermino ?? 0);
+}
+
+/** O agora do navegador (o dia e a hora), em minutos corridos, como o `fim`. */
+export function agoraIngenuo(hoje: string, hora: string): number {
+  return indiceDe(hoje) * MINUTOS_NO_DIA + emMinutos(hora);
 }
 
 /**
@@ -185,6 +208,7 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
         naoFeita: tarefa.naoFeita ?? false,
         planejado: planejadoIngenuo(tarefa),
         realizado: tarefa.minutosRealizados ?? null,
+        fim: fimIngenuo(tarefa.data, tarefa),
       });
       continue;
     }
@@ -194,13 +218,15 @@ function ocorrenciasDoCenario(cenario: CenarioGravado, limite: string): Ocorrenc
         (e) => e.tarefaId === tarefa.id && e.dataOriginal === dataOriginal,
       );
       if (excecao?.excluida) continue;
+      const data = excecao?.edicao?.data ?? dataOriginal;
       saida.push({
-        data: excecao?.edicao?.data ?? dataOriginal,
+        data,
         peso: excecao?.edicao?.peso ?? tarefa.peso,
         concluida: excecao?.concluida ?? false,
         naoFeita: excecao?.naoFeita ?? false,
         planejado: planejadoIngenuo(excecao?.edicao ?? tarefa),
         realizado: excecao?.minutosRealizados ?? null,
+        fim: fimIngenuo(data, excecao?.edicao ?? tarefa),
       });
     }
   }
@@ -249,26 +275,53 @@ export function produtividadeIngenua(
   de: string,
   ate: string,
   hoje: string,
+  hora: string,
   limite: string,
 ): ProdutividadeIngenua {
   // 1. Ocorrencias do periodo, pela data efetiva.
   const doPeriodo = ocorrenciasDoCenario(cenario, limite).filter(
     (o) => de <= o.data && o.data <= ate,
   );
-  // 2. Contam as de data ate hoje e as futuras ja concluidas ou "Nao fiz".
-  return somar(doPeriodo.filter((o) => o.data <= hoje || o.concluida || o.naoFeita));
+  // 2. Contam as que ja terminaram no agora, em qualquer estado (pendente,
+  // concluida ou "Nao fiz").
+  const agora = agoraIngenuo(hoje, hora);
+  return somar(doPeriodo.filter((o) => o.fim <= agora));
 }
 
-/** Fase 33: quantas ocorrencias futuras do periodo estao marcadas "Nao fiz". */
-export function futurasNaoFeitas(
+/**
+ * Fase 33: quantas ocorrencias do periodo marcadas "Nao fiz" ja terminaram no
+ * agora (e contam) e quantas ainda nao (e nao contam, como a pendente).
+ */
+export function naoFeitasNoPeriodo(
   cenario: CenarioGravado,
   de: string,
   ate: string,
   hoje: string,
+  hora: string,
+  limite: string,
+): { terminadas: number; porTerminar: number } {
+  const agora = agoraIngenuo(hoje, hora);
+  const naoFeitas = ocorrenciasDoCenario(cenario, limite).filter(
+    (o) => de <= o.data && o.data <= ate && o.naoFeita,
+  );
+  return {
+    terminadas: naoFeitas.filter((o) => o.fim <= agora).length,
+    porTerminar: naoFeitas.filter((o) => o.fim > agora).length,
+  };
+}
+
+/** Quantas ocorrencias do periodo terminam exatamente no agora (e por isso ja contam). */
+export function terminamNoAgora(
+  cenario: CenarioGravado,
+  de: string,
+  ate: string,
+  hoje: string,
+  hora: string,
   limite: string,
 ): number {
+  const agora = agoraIngenuo(hoje, hora);
   return ocorrenciasDoCenario(cenario, limite).filter(
-    (o) => de <= o.data && o.data <= ate && o.data > hoje && o.naoFeita,
+    (o) => de <= o.data && o.data <= ate && o.fim === agora,
   ).length;
 }
 
@@ -277,18 +330,19 @@ export function diasIngenuos(
   de: string,
   ate: string,
   hoje: string,
+  hora: string,
   limite: string,
 ): (ProdutividadeIngenua & { data: string })[] {
+  const agora = agoraIngenuo(hoje, hora);
   const porData = new Map<string, OcorrenciaIngenua[]>();
   for (const o of ocorrenciasDoCenario(cenario, limite)) {
     porData.set(o.data, [...(porData.get(o.data) ?? []), o]);
   }
   const saida: (ProdutividadeIngenua & { data: string })[] = [];
-  // Um dia por vez, de `de` a `ate`, ate hoje: todas as do dia contam.
+  // Um dia por vez, de `de` a `ate`: em cada um, as do dia que ja terminaram.
   for (let i = indiceDe(de); i <= indiceDe(ate); i++) {
     const data = textoDe(i);
-    if (data > hoje) break;
-    const doDia = porData.get(data) ?? [];
+    const doDia = (porData.get(data) ?? []).filter((o) => o.fim <= agora);
     if (doDia.length > 0) saida.push({ data, ...somar(doDia) });
   }
   return saida;

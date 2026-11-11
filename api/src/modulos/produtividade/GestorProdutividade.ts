@@ -6,7 +6,6 @@ import {
   type ProdutividadeDoDia,
   SomaDoPeriodo,
   SomaPorDia,
-  tempoDe,
 } from "./Produtividade.js";
 import { type ValidadorProdutividade } from "./ValidadorProdutividade.js";
 
@@ -14,8 +13,9 @@ type Soma = SomaDoPeriodo | SomaPorDia;
 
 /**
  * A produtividade do usuario (design 4). Le as ocorrencias pelo mesmo caminho
- * do `GET /ocorrencias` e soma pela regra pura de `Produtividade.ts`. O "hoje"
- * e o do navegador, por parametro: nada aqui le o relogio.
+ * do `GET /ocorrencias` e soma pela regra pura de `Produtividade.ts`. O
+ * "agora" (o dia e a hora) e o do navegador, por parametro: nada aqui le o
+ * relogio.
  */
 export class GestorProdutividade {
   constructor(
@@ -24,8 +24,8 @@ export class GestorProdutividade {
   ) {}
 
   async doPeriodo(usuarioId: number, consultaBruta: unknown): Promise<Produtividade> {
-    const { de, ate, hoje } = this.validadorProdutividade.consulta(consultaBruta);
-    const soma = new SomaDoPeriodo(de, ate, hoje);
+    const { de, ate, hoje, hora } = this.validadorProdutividade.consulta(consultaBruta);
+    const soma = new SomaDoPeriodo(de, ate, { hoje, hora });
     await this.somarOcorrencias(usuarioId, de, ate, soma);
 
     return soma.resultado();
@@ -35,8 +35,8 @@ export class GestorProdutividade {
     usuarioId: number,
     consultaBruta: unknown,
   ): Promise<ProdutividadeDoDia[]> {
-    const { de, ate, hoje } = this.validadorProdutividade.consulta(consultaBruta);
-    const soma = new SomaPorDia(de, ate, hoje);
+    const { de, ate, hoje, hora } = this.validadorProdutividade.consulta(consultaBruta);
+    const soma = new SomaPorDia(de, ate, { hoje, hora });
     await this.somarOcorrencias(usuarioId, de, ate, soma);
 
     return soma.resultado();
@@ -56,11 +56,11 @@ export class GestorProdutividade {
     const dados = await this.repositorioTarefa.listarDoPeriodo(usuarioId, de, ate);
 
     percorrerContaveis(dados, de, ate, {
-      uma: (data, campos, concluida, naoFeita, minutosRealizados) => {
-        soma.somar(data, campos.peso, concluida, naoFeita, tempoDe(campos, minutosRealizados));
+      uma: (data, campos, concluida, minutosRealizados) => {
+        soma.somar(data, campos, concluida, minutosRealizados);
       },
-      varias: (datas, { peso }, concluida, naoFeita) => {
-        soma.somarVarias(datas, peso, concluida, naoFeita);
+      varias: (datas, campos, concluida) => {
+        soma.somarVarias(datas, campos, concluida);
       },
     });
   }

@@ -45,26 +45,30 @@ import { segurarEArrastar } from "./suporte/toque";
 // - "Almoço com a família": FAR, qua 07/10, dia inteiro, peso 3, pela faixa
 //   do Dia de quarta; pendente.
 //
-// Com hoje = terça, na semana (as contas estão nos passos):
+// O concluído e o que conta são só o que já terminou, em qualquer estado
+// (design §4.1): a com hora no término (o Dormir, às 07:00 de terça), a de
+// dia inteiro no fim do dia dela. Com hoje = terça, às 08:00, na semana (as
+// contas estão nos passos):
 //
 // | Linha            | Pontos: planejado, concluído, conta | Horas: planejado, concluído, conta |
 // |------------------|-------------------------------------|------------------------------------|
-// | Carreira         | 11, 6, 11 → 54%                     | 4 h, 2 h 30, 4 h → 62%             |
+// | Carreira         | 11, 6, 6 → 100%                     | 4 h, 2 h 30, 2 h 30 → 100%         |
 // |   Concursos      | 6, 6, 6 → 100%                      | 2 h 30, 2 h 30, 2 h 30 → 100%      |
-// |   Inglês         | 5, 0, 5 → 0%                        | 1 h 30, 0, 1 h 30 → 0%             |
+// |   Inglês         | 5, 0, 0 → —                         | 1 h 30, 0, 0 → —                   |
 // | FAR (e a geral)  | 3, 0, 0 → —                         | 0, 0, 0 → —                        |
-// | Saúde            | 16, 6, 10 → 60%                     | 11 h, 8 h 30, 9 h 30 → 89%         |
-// |   Ativ. física   | 12, 2, 6 → 33%                      | 3 h, 30 min, 1 h 30 → 33%          |
+// | Saúde            | 16, 6, 8 → 75%                      | 11 h, 8 h 30, 9 h → 94%            |
+// |   Ativ. física   | 12, 2, 4 → 50%                      | 3 h, 30 min, 1 h → 50%             |
 // |   Sono           | 4, 4, 4 → 100%                      | 8 h, 8 h, 8 h → 100%               |
-// | Total            | 30, 12, 21 → 57% (o painel)         | 15 h, 11 h, 13 h 30 → 81%          |
+// | Total            | 30, 12, 14 → 85% (o painel)         | 15 h, 11 h, 11 h 30 → 95%          |
 //
 // Saúde, em pontos: o Dormir 4 e os seis alongamentos de seg a sáb, 6 × 2 =
 // 12, planejados; concluídos o Dormir e o alongamento de segunda (4 + 2);
-// contam o Dormir, os alongamentos de segunda e de terça (hoje) e o de
-// quinta, futuro mas "Não fiz" (4 + 2 + 2 + 2 = 10). Em horas, o Dormir 480
-// min e cada alongamento 30: planejado 480 + 180 = 660 (11 h), concluído
-// 480 + 30 = 510 (8 h 30), contam 480 + 3 × 30 = 570 (9 h 30), 89,47% → 89%.
-// O almoço é de dia inteiro: entra nos pontos e fica fora das horas.
+// contam o Dormir e os alongamentos de segunda e de terça (hoje, já
+// passadas as 06:30), 4 + 2 + 2 = 8; o de quinta, "Não fiz", só conta quando
+// terminar. Em horas, o Dormir 480 min e cada alongamento 30: planejado
+// 480 + 180 = 660 (11 h), concluído 480 + 30 = 510 (8 h 30), contam 480 +
+// 2 × 30 = 540 (9 h), 94,44% → 94%. A aula (Inglês) só termina à noite. O
+// almoço é de dia inteiro: entra nos pontos e fica fora das horas.
 test.use(CELULAR);
 
 const USUARIO_JORNADA = {
@@ -378,8 +382,8 @@ async function passo3(jornada: Jornada): Promise<void> {
   await expect(estudar).toHaveAccessibleName(`${ESTUDAR}, 14:00`);
   expect(await grade.linhasDoTexto(estudar)).toEqual([ESTUDAR, "14:00 – 16:30"]);
   expect(await grade.minutosDaAltura(estudar, SEG_05)).toBeCloseTo(150, 0);
-  // Hoje e pendente: conta. 0 de 6.
-  await esperarIndicador("0%", "0 de 6 pontos");
+  // De hoje, mas só termina às 16:30: ainda não conta (são 08:00).
+  await esperarIndicador("—", "Nenhuma tarefa conta neste período");
 
   // Segunda, 23:10, até 07:00 do dia seguinte.
   await grade.rolarAte("20:00");
@@ -392,8 +396,9 @@ async function passo3(jornada: Jornada): Promise<void> {
   // No Dia de segunda, só a noite (60 min); a manhã fica na terça.
   await expect(naColuna(SEG_05, DORMIR)).toHaveAccessibleName(`${DORMIR}, 23:00`);
   expect(await grade.minutosDaAltura(naColuna(SEG_05, DORMIR), SEG_05)).toBeCloseTo(60, 0);
-  // Conta inteira na segunda, o dia do início: 0 de 6 + 4 = 10.
-  await esperarIndicador("0%", "0 de 10 pontos");
+  // Conta inteira na segunda, o dia do início, quando terminar (07:00 de
+  // terça).
+  await esperarIndicador("—", "Nenhuma tarefa conta neste período");
 }
 
 /** Passo 4: uma série diária pela folha e "Mais opções", na página de edição. */
@@ -421,12 +426,12 @@ async function passo4(jornada: Jornada): Promise<void> {
   await jornada.semNadaRolando();
   await edicao.salvar.tap();
 
-  // De volta ao Dia de onde veio. Só a de segunda conta: 0 de 10 + 2 = 12.
-  // A segunda é hoje e mostra a carga: 6 + 4 + 2 pontos, 2 h 30 + 8 h (o
-  // Dormir inteiro, no dia do início) + 30 min.
+  // De volta ao Dia de onde veio. Só a de segunda (06:00 – 06:30) já
+  // terminou e conta: 0 de 2. A segunda é hoje e mostra a carga: 6 + 4 + 2
+  // pontos, 2 h 30 + 8 h (o Dormir inteiro, no dia do início) + 30 min.
   await casca.esperarCaminho("/dia/2026/10/5");
   await expect(naColuna(SEG_05, ALONGAMENTO)).toHaveAccessibleName(`${ALONGAMENTO}, 06:00`);
-  await jornada.esperarIndicador("0%", "0 de 12 pontos");
+  await jornada.esperarIndicador("0%", "0 de 2 pontos");
   await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 12 pts · 11 h");
 }
 
@@ -489,8 +494,8 @@ async function passo6(jornada: Jornada): Promise<void> {
   await expect(alongamento).toHaveAccessibleName(`${ALONGAMENTO}, 06:00, concluída`);
   await expect(detalhes.dialogo).toHaveCount(0);
   await esperarAvisoNaBase("Tarefa concluída");
-  // 2 ÷ 12 = 16,67% → 16% (arredondado para baixo).
-  await esperarIndicador("16%", "2 de 12 pontos");
+  // Já terminado (06:30): 2 de 2.
+  await esperarIndicador("100%", "2 de 2 pontos");
 
   // O estudo, pela folha dos detalhes.
   const estudar = naColuna(SEG_05, ESTUDAR);
@@ -504,21 +509,21 @@ async function passo6(jornada: Jornada): Promise<void> {
   await detalhes.concluir.tap();
   await expect(detalhes.dialogo).toHaveCount(0);
   await expect(estudar).toHaveAccessibleName(`${ESTUDAR}, 14:00, concluída`);
-  // 2 + 6 = 8 de 12: 66,67% → 66%.
-  await esperarIndicador("66%", "8 de 12 pontos");
+  // Concluído antes de terminar (16:30), o estudo ainda não conta: 2 de 2.
+  await esperarIndicador("100%", "2 de 2 pontos");
 
-  // O Dormir pelo ícone, por engano: 12 de 12; "Desfazer", no aviso da
-  // base, o devolve, e a conta volta a 8 de 12.
+  // O Dormir pelo ícone, por engano; "Desfazer", no aviso da base, o
+  // devolve. Ele só termina às 07:00 de terça: a conta não muda.
   await grade.rolarAte("20:00");
   const dormir = naColuna(SEG_05, DORMIR);
   await grade.alternador(dormir).tap();
   await expect(dormir).toHaveAccessibleName(`${DORMIR}, 23:00, concluída`);
-  await esperarIndicador("100%", "12 de 12 pontos");
+  await esperarIndicador("100%", "2 de 2 pontos");
   await esperarAvisoNaBase("Tarefa concluída");
   await aviso.desfazer.tap();
   await expect(aviso.aviso).toHaveCount(0);
   await expect(dormir).toHaveAccessibleName(`${DORMIR}, 23:00`);
-  await esperarIndicador("66%", "8 de 12 pontos");
+  await esperarIndicador("100%", "2 de 2 pontos");
 }
 
 /** Passo 7: o relógio anda para terça; concluir o Dormir pela folha da parte da manhã. */
@@ -527,7 +532,8 @@ async function passo7(jornada: Jornada): Promise<void> {
   await page.clock.pauseAt(TERCA_8H);
   await page.reload();
   await casca.esperar();
-  // A segunda passou: o canto do Dia mostra o % dela, 8 de 12.
+  // A segunda passou, e tudo dela terminou (o Dormir, às 07:00): o canto do
+  // Dia mostra o % dela, 8 de 12.
   await expect(doDia(SEG_05)).toHaveText("66%");
   await expect(planejado(SEG_05)).toHaveCount(0);
   await esperarIndicador("66%", "8 de 12 pontos");
@@ -535,9 +541,10 @@ async function passo7(jornada: Jornada): Promise<void> {
   await casca.cabecalho.hoje.tap();
   await casca.esperarCaminho("/dia/2026/10/6");
   await expect(casca.cabecalho.titulo).toHaveText("6 de out. de 2026");
-  // A aula (5) e o alongamento de terça (2) passam a contar: 0 de 7. A terça
-  // é hoje e mostra a carga inteira, no Dia compacto: 7 pts · 2 h.
-  await esperarIndicador("0%", "0 de 7 pontos");
+  // O alongamento de terça (2, até 06:30) já terminou e conta; a aula (5,
+  // das 19:00) ainda não: 0 de 2. A terça é hoje e mostra a carga inteira,
+  // no Dia compacto: 7 pts · 2 h.
+  await esperarIndicador("0%", "0 de 2 pontos");
   await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
   await expect(jornada.produtividade.parteDoPlanejado(planejado(TER_06), "2 h")).toBeVisible();
 
@@ -554,7 +561,7 @@ async function passo7(jornada: Jornada): Promise<void> {
   await expect(detalhes.dialogo).toHaveCount(0);
   await expect(manha).toHaveAccessibleName(`${DORMIR}, 23:00, concluída`);
   // Conta na segunda; a terça não muda.
-  await esperarIndicador("0%", "0 de 7 pontos");
+  await esperarIndicador("0%", "0 de 2 pontos");
 }
 
 /** Passo 8: arrastar a aula com o toque longo para outra hora. */
@@ -574,7 +581,7 @@ async function passo8(jornada: Jornada): Promise<void> {
   expect(await grade.linhasDoTexto(aula)).toEqual([INGLES, "20:00 – 21:30"]);
   expect(await grade.minutoDoTopo(aula, TER_06)).toBeCloseTo(minutos(20), 0);
   await jornada.esperarAvisoNaBase("Tarefa movida");
-  await esperarIndicador("0%", "0 de 7 pontos");
+  await esperarIndicador("0%", "0 de 2 pontos");
   await jornada.semNadaRolando();
 }
 
@@ -585,9 +592,9 @@ async function passo9(jornada: Jornada): Promise<void> {
   await jornada.escolherVisao("Semana");
   await casca.esperarCaminho("/semana/2026/10/6");
   await expect(casca.cabecalho.titulo).toHaveText("out. de 2026");
-  // Antes do "Não fiz": a segunda inteira (12 de 12) e a terça (0 de 7).
-  // 12 ÷ 19 = 63,16% → 63%.
-  await esperarIndicador("63%", "12 de 19 pontos");
+  // Antes do "Não fiz": a segunda inteira (12 de 12) e o alongamento de
+  // terça (0 de 2; a aula ainda não terminou). 12 ÷ 14 = 85,71% → 85%.
+  await esperarIndicador("85%", "12 de 14 pontos");
 
   // O alongamento de quinta, futuro, pelo toque no bloco estreito e "Não fiz".
   await grade.rolarAte("05:00");
@@ -599,8 +606,9 @@ async function passo9(jornada: Jornada): Promise<void> {
   await expect(detalhes.dialogo).toHaveCount(0);
   await expect(quinta).toHaveAccessibleName(`${ALONGAMENTO}, 06:00, não feita`);
   await jornada.esperarAvisoNaBase("Tarefa marcada como não feita");
-  // A futura "Não fiz" passa a contar: 12 de 19 + 2 = 21, 57,14% → 57%.
-  await esperarIndicador("57%", "12 de 21 pontos");
+  // A futura "Não fiz" só conta quando terminar (06:30 de quinta): a conta
+  // não muda.
+  await esperarIndicador("85%", "12 de 14 pontos");
 
   await esperarTarefas(grade.coluna(DOM_04), []);
   await esperarTarefas(grade.coluna(SEG_05), [
@@ -643,8 +651,8 @@ async function passo10({ casca, produtividade }: Jornada): Promise<void> {
   await casca.cabecalho.menuPrincipal.tap();
   await expect(casca.gaveta.folha).toBeVisible();
   await expect(casca.cabecalho.menuPrincipal).toHaveAttribute("aria-expanded", "true");
-  await expect(produtividade.percentualDoPainel).toHaveText("57%");
-  await expect(produtividade.pontosDoPainel).toHaveText("12 de 21 pontos");
+  await expect(produtividade.percentualDoPainel).toHaveText("85%");
+  await expect(produtividade.pontosDoPainel).toHaveText("12 de 14 pontos");
   const pizza = casca.gaveta.planejado;
   await pizza.esperarMarcas("img", PLANEJADO_DA_SEMANA);
   await expect(pizza.texto("Planejado · 4–10 out.")).toBeVisible();
@@ -662,18 +670,18 @@ async function passo11(jornada: Jornada): Promise<void> {
   // No compacto, as colunas só com o nome: o período está no título.
   await expect(analise.coluna("Planejado")).toHaveAccessibleName("Planejado");
   await expect(analise.nomesDasLinhas()).toHaveText(LINHAS_DA_SEMANA);
-  await analise.esperarValores("Carreira", ["11", "6", "54%"]);
+  await analise.esperarValores("Carreira", ["11", "6", "100%"]);
   await analise.esperarValores("Concursos", ["6", "6", "100%"]);
-  await analise.esperarValores("Inglês", ["5", "0", "0%"]);
+  await analise.esperarValores("Inglês", ["5", "0", "—"]);
   await analise.esperarValores("FAR", ["3", "0", "—"]);
   await analise.esperarValores("FAR (geral)", ["3", "0", "—"]);
-  await analise.esperarValores("Saúde", ["16", "6", "60%"]);
-  await analise.esperarValores("Atividade física", ["12", "2", "33%"]);
+  await analise.esperarValores("Saúde", ["16", "6", "75%"]);
+  await analise.esperarValores("Atividade física", ["12", "2", "50%"]);
   await analise.esperarValores("Sono", ["4", "4", "100%"]);
-  await analise.esperarValores("Total", ["30", "12", "57%"]);
-  // O Total é o painel da semana: 12 de 21 pontos, 57%.
-  await expect(produtividade.indicador).toHaveText("57%");
-  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 21 pontos");
+  await analise.esperarValores("Total", ["30", "12", "85%"]);
+  // O Total é o painel da semana: 12 de 14 pontos, 85%.
+  await expect(produtividade.indicador).toHaveText("85%");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 14 pontos");
   await analise.pizza("Planejado").esperarMarcas("button", PLANEJADO_DA_SEMANA);
   // Concluído 12: Carreira 6 e Saúde 6, metade cada; FAR não tem fatia.
   await analise
@@ -686,17 +694,18 @@ async function passo11(jornada: Jornada): Promise<void> {
   await jornada.semNadaRolando();
 
   // Em Horas (minutos): o estudo 150, o Dormir 480, a aula 90 e cada
-  // alongamento 30; o almoço fica fora. 660 de 810 min: 81,48% → 81%.
+  // alongamento 30; o almoço fica fora. Contam os que já terminaram: 660 de
+  // 690 min, 95,65% → 95%.
   await analise.unidade("Horas").tap();
   await expect(analise.unidade("Horas")).toHaveAttribute("aria-checked", "true");
-  await analise.esperarValores("Carreira", ["4 h", "2 h 30", "62%"]);
-  await analise.esperarValores("Inglês", ["1 h 30", "0 min", "0%"]);
+  await analise.esperarValores("Carreira", ["4 h", "2 h 30", "100%"]);
+  await analise.esperarValores("Inglês", ["1 h 30", "0 min", "—"]);
   await analise.esperarValores("FAR", ["0 min", "0 min", "—"]);
-  await analise.esperarValores("Saúde", ["11 h", "8 h 30", "89%"]);
-  await analise.esperarValores("Atividade física", ["3 h", "30 min", "33%"]);
+  await analise.esperarValores("Saúde", ["11 h", "8 h 30", "94%"]);
+  await analise.esperarValores("Atividade física", ["3 h", "30 min", "50%"]);
   await analise.esperarValores("Sono", ["8 h", "8 h", "100%"]);
-  await analise.esperarValores("Total", ["15 h", "11 h", "81%"]);
-  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "11 h de 13 h 30");
+  await analise.esperarValores("Total", ["15 h", "11 h", "95%"]);
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "11 h de 11 h 30");
   // Planejado 900: Carreira 240 (26,67 → 27%), Saúde 660 (73,33 → 73%).
   // Concluído 660: Carreira 150 (22,73 → 23%), Saúde 510 (77,27 → 77%).
   await analise
@@ -721,13 +730,13 @@ async function passo12(jornada: Jornada): Promise<void> {
   await expect(casca.cabecalho.titulo).toHaveText("outubro de 2026");
   // Outubro: o alongamento vai de 05 a 31/10, 27 vezes: Atividade física
   // 27 × 2 = 54; Saúde 4 + 54 = 58; total 11 + 3 + 58 = 72. O que conta é o
-  // da semana, porque o resto é futuro pendente.
-  await analise.esperarValores("Carreira", ["11", "6", "54%"]);
+  // da semana, porque o resto ainda não terminou.
+  await analise.esperarValores("Carreira", ["11", "6", "100%"]);
   await analise.esperarValores("FAR", ["3", "0", "—"]);
-  await analise.esperarValores("Saúde", ["58", "6", "60%"]);
-  await analise.esperarValores("Atividade física", ["54", "2", "33%"]);
-  await analise.esperarValores("Total", ["72", "12", "57%"]);
-  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 21 pontos");
+  await analise.esperarValores("Saúde", ["58", "6", "75%"]);
+  await analise.esperarValores("Atividade física", ["54", "2", "50%"]);
+  await analise.esperarValores("Total", ["72", "12", "85%"]);
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 14 pontos");
   await analise.barras.esperarMarcas("button", [
     "Carreira, 4–10 out.: 6 pontos",
     "Saúde, 4–10 out.: 6 pontos",
@@ -763,7 +772,7 @@ async function passo13(jornada: Jornada): Promise<void> {
     `${ALONGAMENTO}, 06:00`,
     `${INGLES}, 20:00`,
   ]);
-  await esperarIndicador("0%", "0 de 7 pontos");
+  await esperarIndicador("0%", "0 de 2 pontos");
   await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
   await jornada.semNadaRolando();
 }

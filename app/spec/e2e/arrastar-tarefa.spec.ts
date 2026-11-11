@@ -14,8 +14,9 @@ import { entrar } from "./suporte/sessao";
 // A massa (api/sql/teste/010 e 020) e "hoje" = terça, 06/10/2026, 10:00
 // (a grade abre rolada com 09:00 no topo):
 // - D (id 4): avulsa, ter 06/10 às 14:00, peso 2, pendente; C (id 3): ter
-//   06/10 sem hora, peso 8, concluída. O dia 06/10 tem 8 de 10 pontos (80%) e
-//   a semana de 04 a 10/10, 18 de 23 (78%). E (id 5): qua 07/10, sem hora;
+//   06/10 sem hora, peso 8, concluída. A semana de 04 a 10/10 tem 5 de 8
+//   (62%): às 10:00, só a A e a B já terminaram (design §4.1). E (id 5): qua
+//   07/10, sem hora;
 // - Caminhada (id 20): diária, 4 vezes, de qua 30/09 a sáb 03/10, 07:00. A
 //   de 30/09 foi movida para 02/10 (continua 07:00, pendente), a de 01/10 foi
 //   excluída, a de 02/10 está concluída e a de 03/10, pendente. Na sexta
@@ -461,10 +462,11 @@ test.describe("depois de soltar", () => {
       "C, concluída",
     );
     // Hoje fica só D (2, das 14:00 às 14:30), e amanhã ganha os 8 da C. A
-    // semana não muda: C, futura e concluída, ainda conta.
+    // semana não muda: a C, sem hora, não contava hoje (a terça não acabou) e
+    // continua sem contar na quarta.
     await expect(hoje).toHaveAccessibleName("Planejado do dia: 2 pts · 30 min");
     await expect(amanha).toHaveAccessibleName("Planejado do dia: 13 pts");
-    await expect(produtividade.indicador).toHaveText("78%");
+    await expect(produtividade.indicador).toHaveText("62%");
   });
 
   test("o bloco fica no destino enquanto a API responde", async ({ page }) => {

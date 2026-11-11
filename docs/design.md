@@ -265,15 +265,21 @@ pode apagar o que já foi feito.
 
 ### 4.1 A regra
 
-Para um período de `de` a `até` (os dois inclusos) e o dia de **hoje** (o do
-navegador):
+Para um período de `de` a `até` (os dois inclusos) e o **agora** do
+navegador (o dia de hoje e a hora):
 
 1. **Ocorrências do período:** as tarefas avulsas e as ocorrências de
    repetidas, menos as excluídas, cuja data efetiva cai no período. A data
    efetiva de uma ocorrência movida é a data nova.
-2. **Contam:** as de data até hoje, inclusive, e as futuras **já
-   fechadas**: concluídas ou marcadas "Não fiz" (§2). Pendentes futuras não
-   contam.
+2. **Contam:** as que **já terminaram** no agora, em qualquer estado:
+   pendentes, concluídas ou marcadas "Não fiz" (§2). A com hora termina no
+   término: a das 14:00 às 14:30 conta a partir das 14:30, e a que atravessa
+   a meia-noite (ou termina às 00:00) conta no término do dia seguinte,
+   ainda no período do dia do início. A sem hora, com ou sem duração,
+   termina no fim do dia dela e conta a partir do dia seguinte. A que ainda
+   não terminou não conta, nem concluída: concluir cedo só aparece no % quando
+   o término chega. *(Ajuste de 11/11/2026, §11: até ele, contavam as de data
+   até hoje, inclusive, e as futuras já concluídas ou marcadas "Não fiz".)*
 3. **Produtividade** = soma dos pesos das concluídas que contam ÷ soma dos
    pesos de todas as que contam. A "Não fiz" entra só no divisor. A
    concluída com tempo realizado (§2, v3.2) soma, no lugar do peso, o peso ×
@@ -290,25 +296,29 @@ Uma tarefa atrasada concluída depois conta normalmente no período dela. A
 produtividade de um período passado pode subir quando você limpa as
 pendências dele.
 
-**Exemplo.** Semana de 04 a 10/10/2026, hoje é terça, 06/10:
+**Exemplo.** Semana de 04 a 10/10/2026, agora é terça, 06/10, 10:00:
 
 | Dia | Tarefa | Peso | Situação | Conta? |
 |---|---|---|---|---|
 | dom 04 | A | 5 | concluída | sim |
 | seg 05 | B | 3 | pendente (atrasada) | sim |
-| ter 06 | C | 8 | concluída | sim |
-| ter 06 | D | 2 | pendente | sim |
-| qua 07 | E | 5 | concluída (adiantada) | sim |
+| ter 06 | C | 8 | concluída, sem hora | não (o dia não acabou) |
+| ter 06 | D | 2 | pendente, 14:00–14:30 | não (termina às 14:30) |
+| qua 07 | E | 5 | concluída (adiantada) | não |
 | qui 08 | F | 10 | pendente | não (futura) |
 
-Concluídas 5 + 8 + 5 = 18; total 5 + 3 + 8 + 2 + 5 = 23; 18 ÷ 23 = 78,26%,
-exibido como **78%**. Esse exemplo vira massa de teste (fases 06 e 11).
+Concluídas 5; total 5 + 3 = 8; 5 ÷ 8 = 62,5%, exibido como **62%**. Às
+14:30, a D passa a contar: 5 ÷ 10 = **50%**. Na quarta, à 00:00, a C entra:
+13 ÷ 18 = 72,22%, **72%**; na quinta, a E: 18 ÷ 23 = 78,26%, **78%** (o
+número da terça até o ajuste de 11/11/2026). Esse exemplo é a massa de
+teste (fases 06 e 11).
 
 **O "Não fiz" no exemplo** (v2.1). Marcar "Não fiz" na F (quinta, peso 10,
-futura) a faz contar: 18 ÷ 33 = 54,55%, exibido como **54%**. Marcar "Não
-fiz" na B (segunda, peso 3, atrasada) deixa a semana em **78%**: ela já
-contava. O % por dia (§4.3) continua só nos dias até hoje: a futura "Não
-fiz" conta no período e não aparece no dia dela.
+futura) não muda nada até ela terminar, no fim da quinta: na sexta, a
+semana vai a 18 ÷ 33 = 54,55%, **54%**. Marcar "Não fiz" na B (segunda,
+peso 3, atrasada) deixa a semana em **62%**: ela já contava. O % por dia
+(§4.3) aparece só nos dias antes de hoje, com o que já terminou neles: a
+futura "Não fiz" não aparece no dia dela até ele passar.
 
 ### 4.2 Os períodos
 
@@ -399,7 +409,11 @@ fiz" conta no período e não aparece no dia dela.
 
 Tudo atualiza na hora (a pizza do planejado, a carga e as metas da semana
 também), depois de criar, concluir, corrigir o tempo realizado (§5.6), editar,
-mover, excluir e desfazer. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
+mover, excluir e desfazer. E a cada `CADENCIA_RELOGIO_MS`, com a tela
+aberta, a produtividade, o % por dia, as metas e os números da Análise são
+pedidos de novo com a hora nova (ajuste de 11/11/2026): a tarefa que termina
+entra na conta em até um minuto, sem recarregar a página, e o número de antes
+fica até o novo chegar. Também na virada do dia com a agenda aberta (à meia-noite, ou quando
 a máquina volta da suspensão num dia novo), o hoje muda sozinho: em até
 `CADENCIA_RELOGIO_MS`, ou na hora em que a página volta a ficar visível. Mudam
 o destaque de hoje, a produtividade, o % por dia, as metas da semana
@@ -420,8 +434,8 @@ manhã no período seguinte.
 | Número | Pontos | Horas |
 |---|---|---|
 | **planejado** | soma dos pesos de **todas** as ocorrências do período, inclusive as futuras pendentes | soma das durações das que têm duração: com hora, ou de dia inteiro com ela |
-| **concluído** | soma dos pesos das concluídas, proporcionais ao tempo realizado, com teto no peso (§4.1) | soma do tempo realizado das concluídas com duração, **sem teto** (a duração, sem tempo informado) |
-| **contam** | soma dos pesos das que contam (§4.1, 2: até hoje e as futuras já concluídas ou marcadas "Não fiz") | o mesmo, em duração |
+| **concluído** | soma dos pesos das concluídas que já terminaram (§4.1, 2), proporcionais ao tempo realizado, com teto no peso (§4.1) | soma do tempo realizado das concluídas com duração que já terminaram, **sem teto** (a duração, sem tempo informado) |
+| **contam** | soma dos pesos das que contam (§4.1, 2: as que já terminaram, em qualquer estado) | o mesmo, em duração |
 | **cumprimento** | concluído ÷ contam, inteiro arredondado para baixo, e "—" quando nada conta: é a produtividade da categoria | o mesmo, em duração; passa de 100 quando o realizado passa do planejado |
 
 - **Horas:** a duração vai do início ao término (§2), em minutos inteiros, e
@@ -435,7 +449,7 @@ manhã no período seguinte.
   está direto nela é a linha "geral" do detalhe ("Saúde (geral)"). As
   arquivadas com tarefas no período aparecem normalmente; as categorias sem
   nenhuma ocorrência no período não aparecem.
-- **O "Não fiz"** (v2.1) conta como não concluída: a futura marcada entra no
+- **O "Não fiz"** (v2.1) conta como não concluída: quando termina, entra no
   contam e fica fora do concluído. O planejado e as fatias não mudam, e o
   efeito aparece só no cumprimento.
 - **Igualdade com o painel:** as categorias somam exatamente o "N de M pontos"
@@ -452,7 +466,7 @@ manhã no período seguinte.
   a sábado (o Mês: as semanas, a primeira e a última cortadas nas bordas);
   acima, por mês (o Ano: 12). O Personalizado segue a mesma regra. Cada fatia
   traz o concluído de cada categoria, em pontos e em minutos (com o tempo
-  realizado, como na tabela); no detalhe de uma categoria, o de cada
+  realizado e só o que já terminou, como na tabela); no detalhe de uma categoria, o de cada
   subcategoria dela e o da "geral".
 - **Carga por dia** (escopo v2.1 §2): o planejado, dia a dia. Para cada dia
   do período com alguma ocorrência, as ocorrências são as do planejado: todas
@@ -466,10 +480,11 @@ manhã no período seguinte.
   somam o planejado do total, em pontos e em horas, e a contagem de dia
   inteiro dele.
 
-**Exemplo.** Semana de 04 a 10/10/2026, hoje é terça. Carreira tem 100 pontos
-na semana, 80 deles até hoje, e 50 concluídos: planejado **100**, concluído
-**50**, cumprimento **62%** (50 de 80). A tarefa de quinta entra no planejado e
-fica fora do cumprimento até chegar o dia ou ser concluída.
+**Exemplo.** Semana de 04 a 10/10/2026, agora é quarta, 07/10, de manhã.
+Carreira tem 100 pontos na semana, 80 deles já terminados (os de domingo a
+terça), e 50 concluídos: planejado **100**, concluído **50**, cumprimento
+**62%** (50 de 80). A tarefa de quinta entra no planejado e fica fora do
+cumprimento até terminar, concluída ou não.
 
 ### 4.5 As metas (v3.2)
 
@@ -477,7 +492,8 @@ Uma meta (escopo v3.2 §3) combina um alvo (todas as tarefas, uma categoria
 com as subcategorias dela, ou uma subcategoria), uma medida (produtividade,
 vezes ou horas) e um período (toda semana, de domingo a sábado, ou um
 período fixo, `de` e `até`). O progresso é da API (fase 57): sai das
-tarefas a cada consulta, com o hoje do navegador, e nada dele se guarda.
+tarefas a cada consulta, com o agora do navegador (o dia julga os períodos;
+a hora diz o que já terminou, §4.1), e nada dele se guarda.
 Por isso uma semana passada muda de veredito quando se conclui depois uma
 tarefa atrasada dela.
 
@@ -485,15 +501,17 @@ tarefa atrasada dela.
   efetiva, a que atravessa a meia-noite inteira no dia do início, só as do
   período. O alvo filtra na árvore atual: mover uma subcategoria leva o
   histórico junto.
-- **As medidas**, num período e com o hoje, pelas mesmas somas da Análise:
+- **As medidas**, num período e com o agora, pelas mesmas somas da Análise,
+  só com o que já terminou (§4.1, 2):
   - **produtividade:** o cumprimento em pontos do alvo (§4.1, com os pontos
     proporcionais ao tempo realizado), inteiro, para baixo, ou nada ("—")
     quando nada conta;
-  - **vezes:** quantas ocorrências do alvo estão concluídas, também a
-    adiantada e a feita em menos tempo; duas no mesmo dia são duas, e a "Não
-    fiz" não conta;
-  - **horas:** os minutos de tempo realizado das concluídas do alvo, sem
-    teto (o concluído em horas da Análise); a sem duração não soma.
+  - **vezes:** quantas ocorrências do alvo estão concluídas e já terminaram,
+    também a feita em menos tempo e a adiantada (quando ela termina); duas
+    no mesmo dia são duas, e a "Não fiz" não conta;
+  - **horas:** os minutos de tempo realizado das concluídas do alvo que já
+    terminaram, sem teto (o concluído em horas da Análise); a sem duração
+    não soma.
 - **O valor** de um período é o da última vigência que começou até o
   primeiro dia dele. Na semanal, a primeira vigência é a do `de`; na fixa, há
   uma só.
@@ -522,7 +540,7 @@ tarefa atrasada dela.
   `de` até o sábado e o `até` vazio ou a partir do domingo), com o número e
   o veredito daquela semana e o valor que valia nela; depois as fixas que
   cruzam a semana, com o número e o veredito do período inteiro, contados
-  até hoje, os mesmos da tela Metas. Cada grupo na ordem de criação.
+  com o que já terminou no agora, os mesmos da tela Metas. Cada grupo na ordem de criação.
 - **A montagem:** as ocorrências de todas as metas do usuário se montam de
   uma vez, nos períodos juntos onde se cruzam, em pedaços de no máximo
   `PERIODO_MAXIMO_DIAS`, e se repartem por semana e por período fixo. A
@@ -1075,9 +1093,8 @@ as marcas do eixo caírem em horas cheias).
   ("Planejado · 4–10 out.", "Concluído · 4–10 out.", "Cumprimento · 4–10
   out."; no Mês, "out. 2026"; no Ano, "2026"), e o detalhe vai no hover:
   "Todas as tarefas da semana, inclusive as futuras."; "As tarefas
-  concluídas da semana, inclusive as adiantadas."; "O concluído sobre o que
-  conta: só as que já venceram e as futuras já concluídas ou marcadas 'Não
-  fiz'." ("do mês", "do
+  concluídas da semana que já terminaram."; "O concluído sobre o que conta:
+  só as tarefas que já terminaram, em qualquer estado." ("do mês", "do
   ano", "do período" nos outros). Em Horas, cada detalhe ganha "Só tarefas
   com duração (2 sem duração fora)." (sem o parêntese quando todas têm
   duração; fase 56). O cumprimento de cada linha tem no hover o concluído sobre o
@@ -1356,8 +1373,8 @@ de deslizar para fechar a folha (decisão 9 da v3).
 período e sem indicador de produtividade, como o Backlog e Categorias; a
 gaveta, aqui, só tem os links. A regra (as medidas, o veredito, a situação,
 as vigências do valor, o histórico) é da API (§4.5): a tela mostra, formata e
-pede, e relê a lista (`GET /metas?hoje`) ao abrir, depois de cada ação e na
-virada do dia.
+pede, e relê a lista (`GET /metas?hoje&hora`) ao abrir, depois de cada ação e
+a cada minuto do relógio (a virada do dia inclusive).
 
 - **"Nova meta",** no topo.
 - **Em andamento,** a lista principal: as metas em andamento e as que ainda
@@ -1548,7 +1565,10 @@ formulário e as confirmações abrem numa folha pela base, de lado a lado, até
 - **"Hoje" vem do navegador.** O app manda `hoje` (data civil local) nas
   consultas de produtividade e nas do backlog (a marca da agenda, os
   detalhes e o "Concluir", §5.13), e nas rotas das metas (criar, mudar o
-  valor e encerrar, a lista e o painel da semana, §4.5). A API não lê o relógio para decidir regra. Ela
+  valor e encerrar, a lista e o painel da semana, §4.5). Nas que contam (a
+  produtividade e o % por dia, a Análise e as fatias, a lista das metas e o
+  painel da semana), manda também a `hora` local (`HH:mm`): com o `hoje`, ela
+  diz o que já terminou (§4.1, ajuste de 11/11/2026). A API não lê o relógio para decidir regra. Ela
   só o lê para carimbar instantes (`concluida_em`, `criado_em`). Nos testes
   E2E, o Playwright fixa o relógio do navegador.
 
@@ -1779,10 +1799,10 @@ repeticao: {
 | `PUT /tarefas/:id/conclusao` | conclui ou desmarca (`dataOriginal` numa repetida); concluir tira o "Não fiz", e desmarcar apaga o tempo realizado |
 | `PUT /tarefas/:id/nao-feita` | marca ou desmarca o "Não fiz" (`{ naoFeita }`, `dataOriginal` numa repetida); marcar tira a conclusão e o tempo realizado |
 | `PUT /tarefas/:id/tempo-realizado` | corrige o tempo realizado da concluída com duração (`{ minutos }`, de 1 a 1439, ou `null` para voltar ao planejado; `dataOriginal` numa repetida), sem escopo; a pendente, a "Não fiz" e a sem duração são 422 |
-| `GET /produtividade?de&ate&hoje` | `{ pontosConcluidos, pontosTotais, percentual \| null }`; `pontosConcluidos` com até três casas, proporcional ao tempo realizado |
-| `GET /produtividade/dias?de&ate&hoje` | o mesmo por dia, só os dias até hoje com algo que conta |
-| `GET /analise?de&ate&hoje` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas ficaram fora das horas (`diaInteiro`: as de dia inteiro sem duração) |
-| `GET /analise/fatias?de&ate[&categoria]` | o tipo de fatia (`dia`, `semana` ou `mes`) e, em cada fatia do período, o concluído por categoria em pontos e em minutos; com `categoria`, por subcategoria dela, com a "geral" |
+| `GET /produtividade?de&ate&hoje&hora` | `{ pontosConcluidos, pontosTotais, percentual \| null }`; `pontosConcluidos` com até três casas, proporcional ao tempo realizado |
+| `GET /produtividade/dias?de&ate&hoje&hora` | o mesmo por dia, só os dias com algo que já terminou |
+| `GET /analise?de&ate&hoje&hora` | a Análise do período (§4.4): por categoria e subcategoria (com a "geral"), o planejado, o concluído, o que conta e o cumprimento, em pontos e em minutos; o total; e quantas ficaram fora das horas (`diaInteiro`: as de dia inteiro sem duração) |
+| `GET /analise/fatias?de&ate&hoje&hora[&categoria]` | o tipo de fatia (`dia`, `semana` ou `mes`) e, em cada fatia do período, o concluído por categoria em pontos e em minutos, só o que já terminou; com `categoria`, por subcategoria dela, com a "geral" |
 | `GET /analise/dias?de&ate` | a carga planejada de cada dia com alguma ocorrência (§4.4), sem `hoje`: os pontos, os minutos das que têm duração (com hora ou de dia inteiro com ela) e quantas ficaram fora deles (`diaInteiro`: as sem duração) |
 | `POST /alteracoes/:id/desfazer` | desfaz a última alteração do usuário |
 | `GET /categorias` | as categorias do usuário em árvore, ativas e arquivadas, em ordem de pt-BR |
@@ -1802,8 +1822,8 @@ repeticao: {
 | `POST /backlog/itens/:id/reagendar-atrasada?hoje` | marca "Não fiz" na ligada atrasada e cria a nova, como o agendar, numa alteração só |
 | `GET /preferencias` | as preferências do usuário, inteiras (`{ visaoInicial }`), com os padrões onde nada foi salvo |
 | `PATCH /preferencias` | grava só os campos enviados, criando a linha se ela não existe, e responde as preferências inteiras; valor fora da lista (também `mes`, desde a v3) ou campo desconhecido é 422 |
-| `GET /metas?hoje` | as metas do usuário, em andamento e encerradas, em ordem de criação: o alvo (`categoriaId`, nulo = todas), a medida, o período, `de`, `ate` e as vigências do valor (`valores: [{ desde, valor }]`, em ordem); e o progresso (§4.5, fase 57): a `situacao` (`em_andamento`, `futura` ou `encerrada`), o `periodoAtual` e, na semanal, o `historico` (vazio na fixa), cada período com `{ de, ate, valor, numero, veredito }` (`atingida`, `nao_atingida`, `em_andamento`, `neutra` ou `futura`; `numero` em percentual, nulo sem nada que conte, em vezes ou em minutos) |
-| `GET /metas/semana?data&hoje` | o painel "Metas da semana" (§4.5): as semanais que valiam na semana de domingo a sábado de `data`, com o `progresso` dela, e depois as fixas que a cruzam, com o do período inteiro; cada uma com a definição e as vigências, como em `GET /metas`, e o `progresso` (`{ de, ate, valor, numero, veredito }`) |
+| `GET /metas?hoje&hora` | as metas do usuário, em andamento e encerradas, em ordem de criação: o alvo (`categoriaId`, nulo = todas), a medida, o período, `de`, `ate` e as vigências do valor (`valores: [{ desde, valor }]`, em ordem); e o progresso (§4.5, fase 57): a `situacao` (`em_andamento`, `futura` ou `encerrada`), o `periodoAtual` e, na semanal, o `historico` (vazio na fixa), cada período com `{ de, ate, valor, numero, veredito }` (`atingida`, `nao_atingida`, `em_andamento`, `neutra` ou `futura`; `numero` em percentual, nulo sem nada que conte, em vezes ou em minutos) |
+| `GET /metas/semana?data&hoje&hora` | o painel "Metas da semana" (§4.5): as semanais que valiam na semana de domingo a sábado de `data`, com o `progresso` dela, e depois as fixas que a cruzam, com o do período inteiro; cada uma com a definição e as vigências, como em `GET /metas`, e o `progresso` (`{ de, ate, valor, numero, veredito }`) |
 | `POST /metas?hoje` | cria (`{ categoriaId, medida, periodo, valor, de?, ate? }`): a semanal começa no domingo da semana de `hoje`, sem `ate` e sem aceitar datas; a fixa exige `de` e `ate`, com no máximo `PERIODO_MAXIMO_DIAS` entre eles. O alvo é do usuário e ativo (o arquivado é 409, como na tarefa) |
 | `PATCH /metas/:id?hoje` | na semanal, só `{ valor }`, que vale desde o domingo da semana de `hoje` (as vigências de antes ficam; a encerrada não se edita); na fixa, `{ valor?, de?, ate? }`, com a vigência única desde `de`. Alvo, medida e período são 422 |
 | `POST /metas/:id/encerrar?hoje` | só a semanal em andamento: `ate` vira o sábado da semana anterior à de `hoje`, e a vigência que começaria depois dele sai; a que começou na semana de `hoje`, a fixa e a encerrada são 409 |
@@ -1888,7 +1908,7 @@ iguais, e a API é a autoridade.
 | `MINUTOS_TRECHO_CLIQUE` | 30 | §5.5, o clique num horário vazio cria no começo do trecho de meia hora clicado, como no Google (só no app; fase 12) |
 | `NOME_CATEGORIA_MAXIMO` | 40 | escopo v2 §1, o nome da categoria, sem os espaços das pontas (fase 20) |
 | `PALETA_CATEGORIAS` | `vermelho`, `laranja`, `amarelo`, `verde`, `turquesa`, `azul`, `anil`, `roxo`, `rosa`, `cinza` | escopo v2 §1, as cores da categoria, guardadas por nome; o app dá a cada uma um token por tema (fase 20) |
-| `CADENCIA_RELOGIO_MS` | 60000 (um minuto) | §4.3 e §5.3, a tela relê o relógio do navegador: o hoje muda na virada do dia e a linha da hora anda (só no app; fase 17) |
+| `CADENCIA_RELOGIO_MS` | 60000 (um minuto) | §4.3 e §5.3, a tela relê o relógio do navegador: o hoje muda na virada do dia, a linha da hora anda e o que conta é pedido de novo com a hora nova (só no app; fase 17; o pedido a cada minuto é do ajuste de 11/11/2026) |
 | `VISAO_INICIAL_PADRAO` | `semana` | escopo v2.1 §3 e §5.12, a visão em que a raiz abre enquanto o usuário não escolhe outra; no app, também quando as preferências não carregam (fase 37) |
 | `DIAS_POR_MES_DA_ESPERA` / `DIAS_POR_ANO_DA_ESPERA` | 30 / 365 | §5.13, o tempo de espera do cartão do backlog: de 30 dias em diante, em meses (os dias divididos por 30, para baixo); de 365 em diante, em anos (por 365, para baixo) (só no app; fase 48) |
 
@@ -1965,7 +1985,7 @@ marcadas com *(v3)*, pela v3 (a última tabela).
 | 4 | Repetição completa como no Google: atalhos, Personalizar e os três escopos. |
 | 5 | Visões: só Dia, Semana e Mês. O período personalizado existe só para a produtividade, sem visualização. *(v2: ele mora na Análise, que o mostra por categoria; v2 11.)* *(v3: o Mês saiu; escopo §8)* |
 | 6 | Na visão Mês, só os dias do mês contam. *(v3: a visão Mês saiu; a regra vale para o Mês da Análise, §4.2)* |
-| 7 | Contam as tarefas até hoje e as futuras já concluídas. *(v2.1: e as futuras marcadas "Não fiz"; v2.1 2.)* |
+| 7 | Contam as tarefas até hoje e as futuras já concluídas. *(v2.1: e as futuras marcadas "Não fiz"; v2.1 2.)* *(Ajuste de 11/11/2026: só as que já terminaram, em qualquer estado.)* |
 | 8 | Produtividade no cabeçalho e num painel ao lado da agenda, com a calculadora de período. *(v2: o painel fica na gaveta, e a calculadora foi para a Análise; v2 8 e 9.)* |
 | 9 | A atrasada fica no dia dela e, concluída depois, conta normalmente. |
 | 10 | Extras: arrastar e soltar e desfazer. Sem atalhos de teclado e sem pesquisa. |
@@ -2026,12 +2046,12 @@ foram revistas pela v3.
 | # | Decisão |
 |---|---|
 | 1 | A v2.1 traz o "Não fiz", a carga planejada nos dias e as preferências, começando pela visão em que a agenda abre. |
-| 2 | A futura marcada "Não fiz" conta já, como a futura concluída. |
+| 2 | A futura marcada "Não fiz" conta já, como a futura concluída. *(Ajuste de 11/11/2026: as duas esperam o término.)* |
 | 3 | Sem "Adiar": mover é adiar, e a tarefa pesa uma vez. Uma cópia a faria pesar duas vezes. |
 | 4 | Mover e excluir a atrasada continuam como estão, sem aviso. |
 | 5 | A Análise não muda: o "Não fiz" aparece só no cumprimento. |
 | 6 | A "Não fiz" aparece em contorno: fundo vazio, borda na cor da categoria e ✕ antes do título. |
-| 7 | Hoje mostra a carga planejada, não o %. O % por dia fica nos dias até ontem. |
+| 7 | Hoje mostra a carga planejada, não o %. O % por dia fica nos dias até ontem. *(O ajuste de 11/11/2026 não muda isso: o % de ontem conta só o que já terminou.)* |
 | 8 | A carga mostra pontos e horas ("12 pts · 5 h"), só no Dia e na Semana. *(v3: na Semana compacta, só os pontos; v3 5)* |
 | 9 | As preferências ficam num diálogo aberto pelo menu do avatar. A primeira é a visão em que a agenda abre. |
 | 10 | *(ajuste de 16/10/2026, depois da entrega)* O ícone da tarefa nas grades alterna a situação: pendente → concluída → "Não fiz" → pendente, sem abrir os detalhes. A pendente deixa de mostrar o ✓. |
@@ -2189,3 +2209,16 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
   painel; e desfazer nas metas e reabrir uma encerrada.
 
 Fora de vez: vários calendários e feriados.
+
+### Ajuste de 11/11/2026 (depois da v3.2, fora do plano)
+
+Pedido pelo usuário: os cálculos passam a se basear nos horários, não no
+dia. Feito direto, sem fase, como os ajustes da v2.1.
+
+| # | Decisão |
+|---|---|
+| 1 | Uma ocorrência conta só depois de terminar: a com hora, no término (no dia seguinte, a que atravessa a meia-noite ou termina às 00:00); a sem hora, com ou sem duração, no fim do dia dela (§4.1). |
+| 2 | Em qualquer estado: a concluída e a "Não fiz" também esperam o término. (A outra opção, contar a fechada na hora, foi perguntada e descartada.) |
+| 3 | O planejado e a carga continuam somando tudo do período; o concluído, o que conta, o cumprimento, as fatias, o % por dia e as medidas das metas usam só o que já terminou. A situação e o veredito das metas continuam pelo dia. |
+| 4 | A marca "atrasada" (§2 e §5.13) continua por dia: não é cálculo. |
+| 5 | O app manda a `hora` com o `hoje` nas consultas que contam e as pede de novo a cada `CADENCIA_RELOGIO_MS`; a API continua sem ler o relógio. |

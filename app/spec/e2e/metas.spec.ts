@@ -6,10 +6,11 @@ import { Produtividade } from "./suporte/Produtividade";
 import { fixarRelogio } from "./suporte/relogio";
 import { entrar } from "./suporte/sessao";
 
-// A massa do usuário das metas (api/sql/teste/080-metas.sql). "Hoje" é
-// terça, 06/10/2026, em São Paulo; a semana de hoje vai de 04 a 10/10. Os
-// números das metas são da API (fase 57), das tarefas da massa; o cabeçalho
-// do arquivo da massa os conta um a um. Os cenários que criam, editam,
+// A massa do usuário das metas (api/sql/teste/080-metas.sql). O agora é
+// terça, 06/10/2026, 10:00, em São Paulo; a semana de hoje vai de 04 a
+// 10/10. Os números das metas são da API (fase 57), das tarefas da massa, e
+// contam só o que já terminou (design §4.1); o cabeçalho do arquivo da massa
+// os conta um a um. Os cenários que criam, editam,
 // encerram ou excluem gravam: cada cenário começa da massa, e o arquivo a
 // devolve no fim.
 
@@ -137,7 +138,8 @@ test.describe("os cartões", () => {
       {
         alvo: "Todas as tarefas",
         pedido: "80% de produtividade por semana",
-        progresso: "72% de 80%",
+        // 14,5 de 16: a 99 ("Não fiz", sem hora, de hoje) ainda não terminou.
+        progresso: "90% de 80%",
         veredito: "",
       },
       {
@@ -351,10 +353,11 @@ test.describe("criar uma de período fixo", () => {
       ate: "2027-01-31",
     });
 
-    // Outubro até hoje, todas as tarefas: 18,5 de 29 pontos. Só a data que não é
-    // do ano de hoje leva o ano.
+    // Outubro até agora, todas as tarefas: 18,5 de 25 pontos (a 99, "Não
+    // fiz", de dia inteiro, de hoje, só conta quando o dia acaba). Só a data
+    // que não é do ano de hoje leva o ano.
     const nova = pagina.cartao("Todas as tarefas · 75% · de 01/10 a 31/01/2027");
-    await expect(nova.progresso).toHaveText("63% de 75%");
+    await expect(nova.progresso).toHaveText("74% de 75%");
     await expect(nova.amostra).toHaveCount(0);
   });
 });

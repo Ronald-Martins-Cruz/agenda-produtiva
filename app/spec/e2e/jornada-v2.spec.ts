@@ -35,19 +35,24 @@ import { fixarRelogio } from "./suporte/relogio";
 // - "Almoço com a família": FAR, sáb 10/10, dia inteiro, peso 3, pela faixa;
 //   pendente. FAR é arquivada no fim, com a tarefa dentro.
 //
-// Com hoje = terça, na semana (as contas estão nos passos):
+// O concluído e o que conta são só o que já terminou, em qualquer estado
+// (design §4.1): a com hora no término (o Dormir, às 07:00 de terça), a de
+// dia inteiro no fim do dia dela. Com hoje = terça, às 08:00, na semana (as
+// contas estão nos passos): terminaram as de segunda e o alongamento de
+// terça; a aula (19:00) e o alongamento de quinta, concluído adiantado,
+// ainda não.
 //
 // | Linha            | Pontos: planejado, concluído, conta | Horas: planejado, concluído, conta |
 // |------------------|-------------------------------------|------------------------------------|
-// | Carreira         | 11, 6, 11 → 54%                     | 4 h, 2 h 30, 4 h → 62%             |
+// | Carreira         | 11, 6, 6 → 100%                     | 4 h, 2 h 30, 2 h 30 → 100%         |
 // |   Concursos      | 6, 6, 6 → 100%                      | 2 h 30, 2 h 30, 2 h 30 → 100%      |
-// |   Inglês         | 5, 0, 5 → 0%                        | 1 h 30, 0, 1 h 30 → 0%             |
+// |   Inglês         | 5, 0, 0 → —                         | 1 h 30, 0, 0 → —                   |
 // | FAR (e a geral)  | 3, 0, 0 → —                         | 0, 0, 0 → —                        |
-// | Saúde            | 16, 8, 10 → 80%                     | 11 h, 9 h, 9 h 30 → 94%            |
+// | Saúde            | 16, 6, 8 → 75%                      | 11 h, 8 h 30, 9 h → 94%            |
 // |   Saúde (geral)  | 2, 0, 0 → —                         | 30 min, 0, 0 → —                   |
-// |   Ativ. física   | 10, 4, 6 → 66%                      | 2 h 30, 1 h, 1 h 30 → 66%          |
+// |   Ativ. física   | 10, 2, 4 → 50%                      | 2 h 30, 30 min, 1 h → 50%          |
 // |   Sono           | 4, 4, 4 → 100%                      | 8 h, 8 h, 8 h → 100%               |
-// | Total            | 30, 14, 21 → 66% (o painel)         | 15 h, 11 h 30, 13 h 30 → 85%       |
+// | Total            | 30, 12, 14 → 85% (o painel)         | 15 h, 11 h, 11 h 30 → 95%          |
 const USUARIO_JORNADA = {
   email: "usuario.jornada@example.com",
   senha: "senha-correta",
@@ -175,6 +180,13 @@ class Jornada {
   readonly planejado = (dia: string): Locator =>
     this.produtividade.planejadoDoDia(this.casca.areaPrincipal.coluna(dia));
 
+  /** O traço no cabeçalho e no painel, sem os pontos: nada conta ainda. */
+  readonly esperarSemNumero = async (): Promise<void> => {
+    await expect(this.produtividade.indicador).toHaveText("—");
+    await expect(this.produtividade.percentualDoPainel).toHaveText("—");
+    await expect(this.produtividade.pontosDoPainel).toHaveCount(0);
+  };
+
   /** O percentual do cabeçalho e o do painel, e os pontos do painel. */
   readonly esperarProdutividade = async (percentual: string, pontos: string): Promise<void> => {
     await expect(this.produtividade.indicador).toHaveText(percentual);
@@ -216,14 +228,16 @@ class Jornada {
   };
 
   /**
-   * A semana como a jornada a deixa, com hoje = terça: a produtividade, as
-   * tarefas de cada dia e o % dos dias antes de hoje. Segunda: 6 + 4 + 2 =
-   * 12 de 12. Terça é hoje e mostra a carga: a aula (5, 1 h 30) e o
-   * alongamento (2, 30 min), sem a manhã do Dormir, que conta na segunda.
+   * A semana como a jornada a deixa, com hoje = terça, 08:00: a
+   * produtividade (12 de 14: a segunda inteira, 12, e o alongamento de terça,
+   * 2, pendente), as tarefas de cada dia e o % dos dias antes de hoje.
+   * Segunda: 6 + 4 + 2 = 12 de 12. Terça é hoje e mostra a carga: a aula (5,
+   * 1 h 30) e o alongamento (2, 30 min), sem a manhã do Dormir, que conta na
+   * segunda.
    */
   readonly esperarSemana = async (): Promise<void> => {
     const { grade, doDia, planejado, esperarProdutividade, esperarTarefas } = this;
-    await esperarProdutividade("66%", "14 de 21 pontos");
+    await esperarProdutividade("85%", "12 de 14 pontos");
     await expect(grade.tarefasEm(grade.coluna(DOM_04))).toHaveCount(0);
     await esperarTarefas(grade.coluna(SEG_05), [
       `${ALONGAMENTO}, 06:00, concluída`,
@@ -256,16 +270,16 @@ class Jornada {
   readonly esperarTabelaDaSemana = async (): Promise<void> => {
     const { analise } = this;
     await expect(analise.nomesDasLinhas()).toHaveText(LINHAS_DA_SEMANA);
-    await analise.esperarValores("Carreira", ["11", "6", "54%"]);
+    await analise.esperarValores("Carreira", ["11", "6", "100%"]);
     await analise.esperarValores("Concursos", ["6", "6", "100%"]);
-    await analise.esperarValores("Inglês", ["5", "0", "0%"]);
+    await analise.esperarValores("Inglês", ["5", "0", "—"]);
     await analise.esperarValores("FAR", ["3", "0", "—"]);
     await analise.esperarValores("FAR (geral)", ["3", "0", "—"]);
-    await analise.esperarValores("Saúde", ["16", "8", "80%"]);
+    await analise.esperarValores("Saúde", ["16", "6", "75%"]);
     await analise.esperarValores("Saúde (geral)", ["2", "0", "—"]);
-    await analise.esperarValores("Atividade física", ["10", "4", "66%"]);
+    await analise.esperarValores("Atividade física", ["10", "2", "50%"]);
     await analise.esperarValores("Sono", ["4", "4", "100%"]);
-    await analise.esperarValores("Total", ["30", "14", "66%"]);
+    await analise.esperarValores("Total", ["30", "12", "85%"]);
   };
 }
 
@@ -309,7 +323,7 @@ async function passo1({ page, casca, produtividade, categorias }: Jornada): Prom
 }
 
 /** Passo 2: pela grade, três tarefas com términos diferentes, uma atravessando a meia-noite. */
-async function passo2({ grade, criacao, naColuna, esperarProdutividade }: Jornada): Promise<void> {
+async function passo2({ grade, criacao, naColuna, esperarSemNumero }: Jornada): Promise<void> {
   // Segunda, 14:10: o clique cria de 14:00 a 15:00; o término vai a 16:30.
   await grade.clicarNoHorario(SEG_05, minutos(14, 10));
   await expect(criacao.inicio).toHaveValue("14:00");
@@ -324,8 +338,8 @@ async function passo2({ grade, criacao, naColuna, esperarProdutividade }: Jornad
   await expect(estudar).toHaveAccessibleName(`${ESTUDAR}, 14:00`);
   expect(await grade.linhasDoTexto(estudar)).toEqual([ESTUDAR, "14:00 – 16:30"]);
   expect(await grade.minutosDaAltura(estudar, SEG_05)).toBeCloseTo(150, 0);
-  // Pendente de hoje: conta. 0 de 6.
-  await esperarProdutividade("0%", "0 de 6 pontos");
+  // De hoje, mas só termina às 16:30: ainda não conta (são 08:00).
+  await esperarSemNumero();
 
   // Segunda, 23:10, até 07:00 do dia seguinte.
   await grade.rolarAte("20:00");
@@ -346,8 +360,9 @@ async function passo2({ grade, criacao, naColuna, esperarProdutividade }: Jornad
     minutos(7),
     0,
   );
-  // Conta inteira na segunda, o dia do início: 0 de 6 + 4 = 10.
-  await esperarProdutividade("0%", "0 de 10 pontos");
+  // Conta inteira na segunda, o dia do início, quando terminar (07:00 de
+  // terça).
+  await esperarSemNumero();
 
   // Terça, 19:10, até 20:30, na subcategoria criada no passo 1.
   await grade.rolarAte("17:00");
@@ -361,7 +376,7 @@ async function passo2({ grade, criacao, naColuna, esperarProdutividade }: Jornad
   await expect(criacao.dialogo).toHaveCount(0);
   await expect(naColuna(TER_06, INGLES)).toHaveAccessibleName(`${INGLES}, 19:00`);
   // Futura e pendente: não conta.
-  await esperarProdutividade("0%", "0 de 10 pontos");
+  await esperarSemNumero();
 }
 
 /** Passo 3: uma série diária com categoria, pela grade e "Mais opções". */
@@ -390,8 +405,8 @@ async function passo3({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
     await expect(naColuna(dia, ALONGAMENTO)).toHaveAccessibleName(`${ALONGAMENTO}, 06:00`);
   }
   await expect(naColuna(DOM_04, ALONGAMENTO)).toHaveCount(0);
-  // Só a de segunda conta: 0 de 10 + 2 = 12.
-  await esperarProdutividade("0%", "0 de 12 pontos");
+  // Só a de segunda (06:00 – 06:30) já terminou e conta: 0 de 2.
+  await esperarProdutividade("0%", "0 de 2 pontos");
   await esperarNosDetalhes(naColuna(SEX_09, ALONGAMENTO), [
     "sexta-feira, 9 de outubro · 06:00 – 06:30",
     "Diariamente",
@@ -419,7 +434,7 @@ async function passo4({ casca, grade, criacao, produtividade, analise, esperarPr
     `${DORMIR}, 23:00`,
   ]);
   // O almoço é futuro e pendente: com hoje = segunda, contam as mesmas de antes.
-  await esperarProdutividade("0%", "0 de 12 pontos");
+  await esperarProdutividade("0%", "0 de 2 pontos");
   await expect(grade.tarefa(grade.diaInteiro(SAB_10), ALMOCO)).toHaveAccessibleName(ALMOCO);
 
   // Outubro, no Mês da Análise, com hoje = segunda: as mesmas que contam na semana.
@@ -429,7 +444,7 @@ async function passo4({ casca, grade, criacao, produtividade, analise, esperarPr
   await casca.esperarCaminho("/analise/mes/2026/10/5");
   await expect(produtividade.indicador).toHaveText("0%");
   await expect(analise.celula("Total", "Cumprimento")).toHaveText("0%");
-  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "0 de 12 pontos");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "0 de 2 pontos");
   await casca.gaveta.link("Agenda").click();
   await casca.esperarCaminho("/semana/2026/10/5");
 }
@@ -441,28 +456,28 @@ async function passo5({ detalhes, naColuna, doDia, planejado, esperarProdutivida
   await expect(naColuna(SEG_05, ALONGAMENTO)).toHaveAccessibleName(
     `${ALONGAMENTO}, 06:00, concluída`,
   );
-  // 2 ÷ 12 = 16,67% → 16% (arredondado para baixo).
-  await esperarProdutividade("16%", "2 de 12 pontos");
+  // Já terminado (06:30): 2 de 2.
+  await esperarProdutividade("100%", "2 de 2 pontos");
 
   await naColuna(SEG_05, ESTUDAR).click();
   await detalhes.concluir.click();
   await expect(naColuna(SEG_05, ESTUDAR)).toHaveAccessibleName(`${ESTUDAR}, 14:00, concluída`);
-  // 2 + 6 = 8 de 12: 66,67% → 66%. A segunda é hoje e mostra a carga, que
-  // soma as concluídas: 6 + 4 + 2 pontos, 2 h 30 + 8 h (o Dormir inteiro,
-  // no dia do início) + 30 min.
-  await esperarProdutividade("66%", "8 de 12 pontos");
+  // Concluído antes de terminar (16:30), o estudo ainda não conta: 2 de 2.
+  // A segunda é hoje e mostra a carga, que soma as concluídas: 6 + 4 + 2
+  // pontos, 2 h 30 + 8 h (o Dormir inteiro, no dia do início) + 30 min.
+  await esperarProdutividade("100%", "2 de 2 pontos");
   await expect(planejado(SEG_05)).toHaveAccessibleName("Planejado do dia: 12 pts · 11 h");
   await expect(doDia(SEG_05)).toHaveCount(0);
 
-  // Quinta é futura: concluída adiantada, passa a contar.
+  // Quinta é futura: concluída adiantada, só conta quando terminar.
   await naColuna(QUI_08, ALONGAMENTO).click();
   await detalhes.concluir.click();
   await expect(naColuna(QUI_08, ALONGAMENTO)).toHaveAccessibleName(
     `${ALONGAMENTO}, 06:00, concluída`,
   );
-  // 8 + 2 = 10 de 12 + 2 = 14: 71,43% → 71%. A quinta, futura, mostra a
-  // carga, que soma a concluída: o alongamento, 2 pontos e 30 min.
-  await esperarProdutividade("71%", "10 de 14 pontos");
+  // Continua 2 de 2. A quinta, futura, mostra a carga, que soma a
+  // concluída: o alongamento, 2 pontos e 30 min.
+  await esperarProdutividade("100%", "2 de 2 pontos");
   await expect(planejado(QUI_08)).toHaveAccessibleName("Planejado do dia: 2 pts · 30 min");
 }
 
@@ -472,10 +487,12 @@ async function passo6({ page, casca, detalhes, naColuna, doDia, planejado, esper
   await page.reload();
   await casca.esperar();
   await expect(casca.areaPrincipal.colunaDeHoje).toHaveAccessibleName(TER_06);
-  // A aula (5) e o alongamento de terça (2) passam a contar:
-  // 10 de 14 + 7 = 21, 47,62% → 47%. Segunda: 8 de 12. Terça é hoje e
-  // mostra a carga: 5 + 2 pontos, 1 h 30 + 30 min.
-  await esperarProdutividade("47%", "10 de 21 pontos");
+  // Terminaram o estudo (16:30 de segunda), o Dormir (07:00 de terça,
+  // pendente) e o alongamento de terça (06:30, pendente); a aula (19:00) e
+  // o alongamento de quinta, não: 2 + 6 = 8 de 2 + 6 + 4 + 2 = 14, 57,14% →
+  // 57%. Segunda: 8 de 12. Terça é hoje e mostra a carga: 5 + 2 pontos,
+  // 1 h 30 + 30 min.
+  await esperarProdutividade("57%", "8 de 14 pontos");
   await expect(doDia(SEG_05)).toHaveText("66%");
   await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
   await expect(doDia(TER_06)).toHaveCount(0);
@@ -490,9 +507,9 @@ async function passo6({ page, casca, detalhes, naColuna, doDia, planejado, esper
   await detalhes.concluir.click();
   await expect(manha).toHaveAccessibleName(`${DORMIR}, 23:00, concluída`);
   await expect(naColuna(SEG_05, DORMIR)).toHaveAccessibleName(`${DORMIR}, 23:00, concluída`);
-  // Conta na segunda: 10 + 4 = 14 de 21, 66,67% → 66%; a segunda, 12 de 12.
+  // Conta na segunda: 8 + 4 = 12 de 14, 85,71% → 85%; a segunda, 12 de 12.
   // A carga de terça não muda: a manhã do Dormir não é dela.
-  await esperarProdutividade("66%", "14 de 21 pontos");
+  await esperarProdutividade("85%", "12 de 14 pontos");
   await expect(doDia(SEG_05)).toHaveText("100%");
   await expect(planejado(TER_06)).toHaveAccessibleName("Planejado do dia: 7 pts · 2 h");
 }
@@ -519,7 +536,7 @@ async function passo7({ page, casca, detalhes, edicao, naColuna, esperarProdutiv
   await esperarNosDetalhes(naColuna(QUI_08, ALONGAMENTO), [ATIVIDADE_FISICA]);
   await esperarNosDetalhes(naColuna(TER_06, ALONGAMENTO), [ATIVIDADE_FISICA]);
   // Futura e pendente: a produtividade não muda.
-  await esperarProdutividade("66%", "14 de 21 pontos");
+  await esperarProdutividade("85%", "12 de 14 pontos");
 }
 
 /** Passo 8: a agenda colorida, os detalhes com a categoria e o intervalo, e a pizza da gaveta. */
@@ -537,7 +554,8 @@ async function passo8({ page, casca, grade, naColuna, esperarCor, esperarEsmaeci
   await esperarCor(almoco, "laranja");
 
   // No Dia de terça, a manhã do Dormir vem da véspera, com a cor, e não
-  // conta: a terça tem só a aula (5) e o alongamento (2), pendentes.
+  // conta: a terça tem a aula (5, das 19:00, que ainda não terminou) e o
+  // alongamento (2, pendente, que terminou às 06:30).
   await casca.areaPrincipal.numeroDoDia(TER_06).click();
   await casca.esperarCaminho("/dia/2026/10/6");
   await esperarTarefas(grade.coluna(TER_06), [
@@ -550,7 +568,7 @@ async function passo8({ page, casca, grade, naColuna, esperarCor, esperarEsmaeci
     minutos(7),
     0,
   );
-  await esperarProdutividade("0%", "0 de 7 pontos");
+  await esperarProdutividade("0%", "0 de 2 pontos");
   await casca.cabecalho.escolherVisao("Semana");
   await casca.esperarCaminho("/semana/2026/10/6");
 
@@ -585,31 +603,30 @@ async function passo9({ casca, produtividade, analise, esperarTabelaDaSemana }: 
   await casca.esperarCaminho("/analise/semana/2026/10/6");
   await expect(casca.cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
   await esperarTabelaDaSemana();
-  // O Total é o painel da semana: 14 de 21 pontos, 66%.
-  await expect(produtividade.indicador).toHaveText("66%");
-  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "14 de 21 pontos");
-  // Saúde: Dormir 4, o alongamento de segunda 2 e o de quinta 2 concluídos,
-  // de 4 + 2 + 2 + 2 (o de terça) que contam.
-  await expect(analise.celula("Saúde", "Cumprimento")).toHaveAttribute("title", "8 de 10 pontos");
+  // O Total é o painel da semana: 12 de 14 pontos, 85%.
+  await expect(produtividade.indicador).toHaveText("85%");
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 14 pontos");
+  // Saúde: Dormir 4 e o alongamento de segunda 2 concluídos, de 4 + 2 + 2
+  // (o de terça) que contam; o de quinta, concluído, ainda não terminou.
+  await expect(analise.celula("Saúde", "Cumprimento")).toHaveAttribute("title", "6 de 8 pontos");
   await expect(analise.coluna("Planejado")).toHaveAttribute(
     "title",
     "Todas as tarefas da semana, inclusive as futuras.",
   );
 
   await analise.pizza("Planejado").esperarMarcas("button", PLANEJADO_DA_SEMANA);
-  // Concluído 14: Carreira 6 (42,86 → 43%) e Saúde 8 (57,14 → 57%); FAR, sem
-  // nada concluído, não tem fatia.
+  // Concluído 12: Carreira 6 e Saúde 6, metade cada; FAR, sem nada
+  // concluído, não tem fatia.
   await analise
     .pizza("Concluído")
-    .esperarMarcas("button", ["Carreira: 6 pontos, 43%", "Saúde: 8 pontos, 57%"]);
+    .esperarMarcas("button", ["Carreira: 6 pontos, 50%", "Saúde: 6 pontos, 50%"]);
 
   // O concluído por dia: segunda, Carreira 6 (Estudar) e Saúde 4 + 2
-  // (Dormir e alongamento); quinta, Saúde 2 (o adiantado).
+  // (Dormir e alongamento); o adiantado de quinta ainda não terminou.
   await expect(analise.barras.texto("Concluído por dia · 4–10 out.")).toBeVisible();
   await analise.barras.esperarMarcas("button", [
     "Carreira, seg 5: 6 pontos",
     "Saúde, seg 5: 6 pontos",
-    "Saúde, qui 8: 2 pontos",
   ]);
   await expect(analise.barras.itensDaLegenda()).toHaveText(["Carreira", "Saúde"]);
 }
@@ -627,12 +644,12 @@ async function passo10({ analise }: Jornada): Promise<void> {
       "Atividade física: 10 pontos, 63%",
       "Sono: 4 pontos, 25%",
     ]);
+  // Concluído 6: Atividade física 2 (33,33 → 33%) e Sono 4 (66,67 → 67%).
   await analise
     .pizza("Concluído")
-    .esperarMarcas("img", ["Atividade física: 4 pontos, 50%", "Sono: 4 pontos, 50%"]);
+    .esperarMarcas("img", ["Atividade física: 2 pontos, 33%", "Sono: 4 pontos, 67%"]);
   await analise.barras.esperarMarcas("img", [
     "Atividade física, seg 5: 2 pontos",
-    "Atividade física, qui 8: 2 pontos",
     "Sono, seg 5: 4 pontos",
   ]);
   await expect(analise.linha("Saúde")).toHaveAttribute("aria-current", "true");
@@ -649,20 +666,21 @@ async function passo11({ analise }: Jornada): Promise<void> {
   await analise.mostrar("Horas");
 
   // Em minutos: Estudar 150, Dormir 480, a aula 90, cada alongamento 30; o
-  // almoço é de dia inteiro e fica fora.
-  await analise.esperarValores("Carreira", ["4 h", "2 h 30", "62%"]);
+  // almoço é de dia inteiro e fica fora. Contam só os que já terminaram.
+  await analise.esperarValores("Carreira", ["4 h", "2 h 30", "100%"]);
   await analise.esperarValores("Concursos", ["2 h 30", "2 h 30", "100%"]);
-  await analise.esperarValores("Inglês", ["1 h 30", "0 min", "0%"]);
+  await analise.esperarValores("Inglês", ["1 h 30", "0 min", "—"]);
   await analise.esperarValores("FAR", ["0 min", "0 min", "—"]);
-  await analise.esperarValores("Saúde", ["11 h", "9 h", "94%"]);
+  // 510 de 540 min: 94,44% → 94%.
+  await analise.esperarValores("Saúde", ["11 h", "8 h 30", "94%"]);
   await analise.esperarValores("Saúde (geral)", ["30 min", "0 min", "—"]);
-  await analise.esperarValores("Atividade física", ["2 h 30", "1 h", "66%"]);
+  await analise.esperarValores("Atividade física", ["2 h 30", "30 min", "50%"]);
   await analise.esperarValores("Sono", ["8 h", "8 h", "100%"]);
-  // 690 de 810 min: 85,19% → 85%.
-  await analise.esperarValores("Total", ["15 h", "11 h 30", "85%"]);
+  // 660 de 690 min: 95,65% → 95%.
+  await analise.esperarValores("Total", ["15 h", "11 h", "95%"]);
   await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
     "title",
-    "11 h 30 de 13 h 30",
+    "11 h de 11 h 30",
   );
   await expect(analise.coluna("Planejado")).toHaveAttribute(
     "title",
@@ -670,18 +688,17 @@ async function passo11({ analise }: Jornada): Promise<void> {
   );
 
   // Planejado 900 min: Carreira 240 (26,67 → 27%), Saúde 660 (73,33 → 73%);
-  // FAR tem 0 min e não tem fatia. Concluído 690: Carreira 150 (21,74 →
-  // 22%), Saúde 540 (78,26 → 78%).
+  // FAR tem 0 min e não tem fatia. Concluído 660: Carreira 150 (22,73 →
+  // 23%), Saúde 510 (77,27 → 77%).
   await analise
     .pizza("Planejado")
     .esperarMarcas("button", ["Carreira: 4 h, 27%", "Saúde: 11 h, 73%"]);
   await analise
     .pizza("Concluído")
-    .esperarMarcas("button", ["Carreira: 2 h 30, 22%", "Saúde: 9 h, 78%"]);
+    .esperarMarcas("button", ["Carreira: 2 h 30, 23%", "Saúde: 8 h 30, 77%"]);
   await analise.barras.esperarMarcas("button", [
     "Carreira, seg 5: 2 h 30",
     "Saúde, seg 5: 8 h 30",
-    "Saúde, qui 8: 30 min",
   ]);
 
   await analise.mostrar("Pontos");
@@ -691,18 +708,18 @@ async function passo11({ analise }: Jornada): Promise<void> {
 async function passo12({ casca, analise }: Jornada): Promise<void> {
   // Outubro: o alongamento vai de 05 a 31/10, 27 vezes (26 em Atividade
   // física e a de quarta na geral): Saúde 4 + 27 × 2 = 58; total 11 + 3 +
-  // 58 = 72. O que conta é o da semana, porque o resto é futuro pendente.
+  // 58 = 72. O que conta é o da semana, porque o resto ainda não terminou.
   await analise.escolherPeriodo("Mês");
   await casca.esperarCaminho("/analise/mes/2026/10/6");
   await expect(casca.cabecalho.titulo).toHaveText("outubro de 2026");
-  await analise.esperarValores("Carreira", ["11", "6", "54%"]);
+  await analise.esperarValores("Carreira", ["11", "6", "100%"]);
   await analise.esperarValores("FAR", ["3", "0", "—"]);
-  await analise.esperarValores("Saúde", ["58", "8", "80%"]);
-  await analise.esperarValores("Total", ["72", "14", "66%"]);
-  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "14 de 21 pontos");
+  await analise.esperarValores("Saúde", ["58", "6", "75%"]);
+  await analise.esperarValores("Total", ["72", "12", "85%"]);
+  await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 14 pontos");
   await analise.barras.esperarMarcas("button", [
     "Carreira, 4–10 out.: 6 pontos",
-    "Saúde, 4–10 out.: 8 pontos",
+    "Saúde, 4–10 out.: 6 pontos",
   ]);
 
   // 2026: o alongamento vai até 31/12, 27 + 30 + 31 = 88 vezes: Saúde
@@ -710,13 +727,13 @@ async function passo12({ casca, analise }: Jornada): Promise<void> {
   await analise.escolherPeriodo("Ano");
   await casca.esperarCaminho("/analise/ano/2026/10/6");
   await expect(casca.cabecalho.titulo).toHaveText("2026");
-  await analise.esperarValores("Carreira", ["11", "6", "54%"]);
+  await analise.esperarValores("Carreira", ["11", "6", "100%"]);
   await analise.esperarValores("FAR", ["3", "0", "—"]);
-  await analise.esperarValores("Saúde", ["180", "8", "80%"]);
-  await analise.esperarValores("Total", ["194", "14", "66%"]);
+  await analise.esperarValores("Saúde", ["180", "6", "75%"]);
+  await analise.esperarValores("Total", ["194", "12", "85%"]);
   await analise.barras.esperarMarcas("button", [
     "Carreira, out.: 6 pontos",
-    "Saúde, out.: 8 pontos",
+    "Saúde, out.: 6 pontos",
   ]);
 }
 
@@ -771,7 +788,7 @@ async function passo14({ page, casca, grade, categorias, analise, esperarCor, es
   await casca.esperarCaminho("/analise/semana/2026/10/6");
   await esperarTabelaDaSemana();
   await analise.mostrar("Horas");
-  await analise.esperarValores("Total", ["15 h", "11 h 30", "85%"]);
+  await analise.esperarValores("Total", ["15 h", "11 h", "95%"]);
 }
 
 test.beforeEach(async () => {

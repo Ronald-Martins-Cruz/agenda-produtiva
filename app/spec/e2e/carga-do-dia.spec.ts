@@ -325,7 +325,8 @@ test.describe("onde a carga não vai", () => {
     const analise = new PaginaAnalise(page);
 
     await expect(analise.tabela).toBeVisible();
-    await expect(new Produtividade(page).indicador).toHaveText("78%");
+    // A semana às 10:00: só a A e a B terminaram, 5 de 8 (design §4.1).
+    await expect(new Produtividade(page).indicador).toHaveText("62%");
     expect(carga).toEqual([]);
     expect(dias).toEqual([]);
   });

@@ -4,6 +4,7 @@ import {
   fatiar,
   fatiarConcluido,
 } from "../../../src/modulos/analise/Fatias.js";
+import { type Agora } from "../../../src/modulos/produtividade/Produtividade.js";
 import {
   ALIMENTACAO,
   APARENCIA,
@@ -21,6 +22,9 @@ const dias = (de: string, quantos: number) =>
     const dia = `${de.slice(0, 8)}${String(Number(de.slice(8)) + i).padStart(2, "0")}`;
     return p(dia, dia);
   });
+
+/** Depois de outubro: tudo o que e dele ja terminou. */
+const emNovembro: Agora = { hoje: d("2026-11-01"), hora: "00:15" };
 
 /** Concluidas e pendentes de outubro de 2026, em Saude e em FAR. */
 const outubro = [
@@ -112,7 +116,7 @@ describe("Fatias", () => {
 
   describe("fatiarConcluido", () => {
     it("da o concluido de cada categoria em cada fatia, em pontos e minutos", () => {
-      const fatias = fatiarConcluido(outubro, arvore(), d("2026-10-04"), d("2026-10-10"), null);
+      const fatias = fatiarConcluido(outubro, arvore(), d("2026-10-04"), d("2026-10-10"), emNovembro, null);
 
       expect(fatias).toBeInstanceOf(FatiasDaAnalise);
       expect(fatias.tipo).toBe("dia");
@@ -127,8 +131,34 @@ describe("Fatias", () => {
       ]);
     });
 
+    it("so entra a concluida que ja terminou: as 10:00 de terca, nada de quarta em diante", () => {
+      const terca10h: Agora = { hoje: d("2026-10-06"), hora: "10:00" };
+      const fatias = fatiarConcluido(outubro, arvore(), d("2026-10-04"), d("2026-10-10"), terca10h, null);
+
+      expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
+        ["2026-10-04", [{ id: FAR, pontos: 3, minutos: 0 }, { id: SAUDE, pontos: 5, minutos: 60 }]],
+        ["2026-10-05", []],
+        ["2026-10-06", []],
+        ["2026-10-07", []],
+        ["2026-10-08", []],
+        ["2026-10-09", []],
+        ["2026-10-10", []],
+      ]);
+    });
+
+    it("a concluida de 30/10 que termina a 00:15 de 31/10 so entra quando termina", () => {
+      const ultima = [o("2026-10-30", APARENCIA, 6, true, "23:30-00:15")];
+      const antes: Agora = { hoje: d("2026-10-31"), hora: "00:14" };
+      const depois: Agora = { hoje: d("2026-10-31"), hora: "00:15" };
+
+      expect(fatiarConcluido(ultima, arvore(), d("2026-10-30"), d("2026-10-30"), antes, null).fatias[0]?.concluido).toEqual([]);
+      expect(fatiarConcluido(ultima, arvore(), d("2026-10-30"), d("2026-10-30"), depois, null).fatias[0]?.concluido).toEqual([
+        { id: FAR, pontos: 6, minutos: 45 },
+      ]);
+    });
+
     it("com uma categoria pedida, fatia por subcategoria dela, com a geral", () => {
-      const fatias = fatiarConcluido(outubro, arvore(), d("2026-10-01"), d("2026-10-31"), arvore()[0] ?? null);
+      const fatias = fatiarConcluido(outubro, arvore(), d("2026-10-01"), d("2026-10-31"), emNovembro, arvore()[0] ?? null);
 
       expect(fatias.tipo).toBe("semana");
       expect(fatias.fatias.map((f) => f.concluido)).toEqual([
@@ -152,7 +182,7 @@ describe("Fatias", () => {
         o("2026-10-06", FAR, 1, true),
       ];
 
-      const fatias = fatiarConcluido(comDuracao, arvore(), d("2026-10-06"), d("2026-10-07"), null);
+      const fatias = fatiarConcluido(comDuracao, arvore(), d("2026-10-06"), d("2026-10-07"), emNovembro, null);
 
       expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
         ["2026-10-06", [{ id: FAR, pontos: 1, minutos: 0 }, { id: SAUDE, pontos: 3, minutos: 120 }]],
@@ -168,7 +198,7 @@ describe("Fatias", () => {
         o("2026-10-07", FAR, 1, true, 1439, 1),
       ];
 
-      const fatias = fatiarConcluido(comTempo, arvore(), d("2026-10-06"), d("2026-10-07"), null);
+      const fatias = fatiarConcluido(comTempo, arvore(), d("2026-10-06"), d("2026-10-07"), emNovembro, null);
 
       expect(fatias.fatias.map((f) => [f.de, f.concluido])).toEqual([
         ["2026-10-06", [{ id: SAUDE, pontos: 6.166, minutos: 140 }]],
@@ -180,7 +210,7 @@ describe("Fatias", () => {
     it("usa a arvore atual e deixa de fora o que nao e do periodo", () => {
       const movida = arvore({ paiDe: { [APARENCIA]: SAUDE } });
 
-      const fatias = fatiarConcluido(outubro, movida, d("2026-10-05"), d("2026-10-31"), null);
+      const fatias = fatiarConcluido(outubro, movida, d("2026-10-05"), d("2026-10-31"), emNovembro, null);
 
       expect(fatias.fatias.map((f) => f.concluido)).toEqual([
         [{ id: SAUDE, pontos: 5, minutos: 180 }],

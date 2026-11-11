@@ -14,16 +14,23 @@ import {
  * Cenarios aleatorios do teste de referencia: um usuario com avulsas e series,
  * e linhas de `ocorrencia` sorteadas (conclusoes, "Nao fiz" da fase 33,
  * exclusoes, edicoes no lugar, movidas para dentro e para fora do periodo, e
- * linhas orfas). Tudo e deterministico a partir do sorteio.
+ * linhas orfas), e o agora do navegador (o dia e a hora). Tudo e
+ * deterministico a partir do sorteio.
  */
 
-export type Cenario = CenarioGravado & {
+/** O que `gerarCenario` sorteia: tudo menos a hora do agora (`sortearHora`). */
+type CenarioSemHora = CenarioGravado & {
   usuarioId: number;
   de: string;
   ate: string;
   hoje: string;
   /** A ultima data original que uma movida pode trazer para o periodo. */
   limite: string;
+};
+
+export type Cenario = CenarioSemHora & {
+  /** A hora do agora, `HH:mm`: com o `hoje`, diz o que ja terminou. */
+  hora: string;
 };
 
 /** O quanto uma movida anda, no maximo, para cada lado. */
@@ -149,7 +156,11 @@ function sortearExcecoes(
 }
 
 /** `primeiroId` e o id da primeira tarefa; o cenario usa no maximo 20 ids. */
-export function gerarCenario(sorteio: () => number, usuarioId: number, primeiroId: number): Cenario {
+export function gerarCenario(
+  sorteio: () => number,
+  usuarioId: number,
+  primeiroId: number,
+): CenarioSemHora {
   const s = criarSorteio(sorteio);
   const { inteiro, chance } = s;
 
@@ -230,6 +241,74 @@ const REALIZADO_MAXIMO = 1439;
 const MINUTOS_NO_DIA = 1440;
 /** O termino padrao da massa gerada: a hora mais 30 min (`gravarTarefas`). */
 const DURACAO_GERADA = 30;
+/**
+ * Os horarios dos cenarios da produtividade (07:00, 09:30 e os terminos, 30
+ * min depois) caem de 30 em 30 min.
+ */
+export const PASSO_DOS_HORARIOS_MINUTOS = 30;
+
+const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+const hhmm = (minutos: number) =>
+  `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}`;
+
+type Termino = { termino: string; atravessa: boolean };
+
+/**
+ * O termino de um horario: o da com hora (sem `horaFim`, a hora mais 30 min,
+ * como na gravacao), que passa da meia-noite quando vem antes da hora; a sem
+ * hora termina a 00:00 do dia seguinte.
+ */
+function terminoDe({ hora, horaFim }: Pick<TarefaGerada, "hora" | "horaFim">): Termino {
+  if (hora === null) return { termino: "00:00", atravessa: true };
+  const termino = horaFim ?? hhmm((emMinutos(hora) + DURACAO_GERADA) % MINUTOS_NO_DIA);
+  return { termino, atravessa: termino < hora };
+}
+
+/**
+ * Os terminos que caem em `hoje`: o da ocorrencia de hoje que nao passa da
+ * meia-noite e o da de ontem que passa (a sem hora de ontem termina a 00:00
+ * de hoje). Pelas datas das avulsas e das editadas e pela expansao das
+ * series, sem as excecoes: e so para o agora cair muitas vezes exatamente
+ * num termino, e nao decide o que conta.
+ */
+function terminosDeHoje({ tarefas, excecoes }: CenarioGravado, hoje: string): string[] {
+  const iHoje = indiceDe(hoje);
+  const naData = (data: string, termino: Termino): string[] => {
+    const caiHoje = termino.atravessa ? indiceDe(data) === iHoje - 1 : data === hoje;
+    return caiHoje ? [termino.termino] : [];
+  };
+  const dasTarefas = tarefas.flatMap((tarefa) => {
+    const termino = terminoDe(tarefa);
+    if (tarefa.repeticao === null) return naData(tarefa.data, termino);
+    const inicio = indiceDe(tarefa.data);
+    if (inicio > iHoje) return [];
+    return expandirIngenuo(tarefa.repeticao, inicio, Math.max(inicio, iHoje - 1), iHoje).flatMap(
+      (data) => naData(data, termino),
+    );
+  });
+  const dasEditadas = excecoes.flatMap(({ edicao }) =>
+    edicao === null ? [] : naData(edicao.data, terminoDe(edicao)),
+  );
+  return [...dasTarefas, ...dasEditadas];
+}
+
+/**
+ * A hora do agora, de outro sorteio, para os cenarios de antes nao mudarem:
+ * tres em quatro vezes um termino que cai em `hoje`, se houver (o agora cai
+ * exatamente nele), e nas outras qualquer uma, no passo dos horarios.
+ */
+export function sortearHora(
+  sorteio: () => number,
+  cenario: CenarioGravado & { hoje: string },
+  passoMinutos: number,
+): string {
+  const { inteiro, chance } = criarSorteio(sorteio);
+  const terminos = terminosDeHoje(cenario, cenario.hoje);
+  const noTermino = chance(0.75);
+  const termino = terminos[inteiro(0, Math.max(0, terminos.length - 1))];
+  const qualquer = hhmm(inteiro(0, MINUTOS_NO_DIA / passoMinutos - 1) * passoMinutos);
+  return noTermino && termino !== undefined ? termino : qualquer;
+}
 
 type HorarioGerado = Pick<TarefaGerada, "hora" | "horaFim" | "duracaoMinutos">;
 
@@ -240,7 +319,6 @@ type HorarioGerado = Pick<TarefaGerada, "hora" | "horaFim" | "duracaoMinutos">;
  */
 function planejadoGerado({ hora, horaFim, duracaoMinutos }: HorarioGerado): number | null {
   if (hora === null) return duracaoMinutos ?? null;
-  const emMinutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
   const fim = horaFim ? emMinutos(horaFim) : emMinutos(hora) + DURACAO_GERADA;
   return (fim - emMinutos(hora) + MINUTOS_NO_DIA) % MINUTOS_NO_DIA;
 }

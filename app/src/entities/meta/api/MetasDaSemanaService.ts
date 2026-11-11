@@ -6,15 +6,17 @@ import { MetaDaSemana } from "../model/MetaDaSemana";
 export class MetasDaSemanaService {
   /**
    * `GET /metas/semana`: as metas da semana de domingo a sábado que contém
-   * `data`, com o progresso nela, julgadas com o `hoje` do navegador.
-   * Primeiro as semanais que valiam na semana, depois as fixas que a cruzam.
+   * `data`, com o progresso nela, julgadas com o `hoje` do navegador e
+   * contadas com o que já terminou na `hora` ("HH:mm") dele. Primeiro as
+   * semanais que valiam na semana, depois as fixas que a cruzam.
    */
   async daSemana(
     data: DataCivil,
     hoje: DataCivil,
+    hora: string,
     signal?: AbortSignal,
   ): Promise<MetaDaSemana[]> {
-    const consulta = new URLSearchParams({ data, hoje }).toString();
+    const consulta = new URLSearchParams({ data, hoje, hora }).toString();
     const res = await requisicaoService.fetch(`/metas/semana?${consulta}`, {
       signal: signal ?? null,
     });

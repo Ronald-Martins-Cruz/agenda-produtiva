@@ -1,8 +1,8 @@
 # Peso decimal e sem limite superior
 
 > **Feita (ajuste pós-v3.2, 14/12/2026)**, fora do plano de fases, conforme
-> descrito em [design.md](../design.md#2-a-tarefa) (§2 e §9) e no contrato
-> [openapi.yaml](../../api/docs/openapi.yaml).
+> descrito em [design.md](../../design.md#2-a-tarefa) (§2 e §9) e no contrato
+> [openapi.yaml](../../../api/docs/openapi.yaml).
 
 Antes, o peso da tarefa (e do item do backlog) era um inteiro de 1 a 10
 (`smallint`), escolhido num seletor fechado. Isso impedia tanto pesos menores

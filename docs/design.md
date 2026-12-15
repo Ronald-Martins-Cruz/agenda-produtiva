@@ -2176,11 +2176,11 @@ v3.2 estão em [plano/v3.2/decisoes.md](plano/v3.2/decisoes.md).
 
 Registrados em [mudancas-sem-plano/](mudancas-sem-plano/README.md) (`15` a `17`):
 
-- **Peso decimal e sem limite superior** ([15](mudancas-sem-plano/15-peso-decimal-sem-limite.md)):
+- **Peso decimal e sem limite superior** ([15](mudancas-sem-plano/concluidas/15-peso-decimal-sem-limite.md)):
   `peso` aceita qualquer número positivo com até 3 casas decimais (`PESO_CASAS_DECIMAIS = 3`), sem teto, na tarefa, na ocorrência e no backlog (migração `015`).
-- **Descrição em Markdown** ([16](mudancas-sem-plano/16-descricao-em-markdown.md)):
+- **Descrição em Markdown** ([16](mudancas-sem-plano/concluidas/16-descricao-em-markdown.md)):
   a descrição passa a ser editada com pré-visualização (**Escrever / Visualizar**) e renderizada em Markdown seguro (GFM + quebras simples) nos detalhes da tarefa.
-- **Periodicidade no modal de criação** ([17](mudancas-sem-plano/17-periodicidade-no-modal-de-criacao.md)):
+- **Periodicidade no modal de criação** ([17](mudancas-sem-plano/concluidas/17-periodicidade-no-modal-de-criacao.md)):
   o seletor de repetição (atalhos e **Personalizar…**) entra direto no popover/folha de criação, sem precisar abrir **Mais opções** (que continua preservando a escolha).
 
 ## 12. Para depois

@@ -1,7 +1,7 @@
 # Descrição da tarefa em Markdown
 
 > **Feita (ajuste pós-v3.2, 14/12/2026)**, fora do plano de fases, conforme
-> descrito em [design.md](../design.md#2-a-tarefa) (§2, §5.5 e §5.6).
+> descrito em [design.md](../../design.md#2-a-tarefa) (§2, §5.5 e §5.6).
 
 Antes, a descrição da tarefa era exibida como texto puro (`whitespace-pre-wrap`),
 sem formatação de títulos, listas, checklists, links ou código.

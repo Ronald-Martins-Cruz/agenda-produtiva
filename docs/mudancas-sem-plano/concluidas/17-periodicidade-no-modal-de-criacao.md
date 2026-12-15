@@ -1,7 +1,7 @@
 # Periodicidade direta no modal de criação
 
 > **Feita (ajuste pós-v3.2, 14/12/2026)**, fora do plano de fases, conforme
-> descrito em [design.md](../design.md#55-criar) (§5.5).
+> descrito em [design.md](../../design.md#55-criar) (§5.5).
 
 Antes, o popover rápido de criação não tinha seletor de repetição: para criar
 uma tarefa recorrente era obrigatório abrir **Mais opções** (`/tarefas/nova`).

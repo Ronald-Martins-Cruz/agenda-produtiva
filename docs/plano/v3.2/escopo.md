@@ -2,8 +2,8 @@
 
 > **Decidida, ainda não construída** (02/11/2026). Junta duas ideias da lista
 > de [mudanças sem plano](../../mudancas-sem-plano/README.md), a
-> [10](../../mudancas-sem-plano/10-metas-por-categoria.md) e a
-> [11](../../mudancas-sem-plano/11-tempo-real-por-tarefa.md), com outro
+> [10](../../mudancas-sem-plano/concluidas/10-metas-por-categoria.md) e a
+> [11](../../mudancas-sem-plano/concluidas/11-tempo-real-por-tarefa.md), com outro
 > desenho: o tempo realizado se digita, sem cronômetro, e muda o concluído; as
 > metas têm uma tela própria, em vez de morar em Categorias e na Análise. As
 > decisões saíram da conversa de 30/10 a 02/11/2026 (§9). As marcadas como

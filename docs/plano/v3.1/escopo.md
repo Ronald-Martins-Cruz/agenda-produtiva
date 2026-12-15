@@ -2,7 +2,7 @@
 
 > **Decidida, ainda não construída** (29/10/2026). Vem da lista de
 > [mudanças sem plano](../../mudancas-sem-plano/README.md) (a
-> [04](../../mudancas-sem-plano/04-backlog-por-categoria.md)), mas com outro
+> [04](../../mudancas-sem-plano/concluidas/04-backlog-por-categoria.md)), mas com outro
 > modelo: lá, o backlog era a tarefa sem data, e agendar a tirava dele; aqui,
 > o item do backlog e a tarefa da agenda são coisas separadas, e o item só
 > sai quando é concluído. As decisões saíram da conversa de 29/10/2026

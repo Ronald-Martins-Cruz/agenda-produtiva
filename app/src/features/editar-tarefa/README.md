@@ -108,12 +108,11 @@ apaga o tempo). O vazio não vale (`feitoEmValido`), e mudá-lo conta como mudan
 - `model/`: o formulário (`FormularioEdicao`, `formularioDaTarefa`,
   `formularioNovo`, `comData`, `dadosDoFormulario`, `formularioMudou`, o
   "Feito em" com `comFeitoEm`, `feitoEmValido` e `tempoAoSalvar`,
-  `repeticaoMudou`, `repeticaoAoSalvar`), os atalhos (`atalhosDaData`, `atalhoDa`,
-  `regraDoAtalhoNaData`), a regra da série andada (`regraAndada`), a escolha (`EscolhaRepeticao`, `escolhaInicial`,
-  `escolhaDe`, `escolhaAoConcluir`, `repeticaoDaEscolha`,
-  `mesmaEscolhaNaData`), o Personalizar
-  (`Personalizada`, `personalizadaInicial`, `repeticaoDaPersonalizada`,
-  `mesmosCampos`, `opcoesMensais`), as mudanças e os escopos (`mudancasEntre`,
-  `semARepeticao`, `escoposPara`) e a saída (`destinoAoSalvar`, `destinoAoFechar`). Puro.
-- `ui/`: as duas páginas, o formulário, o seletor de repetição, os diálogos
-  (Personalizar e Descartar) e os hooks de carga, de salvar e de saída.
+  `repeticaoMudou`, `repeticaoAoSalvar`), as mudanças e os escopos
+  (`mudancasEntre`, `semARepeticao`, `escoposPara`) e a saída
+  (`destinoAoSalvar`, `destinoAoFechar`). Os atalhos, a escolha e o
+  Personalizar vivem em `@/entities/tarefa` (compartilhados com `criar-tarefa`). Puro.
+- `ui/`: as duas páginas, o formulário (usando `SeletorRepeticao` e
+  `DialogoPersonalizar` de `@/entities/tarefa`, e `CampoPeso` e
+  `CampoDescricao` de `@/shared/ui`), o diálogo de descartar e os hooks de
+  carga, de salvar e de saída.

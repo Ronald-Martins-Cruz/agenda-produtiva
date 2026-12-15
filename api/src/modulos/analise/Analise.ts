@@ -299,7 +299,7 @@ class SomaDeUmaGrandeza {
   }
 }
 
-/** Todo peso e pelo menos 1: planejado zero e nenhuma ocorrencia no periodo. */
+/** Todo peso e positivo (minimo 0,001): planejado zero e nenhuma ocorrencia no periodo. */
 function temOcorrencia(acumulado: Acumulado): boolean {
   return acumulado.pontos.planejado > 0;
 }

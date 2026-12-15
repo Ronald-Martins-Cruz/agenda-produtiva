@@ -3,7 +3,9 @@ import { TextAlignStart, Weight } from "lucide-react";
 import { AmostraCor, useCategoriaDaTarefa } from "@/entities/categoria";
 import { MarcaNaoFiz, type Ocorrencia } from "@/entities/ocorrencia";
 import type { DataCivil } from "@/shared/lib/data-civil";
+import { formatarPontos } from "@/shared/lib/pontos";
 import { cn } from "@/shared/lib/tailwind";
+import { TextoMarkdown } from "@/shared/ui/TextoMarkdown";
 
 import { AcoesDaSituacao } from "./_AcoesDaSituacao";
 import { LinhaFeitoEm } from "./_LinhaFeitoEm";
@@ -75,7 +77,7 @@ export function ConteudoDetalhes({
       <OrigemNoBacklog ocorrencia={ocorrencia} />
       <div className="flex items-center gap-4">
         <Weight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-        <p className="text-sm">Peso {ocorrencia.peso}</p>
+        <p className="text-sm">Peso {formatarPontos(ocorrencia.peso)}</p>
       </div>
       {ocorrencia.descricao === "" ? null : (
         <div className="flex items-start gap-4">
@@ -83,9 +85,7 @@ export function ConteudoDetalhes({
             aria-hidden
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           />
-          <p className="min-w-0 text-sm break-words whitespace-pre-wrap">
-            {ocorrencia.descricao}
-          </p>
+          <TextoMarkdown texto={ocorrencia.descricao} className="flex-1" />
         </div>
       )}
       {erro === null ? null : (

@@ -117,5 +117,18 @@ describe("Carga", () => {
     it("sem ocorrencias, nao traz nenhum dia", () => {
       expect(cargaDosDias([])).toEqual([]);
     });
+
+    it("soma pesos decimais e altos sem drift de ponto flutuante", () => {
+      const decimais = [
+        o("2026-10-06", SAUDE, 0.1, false),
+        o("2026-10-06", TRABALHO, 0.2, true),
+        o("2026-10-07", CONCURSOS, 1000.25, false),
+      ];
+
+      expect(cargaDosDias(decimais)).toEqual([
+        { data: "2026-10-06", pontos: 0.3, minutos: 0, diaInteiro: 2 },
+        { data: "2026-10-07", pontos: 1000.25, minutos: 0, diaInteiro: 1 },
+      ]);
+    });
   });
 });

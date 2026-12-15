@@ -302,7 +302,7 @@ class Jornada {
       await criacao.termino.fill(tarefa.termino);
     }
     await criacao.titulo.fill(tarefa.titulo);
-    await criacao.peso.selectOption(tarefa.peso);
+    await criacao.peso.fill(tarefa.peso);
     await this.escolherCategoria(criacao.categoria, tarefa.trecho, tarefa.categoria);
     await criacao.salvar.tap();
     await expect(criacao.dialogo).toHaveCount(0);
@@ -410,7 +410,7 @@ async function passo4(jornada: Jornada): Promise<void> {
   await expect(criacao.inicio).toHaveValue("06:00");
   await criacao.termino.fill("06:30");
   await criacao.titulo.fill(ALONGAMENTO);
-  await criacao.peso.selectOption("2");
+  await criacao.peso.fill("2");
   await jornada.escolherCategoria(criacao.categoria, "ativ", ATIVIDADE_FISICA);
   await criacao.maisOpcoes.tap();
 

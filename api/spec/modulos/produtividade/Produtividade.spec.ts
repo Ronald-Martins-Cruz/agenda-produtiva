@@ -361,6 +361,21 @@ describe("Produtividade", () => {
 
       expect(umDia([pendente])).toEqual({ pontosConcluidos: 0, pontosTotais: 4, percentual: 0 });
     });
+
+    it("calcula pesos decimais e altos sem erro de ponto flutuante", () => {
+      const tarefas = [
+        feita("2026-10-01", 0.29, "09:00-10:00", 60),
+        o("2026-10-02", 0.1, true),
+        o("2026-10-03", 0.2, true),
+        o("2026-10-04", 1000.5, true),
+      ];
+
+      expect(calcular(tarefas, d("2026-10-01"), d("2026-10-05"), terca10h)).toEqual({
+        pontosConcluidos: 1001.09,
+        pontosTotais: 1001.09,
+        percentual: 100,
+      });
+    });
   });
 
   describe("porDia", () => {

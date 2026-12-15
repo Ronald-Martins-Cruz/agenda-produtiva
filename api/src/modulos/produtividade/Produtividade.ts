@@ -74,6 +74,11 @@ export function tempoDe(
   return { planejado: duracaoDoHorario(horario), realizado };
 }
 
+/** Converte um peso (ate tres casas) para milesimos inteiros, sem drift de float. */
+export function pesoEmMilesimos(peso: number): number {
+  return Math.round(MILESIMOS_POR_PONTO * peso);
+}
+
 /**
  * Os pontos de uma ocorrencia, em milesimos (fase 55): o inteiro e o peso; o
  * feito e proporcional ao tempo realizado, com teto no peso, para baixo
@@ -81,7 +86,7 @@ export function tempoDe(
  * duracao, o peso inteiro.
  */
 export function pontosEmMilesimos(peso: number, { planejado, realizado }: Tempo): Valor {
-  const inteiro = MILESIMOS_POR_PONTO * peso;
+  const inteiro = pesoEmMilesimos(peso);
   if (planejado === null || realizado === null) {
     return { inteiro, feito: inteiro };
   }

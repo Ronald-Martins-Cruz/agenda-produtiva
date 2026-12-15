@@ -154,7 +154,7 @@ class Jornada {
     await grade.clicarNoHorario(tarefa.dia, tarefa.hora * 60 + 10);
     await expect(criacao.inicio).toHaveValue(inicio);
     await criacao.titulo.fill(tarefa.titulo);
-    await criacao.peso.selectOption(tarefa.peso);
+    await criacao.peso.fill(tarefa.peso);
     await criacao.categoria.escolher(tarefa.categoria);
     await criacao.salvar.click();
     await expect(criacao.dialogo).toHaveCount(0);
@@ -236,7 +236,7 @@ async function passo2Planejar(j: Jornada): Promise<void> {
   await criacao.duracao.conferir("", "");
   await criacao.duracao.preencher("2", "");
   await criacao.titulo.fill("Fisioterapia");
-  await criacao.peso.selectOption("6");
+  await criacao.peso.fill("6");
   await criacao.categoria.escolher(TRATAMENTO);
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);

@@ -2,7 +2,7 @@ import {
   Repeticao,
   type MensalRepeticao,
   type TerminoRepeticao,
-} from "@/entities/tarefa";
+} from "./Repeticao";
 import {
   DATA_MAXIMA,
   diasEntre,

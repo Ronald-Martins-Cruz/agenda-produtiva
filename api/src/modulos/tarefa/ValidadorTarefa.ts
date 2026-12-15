@@ -3,8 +3,7 @@ import {
   DESCRICAO_MAXIMA,
   DURACAO_MAXIMA_MINUTOS,
   PERIODO_MAXIMO_DIAS,
-  PESO_MAXIMO,
-  PESO_MINIMO,
+  PESO_CASAS_DECIMAIS,
   PESO_PADRAO,
   TITULO_MAXIMO,
 } from "../../config/constantes.js";
@@ -72,15 +71,25 @@ const duracaoMinutos = z
   })
   .nullable();
 
-const peso = z
+function temAteCasasDecimais(valor: number, casas: number): boolean {
+  const texto = valor.toString();
+  if (texto.includes("e") || texto.includes("E")) {
+    const [mantissa = "", expTexto = "0"] = texto.split(/[eE]/);
+    const parteDecimal = mantissa.split(".")[1] ?? "";
+    return parteDecimal.length - Number(expTexto) <= casas;
+  }
+  const parteDecimal = texto.split(".")[1];
+  return parteDecimal === undefined || parteDecimal.length <= casas;
+}
+
+export const esquemaPeso = z
   .number({ error: "peso deve ser um numero" })
-  .int({ error: "peso deve ser um numero inteiro" })
-  .min(PESO_MINIMO, {
-    error: `peso deve ser no minimo ${String(PESO_MINIMO)}`,
-  })
-  .max(PESO_MAXIMO, {
-    error: `peso deve ser no maximo ${String(PESO_MAXIMO)}`,
+  .positive({ error: "peso deve ser maior que zero" })
+  .refine((valor) => temAteCasasDecimais(valor, PESO_CASAS_DECIMAIS), {
+    error: `peso deve ter no maximo ${String(PESO_CASAS_DECIMAIS)} casas decimais`,
   });
+
+const peso = esquemaPeso;
 
 // A categoria ou subcategoria, obrigatoria em toda tarefa (fase 27). Aqui so o
 // formato: existir, ser do usuario e nao estar arquivada, o gestor decide. No

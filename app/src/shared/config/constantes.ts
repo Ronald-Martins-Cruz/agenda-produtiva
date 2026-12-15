@@ -4,9 +4,8 @@
  * dois usam repetem `api/src/config/constantes.ts`.
  */
 
-/** Design §2: peso da tarefa vai de 1 a 10. */
-export const PESO_MINIMO = 1;
-export const PESO_MAXIMO = 10;
+/** Design §2: peso positivo, decimal até estas casas, sem limite superior. */
+export const PESO_CASAS_DECIMAIS = 3;
 /** Design §2: peso inicial de uma tarefa nova. */
 export const PESO_PADRAO = 5;
 

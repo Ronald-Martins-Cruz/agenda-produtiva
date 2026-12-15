@@ -1,4 +1,4 @@
-import type { Repeticao } from "@/entities/tarefa";
+import type { Repeticao } from "./Repeticao";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import { atalhoDa, regraDoAtalhoNaData, type TipoAtalho } from "./atalhos";

@@ -2360,8 +2360,9 @@ components:
       description: >
         Entrada invalida nas rotas de tarefas (corpo, id ou intervalo): titulo
         vazio ou acima de 200 caracteres, descricao acima de 8000, data
-        inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso fora
-        de 1 a 10, `de` depois de `ate`, intervalo acima de 3660 dias,
+        inexistente (`2026-02-30`), hora fora de `HH:mm` (`24:00`), peso menor
+        ou igual a zero ou com mais de 3 casas decimais, `de` depois de `ate`,
+        intervalo acima de 3660 dias,
         `horaFim` fora de `HH:mm`, presente sem hora, nulo com hora ou igual a
         ela, `duracaoMinutos` que nao e inteiro, fora de 1 a 1439 ou nao nulo
         com hora (`duracaoMinutos: duracaoMinutos so existe sem hora`),
@@ -2384,7 +2385,7 @@ components:
           example:
             codigo: EntradaInvalidaException
             errors:
-              - "peso: peso deve ser no maximo 10"
+              - "peso: peso deve ser maior que zero"
     ItemJaAgendado:
       description: >
         A tarefa ligada voltaria a pendente, ou o agendamento criaria uma,
@@ -2692,8 +2693,9 @@ components:
     EntradaInvalidaBacklog:
       description: >
         Entrada invalida nas rotas do backlog: titulo vazio ou acima de 200
-        caracteres, descricao acima de 8000, peso fora de 1 a 10 ou nao
-        inteiro, `categoriaId`, `id` ou `ordem` que nao e inteiro valido,
+        caracteres, descricao acima de 8000, peso menor ou igual a zero ou com
+        mais de 3 casas decimais, `categoriaId`, `id` ou `ordem` que nao e
+        inteiro valido,
         `itens` que nao e lista, corpo que nao e objeto,
         `incluirConcluidos` e `incluirDescartados` que nao sao `true`,
         `false`, `1` ou `0`, `hoje` ausente (onde e obrigatorio) ou fora de
@@ -2709,11 +2711,11 @@ components:
                 codigo: EntradaInvalidaException
                 errors:
                   - "titulo: titulo nao pode ser vazio"
-            pesoForaDaFaixa:
+            pesoInvalido:
               value:
                 codigo: EntradaInvalidaException
                 errors:
-                  - "peso: peso deve ser entre 1 e 10"
+                  - "peso: peso deve ser maior que zero"
             consultaQueNaoEBooleana:
               value:
                 codigo: EntradaInvalidaException
@@ -2973,9 +2975,9 @@ components:
             decimais (milesimos arredondados para baixo em cada ocorrencia).
           example: 17.666
         pontosTotais:
-          type: integer
+          type: number
           minimum: 0
-          description: Soma dos pesos de todas as ocorrencias que contam.
+          description: Soma dos pesos de todas as ocorrencias que contam (ate tres casas decimais).
           example: 23
         percentual:
           type:
@@ -3008,7 +3010,7 @@ components:
         - cumprimento
       properties:
         planejado:
-          type: integer
+          type: number
           minimum: 0
           description: Todas as ocorrencias do periodo, inclusive as futuras pendentes.
           example: 100
@@ -3022,7 +3024,7 @@ components:
             realizado, sem teto (o planejado, sem tempo informado).
           example: 50
         contam:
-          type: integer
+          type: number
           minimum: 0
           description: >
             As que contam na produtividade: as que ja terminaram no agora do
@@ -3202,9 +3204,9 @@ components:
           format: date
           example: "2026-10-06"
         pontos:
-          type: integer
-          minimum: 1
-          description: A soma dos pesos de todas as ocorrencias do dia.
+          type: number
+          exclusiveMinimum: 0
+          description: A soma dos pesos de todas as ocorrencias do dia (ate tres casas decimais).
           example: 10
         minutos:
           type: integer
@@ -3281,10 +3283,10 @@ components:
             `hora` a `horaFim`.
           example: null
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
-          example: 2
+          type: number
+          exclusiveMinimum: 0
+          description: Peso positivo (ate tres casas decimais, sem limite superior).
+          example: 2.5
         categoriaId:
           type: integer
           description: A categoria ou subcategoria (`GET /categorias`).
@@ -3441,9 +3443,9 @@ components:
             A duracao da tarefa de dia inteiro, em minutos; so sem `hora`.
             Ausente ou nula = sem duracao.
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
+          type: number
+          exclusiveMinimum: 0
+          description: Peso positivo (ate tres casas decimais, sem limite superior).
           default: 5
         categoriaId:
           type: integer
@@ -3496,9 +3498,9 @@ components:
             nao muda, ou, com `hora: null`, a duracao da ocorrencia vai junto
             (a do inicio ao termino); com `hora` nova, sai.
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
+          type: number
+          exclusiveMinimum: 0
+          description: Peso positivo (ate tres casas decimais, sem limite superior).
         categoriaId:
           type: integer
           minimum: 1
@@ -3591,7 +3593,8 @@ components:
           type: string
           example: ter 06, concluida
         peso:
-          type: integer
+          type: number
+          exclusiveMinimum: 0
           example: 8
         categoriaId:
           type: integer
@@ -4012,9 +4015,9 @@ components:
           type: string
           example: "Edital de 2026"
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
+          type: number
+          exclusiveMinimum: 0
+          description: Peso positivo (ate tres casas decimais, sem limite superior).
           example: 5
         categoriaId:
           type: integer
@@ -4169,7 +4172,8 @@ components:
             - "null"
           example: null
         peso:
-          type: integer
+          type: number
+          exclusiveMinimum: 0
           example: 5
         situacao:
           type: string
@@ -4240,10 +4244,9 @@ components:
             `POST /tarefas`: so sem `hora`; ausente ou nula = sem duracao.
           example: null
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
-          description: Ausente = o peso do item.
+          type: number
+          exclusiveMinimum: 0
+          description: Ausente = o peso do item (positivo, ate tres casas decimais, sem limite superior).
           example: 5
         categoriaId:
           type: integer
@@ -4288,9 +4291,9 @@ components:
           description: Quantos itens estao no quadro.
           example: 3
         somaPesos:
-          type: integer
+          type: number
           minimum: 0
-          description: A soma dos pesos dos itens do quadro.
+          description: A soma dos pesos dos itens do quadro (ate tres casas decimais).
           example: 14
         concluidosCount:
           type: integer
@@ -4334,9 +4337,9 @@ components:
           default: ""
           example: "Edital de 2026"
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
+          type: number
+          exclusiveMinimum: 0
+          description: Peso positivo (ate tres casas decimais, sem limite superior).
           default: 5
           example: 5
         categoriaId:
@@ -4359,9 +4362,9 @@ components:
           maxLength: 8000
           example: "Edital de 2027"
         peso:
-          type: integer
-          minimum: 1
-          maximum: 10
+          type: number
+          exclusiveMinimum: 0
+          description: Peso positivo (ate tres casas decimais, sem limite superior).
           example: 8
         categoriaId:
           type: integer

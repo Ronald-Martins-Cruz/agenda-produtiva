@@ -116,12 +116,18 @@ describe("011-backlog", () => {
       expect(resEspacos.erro).toEqual(violou("item_backlog_titulo_nao_vazio"));
     });
 
-    it("recusa peso fora da faixa de 1 a 10", async () => {
+    it("recusa peso menor ou igual a zero e aceita decimal e acima de 10", async () => {
       const resZero = await inserirItemBacklog({ peso: 0 });
       expect(resZero.erro).toEqual(violou("item_backlog_peso_valido"));
 
-      const resOnze = await inserirItemBacklog({ peso: 11 });
-      expect(resOnze.erro).toEqual(violou("item_backlog_peso_valido"));
+      const resNegativo = await inserirItemBacklog({ peso: -1 });
+      expect(resNegativo.erro).toEqual(violou("item_backlog_peso_valido"));
+
+      const resDecimal = await inserirItemBacklog({ peso: 0.5 });
+      expect(resDecimal.erro).toBeUndefined();
+
+      const resAlto = await inserirItemBacklog({ peso: 1000 });
+      expect(resAlto.erro).toBeUndefined();
     });
 
     it("recusa situacao desconhecida", async () => {

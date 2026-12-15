@@ -119,3 +119,10 @@ features fazem com ela: criar (fase 12), editar (13), mover (14).
 - Lê `useCategorias()` (`ativas` e `buscar`): precisa estar sob o
   `ProvedorCategorias`. Não guarda a escolha: quem usa a controla e
   desabilita o Salvar sem ela.
+
+### Seletor de repetição e Personalizar
+
+- `SeletorRepeticao` e `DialogoPersonalizar` (UI), junto com `atalhos`,
+  `comparacao`, `escolha`, `personalizada` e `regraAndada` (model puro),
+  compartilhados entre o popover rápido de criação (`criar-tarefa`) e a
+  página completa (`editar-tarefa`).

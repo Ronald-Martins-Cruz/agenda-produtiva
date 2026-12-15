@@ -1,17 +1,19 @@
 import type { Ocorrencia } from "@/entities/ocorrencia";
 import {
   duracaoDoQuando,
+  escolhaDe,
+  escolhaInicial,
+  mesmaEscolhaNaData,
   quandoValido,
+  repeticaoDaEscolha,
+  semRepeticao,
   terminoPadrao,
+  type EscolhaRepeticao,
   type InicioTarefa,
   type Repeticao,
   type Tarefa,
 } from "@/entities/tarefa";
-import {
-  PESO_MAXIMO,
-  PESO_MINIMO,
-  PESO_PADRAO,
-} from "@/shared/config/constantes";
+import { PESO_PADRAO } from "@/shared/config/constantes";
 import {
   ehDataCivil,
   somarDias,
@@ -28,14 +30,7 @@ import {
   type DuracaoDigitada,
 } from "@/shared/lib/duracao";
 import { horaDosMinutos } from "@/shared/lib/hora";
-
-import {
-  escolhaInicial,
-  mesmaEscolhaNaData,
-  repeticaoDaEscolha,
-  semRepeticao,
-  type EscolhaRepeticao,
-} from "./escolha";
+import { lerPeso, mesmoPeso, pesoDigitado } from "@/shared/lib/peso";
 
 const MINUTOS_NA_HORA = 60;
 const MINUTOS_NO_DIA = 24 * MINUTOS_NA_HORA;
@@ -65,7 +60,7 @@ export type FormularioEdicao = {
   diaInteiro: boolean;
   duracao: DuracaoDigitada;
   categoriaId: number | null;
-  peso: number;
+  peso: string;
   descricao: string;
   feitoEm: DuracaoDigitada | null;
   escolha: EscolhaRepeticao;
@@ -84,7 +79,9 @@ export type CamposDigitados = Pick<
   | "categoriaId"
   | "peso"
   | "descricao"
->;
+> & {
+  repeticao?: Repeticao | null;
+};
 
 /** O que a tarefa vai ter ao salvar, já validado. */
 export type DadosFormulario = {
@@ -100,12 +97,6 @@ export type DadosFormulario = {
   categoriaId: number;
   repeticao: Repeticao | null;
 };
-
-/** Os pesos que o seletor oferece, de `PESO_MINIMO` a `PESO_MAXIMO`. */
-export const PESOS: readonly number[] = Array.from(
-  { length: PESO_MAXIMO - PESO_MINIMO + 1 },
-  (_, indice) => PESO_MINIMO + indice,
-);
 
 /**
  * Onde abre uma tarefa nova sem nada digitado: no próximo horário cheio de
@@ -144,7 +135,7 @@ export function formularioDaTarefa(
     diaInteiro: fonte.hora === null,
     duracao: duracaoDigitada(fonte.duracaoMinutos),
     categoriaId: fonte.categoriaId,
-    peso: fonte.peso,
+    peso: pesoDigitado(fonte.peso),
     descricao: fonte.descricao,
     feitoEm: feitos === null ? null : duracaoDigitada(feitos),
     escolha: escolhaInicial(
@@ -169,7 +160,10 @@ export function formularioNovo(
 ): FormularioEdicao {
   if (digitado !== null) {
     const dataValida = ehDataCivil(digitado.data) ? digitado.data : inicio.data;
-    return { ...digitado, feitoEm: null, escolha: semRepeticao(dataValida), dataValida };
+    const { repeticao = null, ...campos } = digitado;
+    const escolha =
+      repeticao === null ? semRepeticao(dataValida) : escolhaDe(repeticao, dataValida);
+    return { ...campos, feitoEm: null, escolha, dataValida };
   }
   const hora = inicio.hora ?? horaSugerida;
   return {
@@ -180,7 +174,7 @@ export function formularioNovo(
     diaInteiro: inicio.hora === null,
     duracao: DURACAO_VAZIA,
     categoriaId: null,
-    peso: PESO_PADRAO,
+    peso: pesoDigitado(PESO_PADRAO),
     descricao: "",
     feitoEm: null,
     escolha: semRepeticao(inicio.data),
@@ -259,9 +253,11 @@ export function dadosDoFormulario(
   formulario: FormularioEdicao,
 ): DadosFormulario | null {
   const titulo = formulario.titulo.trim();
+  const peso = lerPeso(formulario.peso);
   const { data, hora, horaFim, diaInteiro, categoriaId } = formulario;
   if (
     titulo === "" ||
+    peso === null ||
     categoriaId === null ||
     !ehDataCivil(data) ||
     !quandoValido(formulario) ||
@@ -276,7 +272,7 @@ export function dadosDoFormulario(
     hora: diaInteiro ? null : hora,
     horaFim: diaInteiro ? null : horaFim,
     duracaoMinutos: duracaoDoQuando(formulario),
-    peso: formulario.peso,
+    peso,
     categoriaId,
     repeticao: repeticaoDoFormulario(formulario),
   };
@@ -344,7 +340,7 @@ export function formularioMudou(
     atual.diaInteiro || inicial.horaFim === atual.horaFim,
     !atual.diaInteiro || mesmaDuracao(inicial.duracao, atual.duracao),
     inicial.categoriaId === atual.categoriaId,
-    inicial.peso === atual.peso,
+    mesmoPeso(inicial.peso, atual.peso),
     inicial.descricao === atual.descricao,
     !feitoEmMudou(inicial, atual),
     !repeticaoMudou(inicial, atual),

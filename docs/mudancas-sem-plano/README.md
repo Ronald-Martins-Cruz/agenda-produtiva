@@ -27,6 +27,9 @@ número, até ser posta na ordem.
 | 12 | [Insights gerados por IA](12-insights-por-ia.md) | ideia, sem desenho |
 | 13 | [Um terceiro estado: "Não fiz"](13-estado-nao-fiz.md) | feita na [v2.1](../plano/v2.1/escopo.md) |
 | 14 | [Carga planejada nos dias futuros](14-carga-planejada-dias-futuros.md) | feita na [v2.1](../plano/v2.1/escopo.md) |
+| 15 | [Peso decimal e sem limite superior](15-peso-decimal-sem-limite.md) | feita (ajuste pós-v3.2) |
+| 16 | [Descrição da tarefa em Markdown](16-descricao-em-markdown.md) | feita (ajuste pós-v3.2) |
+| 17 | [Periodicidade direta no modal de criação](17-periodicidade-no-modal-de-criacao.md) | feita (ajuste pós-v3.2) |
 
 **Ideia** ainda não foi decidida. **Intenção** já foi decidida e ainda não foi
 feita. **Na vN** foi decidida e virou fase no plano daquela versão. **Feita

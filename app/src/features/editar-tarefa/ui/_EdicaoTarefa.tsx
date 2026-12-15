@@ -1,7 +1,12 @@
 import { useState } from "react";
 
 import { usePreferencias } from "@/entities/preferencias";
-import { DialogoEscopo, type AlvoOcorrencia } from "@/entities/tarefa";
+import {
+  DialogoEscopo,
+  DialogoPersonalizar,
+  escolhaAoConcluir,
+  type AlvoOcorrencia,
+} from "@/entities/tarefa";
 
 import {
   comData,
@@ -9,7 +14,6 @@ import {
   dataDosAtalhos,
   destinoAoFechar,
   destinoAoSalvar,
-  escolhaAoConcluir,
   formularioMudou,
   repeticaoAoSalvar,
   repeticaoDoFormulario,
@@ -17,7 +21,6 @@ import {
   type FormularioEdicao as Formulario,
 } from "../model";
 import { DialogoDescartar } from "./_DialogoDescartar";
-import { DialogoPersonalizar } from "./_DialogoPersonalizar";
 import { FormularioEdicao } from "./_FormularioEdicao";
 import { useSaida } from "./_useSaida";
 import { useSalvarEdicao } from "./_useSalvarEdicao";

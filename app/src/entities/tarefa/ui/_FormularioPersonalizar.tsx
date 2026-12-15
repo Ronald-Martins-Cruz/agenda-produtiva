@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import type { Repeticao } from "@/entities/tarefa";
 import type { DataCivil } from "@/shared/lib/data-civil";
 import { Button } from "@/shared/shadcn/button";
 import { DialogClose } from "@/shared/shadcn/dialog";
@@ -10,6 +9,7 @@ import {
   personalizadaInicial,
   repeticaoDaPersonalizada,
   type Personalizada,
+  type Repeticao,
 } from "../model";
 import { DiasDaSemana } from "./_DiasDaSemana";
 import { OpcaoMensal } from "./_OpcaoMensal";

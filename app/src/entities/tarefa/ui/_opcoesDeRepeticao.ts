@@ -1,4 +1,3 @@
-import { descreverRepeticao } from "@/entities/tarefa";
 import type { DataCivil } from "@/shared/lib/data-civil";
 
 import {
@@ -8,7 +7,8 @@ import {
   semRepeticao,
   type EscolhaRepeticao,
 } from "../model";
-import { NAO_SE_REPETE, PERSONALIZAR } from "./_textos";
+import { descreverRepeticao } from "./descreverRepeticao";
+import { NAO_SE_REPETE, PERSONALIZAR } from "./_textosRepeticao";
 
 /** Um item do seletor de repetição: o texto e o que escolhê-lo faz. */
 export type OpcaoRepeticao = {

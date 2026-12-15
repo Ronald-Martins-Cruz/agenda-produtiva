@@ -76,7 +76,7 @@ export class PaginaEdicao {
       exact: true,
     });
     this.categoria = new CampoCategoria(page, this.pagina);
-    this.peso = this.pagina.getByRole("combobox", { name: "Peso", exact: true });
+    this.peso = this.pagina.getByRole("textbox", { name: "Peso", exact: true });
     this.descricao = this.pagina.getByRole("textbox", {
       name: "Descrição",
       exact: true,

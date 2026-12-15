@@ -287,17 +287,54 @@ describe("GestorBacklog", () => {
       await expect(promessa).rejects.toThrow("titulo: titulo nao pode ser vazio");
     });
 
-    it("recusa peso fora de 1..10 com 422", async () => {
+    it("recusa peso menor ou igual a zero ou com mais de 3 casas decimais com 422", async () => {
       const saudeId = await obterCategoriaId(usuario1, "Saúde");
       const gestor = criarGestor();
-      const promessa = gestor.criar(usuario1, {
+      const promessaZero = gestor.criar(usuario1, {
         titulo: "Peso invalido",
         categoriaId: saudeId,
-        peso: 15,
+        peso: 0,
       });
 
-      await expect(promessa).rejects.toBeInstanceOf(EntradaInvalidaException);
-      await expect(promessa).rejects.toThrow("peso: peso deve ser entre 1 e 10");
+      await expect(promessaZero).rejects.toBeInstanceOf(EntradaInvalidaException);
+      await expect(promessaZero).rejects.toThrow("peso: peso deve ser maior que zero");
+
+      const promessaCasas = gestor.criar(usuario1, {
+        titulo: "Peso com muitas casas",
+        categoriaId: saudeId,
+        peso: 1.2345,
+      });
+
+      await expect(promessaCasas).rejects.toBeInstanceOf(EntradaInvalidaException);
+      await expect(promessaCasas).rejects.toThrow(
+        "peso: peso deve ter no maximo 3 casas decimais",
+      );
+    });
+
+    it("aceita peso decimal e peso acima de 10 sem limite superior", async () => {
+      const carreiraId = await obterCategoriaId(usuario1, "Carreira");
+      const gestor = criarGestor();
+      const decimal = await gestor.criar(usuario1, {
+        titulo: "Item decimal",
+        categoriaId: carreiraId,
+        peso: 0.1,
+      });
+      const alto = await gestor.criar(usuario1, {
+        titulo: "Item alto",
+        categoriaId: carreiraId,
+        peso: 100.2,
+      });
+
+      expect(decimal.peso).toBe(0.1);
+      expect(alto.peso).toBe(100.2);
+
+      const colunas = await gestor.listar(usuario1, {});
+      const carreira = colunas.find((c) => c.nome === "Carreira");
+      expect(carreira?.somaPesos).toBe(100.3);
+
+      // Limpa para nao interferir nos testes seguintes de `listar`
+      await gestor.excluir(usuario1, { id: String(decimal.id) });
+      await gestor.excluir(usuario1, { id: String(alto.id) });
     });
   });
 

@@ -3,7 +3,7 @@ import {
   type FrequenciaRepeticao,
   type MensalRepeticao,
   type TerminoRepeticao,
-} from "@/entities/tarefa";
+} from "./Repeticao";
 import {
   INTERVALO_REPETICAO_MAXIMO,
   OCORRENCIAS_MAXIMAS,

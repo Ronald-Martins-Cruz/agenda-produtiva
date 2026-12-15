@@ -1,18 +1,17 @@
-import { CampoCategoria } from "@/entities/tarefa";
-import { Separator } from "@/shared/shadcn/separator";
-
 import {
-  dataDosAtalhos,
+  CampoCategoria,
+  SeletorRepeticao,
   type EscolhaRepeticao,
-  type FormularioEdicao,
-} from "../model";
+} from "@/entities/tarefa";
+import { Separator } from "@/shared/shadcn/separator";
+import { CampoDescricao } from "@/shared/ui/CampoDescricao";
+import { CampoPeso } from "@/shared/ui/CampoPeso";
+
+import { dataDosAtalhos, type FormularioEdicao } from "../model";
 import { CabecalhoEdicao } from "./_CabecalhoEdicao";
-import { CampoDescricao } from "./_CampoDescricao";
 import { CampoFeitoEm } from "./_CampoFeitoEm";
-import { CampoPeso } from "./_CampoPeso";
 import { CamposQuando } from "./_CamposQuando";
 import { SemRepeticao } from "./_SemRepeticao";
-import { SeletorRepeticao } from "./_SeletorRepeticao";
 import { ERRO_AO_SALVAR } from "./_textos";
 
 type PropsFormularioEdicao = {
@@ -110,6 +109,7 @@ export function FormularioEdicao({
         />
         <CampoDescricao
           descricao={formulario.descricao}
+          altura="min-h-32"
           aoMudar={(descricao) => {
             alterar({ descricao });
           }}

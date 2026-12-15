@@ -71,7 +71,7 @@ test.describe("os detalhes do item", () => {
     await expect(detalhes.salvar).toBeDisabled();
 
     await detalhes.titulo.fill("Marcar o dentista e o oculista");
-    await detalhes.peso.selectOption("6");
+    await detalhes.peso.fill("6");
     await detalhes.categoria.escolher("Saúde › Sono");
     // Com mudança não salva, as ações esperam o "Salvar".
     await expect(detalhes.agendar).toBeDisabled();

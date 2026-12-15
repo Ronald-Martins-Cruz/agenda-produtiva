@@ -394,7 +394,8 @@ describe("GestorBacklog", () => {
         [{ data: "2026-02-30" }, "data: data deve ser uma data valida no formato AAAA-MM-DD"],
         [{ data: "2026-10-25", horaFim: "10:00" }, "horaFim: horaFim so existe com hora"],
         [{ data: "2026-10-25", hora: "10:00", horaFim: "10:00" }, "horaFim: horaFim deve ser diferente de hora"],
-        [{ data: "2026-10-25", peso: 11 }, "peso: peso deve ser no maximo 10"],
+        [{ data: "2026-10-25", peso: 0 }, "peso: peso deve ser maior que zero"],
+        [{ data: "2026-10-25", peso: 1.2345 }, "peso: peso deve ter no maximo 3 casas decimais"],
       ];
       for (const [corpo, mensagem] of casos) {
         const promessa = criarGestor().agendar(usuario, { id: String(item.id) }, corpo);

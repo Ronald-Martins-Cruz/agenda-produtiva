@@ -11,7 +11,7 @@ export class Analise {
     public readonly total: TotalDaAnalise,
   ) {}
 
-  /** Nenhuma ocorrência no período (todo peso é pelo menos 1). */
+  /** Nenhuma ocorrência no período (todo peso é positivo). */
   get vazia(): boolean {
     return this.total.pontos.planejado === 0;
   }

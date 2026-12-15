@@ -1,6 +1,7 @@
 <#
-  Cria o atalho "Agenda" na Area de Trabalho e no Menu Iniciar. Rode de novo se
-  mover o repositorio de pasta.
+  Cria o atalho "Agenda" na Area de Trabalho, no Menu Iniciar e na pasta
+  Inicializar (abre a agenda ao entrar no Windows). Rode de novo se mover o
+  repositorio de pasta.
 
   O atalho abre o iniciar.ps1 pelo conhost sem janela (--headless): o
   -WindowStyle Hidden do PowerShell ainda pisca uma janela, e o conhost comum
@@ -14,7 +15,7 @@ $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powersh
 $iniciar = Join-Path $PSScriptRoot 'iniciar.ps1'
 $shell = New-Object -ComObject WScript.Shell
 
-foreach ($pasta in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')) {
+foreach ($pasta in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Startup')) {
   $atalho = $shell.CreateShortcut((Join-Path $pasta 'Agenda.lnk'))
   $atalho.TargetPath = Join-Path $env:SystemRoot 'System32\conhost.exe'
   $atalho.Arguments = "--headless `"$powershell`" -NoProfile -ExecutionPolicy Bypass -File `"$iniciar`""

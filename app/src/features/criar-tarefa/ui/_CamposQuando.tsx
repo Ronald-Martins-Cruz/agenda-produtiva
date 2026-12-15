@@ -8,7 +8,7 @@ import { Input } from "@/shared/shadcn/input";
 import { Label } from "@/shared/shadcn/label";
 import { CampoDuracao } from "@/shared/ui/CampoDuracao";
 
-import type { FormularioCriacao } from "../model";
+import { mudancaDeData, type FormularioCriacao } from "../model";
 
 type PropsCamposQuando = {
   formulario: FormularioCriacao;
@@ -34,7 +34,7 @@ export function CamposQuando({ formulario, alterar }: PropsCamposQuando) {
             max={DATA_MAXIMA}
             value={formulario.data}
             onChange={(evento) => {
-              alterar({ data: evento.target.value });
+              alterar(mudancaDeData(evento.target.value));
             }}
             className="w-auto"
           />

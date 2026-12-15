@@ -51,7 +51,7 @@ test.describe("criar pelo clique num horário vazio", () => {
     await expect(criacao.peso).toHaveValue("5");
 
     await criacao.titulo.fill("Ligar para o dentista");
-    await criacao.peso.selectOption("7");
+    await criacao.peso.fill("7");
     await criacao.descricao.fill("Remarcar a consulta");
     await criacao.escolherCategoriaPadrao();
     await criacao.salvar.click();
@@ -178,7 +178,7 @@ test("na Semana, o clique na faixa de um dia abre a criação sem hora naquele d
   await expect(criacao.diaInteiro).toBeChecked();
   await expect(grade.fantasma(celula)).toHaveAccessibleName("Nova tarefa: (Sem título)");
   await criacao.titulo.fill("Pagar o condominio");
-  await criacao.peso.selectOption("3");
+  await criacao.peso.fill("3");
   await criacao.escolherCategoriaPadrao();
   await criacao.salvar.click();
 

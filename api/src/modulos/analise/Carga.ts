@@ -1,4 +1,5 @@
 import { type DataCivil } from "../data-civil/DataCivil.js";
+import { emPontos, pesoEmMilesimos } from "../produtividade/Produtividade.js";
 import { type CamposContaveis } from "../tarefa/MontagemOcorrencias.js";
 import { type Ocorrencia } from "../tarefa/Ocorrencia.js";
 import { minutosDe } from "./Analise.js";
@@ -57,7 +58,7 @@ export class SomaDaCarga {
 
   somar(data: DataCivil, campos: CamposContaveis): void {
     const carga = this.porDia.get(data) ?? { pontos: 0, minutos: 0, diaInteiro: 0 };
-    carga.pontos += campos.peso;
+    carga.pontos += pesoEmMilesimos(campos.peso);
     const minutos = minutosDe(campos);
     if (minutos === null) {
       carga.diaInteiro += UMA_OCORRENCIA;
@@ -75,6 +76,9 @@ export class SomaDaCarga {
   resultado(): CargaDoDia[] {
     return [...this.porDia]
       .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([data, carga]) => new CargaDoDia(data, carga));
+      .map(
+        ([data, carga]) =>
+          new CargaDoDia(data, { ...carga, pontos: emPontos(carga.pontos) }),
+      );
   }
 }

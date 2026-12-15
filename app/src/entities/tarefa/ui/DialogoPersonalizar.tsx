@@ -1,7 +1,7 @@
-import type { Repeticao } from "@/entities/tarefa";
 import type { DataCivil } from "@/shared/lib/data-civil";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/shadcn/dialog";
 
+import type { Repeticao } from "../model";
 import { FormularioPersonalizar } from "./_FormularioPersonalizar";
 
 type PropsDialogoPersonalizar = {

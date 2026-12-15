@@ -1,10 +1,9 @@
-import type { FrequenciaRepeticao } from "@/entities/tarefa";
 import { INTERVALO_REPETICAO_MAXIMO } from "@/shared/config/constantes";
 import { Input } from "@/shared/shadcn/input";
 import { NativeSelect, NativeSelectOption } from "@/shared/shadcn/native-select";
 
-import type { Personalizada } from "../model";
-import { UNIDADES } from "./_textos";
+import type { FrequenciaRepeticao, Personalizada } from "../model";
+import { UNIDADES } from "./_textosRepeticao";
 
 const FREQUENCIAS: readonly FrequenciaRepeticao[] = [
   "diaria",

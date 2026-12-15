@@ -4,6 +4,7 @@ import { comDiario } from "../alteracao/DiarioDaOperacao.js";
 import { type AlvosAlteracao } from "../alteracao/RegistradorAlteracao.js";
 import { type Categoria, ordenarPorNome } from "../categoria/Categoria.js";
 import { type RepositorioCategoria } from "../categoria/RepositorioCategoria.js";
+import { emPontos, pesoEmMilesimos } from "../produtividade/Produtividade.js";
 import { type Relogio } from "../relogio/Relogio.js";
 import { resolverHorario } from "../tarefa/Horario.js";
 import { type DadosTarefa, type RepositorioTarefa } from "../tarefa/RepositorioTarefa.js";
@@ -176,7 +177,7 @@ export class GestorBacklog {
         nome: raiz.nome,
         cor: raiz.cor ?? "",
         totalItens: ativos.length,
-        somaPesos: ativos.reduce((acc, i) => acc + i.peso, 0),
+        somaPesos: emPontos(ativos.reduce((acc, i) => acc + pesoEmMilesimos(i.peso), 0)),
         concluidosCount: concluidos.length,
         descartadosCount: descartados.length,
         itens: ativos,

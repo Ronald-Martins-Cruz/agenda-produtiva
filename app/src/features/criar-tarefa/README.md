@@ -2,11 +2,15 @@
 
 O popover rápido de criação (design §5.5): título (com o foco), data, o par
 "Início" e "Término" (`CamposHorario`, de `@/entities/tarefa`) ou "Dia
-inteiro", a categoria (`CampoCategoria`, de `@/entities/tarefa`, fase 27;
-começa vazia, sem padrão), peso (padrão `PESO_PADRAO`) e descrição, com
-"Salvar" desabilitado enquanto o título está vazio (ou só com espaços), falta
-a categoria ou o término é igual ao início. Esc, clique fora e Fechar descartam. Enquanto ele está aberto, as grades desenham o
-fantasma da tarefa (o `rascunho`).
+inteiro", repetição (`SeletorRepeticao` e `DialogoPersonalizar`, de
+`@/entities/tarefa`), a categoria (`CampoCategoria`, de `@/entities/tarefa`,
+fase 27; começa vazia, sem padrão), peso (`CampoPeso`, de `@/shared/ui/CampoPeso`,
+padrão `PESO_PADRAO`, decimal positivo sem limite superior) e descrição em
+Markdown (`CampoDescricao`, de `@/shared/ui/CampoDescricao`), com "Salvar"
+desabilitado enquanto o título está vazio (ou só com espaços), falta a
+categoria, o peso é inválido ou o término é igual ao início. Esc, clique fora
+e Fechar descartam. Enquanto ele está aberto, as grades desenham o fantasma
+da tarefa (o `rascunho`).
 
 ## Interface pública
 
@@ -36,17 +40,12 @@ fantasma da tarefa (o `rascunho`).
   (`alert`) e continua aberto.
 - "Mais opções" (fase 13, `_BotaoMaisOpcoes`): navega para `/tarefas/nova`
   com o estado `{ voltar: <caminho desta agenda>, digitado: <o formulário
-  como está> }`; a página completa abre com o que já foi digitado, a
-  categoria incluída.
+  como está, com a repetição escolhida> }`; a página completa abre com o que
+  já foi digitado, a categoria e a repetição incluídas.
 
 ## Segmentos
 
-- `model/`: `FormularioCriacao` (com o `horaFim`, o texto do término, e a
-  `categoriaId`, `null` até a escolha),
-  `formularioInicial`, `rascunhoDo` (o `horaFim` do fantasma; `null` enquanto
-  o término está incompleto), `dadosDaTarefa` (o corpo, com o `horaFim`
-  sempre que há hora e a `categoriaId`, ou `null` se não dá para salvar),
-  `PESOS`,
-  `proximaHoraCheia`. Puro.
-- `ui/`: o hook, o popover e os campos (`_CamposQuando`, `_CampoPeso`,
-  `_CampoDescricao`).
+- `model/`: `FormularioCriacao` (com `horaFim`, `categoriaId`, `escolha`,
+  `dataValida` e `peso` como texto), `formularioInicial`, `mudancaDeData`,
+  `repeticaoDoFormulario`, `rascunhoDo`, `dadosDaTarefa`, `proximaHoraCheia`. Puro.
+- `ui/`: o hook, o popover (com `DialogoPersonalizar`) e `_CamposQuando`.

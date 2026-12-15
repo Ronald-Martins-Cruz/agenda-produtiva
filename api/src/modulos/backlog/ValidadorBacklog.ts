@@ -1,13 +1,12 @@
 import { z } from "zod";
 import {
   DESCRICAO_MAXIMA,
-  PESO_MAXIMO,
-  PESO_MINIMO,
   PESO_PADRAO,
   TITULO_MAXIMO,
 } from "../../config/constantes.js";
 import { parsearEntrada } from "../../validacao/entrada.js";
 import { type DataCivil, ehDataCivil } from "../data-civil/DataCivil.js";
+import { esquemaPeso } from "../tarefa/ValidadorTarefa.js";
 
 const STATUS_ENTRADA_INVALIDA = 422;
 
@@ -25,11 +24,7 @@ const descricao = z
     error: `descricao deve ter no maximo ${String(DESCRICAO_MAXIMA)} caracteres`,
   });
 
-const peso = z
-  .number({ error: "peso deve ser um numero" })
-  .int({ error: "peso deve ser um numero inteiro" })
-  .min(PESO_MINIMO, { error: `peso deve ser entre ${String(PESO_MINIMO)} e ${String(PESO_MAXIMO)}` })
-  .max(PESO_MAXIMO, { error: `peso deve ser entre ${String(PESO_MINIMO)} e ${String(PESO_MAXIMO)}` });
+const peso = esquemaPeso;
 
 const categoriaId = z
   .number({ error: "categoriaId deve ser um numero" })

@@ -667,8 +667,8 @@ describe("GestorTarefa", () => {
     ["hora 24:00", { hora: "24:00" }],
     ["hora sem zero a esquerda", { hora: "9:30" }],
     ["peso 0", { peso: 0 }],
-    ["peso 11", { peso: 11 }],
-    ["peso fracionario", { peso: 5.5 }],
+    ["peso negativo", { peso: -1 }],
+    ["peso com mais de 3 casas decimais", { peso: 1.2345 }],
     ["peso em texto", { peso: "5" }],
     ["titulo so com espacos", { titulo: "   " }],
     ["titulo ausente", { titulo: undefined }],
@@ -715,6 +715,27 @@ describe("GestorTarefa", () => {
       expect(rows[0]?.criado_em.toISOString()).toBe(agoraDoTeste);
       expect(rows[0]?.atualizado_em.toISOString()).toBe(agoraDoTeste);
       expect(rows[0]?.regra).toBeNull();
+    });
+
+    it("aceita peso decimal e peso acima de 10 sem limite superior", async () => {
+      const decimal = await criarGestor().criar(usuario, {
+        categoriaId: categoriaDe(usuario),
+        titulo: "Peso decimal",
+        data: dataDeTeste,
+        peso: 2.35,
+      });
+      expect(decimal.tarefa.peso).toBe(2.35);
+
+      const alto = await criarGestor().criar(usuario, {
+        categoriaId: categoriaDe(usuario),
+        titulo: "Peso mil",
+        data: dataDeTeste,
+        peso: 1000.5,
+      });
+      expect(alto.tarefa.peso).toBe(1000.5);
+
+      const encontrada = await criarGestor().buscarPorId(usuario, { id: String(decimal.tarefa.id) });
+      expect(encontrada.peso).toBe(2.35);
     });
 
     it("guarda hora, descricao e peso informados", async () => {
@@ -1398,7 +1419,8 @@ describe("GestorTarefa", () => {
 
     it.each([
       ["peso 0", { peso: 0 }],
-      ["peso 11", { peso: 11 }],
+      ["peso negativo", { peso: -2 }],
+      ["peso com mais de 3 casas decimais", { peso: 0.0001 }],
       ["titulo so com espacos", { titulo: "  " }],
       ["titulo nulo", { titulo: null }],
       ["data inexistente", { data: "2026-02-30" }],

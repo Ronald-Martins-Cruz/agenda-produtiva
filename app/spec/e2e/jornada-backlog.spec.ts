@@ -134,7 +134,7 @@ async function passo1CriarItens(j: Jornada): Promise<void> {
   // Outra prioridade: o peso se troca nos detalhes.
   await j.casa.cartao("Consertar a torneira").abrir();
   await expect(j.detalhes.peso).toHaveValue("5");
-  await j.detalhes.peso.selectOption("8");
+  await j.detalhes.peso.fill("8");
   await j.detalhes.salvar.click();
   await expect(j.detalhes.dialogo).toHaveCount(0);
   await expect(j.casa.cartao("Consertar a torneira").peso).toHaveText("8 pts");

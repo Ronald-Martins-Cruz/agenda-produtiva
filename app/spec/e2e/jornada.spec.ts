@@ -219,7 +219,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarSemNumer
   await expect(criacao.data).toHaveValue("2026-10-04");
   await expect(criacao.inicio).toHaveValue("09:00");
   await criacao.titulo.fill(ORCAMENTO);
-  await criacao.peso.selectOption("3");
+  await criacao.peso.fill("3");
   await criacao.categoria.escolher("Carreira › Trabalho");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
@@ -231,7 +231,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarSemNumer
   await grade.clicarNaFaixa(DOM_04);
   await expect(criacao.diaInteiro).toBeChecked();
   await criacao.titulo.fill(ESCOLA);
-  await criacao.peso.selectOption("8");
+  await criacao.peso.fill("8");
   await criacao.categoria.escolher("FAR");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
@@ -244,7 +244,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarSemNumer
   await expect(criacao.data).toHaveValue("2026-10-05");
   await expect(criacao.inicio).toHaveValue("14:00");
   await criacao.titulo.fill(RELATORIO);
-  await criacao.peso.selectOption("6");
+  await criacao.peso.fill("6");
   await criacao.categoria.escolher("Carreira › Trabalho");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
@@ -255,7 +255,7 @@ async function passo2({ casca, grade, criacao, edicao, naColuna, esperarSemNumer
   // A repetida: pela grade do domingo às 07:10 e "Mais opções".
   await grade.clicarNoHorario(DOM_04, minutos(7, 10));
   await criacao.titulo.fill(EXERCICIOS);
-  await criacao.peso.selectOption("4");
+  await criacao.peso.fill("4");
   await criacao.dialogo.getByRole("button", { name: "Mais opções", exact: true }).click();
   await expect(edicao.pagina).toHaveAccessibleName("Nova tarefa");
   await expect(edicao.titulo).toHaveValue(EXERCICIOS);
@@ -398,7 +398,7 @@ async function passo6({ page, casca, detalhes, avisos, edicao, planejado, naColu
   await expect(edicao.repeticao).toHaveValue(TODOS_OS_DIAS_UTEIS);
   await expect(edicao.categoria.campo).toHaveText("Saúde › Atividade física");
   await expect(edicao.peso).toHaveValue("4");
-  await edicao.peso.selectOption("7");
+  await edicao.peso.fill("7");
   await edicao.salvar.click();
   await new DialogoEscopo(page, "Editar tarefa recorrente").escolher("Esta e as seguintes");
 

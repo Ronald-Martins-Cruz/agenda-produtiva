@@ -101,7 +101,8 @@ Uma vez, na raiz do repositório (e de novo se mover o repositório de pasta):
 powershell -ExecutionPolicy Bypass -File atalho\criar-atalho.ps1
 ```
 
-Isso cria o atalho **Agenda** na Área de Trabalho e no Menu Iniciar. Sem
+Isso cria o atalho **Agenda** na Área de Trabalho, no Menu Iniciar e na pasta
+Inicializar do Windows, que o roda sozinho ao entrar na sessão. Sem
 janela nenhuma, ele aplica as migrações novas, sobe a API e o app e, em uns
 5 s, abre a agenda no Chrome, no perfil `Default` (para outro, troque
 `$perfilChrome` em `atalho/iniciar.ps1`): numa aba da janela que já estiver
@@ -112,6 +113,8 @@ aberta, ou numa janela nova se o Chrome estiver fechado.
   Chrome.
 - **Até quando:** a API e o app ficam no ar em segundo plano até você sair da
   sessão do Windows ou reiniciar.
+- **Ao ligar o computador:** para não abrir mais sozinha, apague `Agenda.lnk`
+  da pasta Inicializar (Win+R, `shell:startup`).
 - **Erros e saída:** se algo falhar, uma caixa de mensagem mostra o fim do log.
   A saída de cada servidor fica em `atalho/logs/` (`api.log`, `app.log`),
   refeita a cada vez que ele sobe.
@@ -447,7 +450,7 @@ pesquisa; atalhos de teclado; tela de configurações (primeiro dia da semana,
 ocultar concluídas, tema manual); no celular, o detalhe que no PC fica ao
 passar o mouse e uma visão de lista (a "Programação" do Google); lembretes e
 notificações; importar as tarefas do Google Tasks; subtarefas; build de
-produção e subir sozinha no logon; visões Ano e N dias; no Backlog, arrastar
+produção; visões Ano e N dias; no Backlog, arrastar
 para a grade, o backlog na Análise, pesquisa no quadro e itens que se
 repetem; no tempo realizado, o cronômetro e a comparação entre o estimado e o
 real; nas metas, a meta na Análise, metas mensais, de pontos ou de "no

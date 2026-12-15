@@ -100,7 +100,7 @@ test.describe("a página de edição", () => {
     await expect(edicao.descricao).toHaveValue("ter 06, pendente");
 
     await edicao.titulo.fill("D revisada");
-    await edicao.peso.selectOption("10");
+    await edicao.peso.fill("10");
     await edicao.salvar.click();
 
     await casca.esperarCaminho("/semana/2026/10/6");
@@ -383,7 +383,7 @@ test.describe('o "Mais opções" do popover rápido', () => {
 
     await grade.clicarNoHorario(QUA_07, 15 * 60 + 40);
     await criacao.titulo.fill("Dentista");
-    await criacao.peso.selectOption("7");
+    await criacao.peso.fill("7");
     await criacao.descricao.fill("Remarcar");
     await criacao.escolherCategoriaPadrao();
     await criacao.dialogo.getByRole("button", { name: "Mais opções", exact: true }).click();

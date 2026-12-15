@@ -1,4 +1,4 @@
-import { Repeticao, type MensalRepeticao } from "@/entities/tarefa";
+import { Repeticao, type MensalRepeticao } from "./Repeticao";
 import {
   diaDaSemana,
   partesDe,

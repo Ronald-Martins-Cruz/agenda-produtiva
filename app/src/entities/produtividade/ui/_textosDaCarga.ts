@@ -1,10 +1,11 @@
 import { textoDaDuracao } from "@/shared/lib/duracao";
+import { formatarPontos } from "@/shared/lib/pontos";
 
 import type { CargaDoDia } from "../model";
 
-/** "12 pts", ou "1 pt" no singular. */
+/** "12 pts", "2,5 pts" ou "1 pt" no singular. */
 export function pontosDaCarga(carga: CargaDoDia): string {
-  return `${String(carga.pontos)} ${carga.pontos === 1 ? "pt" : "pts"}`;
+  return `${formatarPontos(carga.pontos)} ${carga.pontos === 1 ? "pt" : "pts"}`;
 }
 
 /**
@@ -30,7 +31,7 @@ export function textoDaCarga(carga: CargaDoDia): string {
  * API, que conta só as de dia inteiro sem duração (fase 53).
  */
 export function detalheDaCarga(carga: CargaDoDia): string {
-  const pontos = `${String(carga.pontos)} ${carga.pontos === 1 ? "ponto" : "pontos"}`;
+  const pontos = `${formatarPontos(carga.pontos)} ${carga.pontos === 1 ? "ponto" : "pontos"}`;
   const horas = horasDaCarga(carga);
   if (horas === null) {
     return `Planejado: ${pontos}.`;

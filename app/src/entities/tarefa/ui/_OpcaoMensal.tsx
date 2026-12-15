@@ -2,7 +2,7 @@ import type { DataCivil } from "@/shared/lib/data-civil";
 import { NativeSelect, NativeSelectOption } from "@/shared/shadcn/native-select";
 
 import { opcoesMensais, type OpcaoMensal as Opcao } from "../model";
-import { textoDaOpcaoMensal } from "./_textos";
+import { textoDaOpcaoMensal } from "./_textosRepeticao";
 
 type PropsOpcaoMensal = {
   opcao: Opcao;

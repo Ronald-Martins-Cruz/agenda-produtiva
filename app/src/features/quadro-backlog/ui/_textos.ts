@@ -1,3 +1,5 @@
+import { formatarPontos } from "@/shared/lib/pontos";
+
 export const TEXTOS = {
   quadro: "Quadro do backlog",
   falhaCarga: "Não foi possível carregar o backlog.",
@@ -16,9 +18,9 @@ function contagem(quantidade: number, singular: string, plural: string): string 
   return `${String(quantidade)} ${quantidade === 1 ? singular : plural}`;
 }
 
-/** "5 pts", ou "1 pt" no singular. */
+/** "5 pts", "2,5 pts" ou "1 pt" no singular. */
 export function textoDoPeso(peso: number): string {
-  return contagem(peso, "pt", "pts");
+  return `${formatarPontos(peso)} ${peso === 1 ? "pt" : "pts"}`;
 }
 
 /** O topo da lista: "3 itens · 16 pts", "1 item · 1 pt", "0 itens · 0 pts". */

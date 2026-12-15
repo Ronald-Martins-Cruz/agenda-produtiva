@@ -1,6 +1,10 @@
-import { ESCOPOS, type Escopo, type MudancasTarefa } from "@/entities/tarefa";
+import {
+  ESCOPOS,
+  mesmaRepeticao,
+  type Escopo,
+  type MudancasTarefa,
+} from "@/entities/tarefa";
 
-import { mesmaRepeticao } from "./comparacao";
 import type { DadosFormulario } from "./formulario";
 
 /**

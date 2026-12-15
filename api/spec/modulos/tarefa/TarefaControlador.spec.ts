@@ -213,7 +213,7 @@ describe("TarefaControlador", () => {
         categoriaId: categoriaDe(usuario),
         titulo: "   ",
         data: "2026-02-30",
-        peso: 11,
+        peso: 0,
       });
 
       expect(status).toBe(422);
@@ -222,7 +222,7 @@ describe("TarefaControlador", () => {
         errors: expect.arrayContaining([
           "titulo: titulo nao pode ser vazio",
           "data: data deve ser uma data valida no formato AAAA-MM-DD",
-          "peso: peso deve ser no maximo 10",
+          "peso: peso deve ser maior que zero",
         ]) as string[],
       });
     });

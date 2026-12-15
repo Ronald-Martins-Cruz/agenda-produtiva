@@ -1,6 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from "@/shared/shadcn/toggle-group";
 
-import { DIAS_DA_SEMANA } from "./_textos";
+import { DIAS_DA_SEMANA } from "./_textosRepeticao";
 
 type PropsDiasDaSemana = {
   /** Os dias escolhidos (0 = domingo). */

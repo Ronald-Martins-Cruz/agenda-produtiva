@@ -81,7 +81,7 @@ function comItens(
     ...coluna,
     itens,
     totalItens: coluna.totalItens + sinal,
-    somaPesos: coluna.somaPesos + sinal * peso,
+    somaPesos: Math.round((coluna.somaPesos + sinal * peso) * 1000) / 1000,
   };
 }
 

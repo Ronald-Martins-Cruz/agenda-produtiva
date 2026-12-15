@@ -78,12 +78,12 @@ dia está em "Para depois" (§12).
 | Campo | Regra |
 |---|---|
 | título | obrigatório, 1 a 200 caracteres depois de tirar os espaços das pontas |
-| descrição | opcional, até 8000 caracteres |
+| descrição | opcional, em **Markdown**, até 8000 caracteres |
 | data | obrigatória, data civil (sem fuso) |
 | hora | opcional, `HH:mm`; sem hora a tarefa é de "dia inteiro" |
 | término | `HH:mm`; **existe se e só se há hora**, e diferente dela. Menor que a hora quer dizer **no dia seguinte** (23:00 – 07:00). Sem informar, a hora + `DURACAO_PADRAO_MINUTOS` (23:30 → 00:30) |
 | duração | opcional, **só na de dia inteiro** (v3.2, fase 53): de 1 min a 23 h 59, em minutos. Vazia, a tarefa fica fora das horas. Na tarefa com hora, a duração é a do término (abaixo). Na tela, o campo Duração, no lugar do Início e do Término (§5.5, fase 56) |
-| peso | inteiro de **1 a 10**, padrão **5** |
+| peso | número positivo (aceita decimais com até 3 casas, sem limite superior), padrão **5** |
 | categoria | **obrigatória**, sem padrão: uma categoria ou subcategoria do usuário (§8.3). Escolher uma arquivada é recusado; a que já é a da tarefa continua valendo depois de arquivada |
 | repetição | opcional (§3) |
 | item do backlog | opcional: o item do backlog de que a tarefa veio (§5.13). Só na avulsa: a tarefa ligada não se repete |
@@ -769,10 +769,11 @@ o período Mês (§5.11).
 
 Clicar num horário vazio ou na faixa "dia inteiro" (Dia e Semana) abre o
 **popover rápido**: título, data, **Início** e **Término** ou "dia inteiro"
-com a **Duração**,
-**categoria**, peso (padrão 5), descrição, "Mais opções" e "Salvar". "Mais
-opções" leva à página de edição com o que já foi digitado, o término e a
-categoria incluídos. O clique na
+com a **Duração**, **repetição** (atalhos e "Personalizar…"),
+**categoria**, peso (padrão 5, decimal positivo sem limite superior), descrição
+(Markdown com alternância Escrever/Visualizar), "Mais opções" e "Salvar". "Mais
+opções" leva à página de edição com o que já foi digitado, o término, a
+repetição e a categoria incluídos. O clique na
 grade cria do começo do trecho de `MINUTOS_TRECHO_CLIQUE` clicado até
 `DURACAO_PADRAO_MINUTOS` depois (15:40 → 15:30 – 16:30); na faixa "dia
 inteiro", sem hora, e tirar o "Dia inteiro" põe o próximo horário
@@ -819,7 +820,7 @@ sem abrir outra criação no horário tocado.
 ### 5.6 Detalhes
 
 Clicar numa tarefa abre o **popover de detalhes**: título, data e horário,
-repetição em texto, categoria, peso e descrição. O quadradinho ao lado do
+repetição em texto, categoria, peso e descrição (renderizada em Markdown). O quadradinho ao lado do
 título tem a cor da tarefa (§5.3), e fica vazado (só a borda, na cor) na
 "Não fiz". A "Não fiz" diz "Não fiz", numa linha com o ✕, antes da
 categoria, e o título não é riscado. A categoria vem numa linha com o
@@ -1881,7 +1882,7 @@ iguais, e a API é a autoridade.
 
 | Nome | Valor | De onde vem |
 |---|---|---|
-| `PESO_MINIMO` / `PESO_MAXIMO` / `PESO_PADRAO` | 1 / 10 / 5 | §2 |
+| `PESO_CASAS_DECIMAIS` / `PESO_PADRAO` | 3 / 5 | §2 (peso positivo sem limite superior) |
 | `DURACAO_PADRAO_MINUTOS` | 60 | §2 e §5.8, o término de uma tarefa com hora que não o informa (criar, ou mover da faixa "dia inteiro" para a grade a de dia inteiro sem duração; com duração, o término é a hora mais ela, v3.2); no app, é o término que o formulário põe com o início (§5.5: o clique na grade, 15:40 → 15:30 – 16:30, e o "Dia inteiro" desmarcado) e o do fantasma da criação enquanto o término está incompleto, e a altura do arraste vindo da faixa da que não tem duração (§5.8; a com duração anda com ela, fase 56) |
 | `DURACAO_MAXIMA_MINUTOS` | 1439 | §2, a maior duração da de dia inteiro (23 h 59, um minuto a menos que o dia, o maior término possível de uma tarefa com hora); de 1 a ela. Na API desde a fase 53; a fase 55 a usa no tempo realizado e a 56 a repete no app, no campo de duração |
 | `TITULO_MAXIMO` | 200 | §2 |
@@ -2171,6 +2172,17 @@ semana nenhuma), e encerrar apaga a vigência do valor que só começaria
 depois do fim (§8.4). As decisões técnicas da montagem e da construção da
 v3.2 estão em [plano/v3.2/decisoes.md](plano/v3.2/decisoes.md).
 
+### Ajustes pós-v3.2 (14/12/2026, sem plano)
+
+Registrados em [mudancas-sem-plano/](mudancas-sem-plano/README.md) (`15` a `17`):
+
+- **Peso decimal e sem limite superior** ([15](mudancas-sem-plano/15-peso-decimal-sem-limite.md)):
+  `peso` aceita qualquer número positivo com até 3 casas decimais (`PESO_CASAS_DECIMAIS = 3`), sem teto, na tarefa, na ocorrência e no backlog (migração `015`).
+- **Descrição em Markdown** ([16](mudancas-sem-plano/16-descricao-em-markdown.md)):
+  a descrição passa a ser editada com pré-visualização (**Escrever / Visualizar**) e renderizada em Markdown seguro (GFM + quebras simples) nos detalhes da tarefa.
+- **Periodicidade no modal de criação** ([17](mudancas-sem-plano/17-periodicidade-no-modal-de-criacao.md)):
+  o seletor de repetição (atalhos e **Personalizar…**) entra direto no popover/folha de criação, sem precisar abrir **Mais opções** (que continua preservando a escolha).
+
 ## 12. Para depois
 
 Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
@@ -2187,7 +2199,8 @@ Fica para depois, sem data. Cada item vira uma fase nova no fim da fila.
 - Lembretes e notificações.
 - Importar as tarefas do Google Tasks.
 - Subtarefas.
-- Build de produção e subir sozinha no logon.
+- Build de produção (subir sozinha no logon já é o atalho na pasta
+  Inicializar, em modo dev).
 - Visões Ano e N dias.
 - No backlog (escopo v3.1 §8 e o que a construção deixou): arrastar do
   quadro para a grade e um painel dele na gaveta da Agenda; o backlog na

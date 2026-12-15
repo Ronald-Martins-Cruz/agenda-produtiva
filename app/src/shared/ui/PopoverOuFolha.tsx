@@ -31,6 +31,11 @@ type PropsPopoverOuFolha = Ancoragem & {
   largura: string;
   /** O foco inicial (o `onOpenAutoFocus` do Radix); sem ele, o padrão do Radix. */
   aoAbrirFoco?: ((evento: Event) => void) | undefined;
+  /**
+   * Enquanto verdadeiro (ex.: um diálogo modal aberto por cima desta janela,
+   * como "Repetição personalizada"), interação externa e Esc não a fecham.
+   */
+  travaFechamento?: boolean;
   children: ReactNode;
 };
 
@@ -51,20 +56,35 @@ const CLASSES_DA_JANELA = "gap-0 p-0 shadow-popover ring-0";
  * `porCimaDasFolhas`) não conta como fora: tocar nele não fecha a folha, e
  * enquanto ele está na tela a folha deixa livre, na base, o espaço dele.
  */
+function bloquearSeTravado(travado: boolean) {
+  return (evento: { preventDefault: () => void }): void => {
+    if (travado) {
+      evento.preventDefault();
+    }
+  };
+}
+
 export function PopoverOuFolha({
   aberto,
   aoMudarAberto,
   rotulo,
   largura,
   aoAbrirFoco,
+  travaFechamento = false,
   children,
   ...ancoragem
 }: PropsPopoverOuFolha) {
   const compacto = useLayoutCompacto();
+  const bloquear = bloquearSeTravado(travaFechamento);
+  const aoMudar = (proximo: boolean): void => {
+    if (proximo || !travaFechamento) {
+      aoMudarAberto(proximo);
+    }
+  };
 
   if (compacto) {
     return (
-      <Sheet open={aberto} onOpenChange={aoMudarAberto}>
+      <Sheet open={aberto} onOpenChange={aoMudar}>
         {ancoragem.gatilho === undefined ? null : (
           <SheetTrigger asChild>{ancoragem.gatilho}</SheetTrigger>
         )}
@@ -73,16 +93,16 @@ export function PopoverOuFolha({
           showCloseButton={false}
           aria-label={rotulo}
           onOpenAutoFocus={aoAbrirFoco}
+          onEscapeKeyDown={bloquear}
           onInteractOutside={(evento) => {
-            // O aviso está por cima da folha, não fora dela.
-            if (porCimaDasFolhas(evento.target)) {
+            if (travaFechamento || porCimaDasFolhas(evento.target)) {
               evento.preventDefault();
             }
           }}
           onFocusOutside={(evento) => {
-            // O modal do Radix não fecha com o foco fora; o popover, sim.
-            // Só a folha aberta: a que está saindo já pediu para fechar.
-            if (aberto && !porCimaDasFolhas(evento.target)) {
+            if (travaFechamento) {
+              evento.preventDefault();
+            } else if (aberto && !porCimaDasFolhas(evento.target)) {
               aoMudarAberto(false);
             }
           }}
@@ -95,7 +115,7 @@ export function PopoverOuFolha({
     );
   }
   return (
-    <Popover open={aberto} onOpenChange={aoMudarAberto}>
+    <Popover open={aberto} onOpenChange={aoMudar}>
       {ancoragem.gatilho === undefined ? (
         <AncoraFixa retangulo={ancoragem.ancora} />
       ) : (
@@ -108,7 +128,10 @@ export function PopoverOuFolha({
         sideOffset={8}
         collisionPadding={16}
         onOpenAutoFocus={aoAbrirFoco}
-        className={cn(CLASSES_DA_JANELA, "rounded-2xl", largura)}
+        onEscapeKeyDown={bloquear}
+        onInteractOutside={bloquear}
+        onFocusOutside={bloquear}
+        className={cn(CLASSES_DA_JANELA, "max-h-[90svh] overflow-y-auto rounded-2xl", largura)}
       >
         {children}
       </PopoverContent>

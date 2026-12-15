@@ -488,7 +488,7 @@ export class DialogoItemBacklog {
     this.dialogo = page.getByRole("dialog", { name: NOME_DOS_DETALHES, exact: true });
     this.titulo = this.dialogo.getByRole("textbox", { name: "Título", exact: true });
     this.descricao = this.dialogo.getByRole("textbox", { name: "Descrição", exact: true });
-    this.peso = this.dialogo.getByRole("combobox", { name: "Peso", exact: true });
+    this.peso = this.dialogo.getByRole("textbox", { name: "Peso", exact: true });
     this.categoria = new CampoCategoria(page, this.dialogo);
     this.salvar = botao(this.dialogo, "Salvar");
     this.fechar = botao(this.dialogo, "Fechar");

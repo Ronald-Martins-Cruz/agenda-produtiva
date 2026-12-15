@@ -330,7 +330,7 @@ async function passo2({ grade, criacao, naColuna, esperarSemNumero }: Jornada): 
   await expect(criacao.termino).toHaveValue("15:00");
   await criacao.termino.fill("16:30");
   await criacao.titulo.fill(ESTUDAR);
-  await criacao.peso.selectOption("6");
+  await criacao.peso.fill("6");
   await criacao.categoria.escolher(CONCURSOS);
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
@@ -348,7 +348,7 @@ async function passo2({ grade, criacao, naColuna, esperarSemNumero }: Jornada): 
   await criacao.termino.fill("07:00");
   await expect(criacao.diaSeguinte).toBeVisible();
   await criacao.titulo.fill(DORMIR);
-  await criacao.peso.selectOption("4");
+  await criacao.peso.fill("4");
   await criacao.categoria.escolher(SONO);
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
@@ -370,7 +370,7 @@ async function passo2({ grade, criacao, naColuna, esperarSemNumero }: Jornada): 
   await expect(criacao.inicio).toHaveValue("19:00");
   await criacao.termino.fill("20:30");
   await criacao.titulo.fill(INGLES);
-  await criacao.peso.selectOption("5");
+  await criacao.peso.fill("5");
   await criacao.categoria.escolher(CARREIRA_INGLES);
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);
@@ -386,7 +386,7 @@ async function passo3({ casca, grade, criacao, edicao, naColuna, esperarProdutiv
   await expect(criacao.inicio).toHaveValue("06:00");
   await criacao.termino.fill("06:30");
   await criacao.titulo.fill(ALONGAMENTO);
-  await criacao.peso.selectOption("2");
+  await criacao.peso.fill("2");
   await criacao.categoria.escolher(ATIVIDADE_FISICA);
   await criacao.dialogo.getByRole("button", { name: "Mais opções", exact: true }).click();
 
@@ -422,7 +422,7 @@ async function passo4({ casca, grade, criacao, produtividade, analise, esperarPr
   await expect(criacao.data).toHaveValue("2026-10-10");
   await expect(criacao.diaInteiro).toBeChecked();
   await criacao.titulo.fill(ALMOCO);
-  await criacao.peso.selectOption("3");
+  await criacao.peso.fill("3");
   await criacao.categoria.escolher("FAR");
   await criacao.salvar.click();
   await expect(criacao.dialogo).toHaveCount(0);

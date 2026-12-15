@@ -9,7 +9,8 @@ Monorepo em TypeScript com dois pacotes:
 
 Agenda pessoal no molde do Google Agenda, bastante fiel na aparencia e no
 comportamento, restrita a **tarefas**. A diferenca e o **calculo de
-produtividade**, sempre exposto na tela. Cada tarefa tem um peso (1 a 10). A
+produtividade**, sempre exposto na tela. Cada tarefa tem um peso (positivo,
+decimal ate 3 casas, sem limite superior; padrao 5). A
 produtividade de um periodo e uma media ponderada: a soma dos pesos das tarefas
 concluidas dividida pela soma dos pesos de todas as tarefas do periodo. Contam
 so as tarefas que ja terminaram, em qualquer estado: a com hora no termino, a

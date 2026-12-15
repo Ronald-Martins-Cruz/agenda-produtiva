@@ -59,7 +59,7 @@ export class PopoverDetalhes {
       name: "Detalhes da tarefa",
       exact: true,
     });
-    this.titulo = this.dialogo.getByRole("heading");
+    this.titulo = this.dialogo.getByRole("heading", { level: 2 });
     this.concluir = this.dialogo.getByRole("button", {
       name: "Marcar como concluída",
       exact: true,

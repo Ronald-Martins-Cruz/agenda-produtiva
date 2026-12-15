@@ -2,7 +2,7 @@ import type {
   MensalRepeticao,
   Repeticao,
   TerminoRepeticao,
-} from "@/entities/tarefa";
+} from "./Repeticao";
 import { diaDaSemana, partesDe, type DataCivil } from "@/shared/lib/data-civil";
 
 function mesmoMensal(a: MensalRepeticao | null, b: MensalRepeticao | null): boolean {

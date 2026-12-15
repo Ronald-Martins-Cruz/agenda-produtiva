@@ -68,6 +68,7 @@ export function TelaAnalise({ periodo, hoje }: PropsTelaAnalise) {
         />
         <TabelaAnalise
           periodo={periodo}
+          hoje={hoje}
           unidade={unidade}
           aberta={fica}
           aoAbrirCategoria={setAberta}

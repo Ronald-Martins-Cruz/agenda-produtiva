@@ -88,23 +88,23 @@ test.describe("a tabela", () => {
       "Sono",
       "Total",
     ]);
-    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
+    await analise.esperarValores("Carreira", ["100", "50", "40", "80%"]);
     await expect(analise.celula("Carreira", "Cumprimento")).toHaveAttribute(
       "title",
       "40 de 50 pontos",
     );
-    await analise.esperarValores("Carreira (geral)", ["20", "10", "50%"]);
-    await analise.esperarValores("Concursos", ["30", "10", "100%"]);
-    await analise.esperarValores("Faculdade", ["30", "10", "100%"]);
-    await analise.esperarValores("Trabalho", ["20", "10", "100%"]);
-    await analise.esperarValores("FAR", ["5", "0", "—"]);
-    await analise.esperarValores("Aparência", ["5", "0", "—"]);
-    await analise.esperarValores("Saúde", ["9", "7", "100%"]);
+    await analise.esperarValores("Carreira (geral)", ["20", "20", "10", "50%"]);
+    await analise.esperarValores("Concursos", ["30", "10", "10", "100%"]);
+    await analise.esperarValores("Faculdade", ["30", "10", "10", "100%"]);
+    await analise.esperarValores("Trabalho", ["20", "10", "10", "100%"]);
+    await analise.esperarValores("FAR", ["5", "0", "0", "—"]);
+    await analise.esperarValores("Aparência", ["5", "0", "0", "—"]);
+    await analise.esperarValores("Saúde", ["9", "7", "7", "100%"]);
     // O Exames, concluído adiantado, só conta quando a quarta acaba.
-    await analise.esperarValores("Saúde (geral)", ["2", "0", "—"]);
-    await analise.esperarValores("Atividade física", ["3", "3", "100%"]);
-    await analise.esperarValores("Sono", ["4", "4", "100%"]);
-    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await analise.esperarValores("Saúde (geral)", ["2", "0", "0", "—"]);
+    await analise.esperarValores("Atividade física", ["3", "3", "3", "100%"]);
+    await analise.esperarValores("Sono", ["4", "4", "4", "100%"]);
+    await analise.esperarValores("Total", ["114", "57", "47", "82%"]);
     await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
       "title",
       "47 de 57 pontos",
@@ -121,6 +121,31 @@ test.describe("a tabela", () => {
     await expect(produtividade.pontosDoPainel).toHaveText("47 de 57 pontos");
     await expect(produtividade.percentualDoPainel).toHaveText("82%");
   });
+  test("num período que já acabou (mês, semana ou personalizado no passado), a tabela mostra só Planejado, Concluído e Cumprimento, sem Até agora", async ({
+    page,
+  }) => {
+    const { casca, analise } = await entrarNaAnalise(page, "/analise/mes/2026/3/10");
+
+    await expect(casca.cabecalho.titulo).toHaveText("março de 2026");
+    await expect(analise.coluna("Planejado")).toHaveText("Planejado · mar. 2026");
+    await expect(analise.coluna("Até agora")).toHaveCount(0);
+    await expect(analise.coluna("Concluído")).toHaveText("Concluído · mar. 2026");
+    await expect(analise.coluna("Cumprimento")).toHaveText("Cumprimento · mar. 2026");
+    await analise.esperarValores("Carreira", ["6", "6", "100%"]);
+    await analise.esperarValores("Total", ["6", "6", "100%"]);
+
+    // Semana passada com dados: 8 a 14/03/2026.
+    await casca.abrir("/analise/semana/2026/3/10");
+    await expect(analise.coluna("Até agora")).toHaveCount(0);
+    await analise.esperarValores("Total", ["6", "6", "100%"]);
+
+    // Personalizado encerrado (04 a 05/10, antes de hoje 06/10): tudo já terminou.
+    await casca.abrir("/analise/personalizado/2026-10-04/2026-10-05");
+    await expect(analise.coluna("Até agora")).toHaveCount(0);
+    await analise.esperarValores("Carreira", ["50", "40", "80%"]);
+    await analise.esperarValores("Saúde", ["4", "4", "100%"]);
+    await analise.esperarValores("Total", ["54", "44", "81%"]);
+  });
 });
 
 test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
@@ -129,7 +154,7 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
   }) => {
     const { analise } = await entrarNaAnalise(page);
     const categorias = new PaginaCategorias(page);
-    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
+    await analise.esperarValores("Carreira", ["100", "50", "40", "80%"]);
 
     expect(await analise.corDaLinha("Carreira")).toBe(
       (await categorias.lerToken("azul")).fundo,
@@ -159,6 +184,11 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
       "title",
       "Todas as tarefas da semana, inclusive as futuras.",
     );
+    await expect(analise.coluna("Até agora")).toHaveText("Até agora · 4–10 out.");
+    await expect(analise.coluna("Até agora")).toHaveAttribute(
+      "title",
+      "As tarefas da semana que já terminaram, em qualquer estado.",
+    );
     await expect(analise.coluna("Concluído")).toHaveText("Concluído · 4–10 out.");
     await expect(analise.coluna("Concluído")).toHaveAttribute(
       "title",
@@ -178,6 +208,11 @@ test.describe("a tabela: a cor, o recuo e o que cada coluna diz", () => {
       "title",
       "Todas as tarefas do ano, inclusive as futuras.",
     );
+    await expect(analise.coluna("Até agora")).toHaveText("Até agora · 2026");
+    await expect(analise.coluna("Até agora")).toHaveAttribute(
+      "title",
+      "As tarefas do ano que já terminaram, em qualquer estado.",
+    );
   });
 });
 
@@ -187,9 +222,9 @@ test.describe("o que termina com a tela aberta", () => {
   }) => {
     const { analise } = await entrarNaAnalise(page);
     const produtividade = new Produtividade(page);
-    await analise.esperarValores("Concursos", ["30", "10", "100%"]);
-    await analise.esperarValores("Trabalho", ["20", "10", "100%"]);
-    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await analise.esperarValores("Concursos", ["30", "10", "10", "100%"]);
+    await analise.esperarValores("Trabalho", ["20", "10", "10", "100%"]);
+    await analise.esperarValores("Total", ["114", "57", "47", "82%"]);
     await expect(produtividade.indicador).toHaveText("82%");
     await analise.barras.esperarMarcas("button", [
       "Carreira, dom 4: 20 pontos",
@@ -203,10 +238,10 @@ test.describe("o que termina com a tela aberta", () => {
     // Carreira 50 de 70, e o Total 57 de 77 (74,03%).
     await andarAte(page, TERCA_16H);
 
-    await analise.esperarValores("Concursos", ["30", "20", "100%"]);
-    await analise.esperarValores("Trabalho", ["20", "10", "50%"]);
-    await analise.esperarValores("Carreira", ["100", "50", "71%"]);
-    await analise.esperarValores("Total", ["114", "57", "74%"]);
+    await analise.esperarValores("Concursos", ["30", "20", "20", "100%"]);
+    await analise.esperarValores("Trabalho", ["20", "20", "10", "50%"]);
+    await analise.esperarValores("Carreira", ["100", "70", "50", "71%"]);
+    await analise.esperarValores("Total", ["114", "77", "57", "74%"]);
     await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
       "title",
       "57 de 77 pontos",
@@ -237,7 +272,7 @@ test.describe("a tabela sem números", () => {
     page,
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
-    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await analise.esperarValores("Total", ["114", "57", "47", "82%"]);
 
     await page.route("**/analise?**", (rota) => rota.abort());
     await casca.cabecalho.proximo.click();
@@ -253,27 +288,31 @@ test.describe("Pontos e Horas", () => {
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
     await expect(analise.unidade("Pontos")).toHaveAttribute("aria-checked", "true");
-    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
+    await analise.esperarValores("Carreira", ["100", "50", "40", "80%"]);
 
     await analise.mostrar("Horas");
 
     // Das que já terminaram, as com duração estão todas concluídas: a única
     // pendente que conta, Atualizar o currículo, é de dia inteiro.
-    await analise.esperarValores("Carreira", ["22 h 30", "9 h 30", "100%"]);
+    await analise.esperarValores("Carreira", ["22 h 30", "9 h 30", "9 h 30", "100%"]);
     await expect(analise.celula("Carreira", "Cumprimento")).toHaveAttribute(
       "title",
       "9 h 30 de 9 h 30",
     );
     // A de dia inteiro (10 pontos) fica fora das horas.
-    await analise.esperarValores("Carreira (geral)", ["1 h", "1 h", "100%"]);
-    await analise.esperarValores("Faculdade", ["7 h 30", "2 h 30", "100%"]);
-    await analise.esperarValores("FAR", ["1 h", "0 min", "—"]);
-    await analise.esperarValores("Saúde (geral)", ["0 min", "0 min", "—"]);
-    await analise.esperarValores("Atividade física", ["45 min", "45 min", "100%"]);
-    await analise.esperarValores("Total", ["25 h 45", "11 h 45", "100%"]);
+    await analise.esperarValores("Carreira (geral)", ["1 h", "1 h", "1 h", "100%"]);
+    await analise.esperarValores("Faculdade", ["7 h 30", "2 h 30", "2 h 30", "100%"]);
+    await analise.esperarValores("FAR", ["1 h", "0 min", "0 min", "—"]);
+    await analise.esperarValores("Saúde (geral)", ["0 min", "0 min", "0 min", "—"]);
+    await analise.esperarValores("Atividade física", ["45 min", "45 min", "45 min", "100%"]);
+    await analise.esperarValores("Total", ["25 h 45", "11 h 45", "11 h 45", "100%"]);
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
       "Todas as tarefas da semana, inclusive as futuras. Só tarefas com duração (2 sem duração fora).",
+    );
+    await expect(analise.coluna("Até agora")).toHaveAttribute(
+      "title",
+      "As tarefas da semana que já terminaram, em qualquer estado. Só tarefas com duração (2 sem duração fora).",
     );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
@@ -282,11 +321,11 @@ test.describe("Pontos e Horas", () => {
     // O alternador fica fora da URL, e trocar de período não o desfaz.
     await casca.esperarCaminho(SEMANA_DE_HOJE);
     await analise.escolherPeriodo("Mês");
-    await analise.esperarValores("Total", ["28 h 45", "11 h 45", "100%"]);
+    await analise.esperarValores("Total", ["28 h 45", "11 h 45", "11 h 45", "100%"]);
     await expect(analise.unidade("Horas")).toHaveAttribute("aria-checked", "true");
 
     await analise.mostrar("Pontos");
-    await analise.esperarValores("Total", ["122", "47", "82%"]);
+    await analise.esperarValores("Total", ["122", "57", "47", "82%"]);
   });
 });
 
@@ -301,14 +340,14 @@ test.describe("o período: Mês, Ano e Personalizado", () => {
     await casca.esperarCaminho("/analise/mes/2026/10/6");
     await expect(cabecalho.titulo).toHaveText("outubro de 2026");
     await expect(analise.seletorPeriodo).toHaveText("Mês");
-    await analise.esperarValores("Carreira", ["108", "40", "80%"]);
-    await analise.esperarValores("Total", ["122", "47", "82%"]);
+    await analise.esperarValores("Carreira", ["108", "50", "40", "80%"]);
+    await analise.esperarValores("Total", ["122", "57", "47", "82%"]);
 
     await analise.escolherPeriodo("Ano");
     await casca.esperarCaminho("/analise/ano/2026/10/6");
     await expect(cabecalho.titulo).toHaveText("2026");
-    await analise.esperarValores("Carreira", ["114", "46", "82%"]);
-    await analise.esperarValores("Total", ["128", "53", "84%"]);
+    await analise.esperarValores("Carreira", ["114", "56", "46", "82%"]);
+    await analise.esperarValores("Total", ["128", "63", "53", "84%"]);
     await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute(
       "title",
       "53 de 63 pontos",
@@ -326,8 +365,8 @@ test.describe("o período: Mês, Ano e Personalizado", () => {
     await analise.ate.fill("06/10/2026");
     await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-10-06");
     await expect(cabecalho.titulo).toHaveText("1 – 6 de out. de 2026");
-    await analise.esperarValores("Carreira", ["80", "40", "80%"]);
-    await analise.esperarValores("Total", ["87", "47", "82%"]);
+    await analise.esperarValores("Carreira", ["80", "50", "40", "80%"]);
+    await analise.esperarValores("Total", ["87", "57", "47", "82%"]);
 
     await page.goBack();
     await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-12-31");
@@ -344,7 +383,7 @@ test.describe("o período: Mês, Ano e Personalizado", () => {
     await expect(cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
     await page.goForward();
     await casca.esperarCaminho("/analise/mes/2026/10/6");
-    await analise.esperarValores("Total", ["122", "47", "82%"]);
+    await analise.esperarValores("Total", ["122", "57", "47", "82%"]);
   });
 });
 
@@ -411,7 +450,7 @@ test.describe("a entrada pela gaveta", () => {
     await gaveta.link("Análise").click();
     await casca.esperarCaminho(SEMANA_DE_HOJE);
     await expect(cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
-    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await analise.esperarValores("Total", ["114", "57", "47", "82%"]);
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/dia/2026/10/6");
 
@@ -419,7 +458,7 @@ test.describe("a entrada pela gaveta", () => {
     await gaveta.link("Análise").click();
     await casca.esperarCaminho("/analise/semana/2026/10/20");
     await expect(cabecalho.titulo).toHaveText("18 – 24 de out. de 2026");
-    await analise.esperarValores("Total", ["8", "0", "—"]);
+    await analise.esperarValores("Total", ["8", "0", "0", "—"]);
     await gaveta.link("Agenda").click();
     await casca.esperarCaminho("/semana/2026/10/20");
   });
@@ -494,7 +533,7 @@ test.describe("o Personalizado: o período que não vale não é consultado", ()
     await casca.esperarCaminho("/analise/personalizado/2026-10-06/2026-10-10");
     // C (8, concluída, sem hora), D (2, 14:00 – 14:30), E (5, adiantada) e
     // F (10, futura): nenhuma terminou às 10:00 de terça, e nada conta.
-    await analise.esperarValores("Total", ["25", "0", "—"]);
+    await analise.esperarValores("Total", ["25", "0", "0", "—"]);
     await expect(new Produtividade(page).indicador).toHaveText("—");
     const chamadas = espiarConsultas(page);
 
@@ -515,7 +554,7 @@ test.describe("o Personalizado: o período que não vale não é consultado", ()
     await expect(analise.de).toHaveValue("04/10/2026");
     // A (5, concluída) e B (3) já terminaram; C (8, concluída, sem hora) e
     // D (2, 14:00 – 14:30), de terça, ainda não: 5 de 8.
-    await analise.esperarValores("Total", ["18", "5", "62%"]);
+    await analise.esperarValores("Total", ["18", "8", "5", "62%"]);
     await expect(new Produtividade(page).indicador).toHaveText("62%");
     const chamadas = espiarConsultas(page);
 

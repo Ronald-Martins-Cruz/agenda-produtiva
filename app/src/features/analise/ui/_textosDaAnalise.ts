@@ -50,14 +50,28 @@ const DA_VISAO: Record<Visao, string> = {
   semana: "da semana",
 };
 
-/** As colunas de números da tabela, na ordem. */
-export const COLUNAS = ["planejado", "concluido", "cumprimento"] as const;
+/** As colunas de números num período ainda em aberto, na ordem. */
+const COLUNAS_EM_ABERTO = [
+  "planejado",
+  "contam",
+  "concluido",
+  "cumprimento",
+] as const;
 
-export type Coluna = (typeof COLUNAS)[number];
+/** As colunas de números num período que já acabou (planejado e o que conta são iguais). */
+const COLUNAS_ENCERRADO = ["planejado", "concluido", "cumprimento"] as const;
+
+export type Coluna = (typeof COLUNAS_EM_ABERTO)[number];
+
+/** As colunas de números da tabela: com "Até agora" enquanto o período não acabou. */
+export function colunasDaTabela(emAberto: boolean): readonly Coluna[] {
+  return emAberto ? COLUNAS_EM_ABERTO : COLUNAS_ENCERRADO;
+}
 
 /** O nome curto de cada coluna, à vista ("Planejado · 4–10 out."). */
 export const NOME_DA_COLUNA: Record<Coluna, string> = {
   planejado: "Planejado",
+  contam: "Até agora",
   concluido: "Concluído",
   cumprimento: "Cumprimento",
 };
@@ -92,6 +106,8 @@ function baseDaColuna(coluna: Coluna, doPeriodo: string): string {
   switch (coluna) {
     case "planejado":
       return `Todas as tarefas ${doPeriodo}, inclusive as futuras.`;
+    case "contam":
+      return `As tarefas ${doPeriodo} que já terminaram, em qualquer estado.`;
     case "concluido":
       return `As tarefas concluídas ${doPeriodo} que já terminaram.`;
     case "cumprimento":

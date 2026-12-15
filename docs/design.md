@@ -1087,13 +1087,17 @@ as marcas do eixo caírem em horas cheias).
   da cor, e as subcategorias recuadas embaixo, sem cor: primeiro a "geral"
   ("Saúde (geral)", o que está direto na categoria), depois as outras, na
   ordem da API. As arquivadas com tarefa no período aparecem normalmente.
-  Colunas **Planejado**, **Concluído** e **Cumprimento**; no fim, o
+  Colunas **Planejado**, **Até agora** (só enquanto o período ainda não acabou —
+  ou enquanto alguma tarefa do último dia atravessando a meia-noite ainda está em
+  andamento —, mostrando o que já terminou e entra na conta do cumprimento),
+  **Concluído** e **Cumprimento**; no fim, o
   **Total**, que em Pontos é o painel do mesmo período: o concluído é o N, o
   cumprimento é o percentual, e o detalhe do cumprimento é o "N de M pontos".
 - **O que cada número diz:** o rótulo de cada coluna leva o período à vista
-  ("Planejado · 4–10 out.", "Concluído · 4–10 out.", "Cumprimento · 4–10
-  out."; no Mês, "out. 2026"; no Ano, "2026"), e o detalhe vai no hover:
-  "Todas as tarefas da semana, inclusive as futuras."; "As tarefas
+  ("Planejado · 4–10 out.", "Até agora · 4–10 out.", "Concluído · 4–10 out.",
+  "Cumprimento · 4–10 out."; no Mês, "out. 2026"; no Ano, "2026"), e o detalhe
+  vai no hover: "Todas as tarefas da semana, inclusive as futuras."; "As tarefas
+  da semana que já terminaram, em qualquer estado."; "As tarefas
   concluídas da semana que já terminaram."; "O concluído sobre o que conta:
   só as tarefas que já terminaram, em qualquer estado." ("do mês", "do
   ano", "do período" nos outros). Em Horas, cada detalhe ganha "Só tarefas
@@ -1174,7 +1178,8 @@ abaixo do cabeçalho, e dividem a largura (o alternador desce para a linha
 seguinte). As duas pizzas ficam uma abaixo da outra, cada uma com a legenda.
 As barras ocupam a largura toda, com os rótulos das colunas em letra menor:
 no Ano, as doze colunas afinam, e os doze meses aparecem. A tabela tem as
-colunas só com o nome, "Planejado", "Concluído" e "Cumprimento", porque o
+colunas só com o nome, "Planejado", "Até agora" (quando o período ainda não
+acabou), "Concluído" e "Cumprimento", porque o
 período está no título do cabeçalho (o detalhe continua no hover), com menos
 espaço entre as colunas; um nome que não cabe quebra em mais de uma linha. O
 alternador, o detalhe de uma categoria e a volta não mudam. No largo, numa

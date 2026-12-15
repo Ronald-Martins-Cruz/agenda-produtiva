@@ -346,7 +346,7 @@ async function passo6Analise(j: Jornada): Promise<void> {
   await expect(j.painel.naLinha(SAUDE, "✓")).toBeVisible();
 
   await j.irPelaGaveta("Análise", "/analise/semana/2026/10/6");
-  await analise.esperarValores("Total", ["20", "20", "100%"]);
+  await analise.esperarValores("Total", ["20", "20", "20", "100%"]);
   await analise.mostrar("Horas");
   await expect(analise.nomesDasLinhas()).toHaveText([
     "Saúde",
@@ -354,10 +354,10 @@ async function passo6Analise(j: Jornada): Promise<void> {
     "Tratamento da dor",
     "Total",
   ]);
-  await analise.esperarValores("Saúde", ["5 h", "5 h 30", "110%"]);
-  await analise.esperarValores("Atividade física", ["3 h", "3 h", "100%"]);
-  await analise.esperarValores("Tratamento da dor", ["2 h", "2 h 30", "125%"]);
-  await analise.esperarValores("Total", ["5 h", "5 h 30", "110%"]);
+  await analise.esperarValores("Saúde", ["5 h", "5 h", "5 h 30", "110%"]);
+  await analise.esperarValores("Atividade física", ["3 h", "3 h", "3 h", "100%"]);
+  await analise.esperarValores("Tratamento da dor", ["2 h", "2 h", "2 h 30", "125%"]);
+  await analise.esperarValores("Total", ["5 h", "5 h", "5 h 30", "110%"]);
   await expect(analise.celula("Saúde", "Cumprimento")).toHaveAttribute(
     "title",
     "5 h 30 de 5 h",

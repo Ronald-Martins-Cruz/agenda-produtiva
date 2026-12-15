@@ -132,24 +132,29 @@ test.describe("a tabela no celular", () => {
 
     await expect(casca.cabecalho.titulo).toHaveText("4 – 10 de out. de 2026");
     await expect(analise.coluna("Planejado")).toHaveText("Planejado");
+    await expect(analise.coluna("Até agora")).toHaveText("Até agora");
     await expect(analise.coluna("Concluído")).toHaveText("Concluído");
     await expect(analise.coluna("Cumprimento")).toHaveText("Cumprimento");
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
       "Todas as tarefas da semana, inclusive as futuras.",
     );
+    await expect(analise.coluna("Até agora")).toHaveAttribute(
+      "title",
+      "As tarefas da semana que já terminaram, em qualquer estado.",
+    );
     await expect(analise.coluna("Cumprimento")).toHaveAttribute(
       "title",
       "O concluído sobre o que conta: só as tarefas que já terminaram, em qualquer estado.",
     );
-    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
+    await analise.esperarValores("Carreira", ["100", "50", "40", "80%"]);
     await expect(analise.celula("Carreira", "Cumprimento")).toHaveAttribute(
       "title",
       "40 de 50 pontos",
     );
-    await analise.esperarValores("Atividade física", ["3", "3", "100%"]);
-    await analise.esperarValores("Saúde", ["9", "7", "100%"]);
-    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await analise.esperarValores("Atividade física", ["3", "3", "3", "100%"]);
+    await analise.esperarValores("Saúde", ["9", "7", "7", "100%"]);
+    await analise.esperarValores("Total", ["114", "57", "47", "82%"]);
     await expect(new Produtividade(page).indicador).toHaveText("82%");
     const tabela = await caixaDe(analise.tabela);
     expect(tabela.x).toBe(MARGEM_DO_COMPACTO);
@@ -166,13 +171,13 @@ test.describe("a tabela no celular", () => {
     page,
   }) => {
     const { analise } = await entrarNaAnalise(page);
-    await analise.esperarValores("Carreira", ["100", "40", "80%"]);
+    await analise.esperarValores("Carreira", ["100", "50", "40", "80%"]);
 
     await analise.unidade("Horas").tap();
 
     await expect(analise.unidade("Horas")).toHaveAttribute("aria-checked", "true");
-    await analise.esperarValores("Carreira", ["22 h 30", "9 h 30", "100%"]);
-    await analise.esperarValores("Total", ["25 h 45", "11 h 45", "100%"]);
+    await analise.esperarValores("Carreira", ["22 h 30", "9 h 30", "9 h 30", "100%"]);
+    await analise.esperarValores("Total", ["25 h 45", "11 h 45", "11 h 45", "100%"]);
     await expect(analise.coluna("Planejado")).toHaveText("Planejado");
     await expect(analise.coluna("Planejado")).toHaveAttribute(
       "title",
@@ -235,7 +240,7 @@ test.describe("o Personalizado no celular", () => {
     await analise.de.fill("01/10/2026");
     await analise.ate.fill("06/10/2026");
     await casca.esperarCaminho("/analise/personalizado/2026-10-01/2026-10-06");
-    await analise.esperarValores("Total", ["87", "47", "82%"]);
+    await analise.esperarValores("Total", ["87", "57", "47", "82%"]);
     await expect(new Produtividade(page).indicador).toHaveText("82%");
 
     await analise.ate.fill("01/09/2026");
@@ -268,12 +273,12 @@ test.describe("sem rolagem horizontal na Análise do celular", () => {
     page,
   }) => {
     const { casca, analise } = await entrarNaAnalise(page);
-    await analise.esperarValores("Total", ["114", "47", "82%"]);
+    await analise.esperarValores("Total", ["114", "57", "47", "82%"]);
     await expect(analise.barras.figura).toBeVisible();
     await semRolagem(page);
 
     await casca.abrir("/analise/mes/2026/10/6");
-    await analise.esperarValores("Total", ["122", "47", "82%"]);
+    await analise.esperarValores("Total", ["122", "57", "47", "82%"]);
     await expect(analise.barras.texto("Concluído por semana · out. 2026")).toBeVisible();
     await semRolagem(page);
 
@@ -288,6 +293,7 @@ test.describe("sem rolagem horizontal na Análise do celular", () => {
     await expect(
       analise.barras.texto("Concluído por mês · 1 out. 2025–31 mar. 2026"),
     ).toBeVisible();
+    await expect(analise.coluna("Até agora")).toHaveCount(0);
     await expect(analise.de).toHaveValue("01/10/2025");
     await semRolagem(page);
   });

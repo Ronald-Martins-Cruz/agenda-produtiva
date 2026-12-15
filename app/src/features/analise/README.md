@@ -3,7 +3,7 @@
 A tela de Análise (design §5.11): os controles do período no cabeçalho, o Personalizado (a calculadora de
 período que saiu do painel da Agenda), o alternador Pontos | Horas, os gráficos (as pizzas do planejado e
 do concluído e as barras do concluído pelo período, com o detalhe por categoria) e a tabela das
-categorias e subcategorias com o planejado, o concluído e o cumprimento. E a pizza do planejado da gaveta
+categorias e subcategorias com o planejado, o "Até agora" (em períodos ainda em aberto), o concluído e o cumprimento. E a pizza do planejado da gaveta
 da Agenda. Os números são os da API (`@/entities/analise`); aqui se formatam, sem somar nada. As únicas
 contas são de apresentação (design §5.11): a parte de cada fatia na pizza (`parteDoTotal`: o valor sobre o
 total que a API dá para aquela pizza, arredondado) e, nas barras em Horas, a altura em horas (os minutos
@@ -33,7 +33,8 @@ gaveta também os usam.
 - `model/`: o período escolhido no Personalizado (`periodoEscolhido`, `camposDizem`; a data digitada, a
   validação dos dois campos e o `CampoData` com o seletor estão em `@/entities/visao` desde a fase 59,
   que os divide com a meta de período fixo), a unidade (`Unidade`,
-  `numerosNa`), a parte da fatia na pizza (`parteDoTotal`) e a categoria que fica aberta quando o período
+  `numerosNa`), a parte da fatia na pizza (`parteDoTotal`), se o período ainda está em aberto (`periodoEmAberto`,
+  para decidir a coluna "Até agora") e a categoria que fica aberta quando o período
   muda (`categoriaQueFica`).
 - `ui/`: os componentes. Os privados têm `_` e ficam fora do `index.ts`. Os textos (rótulos, detalhes)
   ficam em `_textosDaAnalise.ts`, com a duração "12 h 30" de `@/shared/lib/duracao` (a mesma da carga

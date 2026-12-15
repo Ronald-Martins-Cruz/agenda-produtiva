@@ -670,15 +670,15 @@ async function passo11(jornada: Jornada): Promise<void> {
   // No compacto, as colunas só com o nome: o período está no título.
   await expect(analise.coluna("Planejado")).toHaveAccessibleName("Planejado");
   await expect(analise.nomesDasLinhas()).toHaveText(LINHAS_DA_SEMANA);
-  await analise.esperarValores("Carreira", ["11", "6", "100%"]);
-  await analise.esperarValores("Concursos", ["6", "6", "100%"]);
-  await analise.esperarValores("Inglês", ["5", "0", "—"]);
-  await analise.esperarValores("FAR", ["3", "0", "—"]);
-  await analise.esperarValores("FAR (geral)", ["3", "0", "—"]);
-  await analise.esperarValores("Saúde", ["16", "6", "75%"]);
-  await analise.esperarValores("Atividade física", ["12", "2", "50%"]);
-  await analise.esperarValores("Sono", ["4", "4", "100%"]);
-  await analise.esperarValores("Total", ["30", "12", "85%"]);
+  await analise.esperarValores("Carreira", ["11", "6", "6", "100%"]);
+  await analise.esperarValores("Concursos", ["6", "6", "6", "100%"]);
+  await analise.esperarValores("Inglês", ["5", "0", "0", "—"]);
+  await analise.esperarValores("FAR", ["3", "0", "0", "—"]);
+  await analise.esperarValores("FAR (geral)", ["3", "0", "0", "—"]);
+  await analise.esperarValores("Saúde", ["16", "8", "6", "75%"]);
+  await analise.esperarValores("Atividade física", ["12", "4", "2", "50%"]);
+  await analise.esperarValores("Sono", ["4", "4", "4", "100%"]);
+  await analise.esperarValores("Total", ["30", "14", "12", "85%"]);
   // O Total é o painel da semana: 12 de 14 pontos, 85%.
   await expect(produtividade.indicador).toHaveText("85%");
   await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 14 pontos");
@@ -698,13 +698,13 @@ async function passo11(jornada: Jornada): Promise<void> {
   // 690 min, 95,65% → 95%.
   await analise.unidade("Horas").tap();
   await expect(analise.unidade("Horas")).toHaveAttribute("aria-checked", "true");
-  await analise.esperarValores("Carreira", ["4 h", "2 h 30", "100%"]);
-  await analise.esperarValores("Inglês", ["1 h 30", "0 min", "—"]);
-  await analise.esperarValores("FAR", ["0 min", "0 min", "—"]);
-  await analise.esperarValores("Saúde", ["11 h", "8 h 30", "94%"]);
-  await analise.esperarValores("Atividade física", ["3 h", "30 min", "50%"]);
-  await analise.esperarValores("Sono", ["8 h", "8 h", "100%"]);
-  await analise.esperarValores("Total", ["15 h", "11 h", "95%"]);
+  await analise.esperarValores("Carreira", ["4 h", "2 h 30", "2 h 30", "100%"]);
+  await analise.esperarValores("Inglês", ["1 h 30", "0 min", "0 min", "—"]);
+  await analise.esperarValores("FAR", ["0 min", "0 min", "0 min", "—"]);
+  await analise.esperarValores("Saúde", ["11 h", "9 h", "8 h 30", "94%"]);
+  await analise.esperarValores("Atividade física", ["3 h", "1 h", "30 min", "50%"]);
+  await analise.esperarValores("Sono", ["8 h", "8 h", "8 h", "100%"]);
+  await analise.esperarValores("Total", ["15 h", "11 h 30", "11 h", "95%"]);
   await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "11 h de 11 h 30");
   // Planejado 900: Carreira 240 (26,67 → 27%), Saúde 660 (73,33 → 73%).
   // Concluído 660: Carreira 150 (22,73 → 23%), Saúde 510 (77,27 → 77%).
@@ -731,11 +731,11 @@ async function passo12(jornada: Jornada): Promise<void> {
   // Outubro: o alongamento vai de 05 a 31/10, 27 vezes: Atividade física
   // 27 × 2 = 54; Saúde 4 + 54 = 58; total 11 + 3 + 58 = 72. O que conta é o
   // da semana, porque o resto ainda não terminou.
-  await analise.esperarValores("Carreira", ["11", "6", "100%"]);
-  await analise.esperarValores("FAR", ["3", "0", "—"]);
-  await analise.esperarValores("Saúde", ["58", "6", "75%"]);
-  await analise.esperarValores("Atividade física", ["54", "2", "50%"]);
-  await analise.esperarValores("Total", ["72", "12", "85%"]);
+  await analise.esperarValores("Carreira", ["11", "6", "6", "100%"]);
+  await analise.esperarValores("FAR", ["3", "0", "0", "—"]);
+  await analise.esperarValores("Saúde", ["58", "8", "6", "75%"]);
+  await analise.esperarValores("Atividade física", ["54", "4", "2", "50%"]);
+  await analise.esperarValores("Total", ["72", "14", "12", "85%"]);
   await expect(analise.celula("Total", "Cumprimento")).toHaveAttribute("title", "12 de 14 pontos");
   await analise.barras.esperarMarcas("button", [
     "Carreira, 4–10 out.: 6 pontos",

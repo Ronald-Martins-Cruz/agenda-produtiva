@@ -4,11 +4,21 @@ import { Grafico } from "./Grafico";
 
 export type NomePeriodo = "Semana" | "Mês" | "Ano" | "Personalizado";
 export type NomeUnidade = "Pontos" | "Horas";
-export type NomeColuna = "Planejado" | "Concluído" | "Cumprimento";
+export type NomeColuna = "Planejado" | "Até agora" | "Concluído" | "Cumprimento";
 export type NomePizza = "Planejado" | "Concluído";
 
-/** A ordem das colunas de números na tabela (depois da coluna da categoria). */
-const COLUNAS: readonly NomeColuna[] = ["Planejado", "Concluído", "Cumprimento"];
+/**
+ * Índice de cada coluna de números numa linha (depois da coluna da categoria).
+ * Com período encerrado há 3 colunas (sem "Até agora"); com período em aberto,
+ * há 4. Índices negativos a partir do fim acham Concluído e Cumprimento nos
+ * dois casos.
+ */
+const INDICE_DA_COLUNA: Record<NomeColuna, number> = {
+  Planejado: 0,
+  "Até agora": 1,
+  Concluído: -2,
+  Cumprimento: -1,
+};
 
 /**
  * A tela de Análise. O cabeçalho é o da casca (page object `Cabecalho`: Hoje,
@@ -121,13 +131,15 @@ export class PaginaAnalise {
 
   /** A célula de uma coluna de números numa linha. */
   celula(linha: string, coluna: NomeColuna): Locator {
-    return this.linha(linha).getByRole("cell").nth(COLUNAS.indexOf(coluna));
+    return this.linha(linha).getByRole("cell").nth(INDICE_DA_COLUNA[coluna]);
   }
 
-  /** Confere os três números de uma linha: planejado, concluído e cumprimento. */
+  /** Confere os números de uma linha: 3 no período encerrado, 4 no em aberto. */
   async esperarValores(
     linha: string,
-    valores: readonly [string, string, string],
+    valores:
+      | readonly [string, string, string]
+      | readonly [string, string, string, string],
   ): Promise<void> {
     await expect(this.linha(linha).getByRole("cell")).toHaveText([...valores]);
   }

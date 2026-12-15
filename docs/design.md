@@ -482,9 +482,9 @@ manhã no período seguinte.
 
 **Exemplo.** Semana de 04 a 10/10/2026, agora é quarta, 07/10, de manhã.
 Carreira tem 100 pontos na semana, 80 deles já terminados (os de domingo a
-terça), e 50 concluídos: planejado **100**, concluído **50**, cumprimento
-**62%** (50 de 80). A tarefa de quinta entra no planejado e fica fora do
-cumprimento até terminar, concluída ou não.
+terça), e 50 concluídos: planejado **100**, contam **80** ("Até agora" na
+tabela), concluído **50**, cumprimento **62%** (50 de 80). A tarefa de quinta
+entra no planejado e fica fora do cumprimento até terminar, concluída ou não.
 
 ### 4.5 As metas (v3.2)
 
@@ -2177,9 +2177,9 @@ semana nenhuma), e encerrar apaga a vigência do valor que só começaria
 depois do fim (§8.4). As decisões técnicas da montagem e da construção da
 v3.2 estão em [plano/v3.2/decisoes.md](plano/v3.2/decisoes.md).
 
-### Ajustes pós-v3.2 (14/12/2026, sem plano)
+### Ajustes pós-v3.2 (14–15/12/2026, sem plano)
 
-Registrados em [mudancas-sem-plano/](mudancas-sem-plano/README.md) (`15` a `17`):
+Registrados em [mudancas-sem-plano/](mudancas-sem-plano/README.md) (`15` a `18`):
 
 - **Peso decimal e sem limite superior** ([15](mudancas-sem-plano/concluidas/15-peso-decimal-sem-limite.md)):
   `peso` aceita qualquer número positivo com até 3 casas decimais (`PESO_CASAS_DECIMAIS = 3`), sem teto, na tarefa, na ocorrência e no backlog (migração `015`).
@@ -2187,6 +2187,8 @@ Registrados em [mudancas-sem-plano/](mudancas-sem-plano/README.md) (`15` a `17`)
   a descrição passa a ser editada com pré-visualização (**Escrever / Visualizar**) e renderizada em Markdown seguro (GFM + quebras simples) nos detalhes da tarefa.
 - **Periodicidade no modal de criação** ([17](mudancas-sem-plano/concluidas/17-periodicidade-no-modal-de-criacao.md)):
   o seletor de repetição (atalhos e **Personalizar…**) entra direto no popover/folha de criação, sem precisar abrir **Mais opções** (que continua preservando a escolha).
+- **Coluna "Até agora" na tabela da Análise** ([18](mudancas-sem-plano/concluidas/18-coluna-ate-agora-na-analise.md)):
+  em períodos ainda em aberto (`fim >= hoje`, ou com tarefa do último dia atravessando a meia-noite ainda em andamento), a tabela exibe a coluna **Até agora** (`contam`) entre **Planejado** e **Concluído**; em períodos já encerrados, mantém as 3 colunas.
 
 ## 12. Para depois
 

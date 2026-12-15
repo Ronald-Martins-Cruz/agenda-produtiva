@@ -35,6 +35,7 @@ ou a anotação nova fica lá, sem número, até ser posta na ordem.
 | 15 | [Peso decimal e sem limite superior](concluidas/15-peso-decimal-sem-limite.md) | feita (ajuste pós-v3.2) |
 | 16 | [Descrição da tarefa em Markdown](concluidas/16-descricao-em-markdown.md) | feita (ajuste pós-v3.2) |
 | 17 | [Periodicidade direta no modal de criação](concluidas/17-periodicidade-no-modal-de-criacao.md) | feita (ajuste pós-v3.2) |
+| 18 | [Coluna "Até agora" na tabela da Análise](concluidas/18-coluna-ate-agora-na-analise.md) | feita (ajuste pós-v3.2) |
 
 **Ideia** ainda não foi decidida. **Intenção** já foi decidida e ainda não foi
 feita. **Na vN** foi decidida e virou fase no plano daquela versão. **Feita
